@@ -1,0 +1,24 @@
+{
+ "tag": "27b-rescore-v3",
+ "n": 147,
+ "failed": 0,
+ "exact": 0.544,
+ "within1": 0.946,
+ "mae": 0.52,
+ "spearman": 0.83,
+ "goodVsWeak": 0.821,
+ "lengthSpearman": 0.835,
+ "secPerAnswer": 1.14
+}
+{
+ "tag": "f4-27b-rescore-v3",
+ "n": 113,
+ "failed": 0,
+ "exact": 0.451,
+ "within1": 0.929,
+ "mae": 0.65,
+ "spearman": 0.696,
+ "goodVsWeak": 0.747,
+ "lengthSpearman": 0.872,
+ "secPerAnswer": 1.11
+}

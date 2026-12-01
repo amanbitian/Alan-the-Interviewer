@@ -1,0 +1,54 @@
+{
+ "summary": {
+  "base.en": 0.539,
+  "small.en": 0.053,
+  "distil-small.en": 0.437,
+  "large-v3-turbo": 0.0
+ },
+ "models": {
+  "base.en": {
+   "text": {
+    "1796081195149-cf87627b-5": "Sure. So I'm having an experience of data science for last five years and I've worked on Alleluen's transformers, classical M&U along with the planning and LPE, I've worked in four various components including Corabera where our time was years and MGL. Then we'll forward our work on the note. So there we've worked mostly on RCM and R and currently I'm working at Turing for the last three years here we are mind-willing and LML models, creating optimising search for candidates who are up in point of view. We created them as a talent which is an LML model with 365 parameters and we are currently building broad models. Our aim is to catch broad, where they're very responsible for that we have a lot of models. The first is that first model is basically checking the credibility which is something we get by the candidate including the resume platform data and all those things. And second part which is an LML in which we have created an LML-driven platform where we mostly check for product activities along with helping LML tech interviews which includes tech minks and interviews and all. So this is all about me.",
+    "1796081217258-549a4b44-d": "",
+    "1796081267917-df02e2aa-e": "there are m courses labeled 0 to n minus 1 less of pre-requisite pairs a, b, meaning you must take b before a return flow if it is possible to finish every course. Also otherwise I think crucial is finding thing. So I can proceed with the solution give me some couple of times let me write the solution here.",
+    "1796081340015-acb4a8b4-2": "Should I proceed with the solution?",
+    "1796081362190-64be8281-f": "Cool, so we are helping this test test and all the way to the other one, so we can get it here."
+   },
+   "secondsPerAudioSecond": 0.021,
+   "audioSeconds": 168.5
+  },
+  "small.en": {
+   "text": {
+    "1796081195149-cf87627b-5": "Sure. So I'm having an experience of data science for the last five years and I've worked on LLMs, Transformers, classical ML, along with deep learning and LP. I've worked in various companies including Kolabra, where our time was DRS and Amgen. Then for what I've worked on, Fifth Note. So there we've worked mostly on RCM and all. And currently I'm working at Turing for the last three years. Here we are fine-touring LLM models, creating optimizing search for candidates who are up in front of you. We created Tensor Talent, which is a LLM model with 365 parameters. And we are currently building fraud models. So our aim is to catch fraud. Where is possible? For that we have the two models. The first is that, first model is basically checking the credibility which is submitted by the candidate, including their resume, platform data and all those things. And second part, which is Allen, in which we have created an LLM driven platform where we mostly check for fraud activities, along with helping Allen tech interviews, which includes tech interviews and all. So this is all about me. So I'm done.",
+    "1796081217258-549a4b44-d": "",
+    "1796081267917-df02e2aa-e": "There are n courses labeled 0 to n-1, just for prerequisite pairs AB meaning you must take B before A, return true if it is possible to finish every course, false otherwise. I think Hoshan is fine with me, so I can proceed with the solution. Give me some couple of times. Let me write the solution here.",
+    "1796081340015-acb4a8b4-2": "Should I proceed with the solution?",
+    "1796081362190-64be8281-f": "Cool, so we are having this this this"
+   },
+   "secondsPerAudioSecond": 0.051,
+   "audioSeconds": 168.5
+  },
+  "distil-small.en": {
+   "text": {
+    "1796081195149-cf87627b-5": "Sure. So I'm having an experience of data science for last five years and I've worked on elements Transformers Classical IMM along with deep running and LP. I've worked in various companies including Collabora where our time was years and Amgen. note, we created themselves a talent which is an asylum model with 365 parameters and we are currently",
+    "1796081217258-549a4b44-d": "",
+    "1796081267917-df02e2aa-e": "There are M courses label 0 to N minus 1, less for prerequisite pairs, A B meaning you must take B before A, return to if it's possible to finish every course, also otherwise. I think Koshion is fine with me, so I can present with the solution. Give me some couple of times. Let me write the solution here.",
+    "1796081340015-acb4a8b4-2": "Should I proceed with the solution?",
+    "1796081362190-64be8281-f": "Cool, so we are having this this this all right so we are going on finishing it here"
+   },
+   "secondsPerAudioSecond": 0.039,
+   "audioSeconds": 168.5
+  },
+  "large-v3-turbo": {
+   "text": {
+    "1796081195149-cf87627b-5": "Sure. So I'm having an experience of data science for last five years and I've worked on LLMs, Transformers, Classical ML, along with Deep Learning and LTE. I've worked in various companies including Colabera, where our time was DS and AppGem. Then I worked on Fitnote, so there we worked mostly on RCM and all. Currently I'm working at Turing for the last three years. Here we are fine-turing LLMs models, creating and optimizing search for candidates who are up in front of you. We created Tinsa Talent, which is an SLM model with 365 parameters and we are currently building fraud models. Our aim is to cache fraud. Where it is possible, like for that we have two models. The first is that. The first model is basically checking the credibility which is submitted by the candidate, including their resume, platform data and all those things. And the second part which is Allen, in which we have created a LLM driven platform where we mostly check for fraud activities along with helping Allen take interviews, which includes technical interviews and all. So this is all about me. So I'm done.",
+    "1796081217258-549a4b44-d": "",
+    "1796081267917-df02e2aa-e": "There are m courses labeled 0 to n-1 list of prerequisite pairs AB meaning you must take B before A return true if it's possible to finish every course. False otherwise. I think the question is fine with me so I can proceed with the solution. Give me some couple of times. Let me write the solution here.",
+    "1796081340015-acb4a8b4-2": "Should I proceed with the solution?",
+    "1796081362190-64be8281-f": "Cool, so we are having this, this, this."
+   },
+   "secondsPerAudioSecond": 0.138,
+   "audioSeconds": 168.5
+  }
+ }
+}

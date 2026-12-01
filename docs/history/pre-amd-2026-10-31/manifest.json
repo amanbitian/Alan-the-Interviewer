@@ -1,0 +1,14 @@
+{
+  "description": "Before AMD integration; previous optimization changes retained. No environment or candidate data.",
+  "sha256": {
+    "run.sh": "74a44bbe1724fd8e1563cf846696e7ff1af511ba3ab2dea7b13affa3ab6426a8",
+    "backend/alan/config.py": "fae48dc4e7efd3e46336b90b000bff0920070ad45057fe4a32224678b75d4e12",
+    "backend/alan/main.py": "c745d036d6ef6e8e7b9392267f6ddfae6988c31913c26280384fc39c25b29754",
+    "backend/alan/api/local.py": "2e8a521145f579cb5106c12adb5aef5ee3dd5165f9ecf0389c6534a623ef1480",
+    "backend/alan/services/alan/brain/brain_llm_client.py": "c7f92cab83df6757059dc0c0712183f4f5709a06894a957430d0a1bc14b8e8d2",
+    "README.md": "04058850b8786b696e93fe7379861406068be1ca7f3e4879d0f83c1fd272b7c6",
+    "SDD.md": "d1cf4e5111773299928553c1eb63b260042bd2eb78550150fb8df64ede78537a",
+    "architecture.md": "8203fba70a7a177089ad6f0ae1bf46b7780e2cf582d710464aa514644bb163ab",
+    "backend/alan/tech/config.py": "2636b1d31d8554d621cd1e99dfdc6fcb3746420bbdfbd073e45f422af42ad2b9"
+  }
+}

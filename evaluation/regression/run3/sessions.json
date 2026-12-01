@@ -1,0 +1,107 @@
+[
+  {
+    "slug": "software-developer-strong",
+    "sessionId": "3923e3dd-b25d-4574-8a28-467304f565a7",
+    "userId": 2,
+    "trackChallengeId": 6,
+    "createdAt": 1795981800.0479512
+  },
+  {
+    "slug": "software-developer-vague",
+    "sessionId": "50e26867-1212-4479-8ec9-83ac9e90aab9",
+    "userId": 3,
+    "trackChallengeId": 7,
+    "createdAt": 1795981800.2036216
+  },
+  {
+    "slug": "software-developer-repeater",
+    "sessionId": "1ea86d96-1013-4f08-a939-22831893137a",
+    "userId": 4,
+    "trackChallengeId": 8,
+    "createdAt": 1795981800.4972177
+  },
+  {
+    "slug": "data-scientist-strong",
+    "sessionId": "8509fa6b-632a-4030-a87b-86e21fa71a45",
+    "userId": 5,
+    "trackChallengeId": 9,
+    "createdAt": 1795981800.76223
+  },
+  {
+    "slug": "data-scientist-vague",
+    "sessionId": "ea76ce08-9803-4224-8d54-e56e05cfe2fa",
+    "userId": 6,
+    "trackChallengeId": 10,
+    "createdAt": 1795981801.030097
+  },
+  {
+    "slug": "data-scientist-repeater",
+    "sessionId": "b7e51533-2d10-4ba6-bff6-d555e5977a62",
+    "userId": 7,
+    "trackChallengeId": 11,
+    "createdAt": 1795981801.2016053
+  },
+  {
+    "slug": "product-manager-strong",
+    "sessionId": "a244f781-854b-41e2-ae17-fd29f9fe49a5",
+    "userId": 8,
+    "trackChallengeId": 12,
+    "createdAt": 1795981801.35527
+  },
+  {
+    "slug": "product-manager-vague",
+    "sessionId": "6459d308-b448-49b8-8c38-05e4f8546b5d",
+    "userId": 9,
+    "trackChallengeId": 13,
+    "createdAt": 1795981801.5103478
+  },
+  {
+    "slug": "product-manager-repeater",
+    "sessionId": "a1184174-576a-4cc3-993a-8847284c0c2f",
+    "userId": 10,
+    "trackChallengeId": 14,
+    "createdAt": 1795981802.2781432
+  },
+  {
+    "slug": "business-analyst-strong",
+    "sessionId": "df3b0ca4-a427-406e-9e34-691e0c2086bc",
+    "userId": 11,
+    "trackChallengeId": 15,
+    "createdAt": 1795981802.4324794
+  },
+  {
+    "slug": "business-analyst-vague",
+    "sessionId": "e810aaef-aca5-4119-a6b1-93c8b39f873a",
+    "userId": 12,
+    "trackChallengeId": 16,
+    "createdAt": 1795981802.5874898
+  },
+  {
+    "slug": "business-analyst-repeater",
+    "sessionId": "581e21bd-d203-404f-8bfe-27ce7460e3d2",
+    "userId": 13,
+    "trackChallengeId": 17,
+    "createdAt": 1795981802.7421062
+  },
+  {
+    "slug": "hr-strong",
+    "sessionId": "bca5c362-bb48-4296-ab16-612c8d057090",
+    "userId": 14,
+    "trackChallengeId": 18,
+    "createdAt": 1795981802.9521017
+  },
+  {
+    "slug": "hr-vague",
+    "sessionId": "e0a5eb79-8fe6-461f-b97a-f3e569eda5f8",
+    "userId": 15,
+    "trackChallengeId": 19,
+    "createdAt": 1795981803.1084974
+  },
+  {
+    "slug": "hr-repeater",
+    "sessionId": "3ac53350-8ef7-4035-a907-893e350681bd",
+    "userId": 16,
+    "trackChallengeId": 20,
+    "createdAt": 1795981803.2680888
+  }
+]

@@ -1,0 +1,854 @@
+/**
+ * Wire types derived from the TypeScript DTOs in
+ * vetting_engine/server/resources/api/{alan,alan_interview,admin/alan,admin/alan_prompts}/**
+ * (camelCase keys verbatim) plus the local-only endpoints from PORTING.md.
+ */
+
+// ─── Candidate session flow (/api/alan/sessions/**) ─────────────────────────
+
+export type SessionStatus =
+  | 'created'
+  | 'preparing'
+  | 'consent_pending'
+  | 'device_check'
+  | 'ready'
+  | 'in_progress'
+  | 'processing'
+  | 'completed'
+  | 'failed'
+  | 'abandoned';
+
+export const TERMINAL_STATUSES: SessionStatus[] = [
+  'processing',
+  'completed',
+  'failed',
+  'abandoned',
+];
+
+export interface AlanBrowserMetadata {
+  browserTimezone?: string;
+  currentDate?: string;
+  currentTime?: string;
+}
+
+export interface CreateAlanSessionBody {
+  submitId?: number;
+  trackChallengeId?: number;
+  jobId?: number;
+  roleApplied?: string;
+  resumeUrl?: string;
+  linkedinUrl?: string;
+  browserMetadata?: AlanBrowserMetadata;
+  applicationData?: Record<string, unknown>;
+  consentSigned?: boolean;
+}
+
+export interface CreateAlanSessionResponse {
+  sessionId: string;
+  status: SessionStatus;
+  interviewType: string;
+  consentRequirements: {
+    recordingConsentRequired: boolean;
+    biometricConsentRequired: boolean;
+  };
+  claimExtractionStatus: string;
+  dyteMeetingId: string | null;
+}
+
+export interface GetAlanSessionStatusResponse {
+  sessionId: string;
+  status: SessionStatus;
+  recommendedAction: string | null;
+  reportAvailable: boolean;
+  interviewType: string | null;
+  planGenerationStatus: 'queued' | 'running' | 'ready' | 'failed' | null;
+  planReady: boolean;
+  planFailed: boolean;
+  /** False when the server transcribes locally: the browser's own recognizer is not used. */
+  browserRecognition?: boolean;
+}
+
+export interface SubmitAlanConsentBody {
+  recordingConsent: boolean;
+  biometricConsent?: boolean;
+  consentTextVersion?: string;
+}
+export interface SubmitAlanConsentResponse {
+  sessionId: string;
+  status: SessionStatus;
+  nextStep: string;
+}
+
+export interface SubmitAlanDeviceCheckBody {
+  browser?: string;
+  os?: string;
+  cameraAvailable: boolean;
+  cameraResolution?: string;
+  microphoneAvailable: boolean;
+  screenShareAvailable: boolean;
+  networkQuality?: string;
+}
+export interface SubmitAlanDeviceCheckResponse {
+  sessionId: string;
+  status: SessionStatus;
+  ready: boolean;
+  missing: string[];
+  dyteAuthToken: string | null;
+}
+
+export interface PrepareAlanRecordingResponse {
+  sessionId: string;
+  recordingReady: boolean;
+}
+
+/** StartAlanSessionTurn / SubmitAlanTurnNextTurn / SubmitAlanUtteranceNextTurn */
+export interface AlanTurn {
+  turnId: string;
+  sequenceNum: number;
+  role: string;
+  promptId: string | null;
+  contentText: string | null;
+  ttsAudioUrl: string | null;
+  /** The audio is a live stream (cloned voice): play it as it arrives. */
+  ttsAudioStream?: boolean | null;
+  ttsGeneratedMs: number | null;
+  awaiting: 'candidate_response' | 'interview_complete' | string;
+  isWait?: boolean;
+  /** Alan Tech: nothing to say — keep listening on the same question. */
+  silent?: boolean;
+}
+
+export interface StartAlanSessionResponse {
+  sessionId: string;
+  status: SessionStatus;
+  recordingStarted: boolean;
+  dyteAuthToken: string | null;
+  turn: AlanTurn;
+}
+
+export interface GetAlanCurrentTurnResponse {
+  turnId: string | null;
+  sequenceNum: number | null;
+  contentText: string | null;
+  ttsAudioUrl: string | null;
+  /** The audio is a live stream (cloned voice): play it as it arrives. */
+  ttsAudioStream?: boolean | null;
+  awaiting: string;
+}
+
+export interface TurnTiming {
+  startedAt?: string;
+  endedAt?: string;
+  ttsPlaybackStartedAt?: string;
+  ttsPlaybackEndedAt?: string;
+  candidateResponseStartedAt?: string;
+}
+
+export interface SubmitAlanUtteranceBody extends TurnTiming {
+  /** An instant acknowledgement was already played for this answer. */
+  clientAcknowledged?: boolean;
+  audio: string;
+  mimeType: string;
+  clientTranscript?: string;
+  supersedesAnswerToTurnId?: string;
+  /** The interviewer turn this answer replies to; a resubmit is not advanced twice. */
+  answersTurnId?: string;
+}
+export interface SubmitAlanUtteranceResponse {
+  turnAccepted: boolean;
+  transcript: string;
+  nextTurn: AlanTurn | null;
+  completeAvailable: boolean;
+  supersededPreviousAnswer?: boolean;
+}
+
+// ── local-only: speech check (device check) and per-reply audio timing ──────
+export interface CheckAlanSpeechBody {
+  audio: string;
+  mimeType: string;
+  clientTranscript?: string;
+  expectedText?: string;
+}
+export interface CheckAlanSpeechResponse {
+  /** "whisper" = recognised on the server, "client" = the browser's own recognition. */
+  provider: string;
+  usable: boolean;
+  problem?: 'nothing_recognized' | 'not_understood' | 'local_recognition_failed' | string | null;
+  heardText: string;
+  heardBy: 'whisper' | 'browser' | string;
+  serverTranscript?: string | null;
+  clientTranscript?: string | null;
+  matchRatio?: number | null;
+  sttLatencyMs?: number | null;
+  audioSeconds?: number | null;
+  modelLoaded: boolean;
+}
+export interface SubmitAlanTurnTimingBody {
+  interviewerTurnId: string;
+  lastSpeechAt?: string;
+  answerSubmittedAt?: string;
+  responseReceivedAt?: string;
+  playbackStartedAt?: string;
+  playbackVia?: string;
+  voiceName?: string;
+  voiceLocal?: boolean;
+}
+export interface AudioTimingTurn {
+  interviewerTurnId: string;
+  sequenceNum: number;
+  transcriptSource: string | null;
+  answerAudioMs: number | null;
+  sttLatencyMs: number | null;
+  brainProcessingMs: number | null;
+  serverTotalMs: number | null;
+  endOfSpeechWaitMs: number | null;
+  roundTripMs: number | null;
+  speechStartDelayMs: number | null;
+  totalSilenceMs: number | null;
+  playbackVia: string | null;
+  voiceName: string | null;
+  voiceLocal: boolean | null;
+}
+export interface AudioTimingStat {
+  count: number;
+  medianMs: number | null;
+  p95Ms: number | null;
+  maxMs: number | null;
+}
+export interface AudioTimingResponse {
+  sessionId: string;
+  turns: AudioTimingTurn[];
+  summary: {
+    totalSilence: AudioTimingStat;
+    endOfSpeechWait: AudioTimingStat;
+    speechRecognition: AudioTimingStat;
+    model: AudioTimingStat;
+    roundTrip: AudioTimingStat;
+    speechStartDelay: AudioTimingStat;
+    largestPart: string | null;
+    largestPartLabel: string | null;
+    verdict: 'good' | 'slow' | 'too_slow' | 'not_measured' | string;
+    goodBelowMs: number;
+    slowAboveMs: number;
+  };
+  stt?: { provider: string; model?: string; modelLoaded?: boolean; [k: string]: unknown };
+}
+
+export interface SubmitAlanTurnBody extends TurnTiming {
+  /** An instant acknowledgement was already played for this answer. */
+  clientAcknowledged?: boolean;
+  sequenceNum?: number;
+  /** The interviewer turn this answer replies to; a resubmit is not advanced twice. */
+  answersTurnId?: string;
+  transcriptText?: string;
+  /** "typed": the candidate typed this answer instead of speaking it. */
+  inputMode?: 'voice' | 'typed';
+}
+export interface SubmitAlanTurnResponse {
+  turnAccepted: boolean;
+  nextTurn: AlanTurn | null;
+  completeAvailable: boolean;
+}
+
+export interface PostAlanRealtimeTokenResponse {
+  accessToken: string;
+  expiresAt: number;
+  model: string;
+  sampleRate: number;
+  encoding: string;
+  apiVersion: string;
+  turnDetection: {
+    profile: string;
+    source: 'code' | 'growthbook' | string;
+    startThreshold: number;
+    eagerEndThreshold: number;
+    endThreshold: number;
+    endTimeoutMs: number;
+  };
+  continuation?: { enabled: boolean };
+  /** Local port: RealtimeTokenService returns the local STT config. */
+  provider?: string;
+  /** False when the server transcribes with Whisper: the browser's own recognizer (an online service in Chrome) is not started. */
+  browserRecognition?: boolean;
+  /** A short spoken "Mm-hm." when Alan's reply takes longer than `afterMs` (general and domain tracks). */
+  thinkingFiller?: {
+    enabled: boolean; afterMs: number; instant?: boolean; instantAfterMs?: number;
+    /** Filler text → audio in Alan's recorded voice, when one is active (Voice page). */
+    clips?: Record<string, string>;
+  };
+  endpointing?: { adaptive: boolean; completeQuietMs?: number; trailingQuietMs?: number; micOnlyQuietMs?: number };
+  [k: string]: unknown;
+}
+
+export interface CompleteAlanSessionResponse {
+  sessionId: string;
+  status: string;
+  estimatedCompletionSeconds: number | null;
+}
+
+export interface LeaveAlanSessionResponse {
+  sessionId: string;
+  status: string;
+  abandoned: boolean;
+}
+
+export type ProctoringEventType =
+  | 'tab_switch'
+  | 'fullscreen_exit'
+  | 'external_screen'
+  | 'connection_lost'
+  | 'camera_disabled'
+  | 'mic_disabled'
+  | 'screen_share_disabled'
+  | 'camera_device_changed'
+  | 'mic_device_changed'
+  // Live-transcription outage seen by the browser (hosted: the Cartesia STT
+  // socket). `detail` carries the stage: attempt_1 | attempt_2 | terminal;
+  // `reason` the failure class. Accepted by the API; the local UI has no
+  // outage/retry path (browser SpeechRecognition restarts itself), so nothing
+  // here sends it.
+  | 'stt_outage';
+
+/** `stt_outage` stages / reasons — server/services/alan/SttOutage.ts. */
+export type SttOutageStage = 'attempt_1' | 'attempt_2' | 'terminal';
+export type SttOutageReason =
+  | 'token_mint'
+  | 'token_invalid'
+  | 'socket_error'
+  | 'socket_closed'
+  | 'cartesia_error'
+  | 'no_mic'
+  | 'audio_unsupported'
+  | 'audio_capture'
+  | 'unknown';
+
+export interface SubmitProctoringEventBody {
+  eventType: ProctoringEventType;
+  /** Optional free-form metadata — e.g. new device label after a switch. */
+  detail?: string | null;
+  /** `stt_outage` only: the failure class the browser observed (closed set). */
+  reason?: SttOutageReason | null;
+}
+
+export interface SubmitAlanNetworkTelemetryBody {
+  timestamp: string;
+  uploadSpeed?: number | null;
+  downloadSpeed?: number | null;
+  ping?: number | null;
+  packetLoss?: number | null;
+}
+
+export interface SubmitAlanNetworkEnvironmentBody {
+  macAddress?: string | null;
+  networkType?: string | null;
+}
+
+export interface SubmitAlanLivenessClientResult {
+  detected?: boolean;
+  confidence?: number;
+  framing?: 'ok' | 'partial' | 'absent';
+  inFrame?: boolean;
+  centered?: boolean;
+  lookingAway?: boolean;
+  /** B4: two or more faces in the window (improved fidelity mode only). */
+  multipleFaces?: boolean;
+  /** B4: provisional virtual-background heuristic. */
+  virtualBackground?: boolean;
+}
+export interface SubmitAlanLivenessBody {
+  challengeType: string;
+  promptId?: string;
+  clientResult?: SubmitAlanLivenessClientResult;
+}
+export interface SubmitAlanLivenessResponse {
+  accepted: boolean;
+  serverValidationStatus: string;
+  livenessResultId: string;
+}
+
+export interface SubmitAlanFaceSnapshotBody {
+  image: string;
+  mimeType: string;
+  capturedAt?: string;
+  livenessResultId?: string;
+}
+export interface SubmitAlanFaceSnapshotResponse {
+  accepted: boolean;
+  artifactId: string;
+}
+
+/** POST /api/alan/sessions/:sessionId/screen_snapshot (M5 v4 Tier 4 screen snapshots). */
+export interface SubmitAlanScreenSnapshotBody {
+  /** Base64 image; a `data:image/jpeg;base64,` prefix is tolerated. ≤ 3 000 000 chars. */
+  image: string;
+  mimeType: string;
+  /** Client wallclock when the frame was grabbed (ISO). */
+  capturedAt?: string;
+  /** 1-based position in the capture schedule (1 = t0, 2 = t10 s, …). */
+  sequenceNum?: number;
+}
+export interface SubmitAlanScreenSnapshotResponse {
+  accepted: boolean;
+  artifactId: string;
+}
+
+export interface SubmitAlanFeedbackBody {
+  rating?: number;
+  tags?: string[];
+  comment?: string;
+}
+export interface SubmitAlanFeedbackResponse {
+  feedbackId: string;
+  sessionId: string;
+  createdAt: string;
+}
+
+export interface GetAlanClaimGraphResponse {
+  sessionId: string;
+  userId: number;
+  profileSource: Record<string, boolean>;
+  claims: unknown[];
+  chronology: { timelineNodes: unknown[]; timelineIssues: unknown[] };
+  weakPoints: string[];
+}
+
+// ─── alan_interview launcher ────────────────────────────────────────────────
+
+export interface AlanInterviewTestStatusResponse {
+  challenge?: {
+    id: number;
+    name: string;
+    description?: string;
+    totalProblems: number;
+    icon?: string;
+    useProblemDuration: boolean;
+    useWaitingRoom: boolean;
+    proctoringType?: string;
+  };
+  currentState: {
+    step: number;
+    durationInSec: { total: number; passed: number };
+    timePassedByProblem: unknown[];
+    [k: string]: unknown;
+  };
+  problemIds: number[];
+  recording?: unknown;
+  [k: string]: unknown;
+}
+
+export interface LoadAlanInterviewProblemResponse {
+  encryptedProblemData: number[];
+  trackSessionId?: number;
+  timePassed?: number;
+  currentStep: number;
+}
+
+// ─── Reviewer (/api/alan/review/**) ─────────────────────────────────────────
+
+export interface ListAlanReviewerSessionsQuery {
+  status?: string;
+  recommendedAction?: string;
+  userId?: number;
+  dateFrom?: string;
+  dateTo?: string;
+  sortBy?: string;
+  sortDir?: string;
+  page?: number;
+  pageSize?: number;
+  nameFilter?: string;
+  emailFilter?: string;
+}
+
+export interface AlanReviewerSessionListItem {
+  sessionId: string;
+  userId: number;
+  candidateName: string | null;
+  email: string | null;
+  status: string;
+  recommendedAction: string | null;
+  recommendationReason: string | null;
+  roleApplied: string | null;
+  durationSeconds: number | null;
+  riskFlagCount: number;
+  dispositionCount: number;
+  createdAt: string;
+  completedAt: string | null;
+  totalCostUsd: number;
+  jobId: number | null;
+  matchingJobName: string | null;
+  matchingJobUrl: string | null;
+  matchingScoreDetailUrl: string;
+  profileSnapshotId: string | null;
+}
+
+export interface ListAlanReviewerSessionsResponse {
+  sessions: AlanReviewerSessionListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type DispositionAction =
+  | 'approve_proceed'
+  | 'reject'
+  | 'escalate'
+  | 'request_reinterview'
+  | 'request_documentation'
+  | 'add_note';
+
+export interface CreateAlanDispositionBody {
+  action: DispositionAction | string;
+  notes?: string;
+  escalatedTo?: string;
+}
+
+export interface RescoreAlanSessionsBody {
+  challengeId?: number;
+  submitIds?: number[];
+}
+export interface RescoreAlanSessionsResponse {
+  enqueued: number;
+  sessionIds: string[];
+}
+
+// ─── Admin prompts / monitoring ─────────────────────────────────────────────
+
+export interface AlanAiPromptDto {
+  id: string;
+  promptKey: string;
+  version: string;
+  modelId: number | null;
+  modelName: string | null;
+  challengeId: number | null;
+  challengeName: string | null;
+  content: string;
+  isActive: number;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GetAlanAiPromptsListBody {
+  limit: number;
+  offset: number;
+  filterChallengeId?: number | null;
+  filterPromptKey?: string | null;
+  filterActiveOnly?: boolean;
+  sortBy?: string | null;
+  sortOrder?: string | null;
+}
+
+export interface CreateAlanAiPromptBody {
+  promptKey: string;
+  version: string;
+  content: string;
+  modelId?: number | null;
+  challengeId?: number | null;
+  isActive?: boolean;
+  description?: string | null;
+}
+
+export interface UpdateAlanAiPromptBody {
+  id: string;
+  content?: string | null;
+  version?: string | null;
+  modelId?: number | null;
+  challengeId?: number | null;
+  isActive?: boolean;
+  description?: string | null;
+}
+
+export interface CopyAlanAiPromptsBody {
+  sourceChallengeId: number | null;
+  targetChallengeId: number;
+  overwrite?: boolean;
+  activeOnly?: boolean;
+}
+
+export interface MonitoringOverviewBody {
+  from: string;
+  to: string;
+}
+
+// ─── Local-only endpoints (/api/local/**) ───────────────────────────────────
+
+export interface LocalLoginBody {
+  userId?: number;
+  email?: string;
+  admin?: boolean;
+}
+export interface LocalLoginResponse {
+  token: string;
+  userId: number;
+  admin: boolean;
+}
+
+export interface LocalCandidate {
+  userId: number;
+  email: string;
+  fullName: string;
+  resumeText?: string | null;
+  linkedinUrl?: string | null;
+  githubUrl?: string | null;
+  summary?: string | null;
+  yearsOfExperience?: number | null;
+  country?: string | null;
+  /** Profile picture (`developer_detail.avatar`) — the reference image for the face check. */
+  avatarUrl?: string | null;
+  parsedResumeData?: Record<string, unknown> | null;
+  [k: string]: unknown;
+}
+
+export type LocalCandidateBody = Partial<
+  Omit<LocalCandidate, 'userId'>
+> & { email?: string; fullName?: string };
+
+export interface LocalChallenge {
+  challengeId: number;
+  challengeName: string;
+  challengeDuration: number | null;
+  alanConfiguration: Record<string, unknown> | null;
+  jobTitle: string | null;
+  jobDescription: string | null;
+  jobId: number | null;
+  [k: string]: unknown;
+}
+
+export interface LocalChallengeBody {
+  challengeName?: string;
+  challengeDuration?: number | null;
+  alanConfiguration?: Record<string, unknown> | null;
+  jobTitle?: string | null;
+  jobDescription?: string | null;
+}
+
+/** Voice page (backend voice_clone.py): Alan speaking in a recorded voice. */
+export interface VoiceEngineHealth {
+  reachable: boolean;
+  ready: boolean;
+  loading?: boolean;
+  error?: string | null;
+  device?: string;
+  engine?: string;
+  voices?: string[];
+}
+
+/** How Alan speaks in a voice: exaggeration = liveliness, cfgWeight = pace (lower is slower). */
+export interface VoiceTone {
+  exaggeration: number;
+  cfgWeight: number;
+}
+
+export interface VoiceProfile {
+  id: string;
+  name: string;
+  active: boolean;
+  tone: VoiceTone;
+  durationS: number;
+  guideMatch: number | null;
+  qualityNotes: string[];
+  consentText: string;
+  consentedAt: string | null;
+  createdAt: string | null;
+  recordingUrl: string | null;
+}
+
+export interface VoicePageData {
+  engine: VoiceEngineHealth;
+  guideText: string;
+  consentText: string;
+  minSeconds: number;
+  maxSeconds: number;
+  profiles: VoiceProfile[];
+  activeId: string | null;
+}
+
+export interface VoiceSaveReport {
+  seconds: number;
+  rmsDb: number;
+  clipped: number;
+  guideMatch: number | null;
+  heard?: string | null;
+  warnings?: string[];
+}
+
+/** Per-candidate difficulty (backend difficulty_layers.py); null = use the challenge's setting. */
+export interface LocalDifficultyLayers {
+  overall?: string | null;
+  interview?: string | null;
+  coding?: string | null;
+  /** Coding topics for this candidate ([] = the challenge's). */
+  codingTopics?: string[];
+  /** 'on' | 'off' — the coding round for this candidate (null = the challenge's). */
+  codingRound?: 'on' | 'off' | null;
+  /** Interview length in minutes (null = the challenge's). */
+  durationMinutes?: number | null;
+}
+
+export interface CodingTopic {
+  id: string;
+  label: string;
+  problems: number;
+  byDifficulty: Record<string, number>;
+}
+
+export interface LocalEffectiveDifficulty {
+  interview: string | null;
+  interviewSource: string | null;
+  coding: string | null;
+  codingSource: string | null;
+  hasCodingRound: boolean;
+  codingTopics?: string[];
+  codingTopicsSource?: 'candidate' | 'challenge' | null;
+  codingRoundSource?: 'candidate' | 'challenge';
+  /** The length this candidate's interview runs (minutes). */
+  durationMinutes?: number | null;
+  durationSource?: 'candidate' | 'challenge';
+}
+
+export interface LocalAssignment {
+  trackChallengeId: number;
+  submitId: number;
+  challengeId: number;
+  userId: number;
+  jobId: number | null;
+  difficulty?: LocalDifficultyLayers;
+  effectiveDifficulty?: LocalEffectiveDifficulty;
+  /** The latest invite link's state (never the link itself). */
+  invite?: InviteState | null;
+  [k: string]: unknown;
+}
+
+export interface LocalHealth {
+  llm: {
+    baseUrl: string;
+    reachable: boolean;
+    models: string[];
+    defaultModel: string;
+    fastModel: string;
+    [k: string]: unknown;
+  };
+  stt: { provider: string; whisperAvailable: boolean; [k: string]: unknown };
+  tts: { provider: string; [k: string]: unknown };
+  codeRunner?: { backend: string; languages: Record<string, boolean> };
+  prompts: { activeKeys: string[]; missingKeys: string[] };
+  /** Strict offline guard (ALAN_OFFLINE_STRICT) for this server process. */
+  offline?: { strict: boolean; installed: boolean; blocked: number; lastBlocked: string | null };
+  /** Whether a new interview may start now (models up, a free slot). */
+  admission?: { ok: boolean; reason: string | null; message: string | null; active: number; limit: number };
+  /** Which M5 v4 fraud-stack layers are switched on, and what the others need. */
+  fraudStack?: {
+    tieredScoring: boolean;
+    locationV2: boolean;
+    scorecard: boolean;
+    visionModel: string | null;
+    faceVerification: boolean;
+    backgroundAnalysis: boolean;
+    screenRecordingAnalysis: boolean;
+    faceModels: { directory: string; present: boolean; runtimeInstalled: boolean };
+    voiceAnalysis: { apiKeyConfigured: boolean; enabled: boolean; ffmpegAvailable: boolean };
+  };
+  [k: string]: unknown;
+}
+
+export interface LocalJob {
+  id?: string;
+  jobId?: string;
+  queue?: string;
+  name?: string;
+  fn?: string;
+  status?: string;
+  attempts?: number;
+  attemptsMade?: number;
+  error?: string | null;
+  enqueuedAt?: string | number;
+  startedAt?: string | number | null;
+  finishedAt?: string | number | null;
+  [k: string]: unknown;
+}
+
+// ── local additions: invites, privacy, report history, expert ratings ──────
+export interface InviteState {
+  state: 'not opened' | 'opened' | 'expired' | 'revoked';
+  createdAt: string | null;
+  expiresAt: string | null;
+  firstOpenedAt: string | null;
+  lastOpenedAt: string | null;
+  openCount: number;
+}
+export interface InviteCreated extends InviteState {
+  /** `/interview/invite/<secret>` — shown once; only a hash is stored. */
+  path: string;
+}
+export interface InviteRedeemed {
+  token: string;
+  userId: number;
+  trackChallengeId: number;
+  name: string | null;
+  email: string | null;
+  admin: boolean;
+}
+export interface PrivacyView {
+  retention: { mediaDays: number; interviewDays: number; llmLogDays: number; backupDays: number };
+  deletions: { at: string; kind: string; subject: string; counts: Record<string, number>; actorUserId: number | null }[];
+  backupNote: string;
+}
+export interface ReportVersion {
+  version: number;
+  reason: string;
+  generatedAt: string | null;
+  supersededAt: string | null;
+  recommendedAction: string | null;
+  recommendationReason: string | null;
+  status: string | null;
+  policyVersion: string | null;
+}
+export type ExpertRecommendation = 'advance' | 'review' | 'do_not_advance';
+export interface CalibrationQueueItem {
+  sessionId: string;
+  role: string | null;
+  track: string;
+  completedAt: string | null;
+  ratings: number;
+  ratedByYou: boolean;
+}
+export interface CalibrationMaterial {
+  sessionId: string;
+  role: string | null;
+  track: string;
+  transcript: { role: string; text: string; typed: boolean }[];
+  code: { sectionId: string; language: string; code: string }[];
+}
+export interface CalibrationRating {
+  rater: string;
+  recommendation: ExpertRecommendation;
+  overall?: number | null;
+  transcriptQuality?: 'accurate' | 'minor_errors' | 'major_errors' | null;
+  notes?: string | null;
+}
+export interface CalibrationGroupRow {
+  group: string;
+  interviews: number;
+  agreement: number | null;
+  overallMeanDiff: number | null;
+  alanAdvanceRate: number;
+  expertAdvanceRate: number;
+}
+export interface CalibrationReport {
+  summary: {
+    interviews: number;
+    agreement: number | null;
+    confusion: Record<ExpertRecommendation, Record<ExpertRecommendation, number>>;
+    overallMeanDiff: number | null;
+    overallMeanAbsDiff: number | null;
+    falseNonAdvance: number | null;
+    expertAdvanceCases: number;
+    raterPairs: number;
+    raterAgreement: number | null;
+    raterKappa: number | null;
+  };
+  targets: { agreement: number; maxFalseNonAdvance: number; minSample: number };
+  verdict: string;
+  fairness: { inputMode: CalibrationGroupRow[]; transcriptQuality: CalibrationGroupRow[]; track: CalibrationGroupRow[] };
+  interviews: { sessionId: string; alan: ExpertRecommendation; experts: ExpertRecommendation; raters: number; inputMode: string; transcriptQuality: string | null; track: string }[];
+}

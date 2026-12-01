@@ -1,0 +1,31 @@
+{
+  "fixture": {
+    "snapshots": 40,
+    "code_bytes_per_snapshot": 60000,
+    "runs": 100,
+    "cases_per_run": 10,
+    "repetitions": 50,
+    "storage": "temporary SQLite"
+  },
+  "activity_identical": true,
+  "state_run_lookup": {
+    "before": {
+      "median_ms": 7.341,
+      "p95_ms": 9.67
+    },
+    "after": {
+      "median_ms": 0.527,
+      "p95_ms": 0.559
+    }
+  },
+  "load_activity": {
+    "before": {
+      "median_ms": 8.049,
+      "p95_ms": 9.301
+    },
+    "after": {
+      "median_ms": 1.085,
+      "p95_ms": 1.109
+    }
+  }
+}

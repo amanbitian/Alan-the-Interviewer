@@ -1,0 +1,13 @@
+flowchart LR
+  T1[Tier 1 · code<br/>D1 too short/abandoned → INCOMPLETE<br/>D2 identity ≤2 → FAKE lock<br/>D3 liveness ≤1 → FAKE lock<br/>D4 liveness = 2 → soft lock<br/>D5 suspicious activity]:::code --> CMB{Combine<br/>most severe wins}:::code
+  T2[Tier 2 · small LLM<br/>location mismatch,<br/>explicit abandonment]:::llm --> CMB
+  T3[Tier 3 · code over LLM labels<br/>claim verdicts, concern counts,<br/>session assist, clarity]:::code --> CMB
+  CMB --> V([REAL / UNCERTAIN /<br/>FAKE / INCOMPLETE]):::good
+
+classDef llm fill:#F1E9FF,stroke:#7A4FC4,color:#2B1A4D,stroke-width:1.5px
+classDef code fill:#E4F6F2,stroke:#2A8C7A,color:#103B33,stroke-width:1.5px
+classDef store fill:#FFF3DC,stroke:#C98A1A,color:#4A3208,stroke-width:1.5px
+classDef ui fill:#E6F0FC,stroke:#3A6EA5,color:#14263D,stroke-width:1.5px
+classDef ext fill:#F0F2F5,stroke:#7D8794,color:#2A2F36,stroke-width:1.5px
+classDef bad fill:#FDE8E8,stroke:#C24545,color:#4D1414,stroke-width:1.5px
+classDef good fill:#E6F6E6,stroke:#3C9A3C,color:#143D14,stroke-width:1.5px

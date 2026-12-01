@@ -1,0 +1,36 @@
+{
+ "tag": "f4-27b-rescore-v2",
+ "n": 113,
+ "failed": 0,
+ "exact": 0.478,
+ "within1": 0.956,
+ "mae": 0.59,
+ "spearman": 0.742,
+ "goodVsWeak": 0.831,
+ "lengthSpearman": 0.872,
+ "secPerAnswer": 2.03
+}
+{
+ "tag": "f4-8b-review",
+ "n": 113,
+ "failed": 0,
+ "exact": 0.416,
+ "within1": 0.894,
+ "mae": 0.73,
+ "spearman": 0.677,
+ "goodVsWeak": 0.771,
+ "lengthSpearman": 0.872,
+ "secPerAnswer": 7.15
+}
+{
+ "tag": "f4-8b-plain",
+ "n": 113,
+ "failed": 0,
+ "exact": 0.407,
+ "within1": 0.85,
+ "mae": 0.79,
+ "spearman": 0.675,
+ "goodVsWeak": 0.771,
+ "lengthSpearman": 0.872,
+ "secPerAnswer": 4.53
+}

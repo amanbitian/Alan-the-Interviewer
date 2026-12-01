@@ -1,0 +1,116 @@
+{
+ "tag": "dry-bank",
+ "mode": "structure",
+ "answers": 30,
+ "graded": 30,
+ "scored": 30,
+ "failures": [],
+ "failureCount": 0,
+ "seconds": 0.0,
+ "answerLevel": {
+  "n": 30,
+  "exact": 0.1,
+  "within1": 0.433,
+  "mae": 1.6,
+  "spearman": -0.196,
+  "goodVsWeak": 0.364,
+  "meanAlan": 2.83,
+  "meanExpected": 2.77
+ },
+ "lengthOnlyBaseline": {
+  "n": 30,
+  "exact": 0.467,
+  "within1": 0.967,
+  "mae": 0.57,
+  "spearman": 0.809,
+  "goodVsWeak": 0.909,
+  "meanAlan": 2.73,
+  "meanExpected": 2.77
+ },
+ "withinLengthBins": {
+  "0-11 words": {
+   "n": 1,
+   "exact": 0.0,
+   "within1": 0.0,
+   "mae": 2,
+   "spearman": null,
+   "goodVsWeak": 0.0,
+   "meanAlan": 4,
+   "meanExpected": 2
+  },
+  "12-23 words": {
+   "n": 14,
+   "exact": 0.214,
+   "within1": 0.5,
+   "mae": 1.43,
+   "spearman": 0.003,
+   "goodVsWeak": 0.538,
+   "meanAlan": 3,
+   "meanExpected": 1.86
+  },
+  "24-35 words": {
+   "n": 10,
+   "exact": 0.0,
+   "within1": 0.4,
+   "mae": 1.7,
+   "spearman": 0.07,
+   "goodVsWeak": 0.25,
+   "meanAlan": 2.5,
+   "meanExpected": 3.4
+  },
+  "36-47 words": {
+   "n": 4,
+   "exact": 0.0,
+   "within1": 0.5,
+   "mae": 1.75,
+   "spearman": -0.5,
+   "goodVsWeak": 0.0,
+   "meanAlan": 2.75,
+   "meanExpected": 4
+  },
+  "48+ words": {
+   "n": 1,
+   "exact": 0.0,
+   "within1": 0.0,
+   "mae": 2,
+   "spearman": null,
+   "goodVsWeak": 0.0,
+   "meanAlan": 3,
+   "meanExpected": 5
+  }
+ },
+ "candidateLevel": {
+  "n": 2,
+  "spearman": null,
+  "mae": 0.07
+ },
+ "byTrack": {
+  "domain": {
+   "n": 30,
+   "exact": 0.1,
+   "within1": 0.433,
+   "mae": 1.6,
+   "spearman": -0.196,
+   "goodVsWeak": 0.364,
+   "meanAlan": 2.83,
+   "meanExpected": 2.77
+  }
+ },
+ "byRole": {
+  "Data Science": {
+   "n": 30,
+   "exact": 0.1,
+   "within1": 0.433,
+   "mae": 1.6,
+   "spearman": -0.196,
+   "goodVsWeak": 0.364,
+   "meanAlan": 2.83,
+   "meanExpected": 2.77
+  }
+ },
+ "sameAnswerSameScore": "26/28 distinct answer texts",
+ "labels": {
+  "insufficient": 19,
+  "specific": 11
+ }
+}

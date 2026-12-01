@@ -1,0 +1,102 @@
+{
+ "serverSamples": 24,
+ "serverP50": 1391,
+ "browser transcript · old": {
+  "answers": 1215,
+  "endWaitMs": {
+   "mean": 1900,
+   "p50": 1900,
+   "p90": 1900
+  },
+  "firstSoundMs": {
+   "mean": 3442,
+   "p50": 3441,
+   "p90": 3850
+  },
+  "questionMs": {
+   "mean": 3517,
+   "p50": 3441,
+   "p90": 4402
+  },
+  "thinkingPauses": 412,
+  "cutsDuringThinking": 0,
+  "answersCut": 0,
+  "endKinds": {
+   "old": 1215
+  }
+ },
+ "browser transcript · new": {
+  "answers": 1215,
+  "endWaitMs": {
+   "mean": 1303,
+   "p50": 1300,
+   "p90": 1300
+  },
+  "firstSoundMs": {
+   "mean": 1606,
+   "p50": 1600,
+   "p90": 1600
+  },
+  "questionMs": {
+   "mean": 2920,
+   "p50": 2841,
+   "p90": 3802
+  },
+  "thinkingPauses": 412,
+  "cutsDuringThinking": 57,
+  "answersCut": 57,
+  "endKinds": {
+   "complete": 1212,
+   "trailing": 3
+  }
+ },
+ "server transcribes · old": {
+  "answers": 1215,
+  "endWaitMs": {
+   "mean": 1700,
+   "p50": 1700,
+   "p90": 1700
+  },
+  "firstSoundMs": {
+   "mean": 3242,
+   "p50": 3241,
+   "p90": 3650
+  },
+  "questionMs": {
+   "mean": 3317,
+   "p50": 3241,
+   "p90": 4202
+  },
+  "thinkingPauses": 412,
+  "cutsDuringThinking": 41,
+  "answersCut": 41,
+  "endKinds": {
+   "old": 1215
+  }
+ },
+ "server transcribes · new": {
+  "answers": 1215,
+  "endWaitMs": {
+   "mean": 1700,
+   "p50": 1700,
+   "p90": 1700
+  },
+  "firstSoundMs": {
+   "mean": 2002,
+   "p50": 2000,
+   "p90": 2000
+  },
+  "questionMs": {
+   "mean": 3317,
+   "p50": 3241,
+   "p90": 4202
+  },
+  "thinkingPauses": 412,
+  "cutsDuringThinking": 41,
+  "answersCut": 41,
+  "endKinds": {
+   "micOnly": 1214,
+   "unsure": 1
+  }
+ }
+}

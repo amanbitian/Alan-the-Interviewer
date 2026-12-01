@@ -1,0 +1,32 @@
+"""Test-session defaults (set before `alan` is imported).
+
+The parity suite compares against production behaviour, so the whole test
+session runs in `production` fidelity mode unless a test switches it. Tests of
+the fidelity-gated fixes use the `improved_mode` fixture.
+"""
+import os
+
+os.environ.setdefault("ALAN_FIDELITY_MODE", "production")
+os.environ.setdefault("ALAN_LLM_WARM_UP", "false")
+# Contract tests opt into AMD explicitly. The general suite uses its existing
+# fake providers even when the operator's .env enables the GPU gateway.
+os.environ.setdefault("ALAN_LLM_RUNTIME", "default")
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture
+def improved_mode(monkeypatch):
+    """Run one test with ALAN_FIDELITY_MODE=improved."""
+    from alan import config
+
+    monkeypatch.setenv("ALAN_FIDELITY_MODE", "improved")
+    config.get_properties.cache_clear()
+    yield config.get_properties()
+    monkeypatch.setenv("ALAN_FIDELITY_MODE", "production")
+    config.get_properties.cache_clear()
+# faster-whisper is installed locally, and "auto" would then transcribe every
+# test's placeholder audio with a real model. Tests run on the client
+# transcript; the speech-to-text tests switch the provider on themselves.
+os.environ.setdefault("ALAN_STT_PROVIDER", "client")
+os.environ.setdefault("ALAN_WHISPER_PRELOAD", "false")

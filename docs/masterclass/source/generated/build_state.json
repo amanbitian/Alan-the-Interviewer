@@ -1,0 +1,4346 @@
+{
+ "snapshot": "895ff8ca0736",
+ "errors": [],
+ "src_refs": [
+  [
+   "masterclass",
+   "system",
+   "backend/alan/main.py",
+   "_start_background_when_serving",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "system",
+   "backend/alan/main.py",
+   "lifespan",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "system",
+   "backend/alan/config.py",
+   "get_properties",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "system",
+   "backend/alan/container.py",
+   "Container",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "system",
+   "backend/alan/tech/resolver.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "system",
+   "backend/alan/services/alan/domain_track_resolver.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "system",
+   "backend/alan/services/alan/coding_round.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "system",
+   "backend/alan/services/alan/orchestrator_service.py",
+   "OrchestratorService",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "system",
+   "backend/alan/services/alan/brain/brain_llm_client.py",
+   "BrainLlmClient",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "system",
+   "backend/alan/queues.py",
+   "enqueue_job",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "system",
+   "frontend/src/App.tsx",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "workflows",
+   "backend/alan/services/alan/difficulty_layers.py",
+   "most specific",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "workflows",
+   "backend/alan/api/local.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "workflows",
+   "backend/alan/api/document_text.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "workflows",
+   "backend/alan/tech/constants.py",
+   "CODING_TOPICS",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "workflows",
+   "backend/alan/services/alan/difficulty_layers.py",
+   "apply_layers",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "workflows",
+   "backend/alan/services/alan/session_service.py",
+   "SessionService",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "workflows",
+   "backend/alan/services/admin/alan_ai_prompt_service/__init__.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "workflows",
+   "backend/alan/api/voice_clone.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "workflows",
+   "frontend/src/pages/local/HealthPage.tsx",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "workflows",
+   "backend/alan/services/alan/brain/interview_tuning.py",
+   "DEEP_MAX_FOLLOWUPS_TOTAL",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "backend",
+   "backend/alan/main.py",
+   "MAX_REQUEST_BYTES",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "backend",
+   "backend/alan/services/alan/orchestrator_service.py",
+   "answersTurnId",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "backend",
+   "backend/alan/errors.py",
+   "AppError",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "backend",
+   "backend/alan/api/common.py",
+   "respond",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "backend",
+   "backend/alan/api/auth.py",
+   "get_current_user",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "backend",
+   "backend/alan/services/alan/orchestrator_service.py",
+   "_advance_turn",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "backend",
+   "backend/alan/tech/workspace.py",
+   "MIN_RUN_GAP_S",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "backend",
+   "backend/alan/services/resume/workspace.py",
+   "start_run",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "storage",
+   "backend/alan/db.py",
+   "journal_mode=WAL",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "storage",
+   "backend/alan/db.py",
+   "db_session",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "storage",
+   "backend/alan/services/resume/workspace.py",
+   "save",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "storage",
+   "backend/scripts/backup.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "concurrency",
+   "backend/alan/queues.py",
+   "claim_token",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "concurrency",
+   "backend/alan/queues.py",
+   "reset_stale_active",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "concurrency",
+   "backend/alan/queues.py",
+   "_janitor_loop",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "concurrency",
+   "backend/alan/queues.py",
+   "recover_stuck_sessions",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "concurrency",
+   "backend/alan/main.py",
+   "_start_background_when_serving",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "concurrency",
+   "backend/alan/locks.py",
+   "held",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "state",
+   "backend/alan/services/alan/answer_continuation.py",
+   "moved on",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "state",
+   "backend/alan/services/alan/session_service.py",
+   "FORWARD_TRANSITIONS",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "state",
+   "backend/alan/models/alan/alan_interview_state.py",
+   "AlanInterviewState",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "state",
+   "backend/alan/models/alan/alan_turn_state_snapshot.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "state",
+   "backend/alan/services/alan/answer_continuation.py",
+   "STATE_SNAPSHOT_FIELDS",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "state",
+   "backend/alan/services/alan/orchestrator_service.py",
+   "_supersede_previous_answer",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "state",
+   "backend/alan/tech/state.py",
+   "new_section_state",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "state",
+   "backend/alan/services/alan/abandon_stale_sessions_service.py",
+   "STALE_IN_PROGRESS_MS",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "llm-theory",
+   "backend/alan/services/alan/brain/brain_llm_client.py",
+   "ceiling",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "llm-theory",
+   "backend/alan/services/alan/brain/brain_llm_client.py",
+   "fit_num_ctx",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "llm-theory",
+   "backend/alan/services/alan/brain/brain_llm_client.py",
+   "_strip_think_blocks",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "llm-theory",
+   "backend/alan/services/alan/brain/evaluator_warm_up.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "llm-serving",
+   "backend/alan/services/alan/brain/brain_llm_client.py",
+   "amd_dual_gpu",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "llm-serving",
+   "backend/alan/services/alan/llm_call_log_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "llm-serving",
+   "backend/alan/services/alan/brain/evaluator_warm_up.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "llm-serving",
+   "backend/alan/services/alan/brain/prompt_store.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "llm-serving",
+   "backend/prompts/README.md",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "llm-serving",
+   "backend/alan/amd_runtime.py",
+   "validate_deployment",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/answer_assessment.py",
+   "def answer_score",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/claim_extraction_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/claim_normalizer.py",
+   "ClaimNormalizer",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/chronology_engine_service.py",
+   "MAX_GAP_MONTHS",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/plan_generator.py",
+   "PlanGenerator",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/compact_domain_plan.py",
+   "STOCK_COMPACT_PLAN_VERSION",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/plan_coverage.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/plan_cache.py",
+   "cache_key",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/response_evaluator.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/answer_assessment.py",
+   "assess",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/conversation_guard.py",
+   "clean_spoken_line",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/tone_gate.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/dynamic_followup.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/scorer.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/m5_claim_scorer.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/m5_lightweight_scorer.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/scoring/m5_tiered_rules.py",
+   "combine_tiers",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "model-stages",
+   "backend/alan/services/alan/brain/json_repair.py",
+   "parse_or_repair_evaluator_json",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/dataset/import_workbook.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/dataset/grade_answers.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/dataset/run_all.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/dataset/analyze_run.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/dataset/rescore_offline.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/dataset/combine_search.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/dataset/context_probe.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/dataset/spec_bench.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/compare_labels.py",
+   "kappa",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/regression/replay_judge.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/harness/candidate.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/finetune/build_sft.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "evaluation",
+   "evaluation/resume/bench_resume_scorer.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/brain/question_bank.py",
+   "FOLLOWUP_LIFT",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/brain/brain_orchestrator.py",
+   "BrainOrchestrator",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/brain/domain_interview.py",
+   "DOMAIN_STAGE_IDS",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/brain/domain_tool_ruleout.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/brain/domain_ack_planner.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/brain/m4_v13_ack_planner.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/brain/conversation_guard.py",
+   "find_repeated_answer",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/brain/question_bank.py",
+   "bank_decision",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/brain/answer_rescorer.py",
+   "combine",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/brain/interview_tuning.py",
+   "resolve_interview_tuning",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "interview-engines",
+   "backend/alan/services/alan/domain_scoring_pipeline.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/policy.py",
+   "failingRunStreak",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/plan.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/brain.py",
+   "TechBrain",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/clarify.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/policy.py",
+   "tick",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/constants.py",
+   "HINT_STUCK_MINUTES",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/problem_bank.py",
+   "choose_from_pool",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/bank/coding.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/bank/role_coding.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/bank/topic_coding.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/bank/conversational.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/profile.py",
+   "infer_role_families",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/tech/workspace.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "backend/alan/services/alan/coding_round.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tech-engine",
+   "frontend/src/pages/interview/TechWorkspace.tsx",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "sandbox",
+   "backend/alan/tech/sandbox.py",
+   "--network",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "sandbox",
+   "backend/alan/tech/scoring.py",
+   "hidden_tests_below_",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "sandbox",
+   "backend/alan/tech/sandbox.py",
+   "outputs_match",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "sandbox",
+   "backend/alan/tech/workspace.py",
+   "MIN_RUN_GAP_S",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "sandbox",
+   "backend/alan/tech/scoring.py",
+   "adjust_section",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "sandbox",
+   "backend/alan/tech/constants.py",
+   "BAR_TABLE",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "sandbox",
+   "backend/alan/tech/config.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "sandbox",
+   "backend/alan/tech/review.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "sandbox",
+   "frontend/src/admin/AlanReviewer/TechReviewTab.tsx",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/brain/scoring/m5_tiered_rules.py",
+   "fail-open",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/post_session_pipeline_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/brain_scoring_pipeline.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/brain/scoring/m5_tiered_rules.py",
+   "aggregate",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/domain_scoring_pipeline.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/brain/domain_scorer.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/tech/scoring.py",
+   "decide_hire_level",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/fraud_stack_pipeline.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/brain/tier4/tier4_runner.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/brain/tier4/face/embedding.py",
+   "cosine_similarity",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/brain/scoring/location_v2.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/routing_engine_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/report_assembler_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/interview_summary_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/reviewer_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/api/alan_review.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "frontend/src/admin/AlanReviewer/SessionDetail.tsx",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/admin/alan_monitoring_service/__init__.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/admin/alan_monitoring_service/rates.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "verdicts",
+   "backend/alan/services/alan/audit_log_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "frontend/src/lib/endOfTurn.ts",
+   "adaptiveQuietNeeded",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "frontend/src/lib/answerCapture.ts",
+   "AnswerCapture",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "frontend/src/lib/endOfTurn.ts",
+   "adaptiveQuietNeeded",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "backend/alan/services/alan/turn_detection.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "backend/alan/services/alan/realtime_token_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "backend/alan/services/alan/speech_to_text_service.py",
+   "SpeechToTextService",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "backend/alan/services/alan/speech_vocabulary.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "backend/alan/services/alan/stt_outage.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "backend/alan/services/alan/local_turn_timing_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "frontend/src/admin/AlanReviewer/AudioTimingCard.tsx",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "evaluation/latency/live_endpointing.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "audio",
+   "backend/scripts/check_speech.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tts",
+   "voice/server.py",
+   "DECODER_STEPS",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "tts",
+   "voice/server.py",
+   "synthesize_stream",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tts",
+   "backend/alan/services/alan/voice_clone.py",
+   "check_recording",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tts",
+   "backend/alan/api/voice_clone.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tts",
+   "backend/alan/services/alan/tts/text_to_speech_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tts",
+   "backend/alan/api/alan_sessions.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tts",
+   "frontend/src/lib/tts.ts",
+   "playPcmStream",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tts",
+   "frontend/src/pages/local/VoicePage.tsx",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "tts",
+   "voice/start_voice.ps1",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "resume",
+   "backend/alan/services/resume/assessment.py",
+   "_NEGATION",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "resume",
+   "backend/alan/services/resume/documents.py",
+   "extract",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "resume",
+   "backend/alan/services/resume/assessment.py",
+   "heading_section",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "resume",
+   "backend/alan/services/resume/semantic.py",
+   "evaluate",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "resume",
+   "backend/alan/services/resume/workspace.py",
+   "save",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "resume",
+   "backend/alan/services/resume/exports.py",
+   "export",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "resume",
+   "backend/alan/models/resume.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "resume",
+   "backend/alan/api/resume.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "resume",
+   "frontend/src/pages/local/resume/ResumeScorerPage.tsx",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "resume",
+   "evaluation/resume/bench_resume_scorer.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "performance",
+   "backend/alan/services/alan/brain/evaluator_warm_up.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "performance",
+   "backend/alan/services/alan/brain/compact_domain_plan.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "performance",
+   "backend/alan/services/alan/brain/plan_cache.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "performance",
+   "backend/alan/queues.py",
+   "claim_next",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "performance",
+   "frontend/src/lib/endOfTurn.ts",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "performance",
+   "voice/server.py",
+   "synthesize_stream",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/security.py",
+   "Refusing to start",
+   true,
+   "excerpt"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/security.py",
+   "check_bind_host",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/security.py",
+   "check_secrets",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/security.py",
+   "hash_password",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/security.py",
+   "sign_media_path",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/api/auth.py",
+   "require_admin",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/scripts/create_admin.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/api/media.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/tech/sandbox.py",
+   "Sandbox",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/api/resume.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/services/alan/llm_call_log_service.py",
+   "purge_old_call_bodies",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "security",
+   "backend/alan/services/alan/voice_clone.py",
+   "MIN_GUIDE_MATCH",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "backend/alan/metrics.py",
+   "prometheus_text",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "backend/alan/api/media.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "backend/alan/services/alan/llm_call_log_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "backend/alan/services/alan/audit_log_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "backend/alan/services/alan/local_turn_timing_service.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "backend/alan/services/admin/alan_monitoring_service/__init__.py",
+   "AlanMonitoringService",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "frontend/src/admin/AlanMonitoring/index.tsx",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "frontend/src/pages/local/HealthPage.tsx",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "backend/alan/amd_runtime.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "backend/scripts/backup.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "backend/scripts/seed.py",
+   "",
+   true,
+   "ok"
+  ],
+  [
+   "masterclass",
+   "reliability",
+   "backend/scripts/import_prompts.py",
+   "",
+   true,
+   "ok"
+  ]
+ ],
+ "excerpts": 19,
+ "figures_used": {
+  "sys_context": [
+   "system",
+   "Q41",
+   "dg-system"
+  ],
+  "module_layers": [
+   "system",
+   "Q54",
+   "dg-system"
+  ],
+  "dep_graph": [
+   "system",
+   "dg-system"
+  ],
+  "track_tree": [
+   "system",
+   "dg-system"
+  ],
+  "admin_workflow": [
+   "workflows",
+   "dg-workflows"
+  ],
+  "difficulty_layers": [
+   "workflows",
+   "Q03",
+   "dg-workflows"
+  ],
+  "request_pipeline": [
+   "backend",
+   "dg-backend"
+  ],
+  "event_loop_threads": [
+   "backend",
+   "Q01",
+   "dg-backend"
+  ],
+  "idempotent_answer": [
+   "backend",
+   "Q05",
+   "dg-backend"
+  ],
+  "er_core": [
+   "storage",
+   "dg-storage"
+  ],
+  "btree": [
+   "storage",
+   "Q10",
+   "dg-storage"
+  ],
+  "wal": [
+   "storage",
+   "Q08",
+   "dg-storage"
+  ],
+  "optimistic_save": [
+   "storage",
+   "Q50",
+   "dg-storage"
+  ],
+  "job_states": [
+   "concurrency",
+   "Q51",
+   "dg-concurrency"
+  ],
+  "claim_race": [
+   "concurrency",
+   "Q07",
+   "dg-concurrency"
+  ],
+  "fencing_token": [
+   "concurrency",
+   "Q12",
+   "dg-concurrency"
+  ],
+  "lease_lock": [
+   "concurrency",
+   "Q13",
+   "dg-concurrency"
+  ],
+  "worker_lanes": [
+   "concurrency",
+   "Q45",
+   "dg-concurrency"
+  ],
+  "chart_backoff": [
+   "concurrency",
+   "Q04",
+   "dg-concurrency"
+  ],
+  "session_states": [
+   "state",
+   "dg-state"
+  ],
+  "continuation_seq": [
+   "state",
+   "Q14",
+   "dg-state"
+  ],
+  "tech_phases": [
+   "state",
+   "dg-state"
+  ],
+  "transformer_block": [
+   "llm-theory",
+   "dg-llm-theory"
+  ],
+  "attention_matrix": [
+   "llm-theory",
+   "dg-llm-theory"
+  ],
+  "kv_cache": [
+   "llm-theory",
+   "Q21",
+   "dg-llm-theory"
+  ],
+  "prefill_decode": [
+   "llm-theory",
+   "Q17",
+   "dg-llm-theory"
+  ],
+  "spec_decode": [
+   "llm-theory",
+   "Q22",
+   "dg-llm-theory"
+  ],
+  "chart_quant": [
+   "llm-theory",
+   "dg-llm-theory"
+  ],
+  "chart_bandwidth": [
+   "llm-theory",
+   "dg-llm-theory"
+  ],
+  "chart_spec": [
+   "llm-theory",
+   "dg-llm-theory"
+  ],
+  "llm_call_path": [
+   "llm-serving",
+   "Q20",
+   "dg-llm-serving"
+  ],
+  "breaker_states": [
+   "llm-serving",
+   "Q24",
+   "dg-llm-serving"
+  ],
+  "prio_gate": [
+   "llm-serving",
+   "Q23",
+   "dg-llm-serving"
+  ],
+  "dual_gpu": [
+   "llm-serving",
+   "dg-llm-serving"
+  ],
+  "model_pipeline": [
+   "model-stages",
+   "Q55",
+   "dg-model-stages"
+  ],
+  "dims_to_score": [
+   "model-stages",
+   "Q25",
+   "dg-model-stages"
+  ],
+  "plan_cache_key": [
+   "model-stages",
+   "dg-model-stages"
+  ],
+  "chart_eval_runs": [
+   "evaluation",
+   "Q26",
+   "dg-evaluation"
+  ],
+  "chart_combine": [
+   "evaluation",
+   "Q29",
+   "dg-evaluation"
+  ],
+  "conf_matrix": [
+   "evaluation",
+   "Q48",
+   "dg-evaluation"
+  ],
+  "chart_bank_bar": [
+   "evaluation",
+   "Q27",
+   "dg-evaluation"
+  ],
+  "brain_turn": [
+   "interview-engines",
+   "Q28",
+   "dg-interview-engines"
+  ],
+  "followup_tree": [
+   "interview-engines",
+   "dg-interview-engines"
+  ],
+  "tech_turn": [
+   "tech-engine",
+   "dg-tech-engine"
+  ],
+  "hint_ladder": [
+   "tech-engine",
+   "Q30",
+   "dg-tech-engine"
+  ],
+  "problem_rank": [
+   "tech-engine",
+   "Q31",
+   "dg-tech-engine"
+  ],
+  "sandbox_layers": [
+   "sandbox",
+   "Q32",
+   "dg-sandbox"
+  ],
+  "harness_flow": [
+   "sandbox",
+   "dg-sandbox"
+  ],
+  "chart_hire_bar": [
+   "sandbox",
+   "Q33",
+   "dg-sandbox"
+  ],
+  "m5_tiers": [
+   "verdicts",
+   "Q34",
+   "dg-verdicts"
+  ],
+  "fraud_stack": [
+   "verdicts",
+   "dg-verdicts"
+  ],
+  "review_flow": [
+   "verdicts",
+   "dg-verdicts"
+  ],
+  "chart_vad": [
+   "audio",
+   "Q52",
+   "dg-audio"
+  ],
+  "chart_spectrogram": [
+   "audio",
+   "Q36",
+   "dg-audio"
+  ],
+  "eot_tree": [
+   "audio",
+   "Q35",
+   "dg-audio"
+  ],
+  "ack_timeline": [
+   "audio",
+   "dg-audio"
+  ],
+  "whisper_arch": [
+   "audio",
+   "dg-audio"
+  ],
+  "chart_eot": [
+   "audio",
+   "dg-audio"
+  ],
+  "voice_stream": [
+   "tts",
+   "Q37",
+   "dg-tts"
+  ],
+  "webaudio_sched": [
+   "tts",
+   "dg-tts"
+  ],
+  "chart_voice": [
+   "tts",
+   "dg-tts"
+  ],
+  "resume_pipeline": [
+   "resume",
+   "dg-resume"
+  ],
+  "match_flow": [
+   "resume",
+   "Q38",
+   "dg-resume"
+  ],
+  "chart_latency_budget": [
+   "performance",
+   "Q40",
+   "dg-performance"
+  ],
+  "chart_littles": [
+   "performance",
+   "Q42",
+   "dg-performance"
+  ],
+  "chart_vram": [
+   "performance",
+   "Q18",
+   "dg-performance"
+  ],
+  "trust_boundaries": [
+   "security",
+   "Q43",
+   "dg-security"
+  ],
+  "signed_url": [
+   "security",
+   "dg-security"
+  ],
+  "recovery_map": [
+   "reliability",
+   "dg-reliability"
+  ],
+  "observability": [
+   "reliability",
+   "Q46",
+   "dg-reliability"
+  ],
+  "test_pyramid": [
+   "reliability",
+   "dg-reliability"
+  ]
+ },
+ "figures_defined": [
+  "ack_timeline",
+  "admin_workflow",
+  "attention_matrix",
+  "brain_turn",
+  "breaker_states",
+  "btree",
+  "chart_backoff",
+  "chart_bandwidth",
+  "chart_bank_bar",
+  "chart_combine",
+  "chart_eot",
+  "chart_eval_runs",
+  "chart_hire_bar",
+  "chart_latency_budget",
+  "chart_littles",
+  "chart_quant",
+  "chart_spec",
+  "chart_spectrogram",
+  "chart_vad",
+  "chart_voice",
+  "chart_vram",
+  "claim_race",
+  "conf_matrix",
+  "continuation_seq",
+  "dep_graph",
+  "difficulty_layers",
+  "dims_to_score",
+  "dual_gpu",
+  "eot_tree",
+  "er_core",
+  "event_loop_threads",
+  "fencing_token",
+  "followup_tree",
+  "fraud_stack",
+  "harness_flow",
+  "hint_ladder",
+  "idempotent_answer",
+  "job_states",
+  "kv_cache",
+  "lease_lock",
+  "llm_call_path",
+  "m5_tiers",
+  "match_flow",
+  "model_pipeline",
+  "module_layers",
+  "observability",
+  "optimistic_save",
+  "plan_cache_key",
+  "prefill_decode",
+  "prio_gate",
+  "problem_rank",
+  "recovery_map",
+  "request_pipeline",
+  "resume_pipeline",
+  "review_flow",
+  "sandbox_layers",
+  "session_states",
+  "signed_url",
+  "spec_decode",
+  "sys_context",
+  "tech_phases",
+  "tech_turn",
+  "test_pyramid",
+  "track_tree",
+  "transformer_block",
+  "trust_boundaries",
+  "voice_stream",
+  "wal",
+  "webaudio_sched",
+  "whisper_arch",
+  "worker_lanes"
+ ],
+ "masterclass_pages": {
+  "audio-a-learning-objectives": 107,
+  "audio-b-prerequisite-knowledge": 107,
+  "audio-c-first-principles-explanation": 107,
+  "audio-d-visual-explanation": 108,
+  "audio-e-mathematical-foundations": 111,
+  "audio-f-algorithms-and-data-structures": 111,
+  "audio-g-actual-repository-implementation": 112,
+  "audio-h-end-to-end-worked-example": 112,
+  "audio-i-architecture-and-design-rationale": 113,
+  "audio-j-failure-scenarios-and-edge-cases": 113,
+  "audio-k-performance-analysis": 113,
+  "audio-l-testing-and-verification": 113,
+  "audio-m-improvements-and-production-considerations": 113,
+  "audio-n-common-misconceptions": 114,
+  "audio-o-key-takeaways": 114,
+  "audio-p-interview-preparation": 114,
+  "audio-q-practical-laboratory": 114,
+  "backend-a-learning-objectives": 21,
+  "backend-b-prerequisite-knowledge": 21,
+  "backend-c-first-principles-explanation": 21,
+  "backend-d-visual-explanation": 22,
+  "backend-e-mathematical-foundations": 23,
+  "backend-f-algorithms-and-data-structures": 23,
+  "backend-g-actual-repository-implementation": 24,
+  "backend-h-end-to-end-worked-example": 25,
+  "backend-i-architecture-and-design-rationale": 25,
+  "backend-j-failure-scenarios-and-edge-cases": 25,
+  "backend-k-performance-analysis": 26,
+  "backend-l-testing-and-verification": 26,
+  "backend-m-improvements-and-production-considerations": 26,
+  "backend-n-common-misconceptions": 26,
+  "backend-o-key-takeaways": 26,
+  "backend-p-interview-preparation": 27,
+  "backend-q-practical-laboratory": 27,
+  "ch-audio": 107,
+  "ch-backend": 21,
+  "ch-concurrency": 35,
+  "ch-evaluation": 75,
+  "ch-interview-engines": 82,
+  "ch-llm-serving": 60,
+  "ch-llm-theory": 50,
+  "ch-model-stages": 68,
+  "ch-performance": 128,
+  "ch-reliability": 140,
+  "ch-resume": 121,
+  "ch-sandbox": 94,
+  "ch-security": 134,
+  "ch-state": 43,
+  "ch-storage": 28,
+  "ch-system": 6,
+  "ch-tech-engine": 88,
+  "ch-tts": 115,
+  "ch-verdicts": 101,
+  "ch-workflows": 15,
+  "concurrency-a-learning-objectives": 35,
+  "concurrency-b-prerequisite-knowledge": 35,
+  "concurrency-c-first-principles-explanation": 35,
+  "concurrency-d-visual-explanation": 36,
+  "concurrency-e-mathematical-foundations": 38,
+  "concurrency-f-algorithms-and-data-structures": 39,
+  "concurrency-g-actual-repository-implementation": 39,
+  "concurrency-h-end-to-end-worked-example": 40,
+  "concurrency-i-architecture-and-design-rationale": 41,
+  "concurrency-j-failure-scenarios-and-edge-cases": 41,
+  "concurrency-k-performance-analysis": 41,
+  "concurrency-l-testing-and-verification": 41,
+  "concurrency-m-improvements-and-production-considerations": 41,
+  "concurrency-n-common-misconceptions": 42,
+  "concurrency-o-key-takeaways": 42,
+  "concurrency-p-interview-preparation": 42,
+  "concurrency-q-practical-laboratory": 42,
+  "contents": 2,
+  "eq-attention": 54,
+  "eq-fitctx": 54,
+  "eq-supersede": 45,
+  "evaluation-a-learning-objectives": 75,
+  "evaluation-b-prerequisite-knowledge": 75,
+  "evaluation-c-first-principles-explanation": 75,
+  "evaluation-d-visual-explanation": 76,
+  "evaluation-e-mathematical-foundations": 77,
+  "evaluation-f-algorithms-and-data-structures": 78,
+  "evaluation-g-actual-repository-implementation": 78,
+  "evaluation-h-end-to-end-worked-example": 79,
+  "evaluation-i-architecture-and-design-rationale": 79,
+  "evaluation-j-failure-scenarios-and-edge-cases": 80,
+  "evaluation-k-performance-analysis": 80,
+  "evaluation-l-testing-and-verification": 80,
+  "evaluation-m-improvements-and-production-considerations": 80,
+  "evaluation-n-common-misconceptions": 80,
+  "evaluation-o-key-takeaways": 80,
+  "evaluation-p-interview-preparation": 81,
+  "evaluation-q-practical-laboratory": 81,
+  "fig-ack_timeline": 110,
+  "fig-admin_workflow": 16,
+  "fig-attention_matrix": 52,
+  "fig-brain_turn": 83,
+  "fig-breaker_states": 62,
+  "fig-btree": 29,
+  "fig-chart_backoff": 38,
+  "fig-chart_bandwidth": 57,
+  "fig-chart_bank_bar": 77,
+  "fig-chart_combine": 76,
+  "fig-chart_eot": 111,
+  "fig-chart_eval_runs": 76,
+  "fig-chart_hire_bar": 96,
+  "fig-chart_latency_budget": 129,
+  "fig-chart_littles": 129,
+  "fig-chart_quant": 56,
+  "fig-chart_spec": 57,
+  "fig-chart_spectrogram": 109,
+  "fig-chart_vad": 108,
+  "fig-chart_voice": 117,
+  "fig-chart_vram": 130,
+  "fig-claim_race": 36,
+  "fig-conf_matrix": 77,
+  "fig-continuation_seq": 44,
+  "fig-dep_graph": 8,
+  "fig-difficulty_layers": 16,
+  "fig-dims_to_score": 70,
+  "fig-dual_gpu": 63,
+  "fig-eot_tree": 109,
+  "fig-er_core": 29,
+  "fig-event_loop_threads": 22,
+  "fig-fencing_token": 37,
+  "fig-followup_tree": 84,
+  "fig-fraud_stack": 102,
+  "fig-harness_flow": 96,
+  "fig-hint_ladder": 89,
+  "fig-idempotent_answer": 23,
+  "fig-job_states": 36,
+  "fig-kv_cache": 53,
+  "fig-lease_lock": 37,
+  "fig-llm_call_path": 61,
+  "fig-m5_tiers": 102,
+  "fig-match_flow": 123,
+  "fig-model_pipeline": 69,
+  "fig-module_layers": 8,
+  "fig-observability": 141,
+  "fig-optimistic_save": 30,
+  "fig-plan_cache_key": 70,
+  "fig-prefill_decode": 53,
+  "fig-prio_gate": 62,
+  "fig-problem_rank": 90,
+  "fig-recovery_map": 141,
+  "fig-request_pipeline": 22,
+  "fig-resume_pipeline": 122,
+  "fig-review_flow": 103,
+  "fig-sandbox_layers": 95,
+  "fig-session_states": 44,
+  "fig-signed_url": 136,
+  "fig-spec_decode": 53,
+  "fig-sys_context": 7,
+  "fig-tech_phases": 45,
+  "fig-tech_turn": 89,
+  "fig-test_pyramid": 142,
+  "fig-track_tree": 9,
+  "fig-transformer_block": 52,
+  "fig-trust_boundaries": 135,
+  "fig-voice_stream": 116,
+  "fig-wal": 30,
+  "fig-webaudio_sched": 116,
+  "fig-whisper_arch": 110,
+  "fig-worker_lanes": 38,
+  "front-chapter-structure": 4,
+  "front-companion-documents": 5,
+  "front-study-paths": 4,
+  "front-what-the-labels-mean": 4,
+  "front-where-the-numbers-come-from": 5,
+  "how-to-use": 4,
+  "interview-engines-a-learning-objectives": 82,
+  "interview-engines-b-prerequisite-knowledge": 82,
+  "interview-engines-c-first-principles-explanation": 82,
+  "interview-engines-d-visual-explanation": 83,
+  "interview-engines-e-mathematical-foundations": 84,
+  "interview-engines-f-algorithms-and-data-structures": 84,
+  "interview-engines-g-actual-repository-implementation": 85,
+  "interview-engines-h-end-to-end-worked-example": 86,
+  "interview-engines-i-architecture-and-design-rationale": 86,
+  "interview-engines-j-failure-scenarios-and-edge-cases": 86,
+  "interview-engines-k-performance-analysis": 86,
+  "interview-engines-l-testing-and-verification": 87,
+  "interview-engines-m-improvements-and-production-considerations": 87,
+  "interview-engines-n-common-misconceptions": 87,
+  "interview-engines-o-key-takeaways": 87,
+  "interview-engines-p-interview-preparation": 87,
+  "interview-engines-q-practical-laboratory": 87,
+  "llm-serving-a-learning-objectives": 60,
+  "llm-serving-b-prerequisite-knowledge": 60,
+  "llm-serving-c-first-principles-explanation": 60,
+  "llm-serving-d-visual-explanation": 61,
+  "llm-serving-e-mathematical-foundations": 63,
+  "llm-serving-f-algorithms-and-data-structures": 63,
+  "llm-serving-g-actual-repository-implementation": 64,
+  "llm-serving-h-end-to-end-worked-example": 65,
+  "llm-serving-i-architecture-and-design-rationale": 66,
+  "llm-serving-j-failure-scenarios-and-edge-cases": 66,
+  "llm-serving-k-performance-analysis": 66,
+  "llm-serving-l-testing-and-verification": 66,
+  "llm-serving-m-improvements-and-production-considerations": 66,
+  "llm-serving-n-common-misconceptions": 67,
+  "llm-serving-o-key-takeaways": 67,
+  "llm-serving-p-interview-preparation": 67,
+  "llm-serving-q-practical-laboratory": 67,
+  "llm-theory-a-learning-objectives": 50,
+  "llm-theory-b-prerequisite-knowledge": 50,
+  "llm-theory-c-first-principles-explanation": 50,
+  "llm-theory-d-visual-explanation": 52,
+  "llm-theory-e-mathematical-foundations": 54,
+  "llm-theory-f-algorithms-and-data-structures": 54,
+  "llm-theory-g-actual-repository-implementation": 55,
+  "llm-theory-h-end-to-end-worked-example": 55,
+  "llm-theory-i-architecture-and-design-rationale": 56,
+  "llm-theory-j-failure-scenarios-and-edge-cases": 56,
+  "llm-theory-k-performance-analysis": 56,
+  "llm-theory-l-testing-and-verification": 57,
+  "llm-theory-m-improvements-and-production-considerations": 58,
+  "llm-theory-n-common-misconceptions": 58,
+  "llm-theory-o-key-takeaways": 58,
+  "llm-theory-p-interview-preparation": 58,
+  "llm-theory-q-practical-laboratory": 58,
+  "model-stages-a-learning-objectives": 68,
+  "model-stages-b-prerequisite-knowledge": 68,
+  "model-stages-c-first-principles-explanation": 68,
+  "model-stages-d-visual-explanation": 69,
+  "model-stages-e-mathematical-foundations": 70,
+  "model-stages-f-algorithms-and-data-structures": 71,
+  "model-stages-g-actual-repository-implementation": 71,
+  "model-stages-h-end-to-end-worked-example": 72,
+  "model-stages-i-architecture-and-design-rationale": 73,
+  "model-stages-j-failure-scenarios-and-edge-cases": 73,
+  "model-stages-k-performance-analysis": 73,
+  "model-stages-l-testing-and-verification": 73,
+  "model-stages-m-improvements-and-production-considerations": 73,
+  "model-stages-n-common-misconceptions": 74,
+  "model-stages-o-key-takeaways": 74,
+  "model-stages-p-interview-preparation": 74,
+  "model-stages-q-practical-laboratory": 74,
+  "part-ai-and-llm-engineering": 50,
+  "part-backend-and-data-foundations": 21,
+  "part-document-intelligence": 121,
+  "part-interview-engines": 82,
+  "part-orientation": 6,
+  "part-production-engineering": 128,
+  "part-real-time-speech": 107,
+  "performance-a-learning-objectives": 128,
+  "performance-b-prerequisite-knowledge": 128,
+  "performance-c-first-principles-explanation": 128,
+  "performance-d-visual-explanation": 129,
+  "performance-e-mathematical-foundations": 130,
+  "performance-f-algorithms-and-data-structures": 131,
+  "performance-g-actual-repository-implementation": 131,
+  "performance-h-end-to-end-worked-example": 131,
+  "performance-i-architecture-and-design-rationale": 131,
+  "performance-j-failure-scenarios-and-edge-cases": 132,
+  "performance-k-performance-analysis": 132,
+  "performance-l-testing-and-verification": 132,
+  "performance-m-improvements-and-production-considerations": 132,
+  "performance-n-common-misconceptions": 132,
+  "performance-o-key-takeaways": 132,
+  "performance-p-interview-preparation": 133,
+  "performance-q-practical-laboratory": 133,
+  "reliability-a-learning-objectives": 140,
+  "reliability-b-prerequisite-knowledge": 140,
+  "reliability-c-first-principles-explanation": 140,
+  "reliability-d-visual-explanation": 141,
+  "reliability-e-mathematical-foundations": 142,
+  "reliability-f-algorithms-and-data-structures": 142,
+  "reliability-g-actual-repository-implementation": 143,
+  "reliability-h-end-to-end-worked-example": 143,
+  "reliability-i-architecture-and-design-rationale": 143,
+  "reliability-j-failure-scenarios-and-edge-cases": 144,
+  "reliability-k-performance-analysis": 144,
+  "reliability-l-testing-and-verification": 144,
+  "reliability-m-improvements-and-production-considerations": 144,
+  "reliability-n-common-misconceptions": 144,
+  "reliability-o-key-takeaways": 144,
+  "reliability-p-interview-preparation": 144,
+  "reliability-q-practical-laboratory": 145,
+  "resume-a-learning-objectives": 121,
+  "resume-b-prerequisite-knowledge": 121,
+  "resume-c-first-principles-explanation": 121,
+  "resume-d-visual-explanation": 122,
+  "resume-e-mathematical-foundations": 123,
+  "resume-f-algorithms-and-data-structures": 124,
+  "resume-g-actual-repository-implementation": 124,
+  "resume-h-end-to-end-worked-example": 125,
+  "resume-i-architecture-and-design-rationale": 125,
+  "resume-j-failure-scenarios-and-edge-cases": 125,
+  "resume-k-performance-analysis": 126,
+  "resume-l-testing-and-verification": 126,
+  "resume-m-improvements-and-production-considerations": 126,
+  "resume-n-common-misconceptions": 126,
+  "resume-o-key-takeaways": 126,
+  "resume-p-interview-preparation": 126,
+  "resume-q-practical-laboratory": 127,
+  "rev-common-engineering-mistakes-this-codebase-avoided-or-fixed": 148,
+  "rev-flashcards": 150,
+  "rev-glossary": 153,
+  "rev-how-the-ideas-connect": 148,
+  "rev-map": 148,
+  "rev-recommended-reading": 149,
+  "rev-self-assessment-answer-then-check-the-chapter": 148,
+  "rev-summaries": 146,
+  "rev-troubleshooting-guide": 149,
+  "sandbox-a-learning-objectives": 94,
+  "sandbox-b-prerequisite-knowledge": 94,
+  "sandbox-c-first-principles-explanation": 94,
+  "sandbox-d-visual-explanation": 95,
+  "sandbox-e-mathematical-foundations": 96,
+  "sandbox-f-algorithms-and-data-structures": 97,
+  "sandbox-g-actual-repository-implementation": 97,
+  "sandbox-h-end-to-end-worked-example": 98,
+  "sandbox-i-architecture-and-design-rationale": 98,
+  "sandbox-j-failure-scenarios-and-edge-cases": 99,
+  "sandbox-k-performance-analysis": 99,
+  "sandbox-l-testing-and-verification": 99,
+  "sandbox-m-improvements-and-production-considerations": 99,
+  "sandbox-n-common-misconceptions": 99,
+  "sandbox-o-key-takeaways": 99,
+  "sandbox-p-interview-preparation": 100,
+  "sandbox-q-practical-laboratory": 100,
+  "security-a-learning-objectives": 134,
+  "security-b-prerequisite-knowledge": 134,
+  "security-c-first-principles-explanation": 134,
+  "security-d-visual-explanation": 135,
+  "security-e-mathematical-foundations": 136,
+  "security-f-algorithms-and-data-structures": 136,
+  "security-g-actual-repository-implementation": 137,
+  "security-h-end-to-end-worked-example": 138,
+  "security-i-architecture-and-design-rationale": 138,
+  "security-j-failure-scenarios-and-edge-cases": 138,
+  "security-k-performance-analysis": 138,
+  "security-l-testing-and-verification": 138,
+  "security-m-improvements-and-production-considerations": 139,
+  "security-n-common-misconceptions": 139,
+  "security-o-key-takeaways": 139,
+  "security-p-interview-preparation": 139,
+  "security-q-practical-laboratory": 139,
+  "state-a-learning-objectives": 43,
+  "state-b-prerequisite-knowledge": 43,
+  "state-c-first-principles-explanation": 43,
+  "state-d-visual-explanation": 44,
+  "state-e-mathematical-foundations": 45,
+  "state-f-algorithms-and-data-structures": 45,
+  "state-g-actual-repository-implementation": 46,
+  "state-h-end-to-end-worked-example": 47,
+  "state-i-architecture-and-design-rationale": 47,
+  "state-j-failure-scenarios-and-edge-cases": 47,
+  "state-k-performance-analysis": 48,
+  "state-l-testing-and-verification": 48,
+  "state-m-improvements-and-production-considerations": 48,
+  "state-n-common-misconceptions": 48,
+  "state-o-key-takeaways": 48,
+  "state-p-interview-preparation": 48,
+  "state-q-practical-laboratory": 48,
+  "storage-a-learning-objectives": 28,
+  "storage-b-prerequisite-knowledge": 28,
+  "storage-c-first-principles-explanation": 28,
+  "storage-d-visual-explanation": 29,
+  "storage-e-mathematical-foundations": 30,
+  "storage-f-algorithms-and-data-structures": 31,
+  "storage-g-actual-repository-implementation": 31,
+  "storage-h-end-to-end-worked-example": 32,
+  "storage-i-architecture-and-design-rationale": 33,
+  "storage-j-failure-scenarios-and-edge-cases": 33,
+  "storage-k-performance-analysis": 33,
+  "storage-l-testing-and-verification": 33,
+  "storage-m-improvements-and-production-considerations": 33,
+  "storage-n-common-misconceptions": 34,
+  "storage-o-key-takeaways": 34,
+  "storage-p-interview-preparation": 34,
+  "storage-q-practical-laboratory": 34,
+  "system-a-learning-objectives": 6,
+  "system-b-prerequisite-knowledge": 6,
+  "system-c-first-principles-explanation": 6,
+  "system-d-visual-explanation": 7,
+  "system-e-mathematical-foundations": 9,
+  "system-f-algorithms-and-data-structures": 9,
+  "system-g-actual-repository-implementation": 10,
+  "system-h-end-to-end-worked-example": 11,
+  "system-i-architecture-and-design-rationale": 12,
+  "system-j-failure-scenarios-and-edge-cases": 12,
+  "system-k-performance-analysis": 13,
+  "system-l-testing-and-verification": 13,
+  "system-m-improvements-and-production-considerations": 13,
+  "system-n-common-misconceptions": 13,
+  "system-o-key-takeaways": 13,
+  "system-p-interview-preparation": 14,
+  "system-q-practical-laboratory": 14,
+  "tech-engine-a-learning-objectives": 88,
+  "tech-engine-b-prerequisite-knowledge": 88,
+  "tech-engine-c-first-principles-explanation": 88,
+  "tech-engine-d-visual-explanation": 89,
+  "tech-engine-e-mathematical-foundations": 90,
+  "tech-engine-f-algorithms-and-data-structures": 90,
+  "tech-engine-g-actual-repository-implementation": 91,
+  "tech-engine-h-end-to-end-worked-example": 91,
+  "tech-engine-i-architecture-and-design-rationale": 92,
+  "tech-engine-j-failure-scenarios-and-edge-cases": 92,
+  "tech-engine-k-performance-analysis": 92,
+  "tech-engine-l-testing-and-verification": 92,
+  "tech-engine-m-improvements-and-production-considerations": 92,
+  "tech-engine-n-common-misconceptions": 93,
+  "tech-engine-o-key-takeaways": 93,
+  "tech-engine-p-interview-preparation": 93,
+  "tech-engine-q-practical-laboratory": 93,
+  "tts-a-learning-objectives": 115,
+  "tts-b-prerequisite-knowledge": 115,
+  "tts-c-first-principles-explanation": 115,
+  "tts-d-visual-explanation": 116,
+  "tts-e-mathematical-foundations": 117,
+  "tts-f-algorithms-and-data-structures": 117,
+  "tts-g-actual-repository-implementation": 118,
+  "tts-h-end-to-end-worked-example": 118,
+  "tts-i-architecture-and-design-rationale": 118,
+  "tts-j-failure-scenarios-and-edge-cases": 119,
+  "tts-k-performance-analysis": 119,
+  "tts-l-testing-and-verification": 119,
+  "tts-m-improvements-and-production-considerations": 119,
+  "tts-n-common-misconceptions": 119,
+  "tts-o-key-takeaways": 119,
+  "tts-p-interview-preparation": 120,
+  "tts-q-practical-laboratory": 120,
+  "verdicts-a-learning-objectives": 101,
+  "verdicts-b-prerequisite-knowledge": 101,
+  "verdicts-c-first-principles-explanation": 101,
+  "verdicts-d-visual-explanation": 102,
+  "verdicts-e-mathematical-foundations": 103,
+  "verdicts-f-algorithms-and-data-structures": 103,
+  "verdicts-g-actual-repository-implementation": 104,
+  "verdicts-h-end-to-end-worked-example": 104,
+  "verdicts-i-architecture-and-design-rationale": 105,
+  "verdicts-j-failure-scenarios-and-edge-cases": 105,
+  "verdicts-k-performance-analysis": 105,
+  "verdicts-l-testing-and-verification": 105,
+  "verdicts-m-improvements-and-production-considerations": 105,
+  "verdicts-n-common-misconceptions": 106,
+  "verdicts-o-key-takeaways": 106,
+  "verdicts-p-interview-preparation": 106,
+  "verdicts-q-practical-laboratory": 106,
+  "workflows-a-learning-objectives": 15,
+  "workflows-b-prerequisite-knowledge": 15,
+  "workflows-c-first-principles-explanation": 15,
+  "workflows-d-visual-explanation": 16,
+  "workflows-e-mathematical-foundations": 16,
+  "workflows-f-algorithms-and-data-structures": 17,
+  "workflows-g-actual-repository-implementation": 17,
+  "workflows-h-end-to-end-worked-example": 18,
+  "workflows-i-architecture-and-design-rationale": 19,
+  "workflows-j-failure-scenarios-and-edge-cases": 19,
+  "workflows-k-performance-analysis": 19,
+  "workflows-l-testing-and-verification": 19,
+  "workflows-m-improvements-and-production-considerations": 19,
+  "workflows-n-common-misconceptions": 20,
+  "workflows-o-key-takeaways": 20,
+  "workflows-p-interview-preparation": 20,
+  "workflows-q-practical-laboratory": 20
+ },
+ "handbook_pages": {
+  "contents": 2,
+  "hb-intro": 4,
+  "q-Q01": 5,
+  "fig-event_loop_threads": 6,
+  "q-Q02": 7,
+  "q-Q03": 9,
+  "fig-difficulty_layers": 10,
+  "q-Q04": 11,
+  "fig-chart_backoff": 12,
+  "q-Q05": 13,
+  "fig-idempotent_answer": 14,
+  "q-Q06": 15,
+  "q-Q07": 17,
+  "fig-claim_race": 18,
+  "q-Q08": 19,
+  "fig-wal": 20,
+  "q-Q09": 21,
+  "q-Q10": 23,
+  "fig-btree": 23,
+  "q-Q11": 24,
+  "q-Q12": 26,
+  "fig-fencing_token": 27,
+  "q-Q13": 28,
+  "fig-lease_lock": 29,
+  "q-Q14": 30,
+  "fig-continuation_seq": 31,
+  "q-Q15": 32,
+  "q-Q16": 34,
+  "q-Q17": 36,
+  "fig-prefill_decode": 36,
+  "q-Q18": 37,
+  "fig-chart_vram": 38,
+  "q-Q19": 39,
+  "q-Q20": 41,
+  "fig-llm_call_path": 42,
+  "q-Q21": 43,
+  "fig-kv_cache": 44,
+  "q-Q22": 45,
+  "fig-spec_decode": 46,
+  "q-Q23": 47,
+  "fig-prio_gate": 48,
+  "q-Q24": 49,
+  "fig-breaker_states": 50,
+  "q-Q25": 51,
+  "fig-dims_to_score": 52,
+  "q-Q26": 53,
+  "fig-chart_eval_runs": 54,
+  "q-Q27": 55,
+  "fig-chart_bank_bar": 56,
+  "q-Q28": 57,
+  "fig-brain_turn": 58,
+  "q-Q29": 59,
+  "fig-chart_combine": 60,
+  "q-Q30": 61,
+  "fig-hint_ladder": 62,
+  "q-Q31": 63,
+  "fig-problem_rank": 63,
+  "q-Q32": 65,
+  "fig-sandbox_layers": 66,
+  "q-Q33": 67,
+  "fig-chart_hire_bar": 68,
+  "q-Q34": 69,
+  "fig-m5_tiers": 70,
+  "q-Q35": 71,
+  "fig-eot_tree": 72,
+  "q-Q36": 73,
+  "fig-chart_spectrogram": 74,
+  "q-Q37": 75,
+  "fig-voice_stream": 76,
+  "q-Q38": 77,
+  "fig-match_flow": 78,
+  "q-Q39": 79,
+  "q-Q40": 81,
+  "fig-chart_latency_budget": 82,
+  "q-Q41": 83,
+  "fig-sys_context": 84,
+  "q-Q42": 85,
+  "fig-chart_littles": 86,
+  "q-Q43": 87,
+  "fig-trust_boundaries": 88,
+  "q-Q44": 89,
+  "q-Q45": 91,
+  "fig-worker_lanes": 92,
+  "q-Q46": 93,
+  "fig-observability": 94,
+  "q-Q47": 95,
+  "q-Q48": 96,
+  "fig-conf_matrix": 97,
+  "q-Q49": 98,
+  "q-Q50": 99,
+  "fig-optimistic_save": 100,
+  "q-Q51": 101,
+  "fig-job_states": 102,
+  "q-Q52": 103,
+  "fig-chart_vad": 104,
+  "q-Q53": 105,
+  "q-Q54": 106,
+  "fig-module_layers": 108,
+  "q-Q55": 109,
+  "fig-model_pipeline": 110,
+  "q-Q56": 111
+ },
+ "heads": {
+  "system": [
+   [
+    2,
+    "system-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "system-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "system-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "system-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "system-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "system-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "system-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "system-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "system-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "system-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "system-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "system-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "system-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "system-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "system-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "system-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "system-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "workflows": [
+   [
+    2,
+    "workflows-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "workflows-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "workflows-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "workflows-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "workflows-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "workflows-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "workflows-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "workflows-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "workflows-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "workflows-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "workflows-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "workflows-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "workflows-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "workflows-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "workflows-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "workflows-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "workflows-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "backend": [
+   [
+    2,
+    "backend-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "backend-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "backend-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "backend-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "backend-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "backend-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "backend-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "backend-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "backend-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "backend-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "backend-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "backend-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "backend-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "backend-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "backend-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "backend-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "backend-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "storage": [
+   [
+    2,
+    "storage-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "storage-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "storage-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "storage-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "storage-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "storage-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "storage-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "storage-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "storage-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "storage-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "storage-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "storage-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "storage-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "storage-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "storage-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "storage-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "storage-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "concurrency": [
+   [
+    2,
+    "concurrency-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "concurrency-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "concurrency-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "concurrency-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "concurrency-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "concurrency-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "concurrency-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "concurrency-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "concurrency-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "concurrency-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "concurrency-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "concurrency-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "concurrency-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "concurrency-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "concurrency-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "concurrency-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "concurrency-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "state": [
+   [
+    2,
+    "state-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "state-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "state-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "state-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "state-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "state-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "state-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "state-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "state-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "state-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "state-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "state-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "state-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "state-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "state-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "state-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "state-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "llm-theory": [
+   [
+    2,
+    "llm-theory-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "llm-theory-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "llm-theory-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "llm-theory-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "llm-theory-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "llm-theory-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "llm-theory-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "llm-theory-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "llm-theory-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "llm-theory-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "llm-theory-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "llm-theory-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "llm-theory-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "llm-theory-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "llm-theory-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "llm-theory-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "llm-theory-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "llm-serving": [
+   [
+    2,
+    "llm-serving-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "llm-serving-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "llm-serving-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "llm-serving-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "llm-serving-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "llm-serving-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "llm-serving-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "llm-serving-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "llm-serving-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "llm-serving-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "llm-serving-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "llm-serving-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "llm-serving-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "llm-serving-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "llm-serving-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "llm-serving-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "llm-serving-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "model-stages": [
+   [
+    2,
+    "model-stages-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "model-stages-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "model-stages-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "model-stages-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "model-stages-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "model-stages-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "model-stages-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "model-stages-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "model-stages-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "model-stages-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "model-stages-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "model-stages-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "model-stages-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "model-stages-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "model-stages-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "model-stages-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "model-stages-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "evaluation": [
+   [
+    2,
+    "evaluation-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "evaluation-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "evaluation-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "evaluation-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "evaluation-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "evaluation-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "evaluation-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "evaluation-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "evaluation-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "evaluation-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "evaluation-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "evaluation-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "evaluation-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "evaluation-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "evaluation-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "evaluation-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "evaluation-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "interview-engines": [
+   [
+    2,
+    "interview-engines-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "interview-engines-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "interview-engines-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "interview-engines-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "interview-engines-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "interview-engines-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "interview-engines-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "interview-engines-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "interview-engines-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "interview-engines-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "interview-engines-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "interview-engines-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "interview-engines-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "interview-engines-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "interview-engines-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "interview-engines-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "interview-engines-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "tech-engine": [
+   [
+    2,
+    "tech-engine-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "tech-engine-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "tech-engine-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "tech-engine-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "tech-engine-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "tech-engine-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "tech-engine-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "tech-engine-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "tech-engine-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "tech-engine-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "tech-engine-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "tech-engine-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "tech-engine-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "tech-engine-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "tech-engine-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "tech-engine-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "tech-engine-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "sandbox": [
+   [
+    2,
+    "sandbox-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "sandbox-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "sandbox-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "sandbox-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "sandbox-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "sandbox-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "sandbox-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "sandbox-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "sandbox-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "sandbox-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "sandbox-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "sandbox-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "sandbox-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "sandbox-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "sandbox-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "sandbox-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "sandbox-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "verdicts": [
+   [
+    2,
+    "verdicts-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "verdicts-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "verdicts-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "verdicts-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "verdicts-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "verdicts-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "verdicts-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "verdicts-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "verdicts-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "verdicts-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "verdicts-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "verdicts-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "verdicts-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "verdicts-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "verdicts-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "verdicts-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "verdicts-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "audio": [
+   [
+    2,
+    "audio-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "audio-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "audio-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "audio-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "audio-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "audio-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "audio-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "audio-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "audio-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "audio-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "audio-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "audio-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "audio-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "audio-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "audio-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "audio-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "audio-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "tts": [
+   [
+    2,
+    "tts-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "tts-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "tts-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "tts-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "tts-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "tts-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "tts-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "tts-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "tts-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "tts-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "tts-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "tts-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "tts-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "tts-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "tts-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "tts-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "tts-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "resume": [
+   [
+    2,
+    "resume-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "resume-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "resume-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "resume-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "resume-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "resume-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "resume-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "resume-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "resume-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "resume-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "resume-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "resume-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "resume-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "resume-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "resume-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "resume-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "resume-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "performance": [
+   [
+    2,
+    "performance-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "performance-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "performance-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "performance-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "performance-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "performance-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "performance-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "performance-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "performance-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "performance-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "performance-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "performance-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "performance-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "performance-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "performance-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "performance-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "performance-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "security": [
+   [
+    2,
+    "security-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "security-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "security-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "security-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "security-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "security-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "security-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "security-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "security-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "security-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "security-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "security-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "security-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "security-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "security-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "security-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "security-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ],
+  "reliability": [
+   [
+    2,
+    "reliability-a-learning-objectives",
+    "A. Learning objectives"
+   ],
+   [
+    2,
+    "reliability-b-prerequisite-knowledge",
+    "B. Prerequisite knowledge"
+   ],
+   [
+    2,
+    "reliability-c-first-principles-explanation",
+    "C. First-principles explanation"
+   ],
+   [
+    2,
+    "reliability-d-visual-explanation",
+    "D. Visual explanation"
+   ],
+   [
+    2,
+    "reliability-e-mathematical-foundations",
+    "E. Mathematical foundations"
+   ],
+   [
+    2,
+    "reliability-f-algorithms-and-data-structures",
+    "F. Algorithms and data structures"
+   ],
+   [
+    2,
+    "reliability-g-actual-repository-implementation",
+    "G. Actual repository implementation"
+   ],
+   [
+    2,
+    "reliability-h-end-to-end-worked-example",
+    "H. End-to-end worked example"
+   ],
+   [
+    2,
+    "reliability-i-architecture-and-design-rationale",
+    "I. Architecture and design rationale"
+   ],
+   [
+    2,
+    "reliability-j-failure-scenarios-and-edge-cases",
+    "J. Failure scenarios and edge cases"
+   ],
+   [
+    2,
+    "reliability-k-performance-analysis",
+    "K. Performance analysis"
+   ],
+   [
+    2,
+    "reliability-l-testing-and-verification",
+    "L. Testing and verification"
+   ],
+   [
+    2,
+    "reliability-m-improvements-and-production-considerations",
+    "M. Improvements and production considerations"
+   ],
+   [
+    2,
+    "reliability-n-common-misconceptions",
+    "N. Common misconceptions"
+   ],
+   [
+    2,
+    "reliability-o-key-takeaways",
+    "O. Key takeaways"
+   ],
+   [
+    2,
+    "reliability-p-interview-preparation",
+    "P. Interview preparation"
+   ],
+   [
+    2,
+    "reliability-q-practical-laboratory",
+    "Q. Practical laboratory"
+   ]
+  ]
+ },
+ "seconds": 13.3
+}

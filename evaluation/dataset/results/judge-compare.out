@@ -1,0 +1,48 @@
+{
+ "tag": "8b-plain",
+ "n": 147,
+ "failed": 0,
+ "exact": 0.435,
+ "within1": 0.878,
+ "mae": 0.77,
+ "spearman": 0.71,
+ "goodVsWeak": 0.829,
+ "lengthSpearman": 0.835,
+ "secPerAnswer": 5.62
+}
+{
+ "tag": "8b-review",
+ "n": 147,
+ "failed": 0,
+ "exact": 0.51,
+ "within1": 0.905,
+ "mae": 0.65,
+ "spearman": 0.746,
+ "goodVsWeak": 0.829,
+ "lengthSpearman": 0.835,
+ "secPerAnswer": 8.17
+}
+{
+ "tag": "27b-rescore",
+ "n": 147,
+ "failed": 0,
+ "exact": 0.463,
+ "within1": 0.83,
+ "mae": 0.71,
+ "spearman": 0.808,
+ "goodVsWeak": 0.547,
+ "lengthSpearman": 0.835,
+ "secPerAnswer": 5.87
+}
+{
+ "tag": "27b-rescore-v2",
+ "n": 147,
+ "failed": 0,
+ "exact": 0.524,
+ "within1": 0.952,
+ "mae": 0.53,
+ "spearman": 0.827,
+ "goodVsWeak": 0.838,
+ "lengthSpearman": 0.835,
+ "secPerAnswer": 5.33
+}

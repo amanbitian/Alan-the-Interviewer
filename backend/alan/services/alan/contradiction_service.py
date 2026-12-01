@@ -1,0 +1,168 @@
+"""Port of server/services/alan/ContradictionService.ts.
+
+T024 — post-session contradiction detection. Reads claim graph + evidence +
+transcript, persists contradictions to `alan_contradictions`. Idempotent per
+session.
+
+Prompt + model are DB-driven (PromptStore → `contradiction_detector`, scoped
+to the session's challenge); the call runs through the unified BrainLlmClient
+(provider inferred from the model id, full trace logged to alan_llm_calls).
+"""
+from __future__ import annotations
+
+import logging
+import uuid
+from typing import Any, Literal, Optional, TypedDict
+
+from alan.container import Container
+from alan.db import db_session
+from alan.models.alan.alan_contradiction import AlanContradiction
+from alan.models.alan.alan_risk_flag import AlanRiskFlag
+from alan.repositories.alan import (
+    AlanClaimRepository,
+    AlanContradictionRepository,
+    AlanEvidenceRepository,
+    AlanInterviewSessionRepository,
+    AlanInterviewTurnRepository,
+    AlanRiskFlagRepository,
+)
+from alan.services.alan.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
+from alan.services.alan.brain.json_repair import parse_or_repair_plan_json
+from alan.services.alan.brain.prompt_store import PromptStore
+from alan.services.alan.brain.scoring.m5_aggregator import js_number_str, js_slice
+from alan.services.alan.types.enums import TurnRole
+
+logger = logging.getLogger("alan.contradiction_service")
+
+
+class LlmContradictionItem(TypedDict, total=False):
+    contradiction_id: str
+    related_claim_ids: list[str]
+    type: str
+    severity: Literal["low", "medium", "high"]
+    description: str
+    sources: list[str]
+    recommended_followup: Optional[str]
+
+
+class ContradictionService:
+    def __init__(self) -> None:
+        self.brain = Container.get(BrainLlmClient)
+        self.prompt_store = Container.get(PromptStore)
+        self.session_repo = AlanInterviewSessionRepository()
+        self.claim_repo = AlanClaimRepository()
+        self.evidence_repo = AlanEvidenceRepository()
+        self.contradiction_repo = AlanContradictionRepository()
+        self.turn_repo = AlanInterviewTurnRepository()
+        self.risk_flag_repo = AlanRiskFlagRepository()
+
+    def detect_contradictions(self, session_id: str) -> int:
+        with db_session() as db:
+            session = self.session_repo.find_by_id(db, session_id)
+            claims = self.claim_repo.find_by_session(db, session_id)
+            evidence = self.evidence_repo.find_by_session(db, session_id)
+            turns = self.turn_repo.find_by_session(db, session_id)
+        if len(claims) == 0:
+            return 0
+
+        # `.slice(0, 1000)` counts UTF-16 code units in JS (js_slice).
+        transcript = "\n".join(
+            f"{'Q' if t.role == TurnRole.INTERVIEWER.value else 'A'}#{js_number_str(t.sequence_num)}: "
+            f"{js_slice(t.content_text if t.content_text is not None else '', 0, 1000)}"
+            for t in turns
+        )
+        claim_summary = "\n".join(f"{c.claim_id}: {c.claim_text}" for c in claims)
+        evidence_summary = "\n".join(
+            f"{e.evidence_id} [{e.direction}/{js_number_str(e.strength)}] → {e.claim_id}: {e.snippet}"
+            for e in evidence
+        )
+
+        user_prompt = "\n".join(
+            [
+                "Claim graph:",
+                claim_summary,
+                "",
+                "Evidence:",
+                evidence_summary or "(none)",
+                "",
+                "Transcript:",
+                transcript,
+            ]
+        )
+
+        cfg = self.prompt_store.get_system_prompt_with_model(
+            "contradiction_detector",
+            session.track_challenge_id if session is not None else None,
+        )
+        result = self.brain.call(
+            BrainCallArgs(
+                model=cfg.modelName,
+                system=cfg.content,
+                user=user_prompt,
+                maxTokens=2048,
+                temperature=0.2,
+                sessionId=session_id,
+                callType="contradiction_detector",
+                promptId=cfg.promptId,
+            )
+        )
+
+        parsed = parse_or_repair_plan_json(result.text)
+        if parsed is None:
+            raise Exception(f"[AlanContradiction] unparseable JSON for session {session_id}")
+        data: Any = parsed["value"]
+        if data is None:
+            # TS: `data.contradictions` on null throws a TypeError before the delete.
+            raise TypeError("Cannot read properties of null (reading 'contradictions')")
+        raw = data.get("contradictions") if isinstance(data, dict) else None
+        contradictions: list[dict[str, Any]] = raw if isinstance(raw, list) else []
+
+        with db_session() as db:
+            self.contradiction_repo.delete_by(db, session_id=session_id)
+            if len(contradictions) == 0:
+                return 0
+            rows = [
+                AlanContradiction(
+                    id=str(uuid.uuid4()),
+                    session_id=session_id,
+                    contradiction_id=c.get("contradiction_id"),
+                    related_claim_ids=c.get("related_claim_ids"),
+                    type=c.get("type"),
+                    severity=c.get("severity"),
+                    description=c.get("description"),
+                    sources=c.get("sources"),
+                    recommended_followup=c.get("recommended_followup"),
+                )
+                for c in contradictions
+            ]
+            self.contradiction_repo.save_all(db, rows)
+
+        # Each high-severity contradiction also surfaces as a risk flag so the
+        # routing engine + reviewer dashboard pick it up without re-deriving.
+        high_severity = [c for c in contradictions if c.get("severity") == "high"]
+        if len(high_severity) > 0:
+            with db_session() as db:
+                self.risk_flag_repo.delete_by(
+                    db, session_id=session_id, flag="contradiction_high_severity"
+                )
+                flag_rows = [
+                    AlanRiskFlag(
+                        id=str(uuid.uuid4()),
+                        session_id=session_id,
+                        flag="contradiction_high_severity",
+                        severity=c.get("severity"),
+                        description=c.get("description"),
+                    )
+                    for c in high_severity
+                ]
+                self.risk_flag_repo.save_all(db, flag_rows)
+        logger.info(
+            "[AlanContradiction] persisted %s",
+            {
+                "sessionId": session_id,
+                "count": len(rows),
+                "latencyMs": result.latencyMs,
+                "tokens": result.usage.inputTokens + result.usage.outputTokens,
+            },
+        )
+        return len(rows)

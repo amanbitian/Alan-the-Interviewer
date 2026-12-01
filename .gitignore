@@ -1,0 +1,142 @@
+# Python virtual environments
+.venv/
+.venv-*/
+venv/
+venv-*/
+voice/.venv-rocm/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# Node.js
+node_modules/
+.next/
+dist/
+build/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# AI model weights
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+# Runtime files
+*.log
+*.sqlite3
+*.db
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+# Local runtime and backups
+/data/
+/backups/
+
+# Browser profiles and caches
+edge-profile/
+Cache/
+Cache_Data/
+Code Cache/
+GPUCache/
+Crashpad/
+.cache/
+
+# Python environments
+.venv/
+.venv-*/
+venv/
+venv-*/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Node dependencies
+node_modules/
+dist/
+.vite/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.bak
+
+# Model weights
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+
+# Runtime files
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Local backups
+/backups/
+*.bak
+
+# Runtime data
+/data/
+edge-profile/
+
+# Python environments
+.venv/
+.venv-*/
+venv/
+venv-*/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Frontend dependencies
+node_modules/
+dist/
+.next/
+
+# Credentials
+.env
+.env.*
+!.env.example
+
+# AI model weights
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+# Runtime databases and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Operating system
+Thumbs.db
+.DS_Store

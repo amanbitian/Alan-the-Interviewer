@@ -1,0 +1,257 @@
+--- a/run.sh
++++ b/run.sh
+@@ -2,6 +2,19 @@
+ # Start Alan locally: builds the UI if needed, then serves API + UI on http://${HOST:-127.0.0.1}:${PORT:-8100}
+ set -euo pipefail
+ cd "$(dirname "$0")"
++
++for arg in "$@"; do
++  case "$arg" in
++    --amd-dual-gpu) export ALAN_LLM_RUNTIME=amd_dual_gpu ;;
++    --check-amd) export ALAN_LLM_RUNTIME=amd_dual_gpu; export ALAN_AMD_CHECK_ONLY=1 ;;
++    --default) export ALAN_LLM_RUNTIME=default ;;
++    --help|-h)
++      echo "Usage: ./run.sh [--amd-dual-gpu | --check-amd | --default]"
++      echo "AMD: uses preloaded Dual GPU Studio lanes; see docs/amd-dual-gpu.md."
++      exit 0 ;;
++    *) echo "Unknown option: $arg" >&2; exit 2 ;;
++  esac
++done
+ 
+ [ -f .env ] || cp .env.example .env
+ 
+@@ -42,12 +55,23 @@
+ fi
+ if command -v uv >/dev/null; then uv pip install -q --python .venv/bin/python -e ".[dev]"; else .venv/bin/pip install -q -e ".[dev]"; fi
+ 
++if [ "${ALAN_AMD_CHECK_ONLY:-0}" = "1" ]; then
++  cd backend
++  exec ../.venv/bin/python -m alan.amd_runtime
++fi
++
+ if [ ! -d frontend/dist ] || [ "${REBUILD_UI:-0}" = "1" ]; then
+   (cd frontend && npm install --silent && npm run build)
+ fi
+ 
+-if ! curl -sf "${ALAN_LLM_BASE_URL:-http://localhost:11434/v1}/models" >/dev/null; then
+-  echo "⚠  Local LLM not reachable at ${ALAN_LLM_BASE_URL:-http://localhost:11434/v1} — start it with: ollama serve"
++if [ "$(env_value ALAN_LLM_RUNTIME)" = "amd_dual_gpu" ]; then
++  echo "AMD dual-GPU mode: startup will verify both preloaded gateway lanes."
++else
++  LLM_URL="$(env_value ALAN_LLM_BASE_URL)"
++  LLM_URL="${LLM_URL:-http://localhost:11434/v1}"
++  if ! curl --max-time 3 -sf "$LLM_URL/models" >/dev/null; then
++    echo "⚠  LLM not reachable at $LLM_URL — start the configured model server."
++  fi
+ fi
+ 
+ cd backend
+--- a/backend/alan/config.py
++++ b/backend/alan/config.py
+@@ -13,9 +13,11 @@
+ from __future__ import annotations
+ 
+ import os
++import re
+ from dataclasses import dataclass, field
+ from functools import lru_cache
+ from pathlib import Path
++from urllib.parse import urlsplit
+ 
+ PROJECT_ROOT = Path(__file__).resolve().parents[2]
+ BACKEND_ROOT = Path(__file__).resolve().parents[1]
+@@ -57,6 +59,10 @@
+ 
+ @dataclass(frozen=True)
+ class LlmConfig:
++    runtime: str = field(default_factory=lambda: _env("ALAN_LLM_RUNTIME", "default"))
++    amd_gateway_url: str = field(default_factory=lambda: _env("ALAN_AMD_GATEWAY_URL", "http://127.0.0.1:8090"))
++    amd_fast_lane: str = field(default_factory=lambda: _env("ALAN_AMD_FAST_LANE", "9070xt"))
++    amd_background_lane: str = field(default_factory=lambda: _env("ALAN_AMD_BACKGROUND_LANE", "r9700"))
+     # OpenAI-compatible endpoint. Ollama: http://localhost:11434/v1,
+     # LM Studio: http://localhost:1234/v1, llama.cpp server: http://localhost:8080/v1
+     base_url: str = field(default_factory=lambda: _env("ALAN_LLM_BASE_URL", "http://localhost:11434/v1"))
+@@ -112,6 +118,32 @@
+     # supplies one (lever L16).
+     json_schema_mode: bool = field(default_factory=lambda: _bool("ALAN_LLM_JSON_SCHEMA", True))
+ 
++    def __post_init__(self) -> None:
++        if self.runtime not in ("default", "amd_dual_gpu"):
++            raise ValueError("ALAN_LLM_RUNTIME must be default or amd_dual_gpu")
++        if self.runtime != "amd_dual_gpu":
++            return
++        root = self.amd_gateway_url.rstrip("/")
++        url = urlsplit(root)
++        if (url.scheme not in ("http", "https") or not url.hostname or url.path
++                or url.query or url.fragment or url.username or url.password):
++            raise ValueError("ALAN_AMD_GATEWAY_URL must be an http(s) origin, e.g. http://127.0.0.1:8090")
++        lanes = (self.amd_fast_lane, self.amd_background_lane)
++        if any(not re.fullmatch(r"[A-Za-z0-9_-]+", lane) for lane in lanes) or lanes[0] == lanes[1]:
++            raise ValueError("AMD fast/background lanes must be distinct lane keys from /api/bootstrap")
++        # A profile is authoritative, including over old Ollama settings in .env.
++        # Lane aliases use preloaded models; Alan does not load/evict GPU assets.
++        for name, value in {
++            "amd_gateway_url": root,
++            "base_url": f"{root}/v1/{self.amd_background_lane}/scorer",
++            "fast_base_url": f"{root}/v1/{self.amd_fast_lane}/interviewer",
++            "default_model": f"dgpu:{self.amd_background_lane}",
++            "fast_model": f"dgpu:{self.amd_fast_lane}",
++            "api_key": _env("ALAN_AMD_PROJECT", "alan-tech"),
++            "fallback_enabled": False,
++        }.items():
++            object.__setattr__(self, name, value)
++
+ 
+ @dataclass(frozen=True)
+ class SpeechConfig:
+--- a/backend/alan/main.py
++++ b/backend/alan/main.py
+@@ -116,6 +116,11 @@
+ @asynccontextmanager
+ async def lifespan(_app: FastAPI):
+     check_bind_safety()
++    from alan.amd_runtime import require_amd_ready
++    from alan.config import get_properties
++    from starlette.concurrency import run_in_threadpool
++
++    await run_in_threadpool(require_amd_ready, get_properties().llm)
+     init_db()
+     if not _flag("ALAN_SKIP_SEED"):
+         _seed()
+--- a/backend/alan/api/local.py
++++ b/backend/alan/api/local.py
+@@ -555,6 +555,10 @@
+ # ── health ───────────────────────────────────────────────────────────────────
+ def probe_llm(timeout: float = 3.0) -> dict[str, Any]:
+     props = get_properties()
++    if props.llm.runtime == "amd_dual_gpu":
++        from alan.amd_runtime import probe_amd
++
++        return probe_amd(props.llm, timeout)
+     base_url = props.llm.base_url.rstrip("/")
+     out: dict[str, Any] = {
+         "baseUrl": base_url,
+--- a/backend/alan/services/alan/brain/brain_llm_client.py
++++ b/backend/alan/services/alan/brain/brain_llm_client.py
+@@ -225,7 +225,9 @@
+         self._live_lock = threading.Lock()
+         self._live_in_flight = 0
+         self._last_live_at: float | None = None  # time.monotonic()
+-        self._breakers: dict[str, _BreakerState] = {p: _BreakerState() for p in ("anthropic", "openai", "local")}
++        self._breakers: dict[str, _BreakerState] = {
++            p: _BreakerState() for p in ("anthropic", "openai", "local", "local:live", "local:background")
++        }
+         self._http = httpx.Client()
+         # base URL -> (is Ollama, server root without /v1). One probe per server.
+         self._probes: dict[str, tuple[bool, str]] = {}
+@@ -269,6 +271,8 @@
+     def is_circuit_open(self, provider: str | None = None) -> bool:
+         if provider is None:
+             return any(self.is_circuit_open(p) for p in self._breakers)
++        if provider == "local" and self._llm().runtime == "amd_dual_gpu":
++            return any(self.is_circuit_open(p) for p in ("local:live", "local:background"))
+         breaker = self._breakers[provider]
+         if breaker.opened_at is None:
+             return False
+@@ -344,6 +348,9 @@
+             )
+ 
+     def _require_model(self, model: str | None, call_type: str) -> str:
++        cfg = self._llm()
++        if cfg.runtime == "amd_dual_gpu":
++            return cfg.fast_model if call_type in FAST_TIER_CALL_TYPES else cfg.default_model
+         model_id = (model or "").strip()
+         if model_id:
+             return model_id
+@@ -375,6 +382,10 @@
+         """Hold a background call while a live call is in flight or ran within
+         the priority window, for at most the max wait. Returns seconds waited."""
+         cfg = self._llm()
++        if cfg.runtime == "amd_dual_gpu":
++            # Startup verifies two independently loaded physical GPU lanes.
++            # Waiting for the other lane would serialize otherwise independent work.
++            return 0.0
+         window_s = float(cfg.live_priority_window_s or 0)
+         max_wait_s = float(cfg.background_max_wait_s or 0)
+         if max_wait_s <= 0 or not self._live_busy(window_s):
+@@ -405,7 +416,7 @@
+         base_timeout = self._timeout_ms(args.callType)
+         # Local models are slower than hosted ones — scale the budget.
+         timeout_ms = int(base_timeout * (self._llm().timeout_multiplier if provider == "local" else 1))
+-        if self.is_circuit_open(provider):
++        if self.is_circuit_open(self._breaker_key(provider, args.callType)):
+             raise BrainCircuitOpenError(provider)
+ 
+         request = self._build_request(args, model_id, provider)
+@@ -445,7 +456,7 @@
+                 request, provider, timeout_ms, retries_for(args.callType, base_timeout), args.callType,
+             )
+             latency_ms = int((time.time() - started) * 1000)
+-            self._breakers[provider].consecutive_failures = 0
++            self._breakers[self._breaker_key(provider, args.callType)].consecutive_failures = 0
+             logger.info(
+                 "[BrainLlmClient] call ok callType=%s model=%s latencyMs=%s in=%s out=%s",
+                 args.callType, model_id, latency_ms, result.usage.inputTokens, result.usage.outputTokens,
+@@ -465,7 +476,7 @@
+             latency_ms = int((time.time() - started) * 1000)
+             status = self._extract_status(err)
+             if status >= 500 or status == 429 or status == 0:
+-                self._record_failure(provider)
++                self._record_failure(self._breaker_key(provider, args.callType))
+             logger.error("[BrainLlmClient] call failed callType=%s model=%s: %s", args.callType, model_id, err)
+             self.llm_call_log.record(
+                 LlmCallLogInput(
+@@ -576,6 +587,8 @@
+         is Ollama we use its native /api/chat, which honours `options.num_ctx`.
+         Returns (is Ollama, server root). A server that cannot be reached is not
+         cached, so it is probed again once it is up."""
++        if self._llm().runtime == "amd_dual_gpu":
++            return False, self._llm().amd_gateway_url
+         key = base_url.rstrip("/")
+         cached = self._probes.get(key)
+         if cached is not None:
+@@ -670,9 +683,17 @@
+         is_ollama, root = self._probe(base_url)
+         if is_ollama:
+             return self._invoke_ollama_native(request, timeout_ms, call_type, root)
++        headers = {"Authorization": f"Bearer {cfg.api_key}", "Content-Type": "application/json"}
++        if cfg.runtime == "amd_dual_gpu":
++            headers.update({
++                "X-DGPU-Connection-Type": "interview",
++                "X-DGPU-Task-Label": call_type,
++                "X-DGPU-Capture-Content": "false",
++                "X-DGPU-No-History": "true",
++            })
+         data = self._post(
+             base_url.rstrip("/") + "/chat/completions",
+-            {"Authorization": f"Bearer {cfg.api_key}", "Content-Type": "application/json"},
++            headers,
+             request,
+             timeout_ms,
+         )
+@@ -731,6 +752,11 @@
+         )
+         return _ProviderResult(text=text.strip(), usage=usage, raw_response=data)
+ 
++    def _breaker_key(self, provider: str, call_type: str) -> str:
++        if provider == "local" and self._llm().runtime == "amd_dual_gpu":
++            return "local:live" if call_type in FAST_TIER_CALL_TYPES else "local:background"
++        return provider
++
+     def _record_failure(self, provider: str) -> None:
+         breaker = self._breakers[provider]
+         breaker.consecutive_failures += 1
+--- a/backend/alan/tech/config.py
++++ b/backend/alan/tech/config.py
+@@ -30,7 +30,10 @@
+     # local = subprocess (+ macOS sandbox-exec: no network, writes only in its
+     # temp dir) with CPU/file/output limits; docker = throwaway container with
+     # --network none, memory/pids limits and a read-only root.
+-    sandbox: str = field(default_factory=lambda: _env("ALAN_TECH_SANDBOX", "local"))
++    sandbox: str = field(default_factory=lambda: (
++        _env("ALAN_AMD_SANDBOX", "docker") if _env("ALAN_LLM_RUNTIME", "default") == "amd_dual_gpu"
++        else _env("ALAN_TECH_SANDBOX", "local")
++    ))
+     python_bin: str = field(default_factory=lambda: _env("ALAN_TECH_PYTHON", "python3"))
+     node_bin: str = field(default_factory=lambda: _env("ALAN_TECH_NODE", "node"))
+     docker_python_image: str = field(default_factory=lambda: _env("ALAN_TECH_DOCKER_PYTHON", "python:3.12-alpine"))

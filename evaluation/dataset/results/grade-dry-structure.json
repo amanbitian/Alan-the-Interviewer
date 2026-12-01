@@ -1,0 +1,327 @@
+{
+ "tag": "dry-structure",
+ "mode": "structure",
+ "answers": 1215,
+ "graded": 1215,
+ "scored": 1215,
+ "failures": [],
+ "failureCount": 0,
+ "seconds": 0.1,
+ "answerLevel": {
+  "n": 1215,
+  "exact": 0.179,
+  "within1": 0.541,
+  "mae": 1.52,
+  "spearman": -0.028,
+  "goodVsWeak": 0.431,
+  "meanAlan": 2.97,
+  "meanExpected": 3.38
+ },
+ "lengthOnlyBaseline": {
+  "n": 1215,
+  "exact": 0.539,
+  "within1": 0.985,
+  "mae": 0.48,
+  "spearman": 0.82,
+  "goodVsWeak": 0.911,
+  "meanAlan": 3.31,
+  "meanExpected": 3.38
+ },
+ "withinLengthBins": {
+  "0-11 words": {
+   "n": 36,
+   "exact": 0.111,
+   "within1": 0.528,
+   "mae": 1.64,
+   "spearman": 0.037,
+   "goodVsWeak": 0.533,
+   "meanAlan": 3.44,
+   "meanExpected": 2.08
+  },
+  "12-23 words": {
+   "n": 439,
+   "exact": 0.187,
+   "within1": 0.565,
+   "mae": 1.41,
+   "spearman": -0.093,
+   "goodVsWeak": 0.514,
+   "meanAlan": 2.99,
+   "meanExpected": 2.53
+  },
+  "24-35 words": {
+   "n": 428,
+   "exact": 0.164,
+   "within1": 0.542,
+   "mae": 1.5,
+   "spearman": -0.023,
+   "goodVsWeak": 0.384,
+   "meanAlan": 2.87,
+   "meanExpected": 3.54
+  },
+  "36-47 words": {
+   "n": 211,
+   "exact": 0.223,
+   "within1": 0.569,
+   "mae": 1.53,
+   "spearman": 0.103,
+   "goodVsWeak": 0.449,
+   "meanAlan": 3.15,
+   "meanExpected": 4.42
+  },
+  "48+ words": {
+   "n": 101,
+   "exact": 0.139,
+   "within1": 0.376,
+   "mae": 2.01,
+   "spearman": -0.064,
+   "goodVsWeak": 0.317,
+   "meanAlan": 2.82,
+   "meanExpected": 4.73
+  }
+ },
+ "candidateLevel": {
+  "n": 77,
+  "spearman": -0.091,
+  "mae": 0.63
+ },
+ "byTrack": {
+  "domain": {
+   "n": 665,
+   "exact": 0.183,
+   "within1": 0.517,
+   "mae": 1.54,
+   "spearman": -0.049,
+   "goodVsWeak": 0.417,
+   "meanAlan": 3.02,
+   "meanExpected": 3.42
+  },
+  "general": {
+   "n": 415,
+   "exact": 0.169,
+   "within1": 0.569,
+   "mae": 1.48,
+   "spearman": 0.022,
+   "goodVsWeak": 0.458,
+   "meanAlan": 2.84,
+   "meanExpected": 3.38
+  },
+  "technical": {
+   "n": 135,
+   "exact": 0.185,
+   "within1": 0.57,
+   "mae": 1.52,
+   "spearman": -0.073,
+   "goodVsWeak": 0.426,
+   "meanAlan": 3.16,
+   "meanExpected": 3.21
+  }
+ },
+ "byRole": {
+  "AI Engineer": {
+   "n": 75,
+   "exact": 0.187,
+   "within1": 0.56,
+   "mae": 1.52,
+   "spearman": -0.059,
+   "goodVsWeak": 0.407,
+   "meanAlan": 3.03,
+   "meanExpected": 3.53
+  },
+  "AI Product Manager": {
+   "n": 75,
+   "exact": 0.187,
+   "within1": 0.6,
+   "mae": 1.37,
+   "spearman": 0.027,
+   "goodVsWeak": 0.52,
+   "meanAlan": 2.92,
+   "meanExpected": 3.28
+  },
+  "Analytical Chemistry": {
+   "n": 15,
+   "exact": 0.267,
+   "within1": 0.533,
+   "mae": 1.27,
+   "spearman": -0.002,
+   "goodVsWeak": 0.444,
+   "meanAlan": 2.87,
+   "meanExpected": 2.8
+  },
+  "Applied Mathematics": {
+   "n": 15,
+   "exact": 0.067,
+   "within1": 0.333,
+   "mae": 1.87,
+   "spearman": 0.458,
+   "goodVsWeak": 0.364,
+   "meanAlan": 2.6,
+   "meanExpected": 4.07
+  },
+  "Applied Physics": {
+   "n": 15,
+   "exact": 0.333,
+   "within1": 0.8,
+   "mae": 1.13,
+   "spearman": 0.088,
+   "goodVsWeak": 0.455,
+   "meanAlan": 2.87,
+   "meanExpected": 3.87
+  },
+  "Business Analyst": {
+   "n": 75,
+   "exact": 0.213,
+   "within1": 0.507,
+   "mae": 1.51,
+   "spearman": 0.05,
+   "goodVsWeak": 0.456,
+   "meanAlan": 2.76,
+   "meanExpected": 3.25
+  },
+  "Business Consultant": {
+   "n": 75,
+   "exact": 0.147,
+   "within1": 0.48,
+   "mae": 1.64,
+   "spearman": -0.138,
+   "goodVsWeak": 0.39,
+   "meanAlan": 2.76,
+   "meanExpected": 3.25
+  },
+  "Computational Physics": {
+   "n": 15,
+   "exact": 0.067,
+   "within1": 0.533,
+   "mae": 1.4,
+   "spearman": -0.192,
+   "goodVsWeak": 0.273,
+   "meanAlan": 3.47,
+   "meanExpected": 3.67
+  },
+  "Data Analyst": {
+   "n": 75,
+   "exact": 0.147,
+   "within1": 0.56,
+   "mae": 1.47,
+   "spearman": -0.112,
+   "goodVsWeak": 0.385,
+   "meanAlan": 3.24,
+   "meanExpected": 3
+  },
+  "Data Science": {
+   "n": 75,
+   "exact": 0.267,
+   "within1": 0.547,
+   "mae": 1.44,
+   "spearman": -0.039,
+   "goodVsWeak": 0.537,
+   "meanAlan": 3.09,
+   "meanExpected": 3.31
+  },
+  "Data Scientist": {
+   "n": 80,
+   "exact": 0.188,
+   "within1": 0.512,
+   "mae": 1.56,
+   "spearman": -0.083,
+   "goodVsWeak": 0.389,
+   "meanAlan": 3.04,
+   "meanExpected": 3.55
+  },
+  "Frontier Engineer": {
+   "n": 75,
+   "exact": 0.093,
+   "within1": 0.467,
+   "mae": 1.77,
+   "spearman": -0.16,
+   "goodVsWeak": 0.351,
+   "meanAlan": 3.13,
+   "meanExpected": 3.33
+  },
+  "HR": {
+   "n": 75,
+   "exact": 0.16,
+   "within1": 0.56,
+   "mae": 1.44,
+   "spearman": 0.122,
+   "goodVsWeak": 0.46,
+   "meanAlan": 2.83,
+   "meanExpected": 3.31
+  },
+  "LLM Trainer": {
+   "n": 75,
+   "exact": 0.24,
+   "within1": 0.653,
+   "mae": 1.36,
+   "spearman": 0.08,
+   "goodVsWeak": 0.554,
+   "meanAlan": 3,
+   "meanExpected": 3.27
+  },
+  "ML Engineer": {
+   "n": 75,
+   "exact": 0.147,
+   "within1": 0.453,
+   "mae": 1.68,
+   "spearman": -0.106,
+   "goodVsWeak": 0.393,
+   "meanAlan": 2.79,
+   "meanExpected": 3.56
+  },
+  "Materials Science": {
+   "n": 15,
+   "exact": 0.133,
+   "within1": 0.467,
+   "mae": 1.53,
+   "spearman": 0.142,
+   "goodVsWeak": 0.5,
+   "meanAlan": 3.07,
+   "meanExpected": 3.53
+  },
+  "Product Manager": {
+   "n": 115,
+   "exact": 0.13,
+   "within1": 0.557,
+   "mae": 1.57,
+   "spearman": 0.046,
+   "goodVsWeak": 0.378,
+   "meanAlan": 2.75,
+   "meanExpected": 3.65
+  },
+  "Quant Developer": {
+   "n": 40,
+   "exact": 0.2,
+   "within1": 0.6,
+   "mae": 1.4,
+   "spearman": 0.12,
+   "goodVsWeak": 0.464,
+   "meanAlan": 2.75,
+   "meanExpected": 3.3
+  },
+  "Quant Researcher": {
+   "n": 60,
+   "exact": 0.25,
+   "within1": 0.517,
+   "mae": 1.42,
+   "spearman": 0.116,
+   "goodVsWeak": 0.425,
+   "meanAlan": 3.15,
+   "meanExpected": 3.73
+  },
+  "Software Developer": {
+   "n": 95,
+   "exact": 0.179,
+   "within1": 0.558,
+   "mae": 1.57,
+   "spearman": -0.149,
+   "goodVsWeak": 0.409,
+   "meanAlan": 3.33,
+   "meanExpected": 3.17
+  }
+ },
+ "sameAnswerSameScore": "1019/1095 distinct answer texts",
+ "labels": {
+  "insufficient": 471,
+  "specific": 476,
+  "tooGeneric": 268
+ }
+}

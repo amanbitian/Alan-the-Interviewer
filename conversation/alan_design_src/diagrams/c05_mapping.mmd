@@ -1,0 +1,16 @@
+flowchart LR
+  a1[Claude / GPT]:::llm --> b1[Ollama local model]:::llm
+  a2[Cartesia STT + TTS]:::ext --> b2[Browser speech / Whisper / say]:::ui
+  a3[Dyte + GCS]:::ext --> b3[MediaRecorder + local disk]:::store
+  a4[BullMQ + Redis + worker]:::store --> b4[In-process threads]:::code
+  a5[(MySQL)]:::store --> b5[(SQLite)]:::store
+  a6[GrowthBook / Mixpanel / Prometheus]:::ext --> b6[Defaults / logs / in-memory metrics]:::code
+  a7[Production prompts in DB]:::store --> b7[Stand-in prompts + import script]:::code
+
+classDef llm fill:#F1E9FF,stroke:#7A4FC4,color:#2B1A4D,stroke-width:1.5px
+classDef code fill:#E4F6F2,stroke:#2A8C7A,color:#103B33,stroke-width:1.5px
+classDef store fill:#FFF3DC,stroke:#C98A1A,color:#4A3208,stroke-width:1.5px
+classDef ui fill:#E6F0FC,stroke:#3A6EA5,color:#14263D,stroke-width:1.5px
+classDef ext fill:#F0F2F5,stroke:#7D8794,color:#2A2F36,stroke-width:1.5px
+classDef bad fill:#FDE8E8,stroke:#C24545,color:#4D1414,stroke-width:1.5px
+classDef good fill:#E6F6E6,stroke:#3C9A3C,color:#143D14,stroke-width:1.5px

@@ -1,0 +1,26 @@
+sequenceDiagram
+  autonumber
+  participant C as Candidate
+  participant UI as Browser
+  participant API as API
+  participant W as Worker
+  participant LLM as LLM
+  participant DB as Database
+  C->>UI: open interview link
+  UI->>API: create session
+  API->>W: enqueue preparation
+  W->>LLM: M0 (if needed) + M1 plan
+  W->>DB: claims, issues, plan
+  UI->>API: consent, device check, start
+  API-->>UI: opening question
+  loop every turn
+    C->>UI: answer (voice)
+    UI->>API: utterance + transcript + timings
+    API->>LLM: M4 evaluate
+    API->>DB: turns, evaluation, state
+    API-->>UI: next question
+  end
+  UI->>API: complete
+  API->>W: enqueue post-session
+  W->>LLM: evidence, M5, CX
+  W->>DB: scores, report, routing

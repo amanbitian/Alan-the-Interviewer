@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-31",
+  "baseline_restricted_suite": {
+    "passed": 844,
+    "failed": 19,
+    "skipped": 284,
+    "cause": "Nested macOS sandbox-exec denied by outer execution sandbox"
+  },
+  "existing_suite_with_runner_permission": {
+    "passed": 863,
+    "failed": 0,
+    "skipped": 284
+  },
+  "combined_suite_with_runner_permission": {
+    "passed": 868,
+    "failed": 0,
+    "skipped": 284,
+    "seconds": 25.99
+  },
+  "focused_regressions_after_final_snapshot_id_refinement": {
+    "passed": 5,
+    "failed": 0
+  },
+  "frontend": "npm run build passed (TypeScript + Vite); no browser interaction validation",
+  "benchmark": "optimization-benchmark.json; synthetic SQLite helpers, not end-to-end speech latency",
+  "archived_checksums": "verified",
+  "local_document_links": "verified",
+  "github_push": false
+}

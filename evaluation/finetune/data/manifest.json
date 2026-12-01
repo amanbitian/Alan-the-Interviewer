@@ -1,0 +1,51 @@
+{
+ "holdoutFold": "fold4",
+ "holdoutRoles": [
+  "Applied Mathematics",
+  "Computational Physics",
+  "Frontier Engineer",
+  "Materials Science",
+  "Software Developer"
+ ],
+ "trainRowsBeforeBalance": 1000,
+ "trainRows": 304,
+ "evalRows": 215,
+ "trainScoreMix": {
+  "1": 20,
+  "2": 64,
+  "3": 70,
+  "4": 85,
+  "5": 65
+ },
+ "trainLengthBins": {
+  "bin0": {
+   "2": 6,
+   "3": 6
+  },
+  "bin1": {
+   "1": 20,
+   "2": 20,
+   "3": 20,
+   "4": 20
+  },
+  "bin2": {
+   "2": 38,
+   "3": 38,
+   "4": 38,
+   "5": 38
+  },
+  "bin3": {
+   "3": 6,
+   "4": 6,
+   "5": 6
+  },
+  "bin4": {
+   "4": 21,
+   "5": 21
+  }
+ },
+ "callTypes": {
+  "m4_evaluator_fast": 113,
+  "m4_domain": 191
+ }
+}

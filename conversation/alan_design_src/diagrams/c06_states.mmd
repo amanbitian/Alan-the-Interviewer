@@ -1,0 +1,14 @@
+stateDiagram-v2
+  direction LR
+  [*] --> created: POST /sessions
+  created --> preparing: claim job
+  preparing --> consent_pending: plan ready
+  preparing --> failed: plan error
+  consent_pending --> device_check: consent
+  device_check --> ready: camera, mic, screen OK
+  ready --> in_progress: start
+  in_progress --> processing: complete
+  processing --> completed: pipeline OK
+  processing --> failed: pipeline error
+  in_progress --> abandoned: leave / 24 h sweep
+  completed --> [*]

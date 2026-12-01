@@ -1,0 +1,287 @@
+"""Alan speaking in a recorded voice (voice_clone.py, CloneTextToSpeechService)."""
+from __future__ import annotations
+
+import math
+
+import httpx
+import numpy as np
+import pytest
+
+from alan.services.alan import voice_clone as vc
+
+RATE = vc.SAMPLE_RATE
+
+
+def _tone(seconds: float, amp: float = 0.2) -> np.ndarray:
+    t = np.arange(int(seconds * RATE)) / RATE
+    return (amp * np.sin(2 * math.pi * 220 * t)).astype(np.float32)
+
+
+# ── audio checks ─────────────────────────────────────────────────────────────
+def test_wav_round_trip_through_the_decoder():
+    wav = vc.to_wav(_tone(1.5))
+    back = vc.decode_to_mono(wav)
+    assert abs(len(back) - int(1.5 * RATE)) < RATE // 100
+    assert np.max(np.abs(back)) == pytest.approx(0.2, abs=0.01)
+
+
+def test_trim_removes_leading_and_trailing_silence():
+    samples = np.concatenate([np.zeros(RATE * 2, np.float32), _tone(3), np.zeros(RATE * 2, np.float32)])
+    trimmed = vc.trim_silence(samples)
+    assert 3.0 <= len(trimmed) / RATE <= 3.5
+    assert len(vc.trim_silence(np.zeros(RATE, np.float32))) == 0
+
+
+def test_check_recording_flags_short_quiet_and_clipped():
+    assert vc.check_recording(_tone(20))["ok"]
+    short = vc.check_recording(_tone(4))
+    assert not short["ok"] and "long" in short["problems"][0]
+    quiet = vc.check_recording(_tone(20, amp=0.005))
+    assert not quiet["ok"] and any("quiet" in p for p in quiet["problems"])
+    loud = vc.check_recording(np.clip(_tone(20, amp=3.0), -1, 1))
+    assert not loud["ok"] and any("distorted" in p for p in loud["problems"])
+
+
+def test_guide_ends_with_the_spoken_consent():
+    assert vc.GUIDE_TEXT.endswith(vc.CONSENT_SENTENCE)
+    assert 60 <= len(vc.GUIDE_TEXT.split()) <= 120      # about 30 seconds of reading
+
+
+# ── saving a voice ───────────────────────────────────────────────────────────
+def test_no_consent_no_voice():
+    with pytest.raises(vc.VoiceRejected) as err:
+        vc.create_profile(name="x", audio_bytes=vc.to_wav(_tone(20)), mime_type="audio/wav", owner_user_id=1, consent=False)
+    assert "consent" in err.value.problems[0]
+
+
+def test_reading_something_else_is_rejected(monkeypatch):
+    monkeypatch.setattr(vc, "guide_match", lambda *_: (0.2, "a different text"))
+    with pytest.raises(vc.VoiceRejected) as err:
+        vc.create_profile(name="x", audio_bytes=vc.to_wav(_tone(20)), mime_type="audio/wav", owner_user_id=1, consent=True)
+    assert any("guide" in p for p in err.value.problems)
+
+
+def test_unreadable_audio_is_rejected():
+    with pytest.raises(vc.VoiceRejected) as err:
+        vc.create_profile(name="x", audio_bytes=b"not audio at all" * 10, mime_type="audio/webm", owner_user_id=1, consent=True)
+    assert "could not be read" in err.value.problems[0]
+
+
+# ── talking to the voice server ──────────────────────────────────────────────
+def test_synthesize_enrols_again_when_the_server_lost_the_voice(monkeypatch):
+    calls = []
+    known = set()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append((request.method, request.url.path))
+        if request.method == "PUT":
+            known.add(request.url.path.rsplit("/", 1)[-1])
+            return httpx.Response(200, json={"ok": True})
+        if request.url.path == "/synthesize":
+            if "p1" not in known:
+                return httpx.Response(404, json={"detail": "unknown_voice"})
+            return httpx.Response(200, content=b"RIFFwav", headers={"X-Synth-Ms": "900", "X-Audio-Ms": "1800"})
+        return httpx.Response(404)
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(vc, "_client", lambda timeout: httpx.Client(base_url="http://voice", transport=transport))
+    monkeypatch.setattr(vc, "enroll", lambda pid, wav=None: httpx.Client(base_url="http://voice", transport=transport)
+                        .put(f"/voices/{pid}", content=b"x").status_code == 200)
+    audio, timing = vc.synthesize("p1", "Hello there.")
+    assert audio == b"RIFFwav" and timing == {"synthMs": 900, "audioMs": 1800}
+    assert [c[0] for c in calls] == ["POST", "PUT", "POST"]
+
+
+def test_engine_health_when_the_server_is_down(monkeypatch):
+    monkeypatch.setenv("ALAN_VOICE_SERVER_URL", "http://127.0.0.1:9")
+    vc._health_cache.update(at=0.0, value=None)
+    h = vc.engine_health(max_age_s=0)
+    assert h["reachable"] is False and h["ready"] is False and "not reachable" in h["error"]
+
+
+# ── provider choice ──────────────────────────────────────────────────────────
+def test_browser_provider_switches_to_the_clone_only_with_an_active_voice(monkeypatch):
+    from alan.services.alan.tts.impl.browser_text_to_speech_service import BrowserTextToSpeechService
+    from alan.services.alan.tts.impl.clone_text_to_speech_service import CloneTextToSpeechService
+    from alan.services.alan.tts.text_to_speech_service import resolve_text_to_speech_service
+
+    monkeypatch.setattr(vc, "active_profile", lambda: None)
+    assert isinstance(resolve_text_to_speech_service(), BrowserTextToSpeechService)
+    monkeypatch.setattr(vc, "active_profile", lambda: {"id": "p1", "name": "Me", "referencePath": "voices/p1.wav"})
+    assert isinstance(resolve_text_to_speech_service(), CloneTextToSpeechService)
+    # An explicit override (the hosted fallback path) is never redirected.
+    assert isinstance(resolve_text_to_speech_service("browser"), BrowserTextToSpeechService)
+
+
+def test_clone_provider_makes_no_audio_while_the_engine_is_not_ready(monkeypatch):
+    from alan.services.alan.tts.impl.clone_text_to_speech_service import CloneTextToSpeechService
+
+    monkeypatch.setattr(vc, "active_profile", lambda: {"id": "p1", "name": "Me", "referencePath": "voices/p1.wav"})
+    monkeypatch.setattr(vc, "engine_health", lambda max_age_s=10.0: {"ready": False})
+    assert CloneTextToSpeechService().generates_audio is False
+    monkeypatch.setattr(vc, "engine_health", lambda max_age_s=10.0: {"ready": True})
+    assert CloneTextToSpeechService().generates_audio is True
+
+
+def test_clone_stream_has_no_hosted_fallback(monkeypatch):
+    from alan.services.alan.tts.impl.clone_text_to_speech_service import CloneTextToSpeechService
+
+    monkeypatch.setattr(vc, "active_profile", lambda: {"id": "p1", "name": "Me", "referencePath": "voices/p1.wav"})
+
+    def boom(*_a, **_k):
+        raise httpx.ConnectError("down")
+
+    monkeypatch.setattr(vc, "synthesize", boom)
+    with pytest.raises(httpx.ConnectError):
+        CloneTextToSpeechService().synthesize_stream_with_fallback("Hello.")
+    monkeypatch.setattr(vc, "synthesize", lambda pid, text: (b"RIFF", {"synthMs": 1, "audioMs": 2}))
+    out = CloneTextToSpeechService().synthesize_stream_with_fallback("Hello.")
+    assert out["provider"] == "clone" and out["contentType"] == "audio/wav" and out["stream"] == [b"RIFF"]
+
+
+# ── streaming ────────────────────────────────────────────────────────────────
+def test_streaming_and_final_wav_headers():
+    import io
+    import wave
+
+    hdr = vc.wav_header(24000)
+    assert len(hdr) == 44 and hdr[4:8] == b"\xff\xff\xff\xff" and hdr[40:44] == b"\xff\xff\xff\xff"
+    pcm = (np.arange(2400, dtype="<i2")).tobytes()
+    with wave.open(io.BytesIO(vc.wav_header(24000, len(pcm)) + pcm)) as w:
+        assert (w.getframerate(), w.getnchannels(), w.getsampwidth(), w.getnframes()) == (24000, 1, 2, 2400)
+
+
+def test_stream_is_passed_through_and_stored_only_when_complete():
+    stored = []
+    out = list(vc.stream_and_store(24000, iter([b"ab", b"cd"]), stored.append))
+    assert out[0] == vc.wav_header(24000) and out[1:] == [b"ab", b"cd"]
+    assert stored == [vc.wav_header(24000, 4) + b"abcd"]
+
+    stored.clear()
+    gen = vc.stream_and_store(24000, iter([b"ab", b"cd"]), stored.append)
+    next(gen), next(gen)
+    gen.close()                     # the candidate interrupted Alan mid-stream
+    assert stored == []             # not stored: the next request makes it again
+
+
+def test_open_stream_enrols_again_when_the_server_lost_the_voice(monkeypatch):
+    calls = []
+    known = set()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append((request.method, request.url.path))
+        if request.method == "PUT":
+            known.add("p1")
+            return httpx.Response(200, json={"ok": True})
+        if "p1" not in known:
+            return httpx.Response(404, json={"detail": "unknown_voice"})
+        return httpx.Response(200, content=b"\x01\x00\x02\x00", headers={"X-Sample-Rate": "24000"})
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(vc, "_client", lambda timeout: httpx.Client(base_url="http://voice", transport=transport))
+    monkeypatch.setattr(vc, "enroll", lambda pid, wav=None: httpx.Client(base_url="http://voice", transport=transport)
+                        .put(f"/voices/{pid}", content=b"x").status_code == 200)
+    rate, chunks = vc.open_stream("p1", "Hello there. How are you?")
+    assert rate == 24000 and b"".join(chunks) == b"\x01\x00\x02\x00"
+    assert [c[0] for c in calls] == ["POST", "PUT", "POST"]
+
+
+def test_open_stream_raises_before_any_audio_when_the_engine_fails(monkeypatch):
+    transport = httpx.MockTransport(lambda r: httpx.Response(503, json={"detail": "loading"}))
+    monkeypatch.setattr(vc, "_client", lambda timeout: httpx.Client(base_url="http://voice", transport=transport))
+    with pytest.raises(httpx.HTTPStatusError):
+        vc.open_stream("p1", "Hello.")
+
+
+def test_a_stream_that_fails_midway_is_not_stored():
+    def chunks():
+        yield b"ab"
+        raise httpx.RemoteProtocolError("peer closed connection without sending complete message body")
+
+    stored = []
+    gen = vc.stream_and_store(24000, chunks(), stored.append)
+    assert next(gen) == vc.wav_header(24000) and next(gen) == b"ab"
+    with pytest.raises(httpx.RemoteProtocolError):
+        next(gen)
+    assert stored == []
+
+
+# ── tone (expressiveness and pace) ───────────────────────────────────────────
+@pytest.fixture
+def voice_db(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from alan import db
+    from alan.models.alan.alan_voice_profile import AlanVoiceProfile
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'voice.db'}")
+    monkeypatch.setattr(db, "engine", engine)
+    monkeypatch.setattr(db, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False, autoflush=False))
+    db.init_db()
+    with db.db_session() as s:
+        s.add(AlanVoiceProfile(id="p1", name="Me", consent_text="ok", reference_path="voices/p1.wav", active=False))
+    deleted: list[str] = []
+    monkeypatch.setattr(vc, "_delete_fillers", lambda pid: deleted.append(pid))
+    yield deleted
+    engine.dispose()
+
+
+def _capture(monkeypatch) -> list[dict]:
+    import json
+
+    sent: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, content=b"RIFFwav", headers={"X-Synth-Ms": "1", "X-Audio-Ms": "1"})
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(vc, "_client", lambda timeout: httpx.Client(base_url="http://voice", transport=transport))
+    return sent
+
+
+def test_clean_tone_clamps_and_fills_defaults():
+    assert vc.clean_tone(None) == vc.DEFAULT_TONE
+    assert vc.clean_tone({"exaggeration": 5, "cfgWeight": -1}) == {"exaggeration": 1.0, "cfgWeight": 0.2}
+    assert vc.clean_tone({"exaggeration": "loud", "cfgWeight": True}) == vc.DEFAULT_TONE
+    assert vc.clean_tone({"exaggeration": 0.712}) == {"exaggeration": 0.71, "cfgWeight": 0.5}
+
+
+def test_saved_tone_is_used_and_a_preview_can_override_it(voice_db, monkeypatch):
+    sent = _capture(monkeypatch)
+    vc.synthesize("p1", "Hello.")
+    assert sent[-1]["exaggeration"] == 0.5 and sent[-1]["cfgWeight"] == 0.5   # nothing saved yet
+    assert vc.set_tone("p1", {"exaggeration": 0.7, "cfgWeight": 0.35}) == {"exaggeration": 0.7, "cfgWeight": 0.35}
+    vc.synthesize("p1", "Hello.")
+    assert sent[-1] == {"voiceId": "p1", "text": "Hello.", "exaggeration": 0.7, "cfgWeight": 0.35}
+    vc.synthesize("p1", "Hello.", tone={"exaggeration": 0.3, "cfgWeight": 0.6})   # try without saving
+    assert sent[-1]["exaggeration"] == 0.3 and sent[-1]["cfgWeight"] == 0.6
+    assert vc.profile_tone("p1") == {"exaggeration": 0.7, "cfgWeight": 0.35}
+    assert vc.list_profiles()[0]["tone"] == {"exaggeration": 0.7, "cfgWeight": 0.35}
+
+
+def test_changing_the_tone_remakes_the_filler_clips(voice_db):
+    vc.set_tone("p1", {"exaggeration": 0.7, "cfgWeight": 0.5})
+    vc.set_tone("p1", {"exaggeration": 0.7, "cfgWeight": 0.5})      # unchanged: keep the clips
+    assert voice_db == ["p1"]
+    from alan.errors import NotFoundError
+    with pytest.raises(NotFoundError):
+        vc.set_tone("nope", {})
+
+
+def test_live_stream_uses_the_saved_tone(voice_db, monkeypatch):
+    import json
+
+    sent: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, content=b"\x00\x00" * 10, headers={"X-Sample-Rate": "24000"})
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(vc, "_client", lambda timeout: httpx.Client(base_url="http://voice", transport=transport))
+    vc.set_tone("p1", {"exaggeration": 0.65, "cfgWeight": 0.4})
+    rate, chunks = vc.open_stream("p1", "Hello there.")
+    list(chunks)
+    assert sent[-1]["exaggeration"] == 0.65 and sent[-1]["cfgWeight"] == 0.4

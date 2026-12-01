@@ -1,0 +1,184 @@
+{
+ "files_total": 600,
+ "file_status": {
+  "Not applicable": 20,
+  "Fully documented": 139,
+  "Partially documented": 441
+ },
+ "concepts_total": 131,
+ "concept_status": {
+  "Fully documented": 131
+ },
+ "src_refs_total": 204,
+ "src_refs_ok": 204,
+ "excerpts": 19,
+ "build_errors": [],
+ "figures_defined": 71,
+ "figures_used": 71,
+ "figures_unused": [],
+ "duplicate_paragraphs": [],
+ "question_missing_parts": [],
+ "question_few_followups": [],
+ "question_words_min": 457,
+ "question_words_median": 639,
+ "questions": 56,
+ "questions_by_level": {
+  "Intermediate": 12,
+  "Foundational": 4,
+  "Senior": 26,
+  "Staff": 12,
+  "Principal": 2
+ },
+ "questions_by_area": {
+  "Foundational computer science": 2,
+  "Data structures and algorithms": 5,
+  "Backend engineering": 3,
+  "Database engineering": 5,
+  "Concurrency and distributed systems": 4,
+  "AI and machine learning": 8,
+  "LLM infrastructure": 7,
+  "Debugging and incident response": 4,
+  "Senior system design": 5,
+  "Real-time speech systems": 3,
+  "Information retrieval": 2,
+  "Performance engineering": 3,
+  "Staff architecture and capacity planning": 1,
+  "Security": 2,
+  "Principal-level strategy": 2
+ },
+ "pdfs": {
+  "Architecture_Diagrams.pdf": {
+   "pages": 44,
+   "chars": 62111,
+   "overflow_spans": [],
+   "overflow_count": 0,
+   "empty_pages": [],
+   "sparse_pages": [
+    29
+   ],
+   "fonts_not_embedded": [
+    ""
+   ],
+   "bookmarks": 93
+  },
+  "Engineering_Cheat_Sheet.pdf": {
+   "pages": 4,
+   "chars": 4658,
+   "overflow_spans": [],
+   "overflow_count": 0,
+   "empty_pages": [],
+   "sparse_pages": [],
+   "fonts_not_embedded": [],
+   "bookmarks": 5
+  },
+  "Engineering_Masterclass.pdf": {
+   "pages": 155,
+   "chars": 381105,
+   "overflow_spans": [],
+   "overflow_count": 0,
+   "empty_pages": [],
+   "sparse_pages": [
+    49,
+    59,
+    127,
+    145
+   ],
+   "fonts_not_embedded": [
+    ""
+   ],
+   "bookmarks": 373
+  },
+  "Engineering_Reference.pdf": {
+   "pages": 37,
+   "chars": 66906,
+   "overflow_spans": [],
+   "overflow_count": 0,
+   "empty_pages": [],
+   "sparse_pages": [
+    3,
+    24,
+    32
+   ],
+   "fonts_not_embedded": [],
+   "bookmarks": 21
+  },
+  "FAANG_Interview_Handbook.pdf": {
+   "pages": 112,
+   "chars": 292240,
+   "overflow_spans": [],
+   "overflow_count": 0,
+   "empty_pages": [],
+   "sparse_pages": [],
+   "fonts_not_embedded": [
+    ""
+   ],
+   "bookmarks": 73
+  }
+ },
+ "routes": 126,
+ "tables": 60,
+ "env": 164,
+ "excluded": [
+  [
+   ".env",
+   "Contains local secrets and machine settings. Only variable names from .env.example are used."
+  ],
+  [
+   ".venv/, .venv-win/, voice/.venv*",
+   "Third-party packages (vendored dependency source)."
+  ],
+  [
+   "frontend/node_modules/, tools/ts_parity/node_modules/",
+   "Third-party JavaScript packages."
+  ],
+  [
+   "frontend/dist/",
+   "Generated production build of frontend/src."
+  ],
+  [
+   "tools/ts_parity/.bundles/",
+   "Generated esbuild bundles of the upstream TypeScript used by parity tests."
+  ],
+  [
+   "**/__pycache__/, .pytest_cache/, backend/alan_local.egg-info/",
+   "Build and test caches."
+  ],
+  [
+   "data/",
+   "Databases, media and candidate test data. May hold personal data; never quoted."
+  ],
+  [
+   "voice/voices/, voice/server.log",
+   "Recorded voice samples (biometric data) and runtime logs."
+  ],
+  [
+   "backups/",
+   "Byte copies of earlier code versions; the live tree is the source of truth."
+  ],
+  [
+   "docs/history/",
+   "Pre-edit snapshots kept for rollback; superseded by the live tree."
+  ],
+  [
+   "output/, outputs/, tmp/",
+   "Generated reports and scratch output of earlier runs."
+  ],
+  [
+   "conversation/",
+   "Earlier design conversations and Word documents; not implementation."
+  ],
+  [
+   "docs/video/",
+   "Binary video, image and subtitle files of an earlier explainer."
+  ],
+  [
+   "docs/*.patch",
+   "Patch files that duplicate changes already present in the live tree."
+  ],
+  [
+   "docs/masterclass/",
+   "This documentation set itself."
+  ]
+ ],
+ "snapshot": "895ff8ca0736"
+}

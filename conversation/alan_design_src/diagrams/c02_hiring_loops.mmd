@@ -1,0 +1,17 @@
+flowchart LR
+  subgraph T["Typical big-tech hiring loop"]
+    direction LR
+    t1[Application]:::ui --> t2[Recruiter screen<br/>15-30 min, human]:::ext --> t3[Technical phone screen<br/>45 min coding]:::ext --> t4[Onsite loop<br/>4-6 interviews]:::ext --> t5[Hiring committee /<br/>bar raiser review]:::code --> t6([Offer]):::good
+  end
+  subgraph AL["Where Alan fits"]
+    direction LR
+    a1[Application]:::ui --> a2[Alan authenticity screen<br/>20 min, AI]:::llm --> a3[Alan domain / tech screen<br/>future]:::llm --> a4[Human interviews]:::ext --> a5([Offer]):::good
+  end
+
+classDef llm fill:#F1E9FF,stroke:#7A4FC4,color:#2B1A4D,stroke-width:1.5px
+classDef code fill:#E4F6F2,stroke:#2A8C7A,color:#103B33,stroke-width:1.5px
+classDef store fill:#FFF3DC,stroke:#C98A1A,color:#4A3208,stroke-width:1.5px
+classDef ui fill:#E6F0FC,stroke:#3A6EA5,color:#14263D,stroke-width:1.5px
+classDef ext fill:#F0F2F5,stroke:#7D8794,color:#2A2F36,stroke-width:1.5px
+classDef bad fill:#FDE8E8,stroke:#C24545,color:#4D1414,stroke-width:1.5px
+classDef good fill:#E6F6E6,stroke:#3C9A3C,color:#143D14,stroke-width:1.5px

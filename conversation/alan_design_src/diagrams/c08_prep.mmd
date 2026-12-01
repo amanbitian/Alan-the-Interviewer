@@ -1,0 +1,23 @@
+flowchart LR
+  P[Profile snapshot]:::store --> S{Structured<br/>resume?}:::code
+  S -- yes --> N[Resume normaliser<br/>no LLM]:::code
+  S -- no --> M0[M0 claim extractor]:::llm
+  N --> CL[(Claims +<br/>timeline)]:::store
+  M0 --> CL
+  CL --> CH[Chronology engine<br/>11 issue types]:::code
+  CH --> TI[(Timeline issues)]:::store
+  CL --> M1[M1 plan]:::llm
+  TI --> M1
+  JD[Job description]:::store --> M1
+  M1 --> V{Valid?}:::code
+  V -- yes --> PL[(Plan)]:::good
+  V -- truncated --> R[Retry, bigger budget]:::code --> M1
+  V -- no --> F[Session failed<br/>before start]:::bad
+
+classDef llm fill:#F1E9FF,stroke:#7A4FC4,color:#2B1A4D,stroke-width:1.5px
+classDef code fill:#E4F6F2,stroke:#2A8C7A,color:#103B33,stroke-width:1.5px
+classDef store fill:#FFF3DC,stroke:#C98A1A,color:#4A3208,stroke-width:1.5px
+classDef ui fill:#E6F0FC,stroke:#3A6EA5,color:#14263D,stroke-width:1.5px
+classDef ext fill:#F0F2F5,stroke:#7D8794,color:#2A2F36,stroke-width:1.5px
+classDef bad fill:#FDE8E8,stroke:#C24545,color:#4D1414,stroke-width:1.5px
+classDef good fill:#E6F6E6,stroke:#3C9A3C,color:#143D14,stroke-width:1.5px

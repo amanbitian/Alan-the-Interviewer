@@ -1,0 +1,730 @@
+{
+ "useModel": true,
+ "results": [
+  {
+   "id": "AT-001",
+   "role": "Marketplace Data Scientist",
+   "unrelatedRole": "Tool-Using AI Engineer",
+   "lines": 20,
+   "workLines": 13,
+   "quality": 77,
+   "qualityCoverage": 69,
+   "breakdown": {
+    "impact": 50,
+    "experience": null,
+    "writing": 98,
+    "skills": 100,
+    "structure": 84,
+    "brevity": 90,
+    "consistency": null
+   },
+   "unknownChecks": 13,
+   "ownMatch": 50,
+   "ownCoverage": 100,
+   "ownRequirements": 8,
+   "ownStatuses": {
+    "supported": 1,
+    "partial": 5,
+    "mentioned": 0,
+    "not_evidenced": 2,
+    "unavailable": 0,
+    "below_requirement": 0
+   },
+   "unrelatedMatch": 7,
+   "unrelatedCoverage": 100,
+   "qualitySeconds": 23.2,
+   "matchSeconds": 9.6,
+   "modelCalls": [
+    {
+     "kind": "impact",
+     "ms": 18990,
+     "rows": 13,
+     "inputs": 13
+    },
+    {
+     "kind": "review",
+     "ms": 4101,
+     "rows": 1,
+     "inputs": 20
+    },
+    {
+     "kind": "match",
+     "ms": 6056,
+     "rows": 6,
+     "inputs": 12
+    },
+    {
+     "kind": "match",
+     "ms": 3512,
+     "rows": 4,
+     "inputs": 4
+    }
+   ],
+   "consistency": {
+    "compared": 9,
+    "meanAbsDiff": 0.0,
+    "maxAbsDiff": 0.0
+   }
+  },
+  {
+   "id": "AT-010",
+   "role": "Application Software Developer",
+   "unrelatedRole": "Growth Product Manager",
+   "lines": 20,
+   "workLines": 13,
+   "quality": 77,
+   "qualityCoverage": 95,
+   "breakdown": {
+    "impact": 44,
+    "experience": 83,
+    "writing": 95,
+    "skills": 75,
+    "structure": 84,
+    "brevity": 86,
+    "consistency": 95
+   },
+   "unknownChecks": 2,
+   "ownMatch": 40,
+   "ownCoverage": 100,
+   "ownRequirements": 12,
+   "ownStatuses": {
+    "supported": 0,
+    "partial": 8,
+    "mentioned": 0,
+    "not_evidenced": 4,
+    "unavailable": 0,
+    "below_requirement": 0
+   },
+   "unrelatedMatch": 25,
+   "unrelatedCoverage": 100,
+   "qualitySeconds": 40.8,
+   "matchSeconds": 14.0,
+   "modelCalls": [
+    {
+     "kind": "impact",
+     "ms": 17089,
+     "rows": 12,
+     "inputs": 12
+    },
+    {
+     "kind": "review",
+     "ms": 23720,
+     "rows": 12,
+     "inputs": 20
+    },
+    {
+     "kind": "match",
+     "ms": 7879,
+     "rows": 9,
+     "inputs": 11
+    },
+    {
+     "kind": "match",
+     "ms": 6102,
+     "rows": 7,
+     "inputs": 7
+    }
+   ],
+   "consistency": {
+    "compared": 19,
+    "meanAbsDiff": 0.0,
+    "maxAbsDiff": 0.0
+   }
+  },
+  {
+   "id": "AT-019",
+   "role": "Payments Process Business Analyst",
+   "unrelatedRole": "AI Product Manager, Writing Assistant",
+   "lines": 20,
+   "workLines": 13,
+   "quality": 80,
+   "qualityCoverage": 96,
+   "breakdown": {
+    "impact": 50,
+    "experience": 86,
+    "writing": 100,
+    "skills": 75,
+    "structure": 84,
+    "brevity": 92,
+    "consistency": 100
+   },
+   "unknownChecks": 2,
+   "ownMatch": 51,
+   "ownCoverage": 100,
+   "ownRequirements": 7,
+   "ownStatuses": {
+    "supported": 0,
+    "partial": 6,
+    "mentioned": 0,
+    "not_evidenced": 1,
+    "unavailable": 0,
+    "below_requirement": 0
+   },
+   "unrelatedMatch": 13,
+   "unrelatedCoverage": 100,
+   "qualitySeconds": 35.3,
+   "matchSeconds": 14.4,
+   "modelCalls": [
+    {
+     "kind": "impact",
+     "ms": 17905,
+     "rows": 12,
+     "inputs": 12
+    },
+    {
+     "kind": "review",
+     "ms": 17409,
+     "rows": 12,
+     "inputs": 20
+    },
+    {
+     "kind": "match",
+     "ms": 7302,
+     "rows": 7,
+     "inputs": 15
+    },
+    {
+     "kind": "match",
+     "ms": 7092,
+     "rows": 8,
+     "inputs": 9
+    }
+   ],
+   "consistency": {
+    "compared": 20,
+    "meanAbsDiff": 0.0,
+    "maxAbsDiff": 0.0
+   }
+  },
+  {
+   "id": "AT-028",
+   "role": "Instruction Data Specialist",
+   "unrelatedRole": "Materials Characterization Scientist",
+   "lines": 20,
+   "workLines": 13,
+   "quality": 77,
+   "qualityCoverage": 96,
+   "breakdown": {
+    "impact": 49,
+    "experience": 86,
+    "writing": 88,
+    "skills": 75,
+    "structure": 84,
+    "brevity": 89,
+    "consistency": 100
+   },
+   "unknownChecks": 2,
+   "ownMatch": 51,
+   "ownCoverage": 100,
+   "ownRequirements": 7,
+   "ownStatuses": {
+    "supported": 0,
+    "partial": 6,
+    "mentioned": 0,
+    "not_evidenced": 1,
+    "unavailable": 0,
+    "below_requirement": 0
+   },
+   "unrelatedMatch": 26,
+   "unrelatedCoverage": 100,
+   "qualitySeconds": 35.1,
+   "matchSeconds": 8.0,
+   "modelCalls": [
+    {
+     "kind": "impact",
+     "ms": 16931,
+     "rows": 12,
+     "inputs": 12
+    },
+    {
+     "kind": "review",
+     "ms": 18188,
+     "rows": 12,
+     "inputs": 20
+    },
+    {
+     "kind": "match",
+     "ms": 5968,
+     "rows": 6,
+     "inputs": 12
+    },
+    {
+     "kind": "match",
+     "ms": 2025,
+     "rows": 2,
+     "inputs": 3
+    }
+   ]
+  },
+  {
+   "id": "AT-037",
+   "role": "Tool-Using AI Engineer",
+   "unrelatedRole": "Marketplace Data Scientist",
+   "lines": 20,
+   "workLines": 13,
+   "quality": 80,
+   "qualityCoverage": 96,
+   "breakdown": {
+    "impact": 53,
+    "experience": 89,
+    "writing": 90,
+    "skills": 75,
+    "structure": 84,
+    "brevity": 94,
+    "consistency": 100
+   },
+   "unknownChecks": 2,
+   "ownMatch": 45,
+   "ownCoverage": 100,
+   "ownRequirements": 8,
+   "ownStatuses": {
+    "supported": 0,
+    "partial": 6,
+    "mentioned": 0,
+    "not_evidenced": 2,
+    "unavailable": 0,
+    "below_requirement": 0
+   },
+   "unrelatedMatch": 15,
+   "unrelatedCoverage": 100,
+   "qualitySeconds": 35.3,
+   "matchSeconds": 10.7,
+   "modelCalls": [
+    {
+     "kind": "impact",
+     "ms": 17151,
+     "rows": 12,
+     "inputs": 12
+    },
+    {
+     "kind": "review",
+     "ms": 18149,
+     "rows": 12,
+     "inputs": 20
+    },
+    {
+     "kind": "match",
+     "ms": 6847,
+     "rows": 7,
+     "inputs": 10
+    },
+    {
+     "kind": "match",
+     "ms": 3833,
+     "rows": 4,
+     "inputs": 7
+    }
+   ]
+  },
+  {
+   "id": "AT-046",
+   "role": "Growth Product Manager",
+   "unrelatedRole": "Application Software Developer",
+   "lines": 20,
+   "workLines": 13,
+   "quality": 77,
+   "qualityCoverage": 90,
+   "breakdown": {
+    "impact": 43,
+    "experience": 86,
+    "writing": 95,
+    "skills": null,
+    "structure": 84,
+    "brevity": 89,
+    "consistency": 100
+   },
+   "unknownChecks": 5,
+   "ownMatch": 55,
+   "ownCoverage": 100,
+   "ownRequirements": 12,
+   "ownStatuses": {
+    "supported": 0,
+    "partial": 11,
+    "mentioned": 0,
+    "not_evidenced": 1,
+    "unavailable": 0,
+    "below_requirement": 0
+   },
+   "unrelatedMatch": 15,
+   "unrelatedCoverage": 100,
+   "qualitySeconds": 40.6,
+   "matchSeconds": 18.2,
+   "modelCalls": [
+    {
+     "kind": "impact",
+     "ms": 17056,
+     "rows": 12,
+     "inputs": 12
+    },
+    {
+     "kind": "review",
+     "ms": 23550,
+     "rows": 12,
+     "inputs": 20
+    },
+    {
+     "kind": "match",
+     "ms": 10589,
+     "rows": 12,
+     "inputs": 16
+    },
+    {
+     "kind": "match",
+     "ms": 7599,
+     "rows": 8,
+     "inputs": 14
+    }
+   ]
+  },
+  {
+   "id": "AT-055",
+   "role": "AI Product Manager, Writing Assistant",
+   "unrelatedRole": "Payments Process Business Analyst",
+   "lines": 20,
+   "workLines": 13,
+   "quality": 77,
+   "qualityCoverage": 90,
+   "breakdown": {
+    "impact": 41,
+    "experience": 86,
+    "writing": 95,
+    "skills": null,
+    "structure": 84,
+    "brevity": 89,
+    "consistency": 100
+   },
+   "unknownChecks": 5,
+   "ownMatch": 60,
+   "ownCoverage": 100,
+   "ownRequirements": 9,
+   "ownStatuses": {
+    "supported": 0,
+    "partial": 9,
+    "mentioned": 0,
+    "not_evidenced": 0,
+    "unavailable": 0,
+    "below_requirement": 0
+   },
+   "unrelatedMatch": 43,
+   "unrelatedCoverage": 100,
+   "qualitySeconds": 37.1,
+   "matchSeconds": 13.2,
+   "modelCalls": [
+    {
+     "kind": "impact",
+     "ms": 18712,
+     "rows": 12,
+     "inputs": 12
+    },
+    {
+     "kind": "review",
+     "ms": 18359,
+     "rows": 12,
+     "inputs": 20
+    },
+    {
+     "kind": "match",
+     "ms": 8068,
+     "rows": 9,
+     "inputs": 10
+    },
+    {
+     "kind": "match",
+     "ms": 5157,
+     "rows": 6,
+     "inputs": 7
+    }
+   ]
+  },
+  {
+   "id": "AT-064",
+   "role": "Materials Characterization Scientist",
+   "unrelatedRole": "Instruction Data Specialist",
+   "lines": 16,
+   "workLines": 13,
+   "quality": 84,
+   "qualityCoverage": 96,
+   "breakdown": {
+    "impact": 68,
+    "experience": 94,
+    "writing": 98,
+    "skills": 75,
+    "structure": 84,
+    "brevity": 76,
+    "consistency": 100
+   },
+   "unknownChecks": 2,
+   "ownMatch": 9,
+   "ownCoverage": 100,
+   "ownRequirements": 4,
+   "ownStatuses": {
+    "supported": 0,
+    "partial": 0,
+    "mentioned": 1,
+    "not_evidenced": 3,
+    "unavailable": 0,
+    "below_requirement": 0
+   },
+   "unrelatedMatch": 9,
+   "unrelatedCoverage": 100,
+   "qualitySeconds": 36.1,
+   "matchSeconds": 7.4,
+   "modelCalls": [
+    {
+     "kind": "impact",
+     "ms": 16593,
+     "rows": 11,
+     "inputs": 11
+    },
+    {
+     "kind": "review",
+     "ms": 19514,
+     "rows": 12,
+     "inputs": 16
+    },
+    {
+     "kind": "match",
+     "ms": 2505,
+     "rows": 2,
+     "inputs": 5
+    },
+    {
+     "kind": "match",
+     "ms": 4840,
+     "rows": 5,
+     "inputs": 6
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "kind": "impact",
+   "ms": 18990,
+   "rows": 13,
+   "inputs": 13
+  },
+  {
+   "kind": "review",
+   "ms": 4101,
+   "rows": 1,
+   "inputs": 20
+  },
+  {
+   "kind": "match",
+   "ms": 6056,
+   "rows": 6,
+   "inputs": 12
+  },
+  {
+   "kind": "match",
+   "ms": 3512,
+   "rows": 4,
+   "inputs": 4
+  },
+  {
+   "kind": "impact",
+   "ms": 18457,
+   "rows": 13,
+   "inputs": 13
+  },
+  {
+   "kind": "review",
+   "ms": 4214,
+   "rows": 1,
+   "inputs": 20
+  },
+  {
+   "kind": "impact",
+   "ms": 17089,
+   "rows": 12,
+   "inputs": 12
+  },
+  {
+   "kind": "review",
+   "ms": 23720,
+   "rows": 12,
+   "inputs": 20
+  },
+  {
+   "kind": "match",
+   "ms": 7879,
+   "rows": 9,
+   "inputs": 11
+  },
+  {
+   "kind": "match",
+   "ms": 6102,
+   "rows": 7,
+   "inputs": 7
+  },
+  {
+   "kind": "impact",
+   "ms": 17622,
+   "rows": 12,
+   "inputs": 12
+  },
+  {
+   "kind": "review",
+   "ms": 23744,
+   "rows": 12,
+   "inputs": 20
+  },
+  {
+   "kind": "impact",
+   "ms": 17905,
+   "rows": 12,
+   "inputs": 12
+  },
+  {
+   "kind": "review",
+   "ms": 17409,
+   "rows": 12,
+   "inputs": 20
+  },
+  {
+   "kind": "match",
+   "ms": 7302,
+   "rows": 7,
+   "inputs": 15
+  },
+  {
+   "kind": "match",
+   "ms": 7092,
+   "rows": 8,
+   "inputs": 9
+  },
+  {
+   "kind": "impact",
+   "ms": 18239,
+   "rows": 12,
+   "inputs": 12
+  },
+  {
+   "kind": "review",
+   "ms": 17451,
+   "rows": 12,
+   "inputs": 20
+  },
+  {
+   "kind": "impact",
+   "ms": 16931,
+   "rows": 12,
+   "inputs": 12
+  },
+  {
+   "kind": "review",
+   "ms": 18188,
+   "rows": 12,
+   "inputs": 20
+  },
+  {
+   "kind": "match",
+   "ms": 5968,
+   "rows": 6,
+   "inputs": 12
+  },
+  {
+   "kind": "match",
+   "ms": 2025,
+   "rows": 2,
+   "inputs": 3
+  },
+  {
+   "kind": "impact",
+   "ms": 17151,
+   "rows": 12,
+   "inputs": 12
+  },
+  {
+   "kind": "review",
+   "ms": 18149,
+   "rows": 12,
+   "inputs": 20
+  },
+  {
+   "kind": "match",
+   "ms": 6847,
+   "rows": 7,
+   "inputs": 10
+  },
+  {
+   "kind": "match",
+   "ms": 3833,
+   "rows": 4,
+   "inputs": 7
+  },
+  {
+   "kind": "impact",
+   "ms": 17056,
+   "rows": 12,
+   "inputs": 12
+  },
+  {
+   "kind": "review",
+   "ms": 23550,
+   "rows": 12,
+   "inputs": 20
+  },
+  {
+   "kind": "match",
+   "ms": 10589,
+   "rows": 12,
+   "inputs": 16
+  },
+  {
+   "kind": "match",
+   "ms": 7599,
+   "rows": 8,
+   "inputs": 14
+  },
+  {
+   "kind": "impact",
+   "ms": 18712,
+   "rows": 12,
+   "inputs": 12
+  },
+  {
+   "kind": "review",
+   "ms": 18359,
+   "rows": 12,
+   "inputs": 20
+  },
+  {
+   "kind": "match",
+   "ms": 8068,
+   "rows": 9,
+   "inputs": 10
+  },
+  {
+   "kind": "match",
+   "ms": 5157,
+   "rows": 6,
+   "inputs": 7
+  },
+  {
+   "kind": "impact",
+   "ms": 16593,
+   "rows": 11,
+   "inputs": 11
+  },
+  {
+   "kind": "review",
+   "ms": 19514,
+   "rows": 12,
+   "inputs": 16
+  },
+  {
+   "kind": "match",
+   "ms": 2505,
+   "rows": 2,
+   "inputs": 5
+  },
+  {
+   "kind": "match",
+   "ms": 4840,
+   "rows": 5,
+   "inputs": 6
+  }
+ ]
+}

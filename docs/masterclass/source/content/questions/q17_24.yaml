@@ -1,0 +1,410 @@
+- id: Q17
+  short: "Attention cost in prefill vs decode"
+  area: "AI and machine learning"
+  level: Senior
+  title: "Derive the arithmetic cost of self-attention for a prompt of n tokens (prefill) and for each generated token (decode). Why is decode slower per token despite doing less arithmetic?"
+  concepts: ["attention complexity", "FLOPs", "memory bandwidth", "KV cache", "arithmetic intensity"]
+  expects: "Correct O(n²d) vs O(nd), the role of the KV cache, weight reads per step, and arithmetic intensity reasoning."
+  assumptions: "Decoder-only transformer, L layers, hidden d, h heads of size d_k; KV cache enabled; batch 1."
+  answer: |
+    Per layer, attention computes QKᵀ and (softmax)V. In **prefill**, all n positions are processed together: QKᵀ is n×d_k times d_k×n per head → n²·d_k multiply-adds per head, n²·d over all heads, plus the same for the V product: about 2n²d per layer, O(n²d) — quadratic in prompt length. The projections and the feed-forward network add O(n·d²) per layer.
+
+    In **decode**, one new position attends to n cached keys and values: about 2nd per layer for attention plus O(d²) for projections and FFN — linear in context, and tiny in absolute arithmetic. But each step must read **all weights** (≈ 2·params bytes in FP16, ~5 GB for an 8B Q4 model) from VRAM to do that little work. Arithmetic intensity (FLOPs per byte) is ≈ 1–2 for batch-1 decode versus hundreds for prefill, so decode is limited by memory bandwidth, prefill by compute. That is why tokens/s ≈ bandwidth ÷ weight bytes, and why batching and speculative decoding (more tokens per weight read) speed up decode.
+  reasoning: |
+    1. Write the matrix shapes for one head.
+    2. Multiply out for n positions (prefill) and 1 position (decode).
+    3. Add the weight-read cost per step.
+    4. Compare FLOPs/byte with the GPU's compute/bandwidth ratio.
+  diagram: prefill_decode
+  code: |
+    ```python
+    def attention_flops(n, d, layers):          # multiply-adds × 2 = FLOPs
+        prefill = layers * 2 * (2 * n * n * d)  # QK^T and AV, all heads
+        decode_step = layers * 2 * (2 * n * d)
+        return prefill, decode_step
+
+    print(attention_flops(2000, 4096, 36))
+    # (2359296000000, 1179648000)
+    ```
+  complexity: "Prefill attention O(L·n²·d); decode O(L·n·d) per token plus O(params) memory reads per token."
+  example: |
+    n = 2,000 tokens, d = 4,096, L = 36: prefill attention ≈ 2.36·10¹² FLOPs; one decode step ≈ 1.18·10⁹ FLOPs. Yet the decode step also reads ~5 GB of weights: at 640 GB/s that is ~7.8 ms, whereas 1.2 GFLOP at tens of TFLOP/s takes microseconds — decode time is almost entirely memory traffic. Measured live 8B decode: 87 tok/s ≈ 11.5 ms per token.
+  alternatives: |
+    - FlashAttention: same FLOPs, tiled to avoid materialising n×n in memory (memory-bound → compute-bound).
+    - Sliding-window or linear attention: lower than O(n²) at some quality cost.
+    - GQA/MQA: fewer KV heads → less KV memory traffic in decode.
+  tradeoffs: "Longer prompts raise prefill quadratically (latency of the first token); larger models raise decode linearly (bytes per token)."
+  edge: |
+    - With prefix caching, the cached part of the prompt is not recomputed, cutting prefill.
+    - Batch > 1 amortises weight reads across sequences, raising arithmetic intensity.
+  testing: "Profile time-to-first-token vs prompt length (should bend upward) and tokens/s vs model size (should fall roughly inversely)."
+  repo: "Alan keeps live prompts short and trimmed the live JSON (~170 → ~128 output tokens), primes prefixes with warm-ups and relies on speculative decoding for decode speed. Chapters 7 and 8."
+  followups:
+    - q: "Why does a 2× longer prompt not double the judge's latency?"
+      a: "Prefill is a fraction of judge time, much of the prompt is a cached prefix, and decode (output length) dominates for short outputs."
+    - q: "What is arithmetic intensity and why does it decide the bottleneck?"
+      a: "FLOPs per byte moved. If it is below the hardware's FLOPs/bandwidth ratio, the kernel waits on memory (bandwidth-bound); above it, on arithmetic (compute-bound)."
+  wrong: |
+    - "Decode is O(n²) per token" — not with a KV cache.
+    - "A GPU with twice the TFLOPS decodes twice as fast" — decode is bandwidth-bound.
+  takeaway: "Prefill is quadratic and compute-bound; decode is linear per token but bandwidth-bound because every step re-reads the weights."
+
+- id: Q18
+  short: "Choose a quantization for a 16 GB card"
+  area: "LLM infrastructure"
+  level: Senior
+  title: "You must run a live judge on a 16 GB GPU that also drives a desktop using ~7.4 GB. Choose a model size and quantization, with arithmetic."
+  concepts: ["quantization", "VRAM budgeting", "KV cache", "quality trade-offs"]
+  expects: "Budget weights + KV + buffers + other usage, compute sizes per format, consider speed and quality, and propose validation."
+  assumptions: "8,192-token context, batch 1, GQA model similar to Qwen3-8B; desktop memory as measured in the project log."
+  answer: |
+    Budget: 16 GB − 7.4 GB desktop = ~8.6 GB available. KV cache for an 8B GQA model at 8k context ≈ 1.2 GB (FP16). Leave ~1 GB for compute buffers. Weights must fit in ~6.4 GB.
+
+    Weights ≈ params × bits / 8: 8.2B at FP16 = 16.4 GB (no), Q8_0 (~8.5 bits) = 8.7 GB (no), Q6_K (~6.56) = 6.7 GB (marginal), **Q4_K_M (~4.85) = 5.0 GB (fits)**. Q4_K_M also decodes fastest because decode is bandwidth-bound (fewer bytes per token). A 12B model at Q4 (~7.3 GB) does not fit alongside the desktop — consistent with the log, where Gemma 4 12B took 8.6 s per judgement on this card with the desktop open versus 3.3 s on an empty card.
+
+    Validate quality empirically: compare agreement with hand labels for Q4 vs Q6/Q8 on a held-out set; the project measured Qwen3-8B Q4_K_M at 87.8 % agreement and 1.5 s per judgement.
+  reasoning: |
+    1. Measure what is already used on the card.
+    2. Compute KV cache from architecture.
+    3. Compute weight size per format.
+    4. Pick the largest-quality option that fits with headroom; prefer faster decode for a live path.
+    5. Validate on labelled data.
+  diagram: chart_vram
+  code: |
+    ```python
+    def weights_gb(params_b, bits): return params_b * bits / 8
+    def kv_gb(layers, kv_heads, head_dim, ctx, bytes_=2):
+        return 2 * layers * kv_heads * head_dim * bytes_ * ctx / 1e9
+    print(round(weights_gb(8.2, 4.85), 2), round(kv_gb(36, 8, 128, 8192), 2))
+    # 4.97 1.21
+    ```
+  complexity: "Not applicable; this is a budgeting calculation."
+  example: |
+    Total ≈ 7.4 (desktop) + 4.97 (weights) + 1.21 (KV) + ~1 (buffers) ≈ 14.6 GB < 16 GB. With Q6_K: 7.4 + 6.7 + 1.2 + 1 = 16.3 GB → would spill or fail.
+  alternatives: |
+    - Q8 KV cache (halves KV memory) to afford Q6_K weights.
+    - Smaller model (4B) at higher precision.
+    - Move the desktop to the integrated GPU to free VRAM.
+    - QAT (quantization-aware trained) checkpoints, which degrade less at 4 bits.
+  tradeoffs: "Lower bits: less memory and faster decode, some quality loss (more on reasoning and arithmetic). Higher bits: better fidelity, slower, may not fit."
+  edge: |
+    - Context bigger than planned → KV grows linearly; the gateway rejects over-long requests.
+    - Driver/compositor spikes in desktop VRAM can evict or slow the model.
+  testing: "Measure tokens/s and label agreement per quantization on the same replayed requests (Alan's `spec_bench.py`/`judge_compare.py` style)."
+  repo: "Live lane Qwen3-8B Q4_K_M on the RX 9070 XT, `ALAN_LLM_NUM_CTX_FAST` 8,192; Model benchmark section of log.md (desktop ~7.4 GB, Gemma timings). Chapter 7."
+  followups:
+    - q: "Why does lower precision make decode faster, not just smaller?"
+      a: "Decode reads all weights per token; fewer bytes per weight means less memory traffic per token."
+    - q: "When would you keep FP16?"
+      a: "For small models on large GPUs where memory is not tight and the task is numerically sensitive, or as a reference to measure quantization loss."
+  wrong: |
+    - Forgetting the KV cache and other VRAM users.
+    - Assuming quality loss is negligible without measuring on your task.
+  takeaway: "Budget VRAM explicitly (other users + weights + KV + buffers); 4-bit K-quants usually win for a live path on consumer cards, but validate on labels."
+
+- id: Q19
+  short: "How constrained JSON decoding works"
+  area: "LLM infrastructure"
+  level: Senior
+  title: "Explain how a model server guarantees output that matches a JSON Schema. What does it not guarantee, and how does Alan compensate?"
+  concepts: ["grammar-constrained decoding", "logit masking", "schemas", "semantic validation"]
+  expects: "Explain token masking via a grammar/automaton, interaction with tokenisation, limits (truncation, semantics), and the application-level checks."
+  assumptions: "OpenAI-compatible server (llama.cpp) with `response_format: json_schema`; small live model."
+  answer: |
+    The server compiles the schema into a grammar (llama.cpp uses GBNF) and tracks a parser state while decoding. At each step it computes the set of tokens that can legally extend the current prefix and sets the logits of all others to −∞ before sampling. Because tokens are multi-character, the server checks each candidate token's text against the grammar from the current state. The result is syntactically valid JSON of the right shape — **if decoding finishes**.
+
+    Not guaranteed: (1) completion — a token limit can cut the object mid-way; (2) semantics — values can be wrong, inconsistent or hallucinated; (3) quality — forcing a format can slightly degrade reasoning; (4) enum discipline beyond what the schema encodes.
+
+    Alan compensates in code: per-call token budgets with JSON repair for truncation; parsing parts (`parse_dims`) and accepting only known enum values with aliases; deciding labels and scores from parts; schema checks such as "every stage has a question"; quote verification; and fallbacks when validation fails (template wording in the technical track).
+  reasoning: |
+    1. Model outputs a distribution over tokens.
+    2. A grammar state machine defines which continuations are valid.
+    3. Masking makes invalid tokens impossible.
+    4. Validity ≠ correctness; validation and decisions belong to the application.
+  diagram: null
+  diagram_note: "The mechanism is a mask on the softmax of Figure 7.1; no extra diagram is needed."
+  code: |
+    ```python
+    # Illustrative masking step
+    allowed = grammar.allowed_tokens(state)       # set of token ids
+    logits[~allowed] = float("-inf")
+    tok = argmax(logits)                          # temperature 0
+    state = grammar.advance(state, tok)
+    ```
+  complexity: "Mask computation per step is O(V) naively (V ≈ 150k tokens); servers cache per-state masks."
+  example: |
+    Schema `{"relevance": {"enum": ["yes","partly","no"]}}`. After `{"relevance": "`, only tokens spelling a prefix of yes/partly/no plus `"` are allowed; the model cannot write "maybe".
+  alternatives: |
+    - Prompt-only JSON with post-hoc repair (less reliable).
+    - Function/tool calling interfaces (same idea, provider-managed).
+    - Generate free text and extract with a second model (slower).
+  tradeoffs: "Constraints remove parse failures and shorten outputs but can push the model into low-probability tokens; keep schemas small and fields ordered so reasoning-like fields come first if used."
+  edge: |
+    - Thinking models emitting hidden reasoning before JSON: suppress thinking or strip `<think>` blocks.
+    - Very large enums or deep nesting slow mask computation.
+  testing: "Fuzz the parser with truncated and malformed outputs; replay stored calls to check field distributions after prompt changes."
+  repo: "`BrainCallArgs.jsonSchema` → `response_format: json_schema` / Ollama `format` in `brain_llm_client._build_request`; `json_repair.py`; `answer_assessment.parse_dims`; `tech/brain._validate_m4`; `tech/brain._m4_schema` restricts actions to the allowed list. Chapters 7–9."
+  followups:
+    - q: "Why does Alan put the allowed actions into the M4-tech schema and also validate them?"
+      a: "The schema prevents unknown actions syntactically; validation re-checks against the current phase (state can change between building the request and receiving it) and handles providers that ignore schemas."
+    - q: "Why are vision prompts excluded from JSON mode?"
+      a: "They answer in 'REASONING: … / VERDICT: …' lines; JSON mode would conflict with that format (TEXT_CALL_TYPES)."
+  wrong: |
+    - "JSON mode means the answer is correct."
+    - "It works by retrying until the JSON parses."
+  takeaway: "Constrained decoding masks invalid tokens to guarantee syntax; correctness still needs validation and decisions in code."
+
+- id: Q20
+  short: "Model routing and fallback policy"
+  area: "LLM infrastructure"
+  level: Staff
+  title: "Design model routing for an application with interactive and batch calls, local and optional hosted providers, and privacy constraints. When should it fail over, and when must it not?"
+  concepts: ["routing", "fallback", "privacy constraints", "budgets", "circuit breakers"]
+  expects: "A call-type registry, tiering, budgets, breakers, explicit fallback rules including prohibitions, observability."
+  assumptions: "Local GPUs; hosted keys optional; résumé and interview data are personal data; some call types need vision."
+  answer: |
+    Route by **call type**, not by caller: a registry maps each call type to a tier (live/background), timeout, retries, output format and allowed providers. Live tiers go to the fast model on the fast server with a small context; background tiers to the large model. Vision call types require a vision-capable model and are refused up front otherwise.
+
+    Fallback rules: (1) retry the same provider on retriable errors; (2) after its retries, fail over to a paired provider **only** if the call type allows it and keys exist; (3) **never** fail over private call types (résumé) or any call when a "local-only" policy is set — refusing is better than leaking; (4) breakers per provider and lane stop hammering failures. Record the provider, model, latency, queue time and whether a fallback happened for every call.
+
+    Alan implements this shape: `FAST_TIER_CALL_TYPES`, `CALL_TIMEOUTS_MS`, `CALL_RETRIES`; `BRAIN_FALLBACK_MODEL_PAIRS` (GPT ↔ Claude) used only for hosted models; local models have no cross-provider fallback; résumé calls are refused unless the endpoint is loopback and the model local; in AMD mode prompt-row model pins are overridden so no stale hosted model bypasses the chosen hardware.
+  reasoning: |
+    1. Classify calls by latency need and data sensitivity.
+    2. Encode policy as data (registry), enforce in one client.
+    3. Decide fallback per class, with explicit prohibitions.
+    4. Make every decision observable.
+  diagram: llm_call_path
+  code: |
+    ```python
+    ROUTES = {
+      "m4_domain":     dict(tier="live", timeout=15, retries=1, fallback=False),
+      "m5_scorer":     dict(tier="background", timeout=120, retries=1, fallback=True),
+      "resume_match":  dict(tier="background", timeout=10, retries=0, fallback=False, loopback_only=True),
+    }
+    ```
+  complexity: "O(1) routing per call."
+  example: |
+    The R9700 lane crashes during scoring: `local:background` breaker opens after 5 failures; in the local-only deployment there is no hosted fallback, so post-session jobs fail and retry later per their queue policy; live interviews continue on `local:live`.
+  alternatives: |
+    - Gateway-side routing (a model router service) — central but adds a hop.
+    - Cost/latency-aware dynamic routing (try cheap model first, escalate on low confidence).
+  tradeoffs: "Failover improves availability but can violate privacy and change behaviour mid-interview (different model, different scores); for scoring consistency, failing and retrying later can be preferable."
+  edge: |
+    - Fallback model with different output style breaks parsers.
+    - A hosted fallback in the middle of an interview changes judge behaviour between turns.
+  testing: "Unit tests per route (timeouts, retries, refusal of non-loopback résumé endpoints); fault injection of provider errors; assertions that no private call type ever reaches a hosted provider."
+  repo: "`brain_llm_client.py` (`call`, `_call_once`, `_breaker_key`), `brain_fallback_policy.py` (`BRAIN_FALLBACK_MODEL_PAIRS`, local has no fallback), `docs/amd-dual-gpu.md` (pins overridden in AMD mode). Chapter 8."
+  followups:
+    - q: "Why override per-prompt model pins in AMD mode?"
+      a: "A stored hosted model or stale Ollama tag could otherwise bypass the chosen GPUs; the profile must route by tier to the loaded lanes."
+    - q: "How would you add confidence-based escalation?"
+      a: "Ask the live model for parts plus a confidence field; escalate low-confidence or 'wrong/flawed' judgements to the larger model — Alan's correctness second opinion is a narrow form of this."
+  wrong: |
+    - "Always fail over to the best available model" — ignores privacy and consistency.
+    - Routing by the caller's module instead of the call's requirements.
+  takeaway: "Route by call type with explicit budgets and fallback rules, and make 'never fail over' a first-class rule for private data."
+
+- id: Q21
+  short: "KV-cache memory for concurrent requests"
+  area: "LLM infrastructure"
+  level: Senior
+  title: "Estimate KV-cache memory for an 8B GQA model serving 8 concurrent live requests at 8k context, and propose how to fit it on a 16 GB card."
+  concepts: ["KV cache", "GQA", "paged attention", "batching", "KV quantization"]
+  expects: "Correct per-token formula, multiplication by concurrency, comparison with free VRAM, and mitigation options."
+  assumptions: "36 layers, 8 KV heads, head size 128, FP16 cache; weights 5 GB; desktop 7.4 GB."
+  answer: |
+    Per token: 2 (K and V) × 36 layers × 8 heads × 128 × 2 bytes = 147,456 B = 144 KiB. Per 8k sequence: 8,192 × 144 KiB ≈ 1.21 GB. For 8 concurrent sequences at full context: ≈ 9.7 GB — impossible next to 5 GB of weights and a 7.4 GB desktop on a 16 GB card.
+
+    Options: (1) **paged KV cache** (allocate blocks on demand) — real interviews use ~2–3k tokens per request, not 8k, so 8 × 2.5k × 144 KiB ≈ 2.9 GB; (2) **8-bit KV cache** halves it; (3) cap concurrency on the live lane (Alan serves one live request at a time per lane today); (4) free the desktop's VRAM; (5) a second live GPU. Continuous batching then raises throughput because weight reads are shared across the batch.
+  reasoning: |
+    1. Compute per-token bytes from architecture.
+    2. Multiply by context and concurrency.
+    3. Compare with free memory.
+    4. Reduce by actual usage (paging), precision, or concurrency.
+  diagram: kv_cache
+  code: |
+    ```python
+    per_token = 2 * 36 * 8 * 128 * 2          # bytes
+    print(per_token, round(per_token * 8192 / 1e9, 2), round(8 * per_token * 8192 / 1e9, 1))
+    # 147456 1.21 9.7
+    ```
+  complexity: "KV memory O(L·H_kv·d_k·tokens·concurrency)."
+  example: |
+    Paged and realistic: 8 requests × 2,500 tokens × 147,456 B = 2.95 GB; with Q8 KV ≈ 1.5 GB → fits alongside 5 GB weights in 8.6 GB free.
+  alternatives: |
+    - Multi-query attention (1 KV head) — 8× smaller than GQA-8 but needs a different model.
+    - Offloading cold KV to CPU memory — slow for interactive use.
+  tradeoffs: "Larger batches raise throughput but each request waits for batch steps; KV quantization saves memory with small quality risk."
+  edge: |
+    - A single long prompt can exhaust the pool and stall others; set per-request limits.
+    - Prefix sharing (same system prompt) lets requests share KV blocks in paged servers.
+  testing: "Load test at target concurrency while monitoring VRAM; verify latency p95 and no out-of-memory evictions."
+  repo: "`ALAN_LLM_NUM_CTX_FAST` (8,192), `fit_num_ctx` for Ollama; AMD lanes validated for `context_window ≥` budget; one request at a time on the background lane per the client comment. Chapter 7."
+  followups:
+    - q: "Why does GQA matter so much here?"
+      a: "Without it (32 KV heads) the cache would be 4× larger: 4.8 GB per 8k sequence."
+    - q: "Does a larger KV cache slow decode?"
+      a: "Yes, slightly: each step reads the cached K/V of all previous tokens; at long contexts this adds measurable memory traffic."
+  wrong: |
+    - Forgetting the factor 2 for K and V or the bytes per element.
+    - Using query heads instead of KV heads in the formula.
+  takeaway: "KV memory scales with layers × KV heads × head size × tokens × concurrency; paging, KV quantization and concurrency caps make it fit."
+
+- id: Q22
+  short: "Why speculative decoding helped the 27B less"
+  area: "LLM infrastructure"
+  level: Staff
+  title: "Speculative decoding raised the 8B live judge from 87 to 200 tokens/s but the 27B background model only from 32 to 68. Explain the factors and how you would improve the 27B."
+  concepts: ["speculative decoding", "acceptance rate", "draft length", "drafter types", "verification cost"]
+  expects: "Expected-tokens formula, drafter quality for the workload, verification overhead, output length effects and concrete experiments."
+  assumptions: "8B drafted by n-gram matching (`ngram-mod`); 27B drafted by its built-in MTP head (`draft-mtp`); outputs short JSON."
+  answer: |
+    Speed-up ≈ E[tokens per large pass] ÷ (1 + draft cost), with E = (1 − α^{k+1}) / (1 − α) for acceptance rate α and draft length k. Three factors differ:
+
+    1. **Drafter fit to the task.** The 8B judge's output copies a lot from its prompt (JSON keys, quoted answer fragments, enum values), so n-gram drafts from the prompt are often accepted (high α). The 27B writes scores and new text where prompt n-grams help less — the log notes "n-gram did nothing for the 27B's short outputs" and `ngram-simple` gave nothing; its MTP head drafts but with modest α.
+    2. **Verification overhead.** At batch 1 both models are bandwidth-bound, but each verification pass of the 27B moves ~3× more bytes, so a rejected draft wastes more time; its baseline was also already closer to the estimated bandwidth ceiling (≈ 82 % vs ≈ 67 % for the 8B — ratios to an ESTIMATED ceiling), leaving less headroom.
+    3. **Output length.** Short outputs (re-scoring returns ~50 tokens) give little room for long accepted runs; fixed per-request overheads dominate.
+
+    The two relative speed-ups are in fact close (2.30× vs 2.13×). If k = 4 (an assumption: the log reports neither k nor α), they correspond to α of roughly 0.55–0.6 — an inference, not a measurement.
+
+    To improve the 27B: measure α and accepted length per call type; tune k per lane; try a small same-family draft model (none matched in the log); shorten outputs further; and batch background calls so weight reads are shared.
+  reasoning: |
+    1. Write the expected-tokens formula.
+    2. Relate α to how predictable the output is from cheap context.
+    3. Account for verification overhead and output length.
+    4. Propose measurements before changes.
+  diagram: spec_decode
+  code: |
+    ```python
+    def expected_tokens(alpha, k):
+        return (1 - alpha ** (k + 1)) / (1 - alpha)
+    print([round(expected_tokens(a, 4), 2) for a in (0.5, 0.6, 0.7, 0.8)])
+    # [1.94, 2.31, 2.77, 3.36]
+    ```
+  complexity: "Per large pass O(k) extra positions; drafting cost O(k) for n-gram lookups."
+  example: |
+    If α = 0.6, k = 4: E ≈ 2.31 tokens per pass → ideal 2.31× before overheads; the 8B measured 2.30×, the 27B 2.13× — consistent with slightly lower α or higher verification overhead on the 27B.
+  alternatives: |
+    - EAGLE/Medusa-style trained heads, lookahead decoding.
+    - Smaller draft model from the same family.
+    - Prompt-lookup decoding (a form of n-gram drafting) tuned on repeated fields.
+  tradeoffs: "More draft tokens raise potential speed-up but waste work when α is low; trained drafters raise α but need training and memory."
+  edge: |
+    - Sampling (temperature > 0) needs probabilistic acceptance; Alan runs temperature 0.
+    - Different outputs observed (38/40, 24/25) indicate numerical/batching nondeterminism in the server; keep verification exact and re-measure agreement after changes.
+  testing: "Replay stored requests (`spec_bench.py`) with and without speculation; compare tokens/s and output equality per call type."
+  repo: "log.md Round 6e: `--spec-type` in `data/model-benchmark-2026-11-30/gateway.toml`; spec_bench.py. Chapter 7 ([[fig:chart_spec]] in the masterclass)."
+  followups:
+    - q: "Can speculative decoding change outputs?"
+      a: "Not with exact greedy verification; small differences seen in practice come from floating-point and batching effects in the server, so agreement must be measured."
+    - q: "Why does it raise tokens/s above the bandwidth ceiling?"
+      a: "The ceiling assumes one token per weight read; verifying several drafted tokens per pass yields more than one token per read."
+  wrong: |
+    - "Bigger models benefit more" — not necessarily; acceptance and overhead decide.
+    - "It trades accuracy for speed."
+  takeaway: "Speculative speed-up depends on how predictable outputs are to the drafter (α), draft length and verification overhead — measure α per workload."
+
+- id: Q23
+  short: "Admission control for interactive and batch inference"
+  area: "LLM infrastructure"
+  level: Staff
+  title: "Design admission control so that background LLM work never makes a live interview wait, first for one GPU and then for two."
+  concepts: ["priority scheduling", "no preemption", "starvation", "isolation", "priority queues"]
+  expects: "Recognise non-preemptible inference, gate before start, bound starvation, use hardware isolation when available, and order background work."
+  assumptions: "Inference servers cannot pause a running request; live calls take ~1.5 s; background calls take seconds to minutes."
+  answer: |
+    **One GPU.** Since a running inference cannot be pre-empted, priority must be enforced *before* a background call starts. Track live calls in flight and the time of the last one; hold background calls while a live call runs or ran within a window W (e.g. 60 s — the gap between turns of an active interview), polling cheaply, but cap the wait (e.g. 900 s) so background work cannot starve forever. Keep separate semaphores so live calls never queue behind background ones in the client. Residual risk: a background call that started during a quiet period still blocks a live call until it ends — so keep background calls short (split work, smaller outputs) and give warm-ups normal admission.
+
+    **Two GPUs.** Put live and background on separate cards (separate model servers, "lanes"); the gate becomes unnecessary. Inside the background lane (one request at a time), queue in-process by priority: verdict-critical work first, optional narrative later, résumé jobs last. Validate at startup that the lanes are distinct devices with enough context.
+
+    Alan implements both: `_wait_for_live_priority` (60 s window, 900 s max) in the default profile; the AMD profile skips it and uses a condition-variable priority queue for background calls.
+  reasoning: |
+    1. Identify the constraint (no preemption).
+    2. Enforce priority at admission.
+    3. Bound starvation.
+    4. Prefer physical isolation when available.
+    5. Order the remaining queue by who is waiting.
+  diagram: prio_gate
+  code: |
+    ```python
+    def admit_background(live_busy, window_s=60, max_wait_s=900, poll=0.25):
+        start = monotonic()
+        while live_busy(window_s) and monotonic() - start < max_wait_s:
+            sleep(poll)
+    ```
+  complexity: "O(1) per poll; the AMD queue picks the minimum priority in O(w) for w waiters."
+  example: |
+    One GPU, an interview judging every ~30 s: a background scoring call waits until 60 s pass without live calls — rarely during an interview — so it eventually runs at the 900 s cap. That is acceptable for scoring (nobody waits) but shows why two lanes are better for throughput.
+  alternatives: |
+    - Server-side priorities with preemption (some serving stacks support request priorities or chunked prefill).
+    - Time-slicing via short background requests.
+    - Reserved GPU capacity via MIG/partitioning (not on these consumer cards).
+  tradeoffs: "Gating protects latency but idles the GPU and delays batch work; dedicated hardware isolates fully but each card idles part of the time."
+  edge: |
+    - Warm-up calls bypassing admission (noted in architecture.md).
+    - A burst of live calls from many interviews still queues on the live lane itself.
+  testing: "Simulate overlapping live and background calls with fakes; assert background waits and the cap; in AMD mode assert ordering of the background queue."
+  repo: "`brain_llm_client._wait_for_live_priority`, `LIVE_GATE_POLL_S`, `ALAN_LLM_LIVE_PRIORITY_WINDOW_S`, `ALAN_LLM_BACKGROUND_MAX_WAIT_S`; AMD branch in `_call_once` (`_amd_background`, priorities); `amd_runtime.validate_deployment`. Chapter 8."
+  followups:
+    - q: "Why a 60-second window rather than 'no live call in flight'?"
+      a: "Interviews have gaps between turns; starting a long background call in a 5-second gap would block the next live call. The window approximates 'an interview is active'."
+    - q: "How do you prevent starvation of narrative summaries?"
+      a: "They run after other work in the background queue but still eventually; a max wait or aging priority guarantees progress."
+  wrong: |
+    - "Give live calls higher priority in a shared queue" — the running background call still blocks.
+    - Unbounded waiting for background work.
+  takeaway: "Without preemption, protect interactive latency by gating admission (single GPU) or isolating hardware (two GPUs), and bound starvation."
+
+- id: Q24
+  short: "Debug a flapping circuit breaker"
+  area: "Debugging and incident response"
+  level: Senior
+  title: "Logs show the live lane's circuit breaker opening and half-opening every minute during interviews. How do you find the cause?"
+  concepts: ["circuit breakers", "timeouts", "observability", "root cause analysis"]
+  expects: "A structured investigation using breaker semantics, call traces, timeouts vs errors, resource contention, and fixes."
+  assumptions: "Breaker opens after 5 consecutive failures, half-opens after 30 s; live budget 15 s × multiplier."
+  answer: |
+    Flapping means: 5 consecutive failures → open → 30 s → probe succeeds (closes) → failures resume. So the dependency works intermittently. Investigate:
+
+    1. **Classify the failures** in `alan_llm_calls` (is_error rows): timeouts, 5xx, 429, connection resets, or schema/parse errors? Parse errors should not count as transport failures — check what increments the breaker.
+    2. **Correlate with load**: do failures coincide with concurrent interviews, warm-ups, or background calls on the same card (single-GPU profile)? `queueMs` vs `latencyMs` distinguishes "waiting for the GPU" from "the server was slow".
+    3. **Check the server**: GPU memory (another process on the card?), context overflow rejections (requests longer than the lane's context are rejected), server restarts.
+    4. **Check the timeout**: if latency sits just above the live budget under load, timeouts cluster — the fix is capacity or shorter prompts, not a longer timeout on a live path.
+    5. Reproduce with a replay of the failing requests.
+
+    Typical root causes in this architecture: VRAM contention from desktop apps (the log measured a 12B model at 8.6 s vs 3.3 s on an empty card), over-long prompts on a lane loaded with too small a context, or warm-ups bypassing admission on a single GPU.
+  reasoning: |
+    1. Use breaker semantics to infer "intermittent".
+    2. Classify errors before hypothesising.
+    3. Correlate in time with load and other processes.
+    4. Fix the cause, then reconsider thresholds.
+  diagram: breaker_states
+  code: |
+    ```sql
+    SELECT strftime('%H:%M', created_at) AS minute, call_type,
+           SUM(is_error) AS errors, AVG(latency_ms) AS avg_ms, MAX(queue_ms) AS max_queue
+      FROM alan_llm_calls
+     WHERE created_at > datetime('now', '-1 hour') AND call_type LIKE 'm4%'
+     GROUP BY minute, call_type ORDER BY minute;
+    ```
+  complexity: "Not applicable (diagnostic procedure)."
+  example: |
+    Finding: errors are 400 'context exceeded' only for sessions with long résumés; the live lane was loaded with 4k context while `ALAN_LLM_NUM_CTX_FAST` is 8,192. Fix: reload the lane at ≥ 8,192 (startup validation would refuse the mismatch in AMD mode).
+  alternatives: |
+    - Rolling-window error-rate breakers (open at x % errors over N calls) instead of consecutive counts — less sensitive to isolated bursts.
+    - Exclude deterministic client errors from breaker counts.
+  tradeoffs: "Sensitive breakers protect quickly but flap on intermittent problems; tolerant ones delay protection."
+  edge: |
+    - 4xx errors from bad prompts can open a breaker if counted — they are not retriable and indicate a bug, not an outage.
+    - Half-open probes during heavy load fail for load reasons, prolonging the open state.
+  testing: "Fault-injection test: fake server failing intermittently; assert breaker transitions and that non-retriable errors are classified correctly."
+  repo: "`BrainLlmClient.is_circuit_open`, `_record_failure`, `_breaker_key`; `ALAN_LLM_CB_THRESHOLD` (5), `ALAN_LLM_CB_WINDOW_MS` (30,000); call trace with `queueMs`. Chapter 8."
+  followups:
+    - q: "Would increasing the threshold fix it?"
+      a: "It hides the symptom; candidates still experience failed turns. Find why the lane fails intermittently."
+    - q: "What metric would have alerted earlier?"
+      a: "Live-call error rate and p95 latency per lane; breaker-open events as a counter with an alert."
+  wrong: |
+    - "Raise the timeout" on a live path — the candidate waits even longer.
+    - "Disable the breaker" — turns an outage into a pile-up of 120 s waits.
+  takeaway: "A flapping breaker signals an intermittent dependency; classify errors, correlate with load and configuration, then fix the cause."

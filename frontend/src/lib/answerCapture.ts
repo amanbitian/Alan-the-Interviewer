@@ -1,0 +1,438 @@
+/**
+ * Captures one candidate answer: MediaRecorder (audio/webm) + live browser
+ * SpeechRecognition transcript (interim + final) + energy-based end-of-turn
+ * detection.
+ *
+ * End-of-turn: the hosted client used Cartesia Ink's model-driven turn
+ * detection with the thresholds from `realtime_token.turnDetection`
+ * (start/eagerEnd/end probabilities + endTimeoutMs). A browser has no turn
+ * model, so locally:
+ *   - speech onset  = mic RMS above an adaptive threshold for `onsetMs`
+ *   - "eager" end   = the recognizer has a FINAL result, nothing interim is
+ *                     pending, and the mic has been quiet for `eagerEndMs`
+ *                     (derived from eagerEndThreshold × endTimeoutMs)
+ *   - hard end      = quiet for `endTimeoutMs` regardless of the recognizer
+ * plus a manual "Done answering" button in the UI.
+ *
+ * The browser recognizer is optional. It needs an online service in Chrome, so
+ * offline (or when the server transcribes with Whisper and the recognizer is
+ * simply silent) it never produces a result. Once that is clear — it reported
+ * a service error, or the candidate has audibly spoken for 2 s and it returned
+ * nothing — the eager end runs on the microphone level alone; otherwise every
+ * turn would wait for the hard end, more than twice as long.
+ */
+
+import { adaptiveQuietNeeded, originalQuietNeeded, type AdaptiveEndConfig, type EndKind } from './endOfTurn';
+
+export interface TurnDetectionConfig {
+  startThreshold: number;
+  eagerEndThreshold: number;
+  endThreshold: number;
+  endTimeoutMs: number;
+  profile?: string;
+  source?: string;
+}
+
+export const DEFAULT_TURN_DETECTION: TurnDetectionConfig = {
+  // ALAN_CARTESIA_TURN_PROFILES.balanced
+  startThreshold: 0.8,
+  eagerEndThreshold: 0.4,
+  endThreshold: 0.2,
+  endTimeoutMs: 5600,
+  profile: 'balanced',
+  source: 'code',
+};
+
+export interface CaptureResult {
+  blob: Blob;
+  mimeType: string;
+  transcript: string;
+  startedAt: Date;
+  endedAt: Date;
+  speechStartedAt: Date | null;
+  /** When the candidate was last heard (null when nothing was said). */
+  lastSpeechAt: Date | null;
+  /** When the capture was stopped (end-of-turn decided, or "Done answering"). */
+  stoppedAt: Date;
+  /** How the end was judged: a finished sentence, a trailing one, the mic alone,
+   *  or the original rule ('unsure'); 'manual' / 'timeout' otherwise. */
+  endKind: EndKind | 'manual' | 'timeout';
+  /** The room's calibrated noise level, so a follow-up capture can skip calibration. */
+  noiseFloor: number;
+}
+
+export interface CaptureCallbacks {
+  onTranscript?: (finalText: string, interim: string) => void;
+  onSpeechStart?: (at: Date) => void;
+  onLevel?: (level: number) => void;
+  /** Fired once when silence detection decides the turn is over. */
+  onAutoEnd?: () => void;
+  /** Fired when nothing at all was said for `noSpeechTimeoutMs`. */
+  onNoSpeech?: () => void;
+}
+
+/** `SpeechRecognitionErrorEvent.error` values that mean "this will not work". */
+const RECOGNIZER_FATAL_ERRORS = ['network', 'service-not-allowed', 'not-allowed', 'language-not-supported'];
+/** Audible speech for this long with no recognizer result → it is not transcribing. */
+const SILENT_RECOGNIZER_AFTER_VOICED_MS = 2000;
+/** A sound this recent, not yet confirmed as voice, holds the end of the turn. */
+const RESUME_HOLD_MS = 300;
+
+/**
+ * Local-only speech: the server reports (on the session status poll and the
+ * room's token) whether the browser's own recognizer may run. Chrome's sends
+ * audio to an online service, so it is off when the server transcribes with
+ * Whisper. Captures that do not pass `browserRecognition` follow this value.
+ */
+let browserRecognitionAllowed = true;
+export function setBrowserRecognitionAllowed(allowed: boolean): void {
+  browserRecognitionAllowed = allowed;
+}
+
+export function speechRecognitionSupported(): boolean {
+  return Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+}
+
+export class AnswerCapture {
+  private recorder: MediaRecorder | null = null;
+  private chunks: Blob[] = [];
+  private recognition: any = null;
+  private finals: string[] = [];
+  private interim = '';
+  /** The recognizer produced at least one result during this capture. */
+  private sawRecognition = false;
+  /** The recognizer reported that its service cannot be used (offline, blocked). */
+  private recognizerBroken = false;
+  /** How long the microphone has been above the voice threshold in total. */
+  private voicedMs = 0;
+  private lastVoicedTick = 0;
+  private sampleLevel: (() => void) | null = null;
+  private lastSampleAt = 0;
+  private stoppedAt: Date | null = null;
+  private audioCtx: AudioContext | null = null;
+  private raf: number | null = null;
+  private timer: number | null = null;
+  private stopped = false;
+  private autoEndFired = false;
+  private startedAt = new Date();
+  private startedPerf = 0;
+  private speechStartedAt: Date | null = null;
+  private lastVoiceAt = 0;
+  private aboveSince = 0;
+  private noiseFloor = 0.01;
+  private calibratedFloor = 0.01;
+  private calibrationSamples: number[] = [];
+  private mimeType = '';
+  private endKind: EndKind | 'manual' | 'timeout' = 'manual';
+  private debugGapAt = -1;
+  /** Last frame above the voice threshold, before the 150 ms onset confirms it. */
+  private lastAboveAt = 0;
+
+  constructor(
+    private readonly micStream: MediaStream,
+    private readonly cfg: TurnDetectionConfig,
+    private readonly cb: CaptureCallbacks = {},
+    private readonly opts: {
+      mimeType?: string;
+      lang?: string;
+      noSpeechTimeoutMs?: number;
+      responsiveEnd?: boolean;
+      /** False: never start the browser's recognizer (local-only speech; the server transcribes). */
+      browserRecognition?: boolean;
+      /** Local addition: pause-aware end of turn (endOfTurn.ts); omitted = the original rule. */
+      adaptiveEnd?: AdaptiveEndConfig | null;
+      /** The room's noise level measured by an earlier capture: skip calibration
+       *  (the candidate may already be talking when this one starts). */
+      knownNoiseFloor?: number;
+    } = {}
+  ) {}
+
+  get eagerEndMs(): number {
+    return Math.max(1200, Math.round(this.cfg.endTimeoutMs * this.cfg.eagerEndThreshold));
+  }
+
+  get transcript(): string {
+    return this.finals.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  get hasSpeech(): boolean {
+    return this.speechStartedAt !== null;
+  }
+
+  /** False once the browser recognizer is known not to be transcribing. */
+  get recognizerActive(): boolean {
+    if (!this.recognition || this.recognizerBroken) return false;
+    return this.sawRecognition || this.voicedMs < SILENT_RECOGNIZER_AFTER_VOICED_MS;
+  }
+
+  /** Wall-clock time of the last detected voice (epoch ms), or null. */
+  get lastSpeechAtMs(): number | null {
+    if (!this.speechStartedAt) return null;
+    return this.startedAt.getTime() + Math.round(this.lastVoiceAt - this.startedPerf);
+  }
+
+  /** True while the candidate is mid-utterance (voice in the last 1.5 s). */
+  get speakingNow(): boolean {
+    return this.speechStartedAt !== null && performance.now() - this.lastVoiceAt < 1500;
+  }
+
+  start(): void {
+    this.startedAt = new Date();
+    this.startedPerf = performance.now();
+    this.lastVoiceAt = this.startedPerf;
+    const known = this.opts.knownNoiseFloor;
+    if (known && Number.isFinite(known) && known > 0) {
+      this.noiseFloor = Math.max(0.004, known);
+      this.calibratedFloor = this.noiseFloor;
+      this.calibrationSamples = new Array(24).fill(known);
+    }
+    const audioOnly = new MediaStream(this.micStream.getAudioTracks());
+
+    // Recorder
+    this.mimeType = this.opts.mimeType ?? '';
+    try {
+      this.recorder = this.mimeType
+        ? new MediaRecorder(audioOnly, { mimeType: this.mimeType })
+        : new MediaRecorder(audioOnly);
+      this.mimeType = this.recorder.mimeType || this.mimeType || 'audio/webm';
+      this.recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) this.chunks.push(e.data);
+      };
+      this.recorder.start(250);
+    } catch {
+      this.recorder = null;
+    }
+
+    // Live transcript — skipped entirely in local-only mode, so no audio goes to
+    // the browser vendor's speech service.
+    const allowed = this.opts.browserRecognition ?? browserRecognitionAllowed;
+    const SR = !allowed ? null : (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SR) {
+      const rec = new SR();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = this.opts.lang ?? 'en-US';
+      rec.onresult = (ev: any) => {
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const r = ev.results[i];
+          if (r.isFinal) this.finals.push(String(r[0].transcript).trim());
+          else interim += r[0].transcript;
+        }
+        this.interim = interim.trim();
+        this.sawRecognition = true;
+        this.lastVoiceAt = performance.now();
+        if (!this.speechStartedAt && (this.interim || this.finals.length)) this.markSpeech();
+        this.cb.onTranscript?.(this.transcript, this.interim);
+      };
+      rec.onerror = (ev: any) => {
+        // 'no-speech' / 'aborted' are routine and onend restarts. These are not:
+        // the service is unreachable or refused, and restarting only loops.
+        if (RECOGNIZER_FATAL_ERRORS.includes(String(ev?.error))) this.recognizerBroken = true;
+      };
+      rec.onend = () => {
+        // Chrome ends continuous recognition after a pause — keep it alive.
+        if (!this.stopped && !this.recognizerBroken) {
+          try {
+            rec.start();
+          } catch {
+            /* already started */
+          }
+        }
+      };
+      try {
+        rec.start();
+        this.recognition = rec;
+      } catch {
+        this.recognition = null;
+      }
+    }
+
+    // Level meter + silence detection
+    try {
+      const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+      this.audioCtx = new Ctx();
+      const src = this.audioCtx.createMediaStreamSource(audioOnly);
+      const analyser = this.audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      src.connect(analyser);
+      const buf = new Float32Array(analyser.fftSize);
+      const sample = () => {
+        analyser.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const rms = Math.sqrt(sum / buf.length);
+        this.lastSampleAt = performance.now();
+        this.cb.onLevel?.(Math.min(1, rms * 8));
+        this.onRms(rms);
+      };
+      this.sampleLevel = sample;
+      const tick = () => {
+        if (this.stopped) return;
+        sample();
+        this.raf = requestAnimationFrame(tick);
+      };
+      this.raf = requestAnimationFrame(tick);
+    } catch {
+      this.audioCtx = null;
+    }
+
+    // Periodic end-of-turn evaluation (rAF pauses in background tabs).
+    this.timer = window.setInterval(() => this.evaluateEnd(), 200);
+  }
+
+  private markSpeech() {
+    this.speechStartedAt = new Date();
+    this.cb.onSpeechStart?.(this.speechStartedAt);
+  }
+
+  private onRms(rms: number) {
+    const now = performance.now();
+    // First ~400ms calibrate the room's noise floor.
+    if (this.calibrationSamples.length < 24) {
+      this.calibrationSamples.push(rms);
+      if (this.calibrationSamples.length === 24) {
+        const sorted = [...this.calibrationSamples].sort((a, b) => a - b);
+        this.noiseFloor = Math.max(0.004, sorted[Math.floor(sorted.length / 2)]);
+        this.calibratedFloor = this.noiseFloor;
+      }
+      return;
+    }
+    // startThreshold (0-1, Cartesia speech probability) scales how far above
+    // the floor counts as voice: 0.8 → ~3.4× floor.
+    const threshold = Math.max(0.015, this.noiseFloor * (1 + 3 * this.cfg.startThreshold));
+    if (rms > threshold) {
+      this.lastAboveAt = now;
+      if (!this.aboveSince) this.aboveSince = now;
+      if (now - this.aboveSince > 150) {
+        this.lastVoiceAt = now;
+        if (this.lastVoicedTick) this.voicedMs += now - this.lastVoicedTick;
+        this.lastVoicedTick = now;
+        if (!this.speechStartedAt) this.markSpeech();
+      }
+    } else {
+      this.aboveSince = 0;
+      this.lastVoicedTick = 0;
+      // The noise floor stays as calibrated. A floor that followed the room during
+      // the answer was tried and removed: in the live room test it was the only
+      // capture difference between the two rules, and it brought no measured gain.
+    }
+  }
+
+  private evaluateEnd() {
+    if (this.stopped || this.autoEndFired) return;
+    const now = performance.now();
+    // Animation frames stop in a hidden tab; without a level reading the
+    // candidate's voice would look like silence and the turn would end
+    // mid-sentence. This timer still runs there, so take the reading here.
+    if (this.sampleLevel && now - this.lastSampleAt > 400) this.sampleLevel();
+    const quiet = now - this.lastVoiceAt;
+    if (!this.speechStartedAt) {
+      const nst = this.opts.noSpeechTimeoutMs;
+      if (nst && now - this.startedPerf > nst) {
+        this.autoEndFired = true;
+        this.cb.onNoSpeech?.();
+      }
+      return;
+    }
+    // Wait for the recognizer only while it can still be expected to answer.
+    // Local-only speech has no transcript to settle on; a real answer (well over
+    // a second of voice) still ends on a short pause, and answer continuation
+    // catches a candidate who resumes while Alan is thinking.
+    const recognizerActive = this.recognizerActive;
+    const state = {
+      recognizerActive,
+      recognizerSettled: this.finals.length > 0 && !this.interim,
+      transcript: this.transcript,
+      voicedMs: this.voicedMs,
+      eagerEndMs: this.eagerEndMs,
+      responsiveEnd: Boolean(this.opts.responsiveEnd),
+    };
+    const decision = this.opts.adaptiveEnd && this.opts.responsiveEnd
+      ? adaptiveQuietNeeded(state, this.opts.adaptiveEnd)
+      : { ...originalQuietNeeded(state), kind: 'unsure' as EndKind };
+    // Test hook (evaluation/latency/live_endpointing.py): defined only by a test
+    // page; reports the decision once per silence that passes one second.
+    const debug = (window as any).__alanCaptureDebug;
+    if (typeof debug === 'function' && quiet >= 1000 && this.debugGapAt !== this.lastVoiceAt) {
+      this.debugGapAt = this.lastVoiceAt;
+      debug({ kind: decision.kind, quietMs: decision.quietMs, voicedMs: Math.round(this.voicedMs),
+              noiseFloor: this.noiseFloor, at: now, lastVoiceAt: this.lastVoiceAt });
+    }
+    // Found in the live room test: a candidate who resumes softly ("then compare…")
+    // goes over the voice threshold in short bursts, and the 150 ms onset can take
+    // 400 ms or more to confirm it, so the turn ended while they were talking. A
+    // sound above the threshold in the last 300 ms, after the last confirmed voice,
+    // holds the end until it is either confirmed as voice or dies away.
+    const onsetPending = this.lastAboveAt > this.lastVoiceAt && now - this.lastAboveAt < RESUME_HOLD_MS;
+    if ((decision.settled && quiet >= decision.quietMs && !onsetPending) || quiet >= this.cfg.endTimeoutMs) {
+      this.autoEndFired = true;
+      this.endKind = decision.settled && quiet >= decision.quietMs ? decision.kind : 'timeout';
+      this.cb.onAutoEnd?.();
+    }
+  }
+
+  /** Stops everything and resolves with the recorded answer. */
+  stop(): Promise<CaptureResult> {
+    if (this.stopped) {
+      return Promise.resolve(this.result());
+    }
+    this.stopped = true;
+    this.stoppedAt = new Date();
+    if (this.timer) window.clearInterval(this.timer);
+    if (this.raf) cancelAnimationFrame(this.raf);
+    try {
+      this.recognition?.stop();
+    } catch {
+      /* ignore */
+    }
+    // Fold any pending interim text in: the recognizer may not finalize it.
+    if (this.interim) {
+      this.finals.push(this.interim);
+      this.interim = '';
+    }
+    const closeCtx = () => {
+      this.audioCtx?.close().catch(() => undefined);
+    };
+    return new Promise((resolve) => {
+      const rec = this.recorder;
+      if (!rec || rec.state === 'inactive') {
+        closeCtx();
+        resolve(this.result());
+        return;
+      }
+      rec.onstop = () => {
+        closeCtx();
+        resolve(this.result());
+      };
+      try {
+        rec.requestData();
+      } catch {
+        /* ignore */
+      }
+      rec.stop();
+    });
+  }
+
+  /** Abort without producing a result. */
+  cancel(): void {
+    void this.stop();
+  }
+
+  private result(): CaptureResult {
+    return {
+      blob: new Blob(this.chunks, { type: this.mimeType || 'audio/webm' }),
+      mimeType: this.mimeType || 'audio/webm',
+      transcript: this.transcript,
+      startedAt: this.startedAt,
+      // B7: the answer ended when the candidate stopped talking, not when the
+      // silence timer fired — so Human → AI latency excludes the wait.
+      endedAt: this.lastSpeechAtMs !== null ? new Date(this.lastSpeechAtMs) : new Date(),
+      speechStartedAt: this.speechStartedAt,
+      lastSpeechAt: this.lastSpeechAtMs !== null ? new Date(this.lastSpeechAtMs) : null,
+      stoppedAt: this.stoppedAt ?? new Date(),
+      endKind: this.endKind,
+      noiseFloor: this.calibratedFloor,
+    };
+  }
+}

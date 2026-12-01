@@ -1,0 +1,9 @@
+0:00 What Alan is
+0:42 The architecture
+1:52 Before the interview
+2:31 One spoken turn
+3:53 The technical track
+4:15 After the interview
+4:57 Which model does what
+5:41 Latency
+6:51 Summary

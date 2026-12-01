@@ -1,0 +1,329 @@
+{
+ "tag": "run2-optimised",
+ "mode": "real",
+ "answers": 1215,
+ "graded": 1215,
+ "scored": 1215,
+ "failures": [],
+ "failureCount": 0,
+ "seconds": 2642.5,
+ "answerLevel": {
+  "n": 1215,
+  "exact": 0.523,
+  "within1": 0.943,
+  "mae": 0.54,
+  "spearman": 0.731,
+  "goodVsWeak": 0.807,
+  "meanAlan": 3.24,
+  "meanExpected": 3.38
+ },
+ "lengthOnlyBaseline": {
+  "n": 1215,
+  "exact": 0.539,
+  "within1": 0.985,
+  "mae": 0.48,
+  "spearman": 0.82,
+  "goodVsWeak": 0.911,
+  "meanAlan": 3.31,
+  "meanExpected": 3.38
+ },
+ "withinLengthBins": {
+  "0-11 words": {
+   "n": 36,
+   "exact": 0.5,
+   "within1": 1.0,
+   "mae": 0.5,
+   "spearman": 0.704,
+   "goodVsWeak": 1.0,
+   "meanAlan": 2.42,
+   "meanExpected": 2.08
+  },
+  "12-23 words": {
+   "n": 439,
+   "exact": 0.526,
+   "within1": 0.97,
+   "mae": 0.5,
+   "spearman": 0.676,
+   "goodVsWeak": 0.936,
+   "meanAlan": 2.54,
+   "meanExpected": 2.53
+  },
+  "24-35 words": {
+   "n": 428,
+   "exact": 0.495,
+   "within1": 0.946,
+   "mae": 0.56,
+   "spearman": 0.608,
+   "goodVsWeak": 0.731,
+   "meanAlan": 3.43,
+   "meanExpected": 3.54
+  },
+  "36-47 words": {
+   "n": 211,
+   "exact": 0.493,
+   "within1": 0.882,
+   "mae": 0.65,
+   "spearman": 0.462,
+   "goodVsWeak": 0.702,
+   "meanAlan": 3.89,
+   "meanExpected": 4.42
+  },
+  "48+ words": {
+   "n": 101,
+   "exact": 0.703,
+   "within1": 0.921,
+   "mae": 0.42,
+   "spearman": 0.442,
+   "goodVsWeak": 0.891,
+   "meanAlan": 4.36,
+   "meanExpected": 4.73
+  }
+ },
+ "candidateLevel": {
+  "n": 77,
+  "spearman": 0.782,
+  "mae": 0.27
+ },
+ "byTrack": {
+  "domain": {
+   "n": 665,
+   "exact": 0.55,
+   "within1": 0.938,
+   "mae": 0.52,
+   "spearman": 0.726,
+   "goodVsWeak": 0.81,
+   "meanAlan": 3.3,
+   "meanExpected": 3.42
+  },
+  "general": {
+   "n": 415,
+   "exact": 0.52,
+   "within1": 0.945,
+   "mae": 0.54,
+   "spearman": 0.724,
+   "goodVsWeak": 0.83,
+   "meanAlan": 3.25,
+   "meanExpected": 3.38
+  },
+  "technical": {
+   "n": 135,
+   "exact": 0.4,
+   "within1": 0.963,
+   "mae": 0.64,
+   "spearman": 0.768,
+   "goodVsWeak": 0.723,
+   "meanAlan": 2.88,
+   "meanExpected": 3.21
+  }
+ },
+ "byRole": {
+  "AI Engineer": {
+   "n": 75,
+   "exact": 0.72,
+   "within1": 0.947,
+   "mae": 0.33,
+   "spearman": 0.856,
+   "goodVsWeak": 0.881,
+   "meanAlan": 3.41,
+   "meanExpected": 3.53
+  },
+  "AI Product Manager": {
+   "n": 75,
+   "exact": 0.48,
+   "within1": 0.96,
+   "mae": 0.59,
+   "spearman": 0.767,
+   "goodVsWeak": 0.82,
+   "meanAlan": 2.93,
+   "meanExpected": 3.28
+  },
+  "Analytical Chemistry": {
+   "n": 15,
+   "exact": 0.467,
+   "within1": 1.0,
+   "mae": 0.53,
+   "spearman": 0.933,
+   "goodVsWeak": 1.0,
+   "meanAlan": 3.2,
+   "meanExpected": 2.8
+  },
+  "Applied Mathematics": {
+   "n": 15,
+   "exact": 0.6,
+   "within1": 0.867,
+   "mae": 0.6,
+   "spearman": 0.579,
+   "goodVsWeak": 0.727,
+   "meanAlan": 3.6,
+   "meanExpected": 4.07
+  },
+  "Applied Physics": {
+   "n": 15,
+   "exact": 0.533,
+   "within1": 0.867,
+   "mae": 0.67,
+   "spearman": 0.463,
+   "goodVsWeak": 0.818,
+   "meanAlan": 3.73,
+   "meanExpected": 3.87
+  },
+  "Business Analyst": {
+   "n": 75,
+   "exact": 0.653,
+   "within1": 0.933,
+   "mae": 0.44,
+   "spearman": 0.815,
+   "goodVsWeak": 0.754,
+   "meanAlan": 2.81,
+   "meanExpected": 3.25
+  },
+  "Business Consultant": {
+   "n": 75,
+   "exact": 0.6,
+   "within1": 0.987,
+   "mae": 0.41,
+   "spearman": 0.793,
+   "goodVsWeak": 0.902,
+   "meanAlan": 3.19,
+   "meanExpected": 3.25
+  },
+  "Computational Physics": {
+   "n": 15,
+   "exact": 0.4,
+   "within1": 0.933,
+   "mae": 0.8,
+   "spearman": 0.574,
+   "goodVsWeak": 0.818,
+   "meanAlan": 3.4,
+   "meanExpected": 3.67
+  },
+  "Data Analyst": {
+   "n": 75,
+   "exact": 0.573,
+   "within1": 0.987,
+   "mae": 0.44,
+   "spearman": 0.704,
+   "goodVsWeak": 0.872,
+   "meanAlan": 3.12,
+   "meanExpected": 3
+  },
+  "Data Science": {
+   "n": 75,
+   "exact": 0.6,
+   "within1": 0.96,
+   "mae": 0.44,
+   "spearman": 0.839,
+   "goodVsWeak": 0.907,
+   "meanAlan": 3.48,
+   "meanExpected": 3.31
+  },
+  "Data Scientist": {
+   "n": 80,
+   "exact": 0.388,
+   "within1": 0.925,
+   "mae": 0.69,
+   "spearman": 0.67,
+   "goodVsWeak": 0.63,
+   "meanAlan": 3.16,
+   "meanExpected": 3.55
+  },
+  "Frontier Engineer": {
+   "n": 75,
+   "exact": 0.547,
+   "within1": 0.96,
+   "mae": 0.49,
+   "spearman": 0.815,
+   "goodVsWeak": 0.912,
+   "meanAlan": 3.43,
+   "meanExpected": 3.33
+  },
+  "HR": {
+   "n": 75,
+   "exact": 0.627,
+   "within1": 0.987,
+   "mae": 0.39,
+   "spearman": 0.848,
+   "goodVsWeak": 0.9,
+   "meanAlan": 3.27,
+   "meanExpected": 3.31
+  },
+  "LLM Trainer": {
+   "n": 75,
+   "exact": 0.48,
+   "within1": 0.907,
+   "mae": 0.61,
+   "spearman": 0.741,
+   "goodVsWeak": 0.911,
+   "meanAlan": 3.64,
+   "meanExpected": 3.27
+  },
+  "ML Engineer": {
+   "n": 75,
+   "exact": 0.613,
+   "within1": 0.92,
+   "mae": 0.48,
+   "spearman": 0.724,
+   "goodVsWeak": 0.839,
+   "meanAlan": 3.43,
+   "meanExpected": 3.56
+  },
+  "Materials Science": {
+   "n": 15,
+   "exact": 0.333,
+   "within1": 0.867,
+   "mae": 0.8,
+   "spearman": 0.617,
+   "goodVsWeak": 0.8,
+   "meanAlan": 3.4,
+   "meanExpected": 3.53
+  },
+  "Product Manager": {
+   "n": 115,
+   "exact": 0.452,
+   "within1": 0.904,
+   "mae": 0.64,
+   "spearman": 0.664,
+   "goodVsWeak": 0.689,
+   "meanAlan": 3.23,
+   "meanExpected": 3.65
+  },
+  "Quant Developer": {
+   "n": 40,
+   "exact": 0.325,
+   "within1": 0.975,
+   "mae": 0.7,
+   "spearman": 0.765,
+   "goodVsWeak": 0.714,
+   "meanAlan": 2.9,
+   "meanExpected": 3.3
+  },
+  "Quant Researcher": {
+   "n": 60,
+   "exact": 0.367,
+   "within1": 0.9,
+   "mae": 0.77,
+   "spearman": 0.366,
+   "goodVsWeak": 0.625,
+   "meanAlan": 3.43,
+   "meanExpected": 3.73
+  },
+  "Software Developer": {
+   "n": 95,
+   "exact": 0.432,
+   "within1": 0.958,
+   "mae": 0.61,
+   "spearman": 0.767,
+   "goodVsWeak": 0.727,
+   "meanAlan": 2.87,
+   "meanExpected": 3.17
+  }
+ },
+ "sameAnswerSameScore": "1082/1095 distinct answer texts",
+ "labels": {
+  "evasive": 2,
+  "insufficient": 430,
+  "specific": 650,
+  "verificationSubjective": 128,
+  "workflowFragmented": 5
+ }
+}

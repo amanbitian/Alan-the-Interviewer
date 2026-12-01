@@ -1,0 +1,60 @@
+- {tag: "Ch 1", q: "What selects the interview engine?", a: "The challenge's alan_configuration: technical_interview + active m1/m4/m5_tech prompts → technical; else a valid domain_interview + prompts → domain; else the general background screen."}
+- {tag: "Ch 1", q: "Two kinds of work Alan separates, and the three ways it separates them?", a: "Interactive (a candidate waits) vs batch (nobody waits). By path (HTTP vs durable job), by model lane (live vs background GPU), by priority (job ordering, live-priority gate)."}
+- {tag: "Ch 1", q: "What is fidelity mode?", a: "ALAN_FIDELITY_MODE: production keeps the ported TypeScript behaviour (parity tests); improved (default) enables the local fixes."}
+- {tag: "Ch 2", q: "Difficulty precedence for the coding layer?", a: "assignment.coding → assignment.overall → challenge technical_interview.target_level → challenge overall; most specific wins."}
+- {tag: "Ch 2", q: "How does `auto` difficulty decide?", a: "Largest stated minimum years first (≥ 6 hard, ≤ 2 easy, else intermediate); with no years, seniority vs junior words."}
+- {tag: "Ch 3", q: "Why are Alan's handlers plain `def`?", a: "They block (DB, model HTTP, subprocess, Whisper); FastAPI runs them on a thread pool so the event loop stays responsive."}
+- {tag: "Ch 3", q: "Two mechanisms that make answer submission idempotent?", a: "answersTurnId (the open question's id) checked inside a per-session lease lock; a duplicate gets the current question back."}
+- {tag: "Ch 3", q: "Rate limit vs admission control vs backpressure in Alan?", a: "1.5 s per-session code-run gap (429); 30 live résumé jobs (429); LLM semaphores and the live-priority gate (wait)."}
+- {tag: "Ch 4", q: "What does WAL mode give SQLite?", a: "Readers read a committed snapshot while one writer appends to the -wal file; writers still serialise (busy_timeout 30 s)."}
+- {tag: "Ch 4", q: "Index serving the job claim?", a: "(status, next_run_at): equality column first, range column second."}
+- {tag: "Ch 4", q: "What can _add_missing_columns migrate?", a: "Only additive nullable (or server-default) columns; never drops, renames or type changes."}
+- {tag: "Ch 5", q: "Why can't two workers claim the same job?", a: "UPDATE … SET status='active' WHERE id=? AND status='waiting' — only one UPDATE sees 'waiting' (rowcount 1)."}
+- {tag: "Ch 5", q: "What does claim_token protect?", a: "The job row's final status write (WHERE claim_token = mine). Not side effects; processors must be re-runnable."}
+- {tag: "Ch 5", q: "Job backoff formula?", a: "backoff_ms · 2^(attempt−1); e.g. claim extraction 5 s then 10 s (3 attempts)."}
+- {tag: "Ch 5", q: "Two recovery sweeps at startup?", a: "reset_stale_active (orphans back to waiting, attempt refunded) and recover_stuck_sessions (re-enqueue preparing/processing sessions with no live job)."}
+- {tag: "Ch 6", q: "When may an answer continuation supersede?", a: "Only the last exchange: q is interviewer, q+1 is the half-answer, and max sequence ≤ q+2."}
+- {tag: "Ch 6", q: "Snapshot vs event sourcing in Alan?", a: "Snapshot of mutable state columns before each advance; one-step rollback only; cheaper than replay."}
+- {tag: "Ch 7", q: "KV bytes per token formula?", a: "2 · layers · KV heads · head size · bytes; Qwen3-8B FP16 = 144 KiB."}
+- {tag: "Ch 7", q: "Decode ceiling formula?", a: "tokens/s ≤ memory bandwidth ÷ weight bytes (≈ 640/4.97 ≈ 129 for the 8B Q4_K_M; measured 87)."}
+- {tag: "Ch 7", q: "Why is speculative decoding output identical?", a: "The target model verifies drafted tokens and keeps only the prefix it would have produced greedily, plus one token of its own."}
+- {tag: "Ch 7", q: "Measured speculative decoding gains?", a: "8B 87 → 200 tok/s (ngram-mod), 27B 32 → 68 tok/s (draft-mtp); turn p50 2.4 → 1.49 s."}
+- {tag: "Ch 8", q: "Circuit breaker defaults?", a: "Open after 5 consecutive failures (ALAN_LLM_CB_THRESHOLD); half-open after 30 s (ALAN_LLM_CB_WINDOW_MS)."}
+- {tag: "Ch 8", q: "Live-priority gate (single GPU)?", a: "Background calls wait while a live call is in flight or ran within 60 s, at most 900 s; skipped in the AMD dual-GPU profile."}
+- {tag: "Ch 8", q: "Which errors does the LLM client retry?", a: "Network (status 0), 429 and 5xx; 200·2ⁿ ms + up to 100 ms jitter. Résumé calls: never."}
+- {tag: "Ch 8", q: "AMD background queue order?", a: "Ordinary background calls, then observer/narrative scorecard, then résumé rewrite, then résumé analysis."}
+- {tag: "Ch 9", q: "The eight answer parts?", a: "relevance, specificity, completeness, evidence, intent, contradiction, correctness, verification."}
+- {tag: "Ch 9", q: "Answer score caps?", a: "specificity none ≤ 2, general ≤ 3; relevance partly ≤ 3; contradiction ≤ 2; wrong = 1, flawed = 2; complete + verification = 5."}
+- {tag: "Ch 9", q: "Repeated-answer test?", a: "Word 3-gram shingles; overlap = |A∩B|/|A| ≥ 0.6 and both ≥ 8 words."}
+- {tag: "Ch 10", q: "Why report within-length-bin agreement?", a: "Answer length alone predicts labels (Spearman 0.82) in the workbook; Alan never uses length."}
+- {tag: "Ch 10", q: "Final bank answer score?", a: "0.4 × live 8B + 0.6 × background 27B, not rounded."}
+- {tag: "Ch 10", q: "Context (halo) effect measured?", a: "+0.71 on the same answer when the judge sees earlier turns (44 of 100 changed)."}
+- {tag: "Ch 10", q: "Cohen's kappa?", a: "(p_o − p_e)/(1 − p_e): agreement corrected for chance."}
+- {tag: "Ch 11", q: "Bank pass rule?", a: "Mean per-question score ≥ 3.3; below 3.6 = borderline → recruiter; unanswered questions score 1."}
+- {tag: "Ch 11", q: "How much can a follow-up lift a bank question's score?", a: "At most +1 above the direct answer, and never lowers it."}
+- {tag: "Ch 11", q: "Follow-up caps by depth?", a: "Light: 1 per stage, 6 total; deep: 18 total (and nested level-2 branches)."}
+- {tag: "Ch 12", q: "Hint thresholds and penalties?", a: "Stuck ≥ 4/3/3/2 min for levels 1–4; penalties 0/0.25/0.75/1.5; reveal caps problem solving at 2."}
+- {tag: "Ch 12", q: "Stuck minutes?", a: "Minutes since last progress + 0.5·min(3, failing streak) + 1 if observer stuck + 0.5 if no approach."}
+- {tag: "Ch 12", q: "First key of the problem ranking tuple?", a: "Topic tier (a recruiter-chosen topic first), then topic order, role tier, |difficulty − target|, …, SHA-1 tie-break."}
+- {tag: "Ch 13", q: "Docker flags for candidate code?", a: "--network none, --read-only, --tmpfs /tmp:size=16m, --memory 256m, --cpus 1, --pids-limit 64, no-new-privileges, --pull=never."}
+- {tag: "Ch 13", q: "Hidden-test caps on 'coding'?", a: "Pass rate < 0.5 → 2.0; < 0.9 → 3.0; 0 → 1.0."}
+- {tag: "Ch 13", q: "Score 3.5 at L4, L5, L6?", a: "Lean hire (L4), lean no hire (L5), lean no hire at ≥ 3.5 (L6; below 3.5 no hire)."}
+- {tag: "Ch 14", q: "Verdict severity order?", a: "INCOMPLETE 4 > FAKE 3 > UNCERTAIN 2 > REAL 1; ERROR/SKIPPED never win; empty → REAL (fail-open)."}
+- {tag: "Ch 14", q: "Rules EV1, HL1V, HL1C?", a: "Proceed needs a SUPPORTED claim; vague 'no knowledge' caps at UNCERTAIN; contradiction alone → recruiter unless an integrity signal fires."}
+- {tag: "Ch 14", q: "What is Tier 2?", a: "The lightweight M5 scorer: location signals, opening/closing turns, completion; its UNCERTAIN is a location-only finding."}
+- {tag: "Ch 15", q: "Voice threshold?", a: "max(0.015, noise floor × (1 + 3·startThreshold)) — 3.4 × floor at 0.8 — sustained for 150 ms."}
+- {tag: "Ch 15", q: "End-of-turn waits?", a: "0.9 s finished sentence, 2.2 s trailing word, 1.7 s microphone only; 300 ms resume hold."}
+- {tag: "Ch 15", q: "Whisper options Alan uses?", a: "base.en, int8, language en, beam 1, vad_filter, condition_on_previous_text=False, hotwords from the plan."}
+- {tag: "Ch 16", q: "Why generate the first sentence alone?", a: "Time to first audio ≈ RTF × first piece duration; a short first piece starts playback early."}
+- {tag: "Ch 16", q: "Why Web Audio, not <audio>, for streams?", a: "<audio> buffered the open-ended stream (sound at 8.9 s with bytes at 2.3 s); Web Audio schedules chunks immediately."}
+- {tag: "Ch 16", q: "Measured voice gains?", a: "First sound 11.1 s → ~2.2 s (streamed); 6 decoder steps; MIOpen FAST: 10.8 → 3.7 s for 7.4 s of speech."}
+- {tag: "Ch 17", q: "When is the résumé score withheld?", a: "Coverage of scored weight < 65 % or a critical check (Outcome, Essential content) unscored."}
+- {tag: "Ch 17", q: "How is 'Never used Kubernetes' handled?", a: "A negation cue within 40 characters before the skill in the same clause removes it (positive_skills)."}
+- {tag: "Ch 17", q: "Partial competency match rule?", a: "A work line shares ≥ 3 stems and ≥ 1/3 of the requirement's stems."}
+- {tag: "Ch 18", q: "Little's Law?", a: "L = λW: average number in system = arrival rate × time in system; distribution-free."}
+- {tag: "Ch 18", q: "Which lane bounds concurrency, which bounds daily volume?", a: "Live lane → concurrency; background lane → interviews per day."}
+- {tag: "Ch 19", q: "Startup refusals?", a: "Non-loopback bind with auth off (or without ALAN_ALLOW_REMOTE); auth on with default or < 32-character JWT_SECRET."}
+- {tag: "Ch 19", q: "Signed media URL?", a: "HMAC-SHA256 over path + expiry with a media key; constant-time compare; no login token in the URL."}
+- {tag: "Ch 19", q: "Prompt-injection defences?", a: "No tools; schema outputs; decisions in code from parts; context-free re-scorer; verified quotes; spoken-line cleaning; human review."}
+- {tag: "Ch 20", q: "Test suite composition?", a: "1,068 unit, 216 parity (vs TypeScript), 38 end-to-end test functions; 1,633 passed, 379 skipped."}
+- {tag: "Ch 20", q: "Error budget?", a: "(1 − SLO) × window, e.g. 1 % of 28,000 turns = 280 slow turns."}

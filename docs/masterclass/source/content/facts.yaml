@@ -1,0 +1,88 @@
+# Single source of truth for every number quoted in the masterclass PDFs.
+# kind: M measured · S simulated/replayed · E estimate · H historical (superseded) · I illustrative · C configuration/code value
+# source: where the number was recorded. Never add a number without a source.
+
+tests_pass: {value: "1,633 passed, 379 skipped", kind: M, source: "log.md Round 13 (1 Dec 2026)"}
+tests_baseline: {value: "1,246 passed, 20 failed, 14 errors", kind: H, source: "log.md 'How each round was checked' (29 Nov 2026 baseline)"}
+tests_oct: {value: "868 passed, 284 skipped", kind: H, source: "README.md (31 Oct 2026)"}
+inv_files: {value: "600", kind: M, source: "docs/masterclass/source/generated/inventory.json"}
+inv_routes: {value: "126", kind: M, source: "inventory.json (decorator scan)"}
+inv_tables: {value: "60", kind: M, source: "inventory.json (__tablename__ scan)"}
+inv_env: {value: "164", kind: M, source: "inventory.json (ALAN_* names in code and .env.example)"}
+
+# Live runs (15 synthetic interviews, dual GPU)
+run3_strong_proceed: {value: "4 of 5", kind: M, source: "log.md 'Results of live run 3'"}
+run1_strong_proceed: {value: "3 of 5", kind: H, source: "log.md 'Results of live run 3' (run 1 column)"}
+run3_vague_proceed: {value: "0 of 5", kind: M, source: "log.md 'Results of live run 3'"}
+run_repeat_q: {value: "39 → 19 → 16", kind: M, source: "log.md run 1/2/3 'Questions asked again'"}
+run3_judge_p50_domain: {value: "2.1 s median / 3.4 s p95 (domain)", kind: M, source: "log.md run 3 live evaluator"}
+run3_calls: {value: "0 errors in 296 calls", kind: M, source: "evaluation/regression/run3/REPORT.md"}
+plan_slowest: {value: "10.2 min → 7.5 min", kind: M, source: "log.md (15 sessions created at once)"}
+
+# Model benchmark
+bench_qwen8b: {value: "87.8 % agreement, 1.5 s per judgement", kind: S, source: "log.md Model benchmark (214 replayed live calls)"}
+bench_gemma12b: {value: "92.1 % agreement, 8.6 s per judgement", kind: S, source: "log.md Model benchmark"}
+bench_rescore_noise: {value: "2 of 15 verdicts", kind: M, source: "log.md Model benchmark (same model rescored)"}
+
+# Dataset run (77 candidates, 1,215 answers)
+ds_candidates: {value: "77 candidates / 1,215 answers", kind: M, source: "log.md Round 5-6"}
+ds_tracks: {value: "42 domain, 27 general, 8 technical", kind: M, source: "log.md Round 5"}
+ds_len_baseline: {value: "Spearman 0.82", kind: M, source: "log.md Round 5 (length-only baseline)"}
+ds_grader_r1: {value: "Spearman 0.624, MAE 0.87", kind: H, source: "log.md Round 6 run 1 (grader replay)"}
+ds_grader_r2: {value: "Spearman 0.731, MAE 0.54, within-1 0.943", kind: M, source: "log.md Round 6 run 2 (grader replay)"}
+ds_fold4: {value: "Spearman 0.670 → 0.746, MAE 0.80 → 0.60", kind: M, source: "log.md Round 6 run 2 (held-out fold 4)"}
+ds_strong_low: {value: "114/561 → 27/561", kind: M, source: "log.md Round 6 run 2"}
+ds_verdict_acc: {value: "77.9 % → 75.3 %", kind: M, source: "log.md Round 6 run 2 (bar 3.5)"}
+ds_turns: {value: "29.5 → 22.6 Alan turns per interview", kind: M, source: "log.md Round 6 run 2"}
+ds_turn_p50: {value: "6.4 s → 5.35 s (p50), 11.0 s → 7.7 s (p90)", kind: M, source: "log.md Round 6 run 2 (3 interviews on one 8B)"}
+halo_context: {value: "+0.71 with earlier turns visible (44 of 100 changed)", kind: M, source: "log.md Round 6b context_probe.py"}
+combine_bias: {value: "+0.40 → +0.09 weak-candidate bias", kind: M, source: "log.md Round 6d"}
+combine_mae: {value: "0.30 → 0.19 candidate mean error", kind: M, source: "log.md Round 6d"}
+combine_spearman: {value: "0.855 → 0.875", kind: M, source: "log.md Round 6d"}
+bank_bar: {value: "3.3 pass bar, 0.3 recruiter band", kind: C, source: "question_bank.py BANK_PASS_SCORE / BANK_REVIEW_BAND; calibrated in log.md Round 6d"}
+bank_outcomes: {value: "19 auto-pass (15 labelled pass) / 25 borderline (18) / 25 fail (1)", kind: M, source: "log.md Round 6d (run 2 rescored)"}
+
+# Speculative decoding
+spec_8b: {value: "87 → 200 tok/s (ngram-mod)", kind: M, source: "log.md Round 6e spec_bench.py"}
+spec_27b: {value: "32 → 68 tok/s (draft-mtp)", kind: M, source: "log.md Round 6e spec_bench.py"}
+spec_turn: {value: "p50 2.4 → 1.49 s, p95 3.5 → 2.5 s per turn", kind: M, source: "log.md Round 6e (one interview at a time)"}
+spec_judge: {value: "2.41 → 1.37 s", kind: M, source: "log.md Round 6e"}
+spec_rescore: {value: "1.86 → 1.02 s per answer", kind: M, source: "log.md Round 6e"}
+spec_interview: {value: "108–123 s → 69–70 s simulated interview", kind: S, source: "log.md Round 6e"}
+spec_agree_8b: {value: "38 of 40 judgements unchanged", kind: M, source: "log.md Round 6e"}
+
+# Endpointing
+eot_complete: {value: "0.9 s finished sentence / 2.2 s trailing / 1.7 s mic only", kind: C, source: "frontend/src/lib/endOfTurn.ts DEFAULT_ADAPTIVE_END"}
+eot_first_sound: {value: "3,441 → 1,600 ms (browser transcript)", kind: S, source: "evaluation/latency/bench-result.json (1,215 simulated answers)"}
+eot_cuts: {value: "0 → 57 of 412 thinking pauses cut", kind: S, source: "evaluation/latency/bench-result.json"}
+eot_live_ack: {value: "~3.6 s → ~1.9 s to acknowledgement", kind: M, source: "log.md Round 8 live room test"}
+eot_resume_fix: {value: "12 of 41 cut before, 0 of 10 after", kind: M, source: "log.md Round 8 (soft-restart hold)"}
+
+# Voice
+voice_rtf: {value: "0.53–0.64 × spoken length on the R9700", kind: M, source: "log.md Round 10"}
+voice_miopen: {value: "10.8 s → 3.7 s for 7.4 s of speech", kind: M, source: "voice/server.py comment; log.md Round 10"}
+voice_first_audio: {value: "11.1 s → 2.1–2.9 s first sound", kind: M, source: "log.md Round 12 (58-word greeting)"}
+voice_slow_runs: {value: "6.5–7.3 s in 3 of 5 room runs", kind: M, source: "log.md Round 12"}
+voice_steps: {value: "10 → 6 refinement steps (similarity 0.94 kept)", kind: M, source: "voice/server.py DECODER_STEPS comment"}
+
+# Resume scorer
+resume_headings: {value: "60 → 0 of 77 résumés with no scorable lines", kind: M, source: "log.md Round 13"}
+resume_match_rules: {value: "own job higher in 15 → 57 of 77", kind: M, source: "log.md Round 13 (rules only)"}
+resume_match_model: {value: "own 39 → 45, unrelated 14 → 19 (8 résumés, 27B)", kind: M, source: "log.md Round 13"}
+resume_time: {value: "~35–40 s per résumé + 8–18 s per job match", kind: M, source: "log.md Round 13"}
+
+# Benchmarks of helpers
+bench_reads: {value: "7.34 → 0.53 ms (state run lookup)", kind: M, source: "README.md / docs/optimization-review.md (synthetic benchmark)"}
+
+# Hardware & config (code defaults)
+cfg_ctx_fast: {value: "8,192 tokens", kind: C, source: "config.py ALAN_LLM_NUM_CTX_FAST default"}
+cfg_ctx: {value: "16,384 tokens", kind: C, source: "config.py ALAN_LLM_NUM_CTX default"}
+cfg_ctx_max: {value: "32,768 tokens", kind: C, source: "config.py ALAN_LLM_NUM_CTX_MAX default"}
+cfg_cb: {value: "5 failures / 30 s window", kind: C, source: "config.py ALAN_LLM_CB_THRESHOLD, ALAN_LLM_CB_WINDOW_MS"}
+cfg_prio: {value: "60 s window, 900 s max wait", kind: C, source: "config.py ALAN_LLM_LIVE_PRIORITY_WINDOW_S / BACKGROUND_MAX_WAIT_S"}
+cfg_workers: {value: "2 general workers + reserved lanes", kind: C, source: "config.py ALAN_JOB_WORKERS; queues.start_workers"}
+cfg_stale: {value: "600 s stale active / 120 s janitor", kind: C, source: "queues.py STALE_ACTIVE_SECONDS, JANITOR_INTERVAL_SECONDS"}
+cfg_pbkdf2: {value: "260,000 PBKDF2-SHA256 iterations", kind: C, source: "security.py _PBKDF2_ITERATIONS"}
+cfg_whisper: {value: "base.en, int8, beam 1, VAD filter", kind: C, source: "config.py + speech_to_text_service.transcribe"}
+hw_live: {value: "Qwen3-8B Q4_K_M on RX 9070 XT", kind: C, source: "log.md live setup"}
+hw_bg: {value: "Qwen3.8-27B Q4_K_M on Radeon AI PRO R9700", kind: C, source: "log.md live setup"}

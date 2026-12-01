@@ -1,0 +1,442 @@
+1
+00:00:01,800 --> 00:00:05,833
+Alan is an AI interviewer that runs
+entirely on one machine.
+
+2
+00:00:06,100 --> 00:00:11,333
+It talks with a candidate by voice, asks
+follow-up questions, watches them write
+
+3
+00:00:11,333 --> 00:00:16,567
+code, and writes a report for a human
+reviewer. Nothing leaves the computer. The
+
+4
+00:00:16,567 --> 00:00:21,333
+language models, speech recognition and
+every piece of data stay local.
+
+5
+00:00:22,133 --> 00:00:24,100
+Alan runs three kinds of interview.
+
+6
+00:00:24,367 --> 00:00:29,467
+The technical track has a deep dive into
+the candidate's own project and a live
+
+7
+00:00:29,467 --> 00:00:34,633
+coding problem. The domain track checks
+hands-on skill with named tools, such as
+
+8
+00:00:34,633 --> 00:00:39,767
+SQL or scikit-learn. The general track
+checks whether a résumé holds up, through
+
+9
+00:00:39,767 --> 00:00:42,133
+the candidate's own story.
+
+10
+00:00:42,933 --> 00:00:44,900
+Under the hood there are four layers.
+
+11
+00:00:45,167 --> 00:00:51,067
+A React app runs in the candidate's
+browser. One FastAPI process serves the
+
+12
+00:00:51,067 --> 00:00:57,533
+interview and runs background job workers.
+A SQLite database and a media folder hold
+
+13
+00:00:57,533 --> 00:01:03,667
+everything on disk. And two GPUs each run
+one language model through llama.cpp.
+
+14
+00:01:04,467 --> 00:01:07,967
+The split between the GPUs is the key
+design choice.
+
+15
+00:01:08,233 --> 00:01:15,167
+The RX 9070 XT runs Qwen3-8B, the live
+model, for everything the candidate waits
+
+16
+00:01:15,167 --> 00:01:21,967
+on. The R9700 runs Qwen3.8-27B, the
+background model, for plans and scoring. A
+
+17
+00:01:21,967 --> 00:01:28,667
+small gateway sends every model call to
+the right card, so live replies never
+
+18
+00:01:28,667 --> 00:01:32,033
+queue behind a long scoring job.
+
+19
+00:01:32,833 --> 00:01:34,467
+Every step is written down.
+
+20
+00:01:34,733 --> 00:01:40,367
+Sessions, plans, transcripts, scores and
+each model call live in SQLite, while
+
+21
+00:01:40,367 --> 00:01:46,300
+audio, recordings and snapshots go to the
+media folder. Slow work runs as saved job
+
+22
+00:01:46,300 --> 00:01:52,100
+rows, so after a restart the server picks
+the work up again instead of losing it.
+
+23
+00:01:52,900 --> 00:01:54,167
+It starts with setup.
+
+24
+00:01:54,433 --> 00:01:59,467
+An admin adds the candidate, their résumé
+and the job description, then assigns an
+
+25
+00:01:59,467 --> 00:02:04,467
+interview. When the candidate opens the
+link, Alan creates a session and queues a
+
+26
+00:02:04,467 --> 00:02:06,800
+planning job straight away.
+
+27
+00:02:07,600 --> 00:02:12,300
+For the general and domain tracks, the 27B
+model writes the plan.
+
+28
+00:02:12,567 --> 00:02:17,467
+It reads the résumé and the job
+description, then writes every stage: the
+
+29
+00:02:17,467 --> 00:02:22,867
+main question, the bar a good answer must
+clear, and follow-ups for weak answers. A
+
+30
+00:02:22,867 --> 00:02:28,200
+plan takes about thirty-seven seconds. The
+technical plan is built by code from a
+
+31
+00:02:28,200 --> 00:02:30,900
+problem bank, in under a second.
+
+32
+00:02:31,700 --> 00:02:32,867
+Now the live loop.
+
+33
+00:02:33,133 --> 00:02:38,367
+The browser records the answer and decides
+when it has ended, from the microphone
+
+34
+00:02:38,367 --> 00:02:43,600
+level and up to two seconds of quiet. The
+audio goes to the server, where faster-
+
+35
+00:02:43,600 --> 00:02:48,633
+whisper runs on the CPU. It turns nine
+seconds of speech into text in about a
+
+36
+00:02:48,633 --> 00:02:50,567
+third of a second.
+
+37
+00:02:51,367 --> 00:02:53,867
+Next, the 8B model judges the answer.
+
+38
+00:02:54,133 --> 00:02:59,400
+It reads the stage's bar, the question and
+the answer, and returns a short verdict.
+
+39
+00:02:59,400 --> 00:03:04,700
+Is this a real answer? How specific is it?
+Does it need a follow-up? That call takes
+
+40
+00:03:04,700 --> 00:03:09,067
+about two seconds and writes around one
+hundred and twenty tokens.
+
+41
+00:03:09,867 --> 00:03:12,167
+Then code decides what happens next.
+
+42
+00:03:12,433 --> 00:03:17,600
+The model proposes and code checks. Code
+catches a recycled answer, skips a
+
+43
+00:03:17,600 --> 00:03:22,600
+question that was already answered, re-
+asks at most once, and keeps the
+
+44
+00:03:22,600 --> 00:03:27,833
+candidate's own questions for the end.
+Every line Alan speaks passes a final
+
+45
+00:03:27,833 --> 00:03:32,000
+check, so no internal wording ever reaches
+the candidate.
+
+46
+00:03:32,800 --> 00:03:36,700
+Finally the reply goes back to the
+browser, which speaks it with a voice
+
+47
+00:03:36,700 --> 00:03:38,733
+installed on the computer.
+
+48
+00:03:39,000 --> 00:03:44,100
+When a reply takes longer than about two
+seconds, Alan first says a short mm-hm.
+
+49
+00:03:44,100 --> 00:03:49,367
+Then the browser starts listening again.
+All in, a domain or general turn takes two
+
+50
+00:03:49,367 --> 00:03:53,067
+to three seconds after the answer reaches
+the server.
+
+51
+00:03:53,867 --> 00:03:58,333
+On the technical track, the candidate
+writes code in an editor in the browser.
+
+52
+00:03:58,600 --> 00:04:03,500
+Snapshots and test runs go to the server,
+and the code runs inside a Docker
+
+53
+00:04:03,500 --> 00:04:08,500
+container. Most technical turns need no
+model at all, so replies come back in
+
+54
+00:04:08,500 --> 00:04:13,800
+under a tenth of a second. When the model
+does help, it writes a probe in about one
+
+55
+00:04:13,800 --> 00:04:15,167
+second.
+
+56
+00:04:15,967 --> 00:04:20,600
+When the interview ends, a scoring job
+runs on the 27B model.
+
+57
+00:04:20,867 --> 00:04:25,400
+For a domain interview, it extracts
+evidence and rates four skills. For a
+
+58
+00:04:25,400 --> 00:04:29,933
+general interview, it checks every claim
+from the résumé. For a technical
+
+59
+00:04:29,933 --> 00:04:34,933
+interview, it runs hidden tests and rates
+each dimension, quoting the transcript as
+
+60
+00:04:34,933 --> 00:04:36,367
+evidence.
+
+61
+00:04:37,167 --> 00:04:41,967
+Code then applies the rules that turn
+ratings into a decision, such as hire,
+
+62
+00:04:41,967 --> 00:04:44,200
+pass or recruiter review.
+
+63
+00:04:44,467 --> 00:04:49,367
+Vague answers alone can never mean fraud,
+and proceeding needs at least one
+
+64
+00:04:49,367 --> 00:04:54,633
+supported claim. Finally a human reviewer
+reads the report, the transcript and the
+
+65
+00:04:54,633 --> 00:04:57,200
+recording, and makes the call.
+
+66
+00:04:58,000 --> 00:05:03,600
+On the RX 9070 XT, Qwen3-8B handles
+everything live.
+
+67
+00:05:03,867 --> 00:05:08,933
+It judges answers on the general and
+domain tracks, writes follow-up questions,
+
+68
+00:05:08,933 --> 00:05:13,967
+and words technical probes. Thinking is
+switched off on the live side, because
+
+69
+00:05:13,967 --> 00:05:17,733
+every token here is time the candidate
+spends waiting.
+
+70
+00:05:18,533 --> 00:05:24,833
+On the R9700, Qwen3.8-27B handles planning
+and scoring: interview plans, evidence
+
+71
+00:05:24,833 --> 00:05:30,867
+extraction, claim scoring, the domain and
+technical rubrics, and the reviewer
+
+72
+00:05:30,867 --> 00:05:32,400
+summary.
+
+73
+00:05:32,667 --> 00:05:37,900
+Away from the GPUs, faster-whisper handles
+speech recognition on the CPU, and
+
+74
+00:05:37,900 --> 00:05:41,367
+MediaPipe tracks the face inside the
+browser.
+
+75
+00:05:42,167 --> 00:05:46,167
+Here are the measured numbers, with three
+interviews running at once.
+
+76
+00:05:46,433 --> 00:05:52,467
+Judging a domain answer takes 2.1 seconds
+at the median, and 3.4 seconds at the
+
+77
+00:05:52,467 --> 00:05:58,633
+ninety-fifth percentile. A general answer
+takes 1.9 seconds. A follow-up question
+
+78
+00:05:58,633 --> 00:06:04,600
+takes 0.7 seconds. The 8B model decodes
+about seventy tokens a second, and the
+
+79
+00:06:04,600 --> 00:06:09,500
+longest any live call waited in a queue
+was under one second.
+
+80
+00:06:10,300 --> 00:06:14,600
+The 27B model decodes about twenty-five
+tokens a second.
+
+81
+00:06:14,867 --> 00:06:20,200
+A plan takes about thirty-seven seconds.
+Scoring takes one to three minutes for a
+
+82
+00:06:20,200 --> 00:06:25,500
+domain or general interview, and nine to
+ten minutes for a technical one. Nobody
+
+83
+00:06:25,500 --> 00:06:30,800
+waits on these numbers, because the report
+arrives after the candidate has left.
+
+84
+00:06:31,600 --> 00:06:33,567
+So where does the candidate's wait go?
+
+85
+00:06:33,833 --> 00:06:38,900
+Up to two seconds to be sure they have
+finished speaking. A third of a second for
+
+86
+00:06:38,900 --> 00:06:44,000
+transcription. About two seconds for the
+model. Then the voice starts. The biggest
+
+87
+00:06:44,000 --> 00:06:49,000
+single saving was shorter model output:
+the evaluator now writes about a quarter
+
+88
+00:06:49,000 --> 00:06:50,667
+fewer tokens.
+
+89
+00:06:51,467 --> 00:06:52,467
+That is Alan.
+
+90
+00:06:52,733 --> 00:06:58,333
+A browser, one server process, a database,
+and two local models with clear jobs. The
+
+91
+00:06:58,333 --> 00:07:03,367
+small model is fast and live. The large
+model is careful and works in the
+
+92
+00:07:03,367 --> 00:07:08,633
+background. Code makes the decisions,
+every step is saved, and a person always
+
+93
+00:07:08,633 --> 00:07:10,633
+has the final say.

@@ -1,0 +1,16 @@
+erDiagram
+  SESSION ||--|| PROFILE_SNAPSHOT : freezes
+  SESSION ||--o| PLAN : has
+  SESSION ||--o| STATE : has
+  SESSION ||--o{ TURN : contains
+  TURN ||--o| TURN_EVALUATION : evaluated_by
+  SESSION ||--o{ CLAIM : extracts
+  SESSION ||--o{ TIMELINE_ISSUE : detects
+  SESSION ||--o{ LLM_CALL : traces
+  SESSION ||--o{ LIVENESS_RESULT : observes
+  SESSION ||--o{ TRACK_SCORE : scores
+  SESSION ||--o| FINAL_REPORT : reports
+  SESSION ||--o{ RISK_FLAG : flags
+  SESSION ||--o{ DISPOSITION : reviewed_by
+  PROMPT ||--o{ LLM_CALL : used_in
+  MODEL ||--o{ PROMPT : selected_by

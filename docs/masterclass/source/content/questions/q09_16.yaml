@@ -1,0 +1,455 @@
+- id: Q09
+  short: "From create_all to real migrations"
+  area: "Database engineering"
+  level: Intermediate
+  title: "An application creates its schema with SQLAlchemy `create_all` and repairs missing nullable columns at startup. What breaks as the product evolves, and how would you introduce migrations without downtime?"
+  concepts: ["schema evolution", "expand/contract", "migration tools", "backfills"]
+  expects: "Knowing what create_all cannot do, the expand–migrate–contract pattern, version tracking, and safe rollout on SQLite and a server database."
+  assumptions: "Existing installations with data; single process; future move to PostgreSQL possible."
+  answer: |
+    `create_all` creates missing **tables** only; Alan's `_add_missing_columns` adds missing **nullable** columns (or those with a server default). Neither can rename, drop, change types, add NOT NULL columns without defaults, backfill data, or add constraints to existing tables. There is also no record of which schema version a database is at, so two installations may silently differ.
+
+    Introduce a migration tool (Alembic for SQLAlchemy): generate a baseline revision equal to the current models, *stamp* existing databases at that revision (no DDL), and from then on express every change as a migration. Use **expand → migrate → contract**: (1) add the new nullable column/table (compatible with old code), (2) deploy code that writes both and backfill in batches, (3) switch reads, (4) drop the old column in a later release. On SQLite, Alembic's batch mode rebuilds tables for operations SQLite's ALTER does not support.
+  reasoning: |
+    1. List operations create_all/additive repair cannot express.
+    2. Add versioning so the database state is known.
+    3. Stamp, do not re-create, existing databases.
+    4. Split breaking changes into compatible steps.
+    5. Back up before each migration (the backup script exists).
+  diagram: null
+  diagram_note: "The expand/contract sequence is linear and fully described in the steps above."
+  code: |
+    ```python
+    # Alembic migration (illustrative): expand step
+    def upgrade():
+        with op.batch_alter_table("alan_code_snapshots") as b:      # batch mode for SQLite
+            b.add_column(sa.Column("seq_unique", sa.Integer(), nullable=True))
+        op.execute("UPDATE alan_code_snapshots SET seq_unique = seq")  # backfill
+        op.create_index("uq_snap_session_section_seq", "alan_code_snapshots",
+                        ["session_id", "section_id", "seq_unique"], unique=True)
+    ```
+  complexity: "Backfills are O(rows); batch them (e.g. 1,000 rows per transaction) to keep SQLite's single write lock short."
+  example: |
+    Fixing the snapshot sequence race (architecture.md): add a unique index on (session, section, seq). Expand: deduplicate existing rows, add the index; code: on IntegrityError retry with seq+1. No contract step needed.
+  alternatives: |
+    - Hand-written SQL scripts with a `schema_version` table (what the hosted build did).
+    - Declarative diff tools (e.g. migra/Atlas) that compute DDL from desired state.
+  tradeoffs: "Migration tools add process and review but make state explicit and reversible; additive repair is zero-effort but cannot evolve the schema safely."
+  edge: |
+    - Long backfills on SQLite block writers — batch and run off-hours.
+    - Downgrades that drop data are not reversible — back up first.
+    - Two app versions running during rollout must both work with the intermediate schema.
+  testing: "CI: create a database at the previous release, run upgrade, run the test suite; also upgrade → downgrade → upgrade on a copy of production-like data."
+  repo: "`db.init_db` and `_add_missing_columns` in `backend/alan/db.py`; `architecture.md`: 'create_all creates missing tables; it is not a schema migration system'; `.env.example` notes PostgreSQL/MySQL dialect awareness. Chapter 4."
+  followups:
+    - q: "Why stamp instead of running the baseline migration?"
+      a: "The tables already exist; running CREATE would fail or duplicate. Stamping records the version without DDL."
+    - q: "How do you add a NOT NULL column to a large table safely?"
+      a: "Add it nullable, backfill in batches, then add the constraint (or rebuild in batch mode on SQLite) once all rows have values."
+  wrong: |
+    - "create_all handles schema changes" — it never alters existing tables.
+    - Dropping a column in the same release that stops writing it — breaks old code still running.
+  takeaway: "Additive repair is a stopgap; versioned migrations with expand–migrate–contract are how schemas evolve safely."
+
+- id: Q10
+  short: "How much does an index save?"
+  area: "Database engineering"
+  level: Foundational
+  title: "A table holds 2 million interview turns. Estimate the page reads to fetch one session's turns with and without an index on (session_id, sequence_num), and explain composite-index column order."
+  concepts: ["B+-trees", "fan-out", "composite indexes", "range scans"]
+  expects: "Height formula, a reasoned fan-out estimate, the scan cost, and the equality-before-range rule."
+  assumptions: "4 KiB pages; ~50-byte index entries; ~30 turns per session; rows of 100–200 bytes."
+  answer: |
+    A B+-tree with fan-out f has height ⌈log_f N⌉. With ~50-byte entries in 4 KiB pages, f ≈ 80; for N = 2·10⁶, log₈₀(2·10⁶) ≈ 3.3 → 4 page reads to reach the first leaf entry for the session, then one or two leaf pages for its ~30 entries (leaves are linked, so a range scan walks sideways), plus row lookups. Without the index, a full scan reads every page of the table: at 20–40 rows per page that is 50,000–100,000 pages. The index saves roughly four orders of magnitude.
+
+    Column order: an index sorted by (session_id, sequence_num) serves `WHERE session_id = ? ORDER BY sequence_num` directly — equality on the first column, order on the second. Reversed, it would be useless for this query. Rule: equality columns first, then the range/sort column.
+  reasoning: |
+    1. Estimate entry size and fan-out.
+    2. Apply the height formula.
+    3. Add leaf walking for the range.
+    4. Compare with a scan.
+    5. Explain why order matters (sorted by first column, then second within ties).
+  diagram: btree
+  code: |
+    ```sql
+    CREATE INDEX idx_turns_session ON alan_interview_turns (session_id, sequence_num);
+    EXPLAIN QUERY PLAN
+    SELECT * FROM alan_interview_turns WHERE session_id = ? ORDER BY sequence_num;
+    -- SEARCH alan_interview_turns USING INDEX idx_turns_session (session_id=?)
+    ```
+  complexity: "Indexed lookup O(log_f N + k) for k matching rows; scan O(N)."
+  example: |
+    log₈₀(2,000,000) = ln(2·10⁶)/ln(80) = 14.51/4.38 = 3.31 → 4 levels; 4 + 2 leaf pages + ~30 row fetches (often clustered) ≈ 36 reads vs ~75,000 for a scan.
+  alternatives: |
+    - Hash index: O(1) equality but no ordering or ranges.
+    - Covering index (include all needed columns) to avoid row lookups.
+    - Clustering the table by session (SQLite WITHOUT ROWID with a composite primary key).
+  tradeoffs: "Indexes cost write amplification and storage; each insert updates every index. For read-heavy polling paths they are essential."
+  edge: |
+    - Low-selectivity first columns (e.g. status with 3 values) still help when combined with a range on the second.
+    - Functions on the column (`WHERE lower(x) = …`) disable the index unless an expression index exists.
+  testing: "EXPLAIN QUERY PLAN assertions in tests for hot queries; benchmark before/after on realistic data volumes."
+  repo: "`Index('idx_turns_session', 'session_id', 'sequence_num')` and `UniqueConstraint('session_id','sequence_num')` in `models/alan/alan_interview_turn.py`; job claim index `(status, next_run_at)`. Chapter 4."
+  followups:
+    - q: "Why does the job table use (status, next_run_at) and not (next_run_at, status)?"
+      a: "The query has equality on status and a range on next_run_at; equality-first lets the engine seek to status='waiting' and read next_run_at in order."
+    - q: "When would you not add an index?"
+      a: "On write-heavy tables with rare reads, tiny tables that fit in one page, or columns with no selectivity for any query."
+  wrong: |
+    - "Indexes are O(1)" — B-trees are logarithmic.
+    - "Column order in a composite index does not matter."
+  takeaway: "B-tree height grows with log base fan-out; composite indexes serve equality-prefix plus one range in column order."
+
+- id: Q11
+  short: "Serializable, yet still a race"
+  area: "Database engineering"
+  level: Senior
+  title: "SQLite transactions are serializable. Why did Alan still need compare-and-set updates and lease locks?"
+  concepts: ["transaction boundaries", "CAS", "leases", "unit of work"]
+  expects: "Explain that application logic spans transactions; give Alan's concrete examples and fixes."
+  assumptions: "The unit-of-work helper commits each block; HTTP handlers and workers call several blocks per operation."
+  answer: |
+    Serializability is a property of a **transaction**. Alan's operations span several transactions: the job claim selects candidate ids in one `db_session`, then updates in another; answer submission reads the open question, then (after seconds of model work) writes the next one. Between those transactions other threads and processes commit. So the decision made on the read can be stale at write time — a race that no isolation level inside each transaction can prevent.
+
+    Fixes used in Alan:
+
+    1. **Put the condition inside the write** (compare-and-set): `UPDATE jobs SET status='active' … WHERE id=? AND status='waiting'` — exactly one claimer wins.
+    2. **Version compare** for human edits: résumé save checks `revision == base` → 409 otherwise.
+    3. **Lease locks** when the critical section includes slow non-database work (a model call): `held("session-advance:<id>")` serialises answer submission across threads and processes.
+    4. **Unique constraints** to let the database reject duplicates: `(queue, job_key)` dedupes jobs; `(interviewer_turn_id)` makes turn timing single, with one retry on conflict (Round 8).
+  reasoning: |
+    1. Separate "is each transaction safe?" from "is the operation safe?".
+    2. Locate transaction boundaries in the code.
+    3. For each boundary with a decision across it, pick a mechanism by duration and contention.
+  diagram: null
+  diagram_note: "See Figure 5.2 (claim race) for the CAS timeline."
+  code: |
+    ```python
+    with db_session() as s:                      # T1
+        ids = select_due_ids(s)
+    for job_id in ids:
+        with db_session() as s:                  # T2: decision inside the write
+            won = s.execute(update(J).where(J.id == job_id, J.status == "waiting")
+                            .values(status="active")).rowcount == 1
+        if won:
+            return job_id
+    ```
+  complexity: "CAS: no extra queries. Lease: two statements per acquire/release plus polling under contention."
+  example: |
+    Two workers, one due job: both select J42 (T1 each); worker A's UPDATE commits first (status active); worker B's UPDATE finds status ≠ waiting → rowcount 0 → B moves on. No double run.
+  alternatives: |
+    - One long transaction around the whole operation (`BEGIN IMMEDIATE`): correct but holds SQLite's single write lock during a model call — throughput collapses.
+    - SELECT FOR UPDATE on databases with row locks.
+  tradeoffs: "CAS is cheapest but only fits single-row conditions; locks handle multi-step logic but need expiry and bounded waits."
+  edge: |
+    - Lease longer than the critical section, or fencing for side effects.
+    - Unique-constraint conflicts need a defined retry.
+  testing: "Interleaving tests that pause between the read and the write (monkeypatched hooks) and assert exactly-one outcomes."
+  repo: "`queues.claim_next`, `locks.held`, `resume/workspace.save`, `local_turn_timing_service._upsert` retry. Chapters 4–5."
+  followups:
+    - q: "Why not wrap the model call in the transaction?"
+      a: "SQLite has one writer; holding the write lock for 2–20 s of model time would block all other writes, including job claims and heartbeats."
+    - q: "Which mechanism would you use for 'only one plan generation per session'?"
+      a: "A unique job key per session (dedupe on enqueue) plus the claim CAS; Alan enqueues claim extraction with job_id = session id."
+  wrong: |
+    - "Raise the isolation level" — does not cross transaction boundaries.
+    - "Add a sleep" — narrows the window, never closes it.
+  takeaway: "Isolation protects transactions; operations need CAS, versions, constraints or locks at their boundaries."
+
+- id: Q12
+  short: "Exactly-once job execution?"
+  area: "Concurrency and distributed systems"
+  level: Senior
+  title: "Can a database-backed job queue guarantee that each job runs exactly once? What does Alan actually guarantee, and how do processors stay correct?"
+  concepts: ["at-least-once", "at-most-once", "idempotent processors", "leases", "crash recovery"]
+  expects: "Explain why exactly-once execution is impossible with crashes and timeouts, state the real guarantee, and design idempotent effects."
+  assumptions: "Workers may crash after side effects and before marking completion; stale jobs are reset after a timeout."
+  answer: |
+    Not in general. A worker can perform side effects and crash before recording completion; recovery must then either re-run the job (risking a second execution) or not (risking zero). Timeouts make it worse: a slow-but-alive worker is indistinguishable from a dead one. So queues offer **at-most-once** (never retry) or **at-least-once** (retry until recorded) delivery; "exactly-once" is achieved only for *effects*, by making processing idempotent or transactional.
+
+    Alan's guarantees: at most one *concurrent claim* per job (CAS), at-least-once *execution* (orphans reset to waiting; failures retried up to max attempts), and a protected final status (claim token). Processors are written to be re-runnable: claims are upserted (`uq_claims_session_claim`), report rows are recomputed and replaced, plan inserts tolerate a race (Round 6 fix), and the session state machine refuses illegal transitions. A duplicate execution therefore converges to the same stored result.
+  reasoning: |
+    1. Show the impossibility with the crash-after-effect timeline.
+    2. Name the delivery semantics.
+    3. Shift the goal to idempotent effects.
+    4. List concrete idempotency techniques used.
+  diagram: fencing_token
+  code: |
+    ```python
+    def process_post_session(session_id):
+        report = compute_report(session_id)                 # pure from stored inputs
+        with db_session() as s:
+            s.execute(delete(FinalReport).where(FinalReport.session_id == session_id))
+            s.add(FinalReport(session_id=session_id, **report))   # replace, not append
+            transition(s, session_id, "processing", "completed")  # idempotent if already completed
+    ```
+  complexity: "Idempotent replace costs one delete + insert per artefact; negligible versus model time."
+  example: |
+    Crash after the M5 scorer wrote track scores but before the job was marked completed: restart resets the job (attempt refunded), it runs again, scores are recomputed and replaced, report assembled once more — the reviewer sees one consistent report.
+  alternatives: |
+    - Transactional processing: do all effects in the same database transaction as the completion mark (impossible when effects include model calls or files).
+    - Deduplication tables keyed by (job id, effect id).
+    - Outbox/inbox patterns for messages to other systems.
+  tradeoffs: "Idempotent processors push complexity into each job but keep the queue simple; dedupe tables are generic but add writes."
+  edge: |
+    - Non-idempotent external effects (sending an e-mail): need dedupe keys at the receiver.
+    - Model calls are not deterministic in general — repeatable decoding (temperature 0 + seed) makes re-runs produce the same output on the same server build.
+  testing: "Run each processor twice on the same input and assert identical database state; kill-and-restart tests in a subprocess."
+  repo: "`queues.execute_job`, `reset_stale_active`, `recover_stuck_sessions`; claim upserts and plan-insert race fix (log.md Round 6/7); `ALAN_LLM_REPEATABLE`. Chapter 5."
+  followups:
+    - q: "Why refund the attempt when resetting an orphan?"
+      a: "The job did not fail on its own merits; charging the attempt would let crashes exhaust retries and mark good jobs failed."
+    - q: "How does repeatable decoding help idempotency?"
+      a: "A re-run asks the same model the same prompt with temperature 0 and a seed, so it produces the same output; Round 4 measured 15/15 identical rescoring results."
+  wrong: |
+    - "Use a unique job id and it runs exactly once" — the id dedupes enqueue, not execution.
+    - "Our broker supports exactly-once" — usually exactly-once *within* the broker, not your side effects.
+  takeaway: "Queues deliver at-least-once; make effects idempotent to get exactly-once results."
+
+- id: Q13
+  short: "Design a lease with fencing"
+  area: "Concurrency and distributed systems"
+  level: Staff
+  title: "Design a lease-based lock for jobs and critical sections across processes, including protection against a slow holder that outlives its lease."
+  concepts: ["leases", "fencing tokens", "clock assumptions", "renewal", "liveness vs safety"]
+  expects: "Lease acquire/renew/release, expiry semantics, monotonic fencing tokens checked by the resource, renewal heartbeats, and clock assumptions."
+  assumptions: "Shared relational database as coordinator; processes may pause (GC, swap, a long model call); clocks roughly synchronised."
+  answer: |
+    **Lease**: a row (name, owner, expires_at, token). Acquire = insert, or take over with `UPDATE … SET owner=me, expires_at=now+L, token=token+1 WHERE name=? AND expires_at < now` (CAS on expiry). The returned **token** strictly increases with every grant. Renew periodically (`UPDATE … SET expires_at=now+L WHERE name=? AND owner=me`) from a heartbeat thread while work continues; stop work if renewal fails. Release = delete where owner = me.
+
+    **Fencing**: every write to the protected resource carries the token, and the resource rejects tokens lower than the highest it has seen: `UPDATE target SET …, fence=:token WHERE id=? AND fence < :token`. A holder that paused past its lease and resumes with an old token cannot overwrite work done under a newer grant. Without fencing, leases only guarantee mutual exclusion *if holders never outlive their lease*.
+
+    Alan today: `alan_locks` leases (insert, take over after expiry, owner-checked delete; no renewal), and job claim tokens that are random UUIDs checked on the job row's final write — a fencing check for one row, not for the job's side effects. The upgrade path: monotonic tokens, renewal for long jobs, and token checks on the main output tables.
+  reasoning: |
+    1. Separate liveness (expiry frees a crashed holder) from safety (no two effective holders).
+    2. Identify the failure: pause > lease ⇒ overlap.
+    3. Make the resource, not the holder, enforce order (fencing).
+    4. Add renewal to keep legitimate long work alive.
+    5. State clock assumptions: expiry uses the database clock.
+  diagram: lease_lock
+  code: |
+    ```sql
+    -- acquire or take over (database clock)
+    UPDATE leases SET owner = :me, token = token + 1, expires_at = :now + :L
+     WHERE name = :name AND expires_at < :now;            -- rowcount 1 → granted
+    SELECT token FROM leases WHERE name = :name AND owner = :me;
+    -- fenced write to the resource
+    UPDATE final_reports SET body = :b, fence = :token
+     WHERE session_id = :sid AND fence < :token;          -- rowcount 0 → stale holder
+    ```
+  complexity: "O(1) statements per operation; renewal every L/3 per holder."
+  example: |
+    L = 60 s. Worker A acquires (token 7), pauses 90 s in a model call. At 60 s the lease expires; worker B acquires (token 8), writes the report with fence 8. A resumes and writes with token 7 → `fence < 7` false → rejected. With Alan's current design, A's report write would succeed (only its job-status write is guarded).
+  alternatives: |
+    - ZooKeeper/etcd sessions with sequential znodes / revisions (built-in fencing numbers).
+    - Redlock — disputed safety without fencing.
+    - Database advisory locks tied to a connection (PostgreSQL) — released on disconnect.
+  tradeoffs: "Fencing needs every protected write to carry and check the token (schema and code changes) but gives real safety; leases alone are simpler and adequate when critical sections are short relative to L."
+  edge: |
+    - Clock jumps: use the coordinator's clock for expiry and monotonic clocks locally for renewal timing.
+    - Renewal thread starvation under CPU load.
+    - Token wrap-around: use 64-bit integers.
+  testing: "Inject pauses (sleep longer than L) in a holder and assert the stale write is rejected; chaos tests killing holders."
+  repo: "`locks.held` / `_try_acquire` / `_release` (alan_locks, lease 60 s default, 300 s for session-advance); `queues._finish` with claim_token. Chapter 5, [[fig:fencing_token]] in the masterclass."
+  followups:
+    - q: "Why can't the holder check its own lease before writing?"
+      a: "It can pause between the check and the write; only the resource can order writes reliably."
+    - q: "How long should L be?"
+      a: "Longer than typical critical sections plus pause tails, short enough that crash recovery is acceptable; with renewal, L can be short (e.g. 30 s) while work runs for minutes."
+  wrong: |
+    - "A lease guarantees mutual exclusion" — not under pauses.
+    - "Use wall-clock time on each client for expiry" — skew breaks it.
+  takeaway: "Leases give liveness; fencing tokens checked by the resource give safety."
+
+- id: Q14
+  short: "Undo the last step: snapshots or event sourcing?"
+  area: "Concurrency and distributed systems"
+  level: Senior
+  title: "An interviewer advanced on a half-finished answer; when the candidate continues, the system must undo that advance and redo it with the full answer. Compare snapshot-and-restore with event sourcing for this, and define the safety rule."
+  concepts: ["event sourcing", "snapshots", "rollback invariants", "state machines"]
+  expects: "Describe both approaches, choose with justification, and state precise rollback conditions."
+  assumptions: "State is ~15 columns; only the last step ever needs undoing; turns have sequence numbers."
+  answer: |
+    **Snapshot-and-restore**: before each advance, copy the mutable state columns into a snapshot row; to undo, delete the half-answer turn and the generated (unplayed) question, and write the snapshot back. **Event sourcing**: store every change as an event and derive state by replay; undo = replay to an earlier point (or append a compensating event).
+
+    For one-step undo, snapshots win: one extra row per turn, no replay logic, no projections. Event sourcing pays off when you need arbitrary history, audit by replay, or many derived views. The essential part is the **safety rule**: a supersede may only rewrite the last exchange. With q the question being answered and a = q+1 the half-answer, rollback is allowed iff turn q is the interviewer's, turn a is the candidate's, and the maximum sequence ≤ a+1. Anything later means the interview moved on (the generated question was played and answered), so the merged answer is simply submitted as a new turn.
+
+    A guard test must ensure the snapshot covers every mutable column — otherwise a new column silently keeps its post-advance value after a rollback.
+  reasoning: |
+    1. Clarify the undo depth needed (one step).
+    2. Compare storage and complexity.
+    3. Define the invariant on sequence numbers.
+    4. Define degradation when the invariant fails.
+    5. Protect against schema drift with a test.
+  diagram: continuation_seq
+  code: |
+    ```python
+    def can_supersede(turns, q_id):
+        q = next((t for t in turns if t.id == q_id and t.role == "interviewer"), None)
+        if not q: return False
+        a = q.seq + 1
+        if not any(t.seq == a and t.role == "candidate" for t in turns): return False
+        return max(t.seq for t in turns) <= a + 1
+    ```
+  complexity: "O(k) over the last k ≤ 8 turns; restore O(columns)."
+  example: |
+    q = 11, half-answer 12, generated question 13 (not played) → max 13 ≤ 13 → rollback. If the candidate had answered 13 (max 14) → refused; audit event `turn.continuation_not_applied`.
+  alternatives: |
+    - Delay every advance until the answer is "certainly" over (adds latency to every turn).
+    - Event-sourced state with compensating events.
+    - Optimistic UI that waits to play the question until a short grace period passes.
+  tradeoffs: "Snapshots: cheap, limited depth. Event sourcing: flexible, complex. Delaying: simple, slow."
+  edge: |
+    - The previous advance ended the interview → no generated question; restore state only.
+    - Empty continuation (noise) → merge ignores empty halves.
+    - Concurrent duplicate submission → serialised by the session lock.
+  testing: "Pure tests of the planner for every sequence pattern; a column-drift test comparing snapshot fields with the entity's mutable columns; parity with the TypeScript planner."
+  repo: "`services/alan/answer_continuation.py` (`plan_answer_supersede`, `STATE_SNAPSHOT_FIELDS`, `merge_continuation_transcript`), `OrchestratorService._supersede_previous_answer`, test `test_restores_every_mutable_column_of_the_entity_guards_against_column_drift`. Chapter 6."
+  followups:
+    - q: "Why not prevent premature ends by waiting longer?"
+      a: "The recogniser was confident, not uncertain; any fixed wait either taxes every turn or still fails on long pauses. Recovery handles the rare case cheaply."
+    - q: "What would event sourcing add here?"
+      a: "Full replayable history for audits and analytics; the audit log already records decisions, so the extra machinery is not needed for undo."
+  wrong: |
+    - "Just delete the last turn" — leaves the brain's state advanced.
+    - "Allow rollback any time" — rewrites history the candidate already heard.
+  takeaway: "Use the smallest undo mechanism that fits, and guard it with a precise invariant plus a drift test."
+
+- id: Q15
+  short: "Find gaps and overlaps in a work history"
+  area: "Data structures and algorithms"
+  level: Intermediate
+  title: "Given employment intervals as (start_month, end_month or None for present), report overlaps longer than 1 month and gaps longer than 6 months between consecutive roles. Write the code and analyse it."
+  concepts: ["interval sorting", "sweep line", "date normalisation"]
+  expects: "Normalise to integer months, sort, sweep, handle open intervals, correct thresholds, complexity."
+  assumptions: "Months as integers (year·12 + month − 1); end None = current month; up to a few dozen intervals."
+  answer: |
+    Convert to integer months; replace None with the current month. Sort by start. Sweep while tracking the maximum end seen so far: if a role starts before the running end, the overlap is min(end, prev_end) − start; report if > 1. If it starts after the running end, the gap is start − prev_end; report if > 6. Comparing with the *running* maximum end (not just the previous interval) avoids false gaps when a long role covers a short one.
+  reasoning: |
+    1. Normalise representation.
+    2. Sort to make consecutive comparison meaningful.
+    3. Keep a running max end.
+    4. Apply thresholds strictly greater than (1 and 6).
+  diagram: null
+  diagram_note: "A timeline sketch of two overlapping bars and a gap suffices; the code is the explanation."
+  code: |
+    ```python
+    def timeline_issues(roles, now_month, max_overlap=1, max_gap=6):
+        spans = sorted((s, e if e is not None else now_month, name) for s, e, name in roles)
+        issues, run_end, run_name = [], None, None
+        for start, end, name in spans:
+            if run_end is not None:
+                if start < run_end:
+                    overlap = min(end, run_end) - start
+                    if overlap > max_overlap:
+                        issues.append(("overlap", run_name, name, overlap))
+                elif start - run_end > max_gap:
+                    issues.append(("gap", run_name, name, start - run_end))
+            if run_end is None or end > run_end:
+                run_end, run_name = end, name
+        return issues
+
+    m = lambda y, mo: y * 12 + mo - 1
+    print(timeline_issues([(m(2018, 1), m(2020, 6), "A"), (m(2020, 4), m(2022, 1), "B"),
+                           (m(2023, 3), None, "C")], now_month=m(2026, 12)))
+    # [('overlap', 'A', 'B', 2), ('gap', 'B', 'C', 14)]
+    ```
+  complexity: "O(n log n) for the sort, O(n) sweep; O(n) memory."
+  example: |
+    A: Jan 2018–Jun 2020, B: Apr 2020–Jan 2022 → overlap 2 months (> 1) reported. C starts Mar 2023 → gap 14 months (> 6) reported.
+  alternatives: |
+    - Pairwise comparison O(n²) — fine for tiny n but misses the running-max subtlety unless done carefully.
+    - Month-set union (Alan uses sets of months to compute non-overlapping total years of experience).
+  tradeoffs: "Sweep is optimal and simple; month sets are easier for 'total unique months' but use O(total months) memory."
+  edge: |
+    - Part-time or freelance roles legitimately overlap (Alan has separate rules and a part-time hint pattern).
+    - Future start dates (data entry errors) — separate rule.
+    - Year-only dates — choose a convention and document it.
+  testing: "Cases: nested intervals, touching intervals (end == start → no gap), open-ended current role, unsorted input; property: issues independent of input order."
+  repo: "`chronology_engine_service.py` (`MAX_GAP_MONTHS = 6`, `MAX_OVERLAP_MONTHS = 1`, `_detect_employment_overlap`, `_detect_gaps`, `_detect_concurrent_multi_employment`, `_to_months`); parity-tested against the TypeScript engine. Chapter 9."
+  followups:
+    - q: "How would you find the maximum number of simultaneous jobs?"
+      a: "Sweep over +1/−1 events sorted by time (ends before starts at equal times), tracking the running count — O(n log n)."
+    - q: "Why are these rules code, not model calls?"
+      a: "They are exact arithmetic over dates; code is faster, deterministic and testable, and the model is reserved for language."
+  wrong: |
+    - Comparing each interval only with the previous one (false gaps under nested roles).
+    - Treating None as 0 or infinity.
+  takeaway: "Sort, sweep with a running maximum, and normalise dates first — interval problems are O(n log n)."
+
+- id: Q16
+  short: "Repair truncated JSON from a model"
+  area: "Data structures and algorithms"
+  level: Intermediate
+  title: "A model's JSON output was cut off by the token limit. Write a function that recovers the largest valid prefix, and analyse its complexity and failure modes."
+  concepts: ["bracket matching", "parsing", "backtracking", "robustness"]
+  expects: "Walk back to structural boundaries, balance brackets, strip trailing commas, validate by parsing, complexity, and when to give up."
+  assumptions: "Output starts with `{`; truncation can happen anywhere, including inside strings; schema validation happens afterwards."
+  answer: |
+    Scan cut positions from the end towards the start, stopping only after a structural boundary character (`}`, `]`, `,`, `"`). For each candidate prefix, count unbalanced `{` and `[` (ignoring brackets inside strings for a robust version), skip prefixes where closers outnumber openers, strip trailing whitespace and a trailing comma, append the missing closers, and try to parse. Return the first prefix that parses; otherwise None. Then validate against the expected schema — repair recovers syntax, not meaning.
+  reasoning: |
+    1. Truncation destroys the suffix; the best recoverable object is a prefix ending at a boundary.
+    2. Closing brackets in the right order makes it parseable.
+    3. Parsing is the arbiter of validity.
+    4. Schema validation guards against a structurally valid but semantically incomplete result.
+  diagram: null
+  diagram_note: "The trace in the example shows each step."
+  code: |
+    ```python
+    import json
+
+    def repair_truncated(raw: str):
+        def balance(s):
+            stack, in_str, esc = [], False, False
+            for ch in s:
+                if in_str:
+                    esc = (ch == "\\") and not esc
+                    if ch == '"' and not esc: in_str = False
+                    continue
+                if ch == '"': in_str = True
+                elif ch in "{[": stack.append(ch)
+                elif ch in "}]":
+                    if not stack: return None
+                    stack.pop()
+            return None if in_str else stack
+        for cut in range(len(raw), 0, -1):
+            if raw[cut - 1] not in '}],"':
+                continue
+            cand = raw[:cut].rstrip().rstrip(",")
+            stack = balance(cand)
+            if stack is None:
+                continue
+            closing = "".join("}" if c == "{" else "]" for c in reversed(stack))
+            try:
+                return json.loads(cand + closing)
+            except json.JSONDecodeError:
+                continue
+        return None
+
+    print(repair_truncated('{"stages": [{"id": "a", "q": "Why?"}, {"id": "b", "q": "Ho'))
+    # {'stages': [{'id': 'a', 'q': 'Why?'}, {'id': 'b'}]}
+    ```
+  complexity: "O(n) per candidate (balance + parse), up to n candidates → O(n²) worst case; usually succeeds within the last few hundred characters. Memory O(n)."
+  example: |
+    Input ends inside the second stage's `q` string. Walking back, the first boundary that parses is just after `"b"`: prefix `{"stages": [{"id": "a", "q": "Why?"}, {"id": "b"` → stack ['{', '[', '{'] → append `}]}` → parses → **two** stages, the second with no question (this is the code's actual output). That is exactly why repair must be followed by schema validation: stage b fails "every stage has a question", and plan coverage repairs or drops it.
+  alternatives: |
+    - Grammar-constrained decoding plus a larger token limit (prevents most truncation).
+    - Streaming JSON parsers that emit complete sub-objects as they arrive.
+    - Re-asking the model with a "continue" prompt.
+  tradeoffs: "Repair is cheap and local but can silently drop content; always pair it with schema checks and logging."
+  edge: |
+    - Truncation inside an escaped quote.
+    - Numbers cut mid-way ("0.") — not a boundary, so walked past.
+    - Interleaved nesting where naive closing order fails — the stack-based closer handles it; a simple counter (closing all `]` then all `}`) may not, so the loop walks further back.
+  testing: "Property test: for random valid JSON objects and random cut points, the repaired result (if any) must be a parse of a prefix-closed subset; regression cases from logged model outputs."
+  repo: "`brain/json_repair.py` `repair_truncated_json` (plan variant, walks back; closes with all `]` then all `}`), `repair_evaluator_json` (keeps dangling reasoning strings), parity-tested against the TypeScript build. Chapter 8."
+  followups:
+    - q: "Why does the evaluator variant keep a dangling string?"
+      a: "Truncation usually happens inside the long reasoning string; keeping its content preserves the fields that came before it."
+    - q: "Why not just raise the token limit?"
+      a: "Live calls have tight budgets for latency; repair is the cheap safety net, and the limit is set per call type."
+  wrong: |
+    - Using a regex to "find the JSON".
+    - Counting brackets inside strings.
+    - Accepting the repaired object without schema validation.
+  takeaway: "Recover truncated JSON by walking back to a structural boundary and closing a bracket stack; validate the result against the schema."

@@ -1,0 +1,38 @@
+{
+  "name": "alan-local-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@ant-design/icons": "5.5.1",
+    "@codemirror/lang-javascript": "6.2.2",
+    "@codemirror/lang-python": "6.1.6",
+    "@codemirror/language": "6.13.1",
+    "@mediapipe/tasks-vision": "0.10.18",
+    "@tanstack/react-query": "4.36.1",
+    "@uiw/react-codemirror": "4.23.6",
+    "antd": "5.21.6",
+    "chart.js": "4.4.6",
+    "dayjs": "1.11.13",
+    "lodash": "4.17.21",
+    "react": "18.3.1",
+    "react-chartjs-2": "5.2.0",
+    "react-dom": "18.3.1",
+    "react-router-dom": "6.27.0"
+  },
+  "devDependencies": {
+    "@types/lodash": "4.17.13",
+    "@types/node": "20.17.6",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.3",
+    "typescript": "5.6.3",
+    "vite": "5.4.10"
+  }
+}

@@ -1,0 +1,425 @@
+- id: Q33
+  short: "Compute a hire level from rubric ratings"
+  area: "Foundational computer science"
+  level: Foundational
+  title: "A Senior (L5) candidate's coding section is rated: problem solving 4.0, coding 4.0, verification 3.5, complexity 4.0, communication 4.0. Hidden tests pass at 80 % and they used one level-2 hint. Their 10-minute warm-up scored 4.2 on every dimension; the coding section lasted 35 minutes. Compute the hire level."
+  concepts: ["weighted averages", "rounding", "caps and penalties", "threshold tables"]
+  expects: "Apply caps and penalties before weighting, respect rounding, weight sections by time and multiplier, look up the bar, check downgrades."
+  assumptions: "Weights: problem solving 0.35, coding 0.25, verification 0.15, complexity 0.10, communication 0.15; warm-up multiplier 0.4; hidden pass rate < 0.9 caps coding at 3.0; level-2 hint −0.25; scores clamped to [1, 5] and rounded to one decimal; L5 bar: ≥ 4.3 strong hire, ≥ 3.7 hire, ≥ 3.2 lean no hire, ≥ 2.7 no hire."
+  answer: |
+    1. Caps and penalties: coding 4.0 → 3.0 (hidden 0.80 < 0.9). Problem solving 4.0 − 0.25 = 3.75 → rounded to one decimal → **3.8** (Python rounds half to even: 3.75 → 3.8).
+    2. Section score = (0.35·3.8 + 0.25·3.0 + 0.15·3.5 + 0.10·4.0 + 0.15·4.0) / 1.0 = 1.33 + 0.75 + 0.525 + 0.40 + 0.60 = 3.605 → **3.6**.
+    3. Overall = (10·0.4·4.2 + 35·1·3.6) / (10·0.4 + 35) = (16.8 + 126) / 39 = **3.66**.
+    4. L5 bar: 3.66 < 3.7 and ≥ 3.2 → **lean no hire**.
+    5. Downgrades: coding is 3.0, not below 3 → none; no red flags.
+    With coding uncapped (4.0) the same computation gives 3.85 for the section (`weighted_score`) and about 3.89 overall → **hire**. The hidden tests alone moved the decision.
+  reasoning: |
+    Order matters: deterministic rules first (they reflect observed facts), then weights, then section weighting, then the level table, then downgrades.
+  diagram: chart_hire_bar
+  code: |
+    ```python
+    def clamp(x): return round(max(1.0, min(5.0, x)), 1)
+    W = dict(ps=0.35, coding=0.25, ver=0.15, cx=0.10, comm=0.15)
+    s = dict(ps=clamp(4.0 - 0.25), coding=min(4.0, 3.0), ver=3.5, cx=4.0, comm=4.0)
+    section = round(sum(W[k] * s[k] for k in W), 2)
+    overall = round((10 * 0.4 * 4.2 + 35 * section) / (10 * 0.4 + 35), 2)
+    print(s["ps"], section, overall)
+    # 3.8 3.6 3.66
+    ```
+  complexity: "O(dimensions + sections)."
+  example: |
+    Verified by running the repository's `adjust_section` and `decide_hire_level` on these inputs: final problem solving 3.8, coding 3.0, section 3.6, overall 3.66, level lean_no_hire; with coding 4.0 the level is hire.
+  alternatives: |
+    - Geometric mean (penalises a single weak dimension more).
+    - Per-dimension minimum bars only (no weighting).
+  tradeoffs: "Weighted means are transparent but allow compensation between dimensions; core-dimension downgrades (any core < 3 at L4+) limit compensation."
+  edge: |
+    - Hidden pass rate 0 → coding capped at 1.0.
+    - A reveal hint caps problem solving at 2.0 regardless of penalties.
+    - Warm-up absent → only the main section counts.
+  testing: "Golden tests for the bar table at boundary values (3.69 vs 3.70); property: decision monotone non-decreasing in each rating."
+  repo: "`tech/scoring.adjust_section`, `weighted_score`, `decide_hire_level`; `tech/constants.BAR_TABLE`, `DIMENSION_WEIGHTS`, `SECTION_WEIGHT_MULTIPLIER`, `HIDDEN_TEST_CAPS`. Chapter 13."
+  followups:
+    - q: "Why does the warm-up count with multiplier 0.4?"
+      a: "It is easier and shorter; it informs the main problem's difficulty and contributes a little evidence without dominating."
+    - q: "What happens at L4 for the same ratings?"
+      a: "L4 bar: ≥ 3.7 hire, ≥ 3.2 lean hire — 3.66 is a lean hire."
+  wrong: |
+    - Applying the cap after weighting.
+    - Ignoring the one-decimal rounding (3.75 vs 3.8 changes the third decimal of the result).
+  takeaway: "Apply fact-based caps first, then weights, then the level-specific bar, then downgrades — and mind the rounding."
+
+- id: Q34
+  short: "Combine risk checks without over-flagging"
+  area: "Concurrency and distributed systems"
+  level: Staff
+  title: "An interview produces several independent integrity signals (identity, liveness, location, claim contradictions, voice analysis, face match). Design how they combine into one decision that rarely accuses honest candidates."
+  concepts: ["decision rules", "severity ordering", "asymmetric costs", "fail-open/closed", "explainability"]
+  expects: "Separate judgements from decisions, severity combination, corroboration requirements, handling missing checks, routing to humans, traceability."
+  assumptions: "Some checks may be unavailable (no vision model, no API key); a fraud flag has serious consequences."
+  answer: |
+    Combine in **code**, with an explicit, ordered rule table and a rule trace. Each check returns a verdict with a reason (or "not checked"). Tiers combine by **maximum severity** (INCOMPLETE > FAKE > UNCERTAIN > REAL), where errors and skipped checks never win; if nothing is available, the default is REAL with a human review path (documented fail-open: hard-failing because a model is down is worse than passing to a human).
+
+    Guard against over-flagging with **corroboration rules**: vague "no knowledge" answers cap at UNCERTAIN (not fraud); a contradicted résumé claim alone routes to a recruiter unless an *integrity* signal (impersonation, identity, liveness, outside help) also fires; location problems alone hold REAL at UNCERTAIN; proceeding requires at least one supported claim. Strong, specific signals (an image or voice check returning fraud) may set FAKE on their own. Route by verdict: FAKE → fraud review, UNCERTAIN → recruiter, REAL → proceed; show reviewers every rule that fired.
+  reasoning: |
+    1. Costs are asymmetric: false fraud flags harm honest people.
+    2. Severity max is conservative; corroboration offsets it for weak signals.
+    3. Missing signals must be explicit ("not checked"), not silently clean.
+  diagram: m5_tiers
+  code: |
+    ```python
+    SEVERITY = {"INCOMPLETE": 4, "FAKE": 3, "UNCERTAIN": 2, "REAL": 1}
+    def combine(verdicts):
+        ranked = [v for v in verdicts if v in SEVERITY]
+        return max(ranked, key=SEVERITY.get) if ranked else "REAL"
+    print(combine(["CLEAN", "UNCERTAIN", "REAL"]), combine(["ERROR", "SKIPPED"]))
+    # UNCERTAIN REAL
+    ```
+  complexity: "O(k) for k signals."
+  example: |
+    Live run 3: a vague PM's résumé said "drove product strategy", the answer said the manager decided — a WRONG_CLAIM plus a second concern → FAKE under the old rules. HL1C (contradiction alone → recruiter unless an integrity signal fires) now routes such a case to recruiter review.
+  alternatives: |
+    - Learned risk score (logistic regression over signals) — needs labelled fraud data and is harder to explain.
+    - Weighted sum with a threshold — compensation between signals is implicit.
+  tradeoffs: "Rules are explainable and adjustable by policy owners; learned models may be more accurate with data but opaque."
+  edge: |
+    - Interview cut short → INCOMPLETE outranks FAKE (cannot judge).
+    - Conflicting strong signals (face match fails, liveness passes) → FAKE by severity; reviewer sees both.
+  testing: "Rule-table tests per combination; parity with the reference implementation; replay of labelled sessions; monitor reviewer overrides."
+  repo: "`brain/scoring/m5_tiered_rules.py` (`VERDICT_SEVERITY`, `max_severity`, `combine_tiers`, `aggregate`; rules EV1, HL1V, HL1C), `fraud_stack_pipeline.py`, `routing_engine_service.py`, `ALAN_FRAUD_NEEDS_INTEGRITY_SIGNAL`. Chapter 14."
+  followups:
+    - q: "Why should Tier 3 failures be fatal while Tier 2 errors never win?"
+      a: "Tier 3 carries the substantive claim judgement — without it no verdict is meaningful; Tier 2 is an auxiliary signal whose absence should not decide the outcome."
+    - q: "How do you measure over-flagging?"
+      a: "Share of FAKE verdicts overturned by reviewers, per rule that fired."
+  wrong: |
+    - "Flag if any check is suspicious."
+    - Treating an unavailable check as passed (or as failed) silently.
+  takeaway: "Combine risk signals with explicit rules: severity max for strong signals, corroboration for weak ones, visible 'not checked', and human review."
+
+- id: Q35
+  short: "Design end-of-turn detection for a voice agent"
+  area: "Real-time speech systems"
+  level: Senior
+  title: "Design how a voice interviewer decides the candidate has finished an answer, balancing interruptions against slow replies."
+  concepts: ["voice activity detection", "endpointing", "noise calibration", "prosody/lexical cues", "recovery"]
+  expects: "Signal pipeline, VAD with calibration and onset, lexical cues, timeouts, resume hold, recovery via continuation, measurement plan."
+  assumptions: "Browser microphone; sometimes a live transcript, sometimes server-side transcription only; interview answers 10–120 s with thinking pauses."
+  answer: |
+    **Detect voice**: frame RMS vs a noise floor calibrated during the first ~0.4 s (median), threshold ≈ 3.4× floor (minimum 0.015); require 150 ms above threshold before counting voice (rejects clicks). **Decide the end** from quiet duration with context-dependent waits: with a live transcript, a sentence-final ending waits 0.9 s, a trailing connector/filler ("and", "because", "um") waits 2.2 s; without words (server transcription), keep 1.7 s after ≥ 1.5 s of voice; a hard timeout bounds silence. **Hold** the end if a burst above threshold occurred in the last 300 ms after the last confirmed voice (soft restarts take > 150 ms to confirm). **Recover** from the remaining mistakes with answer continuation: keep listening; if the candidate resumes before Alan speaks, merge and roll back. **Mask latency** with a neutral acknowledgement 150 ms after a clearly finished answer.
+
+    Measure on a benchmark of recorded answers with thinking pauses: wait time, time to first sound, pauses cut.
+  reasoning: |
+    1. Errors are asymmetric: early cuts interrupt, late ends slow every turn.
+    2. Use evidence of completion (words) when available.
+    3. Recover after the fact rather than waiting longer always.
+  diagram: eot_tree
+  code: |
+    ```typescript
+    function quietNeeded(s) {
+      if (s.recognizerActive && s.settled && words(s.transcript) >= 3)
+        return trailsOff(s.transcript) ? 2200 : 900;
+      if (!s.recognizerActive && s.voicedMs >= 1500) return 1700;
+      return s.eagerEndMs;
+    }
+    ```
+  complexity: "O(1) per audio frame; trailing-word check O(1) set lookup."
+  example: |
+    Benchmark (1,215 simulated answers): with a browser transcript, wait 1,900 → 1,300 ms and first sound 3,441 → 1,600 ms; 57 of 412 thinking pauses cut, all < 1.8 s, merged by continuation. Without a transcript, a 1.2 s wait would cut 221 of 412 pauses vs 41 at 1.7 s, so 1.7 s stays. Live: the resume hold reduced mid-sentence cuts from 12/41 to 0/10.
+  alternatives: |
+    - Neural VAD/turn-taking models using prosody (better accuracy, needs a model in the browser).
+    - Streaming ASR with semantic end-of-utterance prediction.
+    - Push-to-talk (reliable, unnatural).
+  tradeoffs: "Shorter waits feel responsive but cut more pauses; lexical cues need a transcript; recovery adds server complexity."
+  edge: |
+    - Hidden browser tab stops animation frames — sample on a timer.
+    - Noisy rooms raise the floor; quiet speakers may fall below threshold.
+    - Calibration while the candidate is already talking — reuse the previous floor for continuations.
+  testing: "Offline benchmark through the same code (pure functions), live room tests with synthetic speech, threshold sweeps."
+  repo: "`frontend/src/lib/endOfTurn.ts` (`adaptiveQuietNeeded`, `trailsOff`, `DEFAULT_ADAPTIVE_END`), `answerCapture.ts` (`onRms`, `evaluateEnd`, `RESUME_HOLD_MS`), `evaluation/latency/*`, answer continuation. Chapters 6 and 15."
+  followups:
+    - q: "Why no instant acknowledgement after a trailing answer?"
+      a: "The candidate is likely mid-thought; an acknowledgement would interrupt or imply the answer ended."
+    - q: "Why is the end-of-turn logic a pure function?"
+      a: "So the benchmark and the browser run identical code, and thresholds can be swept offline."
+  wrong: |
+    - "Just use 2 seconds of silence."
+    - "Rely on the speech recogniser's end event" — it ends on confident sentence boundaries during thinking pauses.
+  takeaway: "Combine calibrated VAD, word-aware waits, a resume hold and after-the-fact recovery; measure cuts and waits on the same code."
+
+- id: Q36
+  short: "Audio bandwidth and storage for 1,000 interviews"
+  area: "Real-time speech systems"
+  level: Intermediate
+  title: "Estimate upload bandwidth, server decode load and storage for 1,000 interviews of 20 minutes each, with candidate audio sent per answer and interviewer audio generated as TTS."
+  concepts: ["PCM data rates", "compression", "storage planning", "Little's Law"]
+  expects: "Clear assumptions, PCM vs Opus rates, per-interview and total storage, peak bandwidth, retention impact."
+  assumptions: "Candidate speaks 50 % of the time; Opus ~32 kbit/s; TTS stored as 24 kHz 16-bit mono WAV; interviewer speaks 30 % of the time; 100 interviews run concurrently at peak."
+  answer: |
+    **Candidate audio**: 20 min × 50 % = 10 min = 600 s per interview. Opus at 32 kbit/s = 4 kB/s → 2.4 MB per interview. (As 16 kHz PCM it would be 32 kB/s → 19.2 MB.)
+    **Interviewer TTS**: 20 min × 30 % = 360 s; 24 kHz × 16 bit = 48 kB/s → 17.3 MB per interview as WAV (compressing to Opus at 32 kbit/s would cut it ~12×, to 1.44 MB).
+    **Per interview** ≈ 2.4 + 17.3 ≈ 19.7 MB; **1,000 interviews** ≈ 19.7 GB (≈ 3.8 GB if TTS were stored as Opus: 2.4 + 1.44 MB per interview).
+    **Peak upload**: 100 concurrent × 50 % speaking × 32 kbit/s = 1.6 Mbit/s average — trivial; bursts arrive per answer (a 60 s answer = 240 kB upload).
+    **Server decode**: decoding Opus to 16 kHz PCM is cheap; the real load is Whisper — 100 concurrent × 600 s audio per 20 min = 50 s of audio per second of wall time to transcribe, which needs GPU-class Whisper capacity (a CPU base.en model will not keep up).
+    Video recordings and screen snapshots, if enabled, dominate storage and must be estimated separately.
+  reasoning: |
+    1. Define speaking fractions.
+    2. Convert durations to bytes per encoding.
+    3. Multiply by count; separate peak bandwidth from total storage.
+    4. Identify the compute bottleneck (ASR) rather than the network.
+  diagram: chart_spectrogram
+  code: |
+    ```python
+    cand = 20 * 60 * 0.5 * 32_000 / 8 / 1e6        # MB (Opus)
+    tts = 20 * 60 * 0.3 * 24_000 * 2 / 1e6         # MB (WAV)
+    print(round(cand, 1), round(tts, 1), round(1000 * (cand + tts) / 1000, 1))
+    # 2.4 17.3 19.7
+    ```
+  complexity: "Linear in interviews × duration."
+  example: |
+    Retention of 90 days at 1,000 interviews/week ≈ 13 weeks × 19.7 GB ≈ 256 GB, or ≈ 50 GB with compressed TTS.
+  alternatives: |
+    - Store TTS as Opus/MP3 (or regenerate on demand from text — deterministic voices make this possible).
+    - Don't store candidate audio after transcription where policy allows.
+  tradeoffs: "Keeping raw audio aids review and audits but increases privacy risk and cost; compression saves space with minimal review impact."
+  edge: |
+    - Long answers near the 16M-char base64 cap (~12 MB).
+    - Uploads retried after network errors double-count bandwidth.
+  testing: "Measure actual stored bytes per interview on a test run; monitor storage growth."
+  repo: "Audio cap `MAX_AUDIO_BASE64_CHARS = 16_000_000` (`api/schemas/alan_sessions.py`); voice server returns 24 kHz WAV/PCM (stored as complete WAV per turn); Whisper resamples to 16 kHz (`decode_audio`); backups archive the media tree. Chapters 15–16."
+  followups:
+    - q: "Why is base64 used for audio, and what does it cost?"
+      a: "It fits audio into JSON bodies; it inflates size by 4/3."
+    - q: "How would you cut Whisper load?"
+      a: "GPU inference, batching across sessions, a larger-but-faster model on GPU (e.g. small/medium with int8/fp16), and voice-activity trimming before transcription (Alan uses vad_filter)."
+  wrong: |
+    - Using PCM rates for upload (8× overestimate).
+    - Ignoring TTS storage, which dominates here.
+  takeaway: "Network bandwidth for speech is small; storage is dominated by uncompressed TTS and the compute bottleneck is transcription."
+
+- id: Q37
+  short: "Low-latency streaming TTS"
+  area: "Real-time speech systems"
+  level: Senior
+  title: "Alan's cloned voice took 11 s before speaking a long greeting. Design a streaming pipeline that starts speaking in ~2 s without glitches or corrupted recordings."
+  concepts: ["streaming", "chunking", "real-time factor", "Web Audio", "producer-consumer", "failure semantics"]
+  expects: "Sentence-first chunking, RTF reasoning, streaming container format, client scheduling, persistence semantics, fallback, measurements."
+  assumptions: "TTS RTF ≈ 0.6 on the GPU; voice server separate from the API; browser client."
+  answer: |
+    1. **Chunk by sentence; generate the first sentence alone** (cut at a comma if long) so the first audio is ready after RTF × duration(first piece).
+    2. **Generate in a worker thread** (model lock and inference mode on one thread) and push PCM chunks into a queue the HTTP response iterates over.
+    3. **Stream a WAV with unknown length** (header, then raw PCM) through the API to the browser; tee a copy into a buffer.
+    4. **Play with Web Audio**: parse the header for rate/channels, convert Int16 → Float32, schedule each buffer at max(now + 30 ms, nextTime) so playback is gapless; `<audio>` buffers open-ended streams too long.
+    5. **Persist only complete audio**: when the stream ends, write the full WAV with a correct header and patch the turn; if generation fails mid-stream, abort the response so no truncated clip is stored; a failure before any audio returns 204 and the browser voice speaks.
+    6. Keep RTF < 1 (fewer decoder steps, kernel-tuning settings) so later sentences arrive before earlier ones finish.
+  reasoning: |
+    Time to first audio is the first piece's generation time; throughput (RTF < 1) prevents starvation; correctness requires never storing partial artefacts.
+  diagram: voice_stream
+  code: |
+    ```typescript
+    let nextTime = 0;
+    function playPcm(ctx, int16, rate) {
+      const buf = ctx.createBuffer(1, int16.length, rate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < int16.length; i++) ch[i] = int16[i] / 32768;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+      const at = Math.max(ctx.currentTime + 0.03, nextTime);
+      src.start(at); nextTime = at + buf.duration;
+    }
+    ```
+  complexity: "O(samples) conversion per chunk; scheduling O(1)."
+  example: |
+    Measured: not streamed 11.1 s to first sound; streamed from the voice server 2.2–2.9 s; streamed in the room 2.1–2.2 s in 2 runs and 6.5–7.3 s in 3 runs (attributed to CPU load from the test browser). RTF 0.53–0.64 with 6 decoder steps; MIOpen FAST mode cut a 7.4 s sentence from 10.8 to 3.7 s.
+  alternatives: |
+    - Pre-generate known texts (greeting) when the plan is ready.
+    - Hosted streaming TTS (privacy trade-off).
+    - Token-level streaming TTS models.
+  tradeoffs: "Smaller first chunks start sooner but risk prosody breaks; more decoder steps improve quality but raise RTF."
+  edge: |
+    - Client disconnect mid-stream → don't store; regenerate next time.
+    - Late chunk → audible gap rather than overlap.
+    - GPU shared with background inference → slower generation.
+  testing: "Time-to-first-byte and first-sound measurements; fault injection mid-stream (Round 13 verified abort against a real server)."
+  repo: "`voice/server.py` (`synthesize_stream`, `stream_pieces`, `DECODER_STEPS`, `MIOPEN_FIND_MODE`), `/tts` route in `api/alan_sessions.py`, `frontend/src/lib/tts.ts` (`playPcmStream`). Chapter 16."
+  followups:
+    - q: "Why not send each sentence as a separate HTTP request?"
+      a: "More round trips and ordering logic; one streamed response keeps order and lets the server pipeline generation."
+    - q: "How do you replay the same audio for reviewers?"
+      a: "Store the complete WAV after streaming; replay is immediate (17.8 s greeting replays at once)."
+  wrong: |
+    - Streaming into an `<audio>` element and expecting immediate playback.
+    - Storing whatever was streamed even when generation failed.
+  takeaway: "Stream sentence-first with RTF < 1, schedule chunks on the audio clock, and persist only complete artefacts."
+
+- id: Q38
+  short: "Coding: match job requirements with negation and alternatives"
+  area: "Information retrieval"
+  level: Senior
+  title: "Write a function that decides, for a requirement like 'Python, Java or Go' or 'Docker and Kubernetes', whether a résumé line provides evidence — ignoring skills the line explicitly denies ('never used Kubernetes')."
+  concepts: ["regular expressions", "negation scope", "Boolean requirements", "tokenisation"]
+  expects: "Skill extraction with aliases and boundaries, negation within the same clause, any-of vs all-of detection, complexity and edge cases."
+  assumptions: "A small skill catalogue with aliases; English; clause boundaries at . ; , : ( )."
+  answer: |
+    Extract skills with word-boundary regexes (aliases → canonical names). For each match, look back up to 60 characters; if the text before it ends with a negation cue (never, no, not, without, lack…, unfamiliar with, n't, nor) followed by ≤ 40 non-boundary characters, the mention is denied. A requirement is **any-of** if every gap between its named skills is a comma, slash, "or" or "either", and none contains "and"/"&"; otherwise **all-of**. Evidence: any-of needs one positive skill on the line; all-of needs all.
+  reasoning: |
+    1. Normalise skills via a catalogue.
+    2. Scope negation to the clause preceding the mention.
+    3. Parse the connector structure of the requirement.
+    4. Combine with set logic.
+  diagram: match_flow
+  code: |
+    ```python
+    import re
+
+    SKILLS = {"Python": ["python"], "Java": ["java"], "Go": ["go", "golang"],
+              "Docker": ["docker"], "Kubernetes": ["kubernetes", "k8s"]}
+    PAT = {k: re.compile(r"(?<![\w+#])(?:" + "|".join(map(re.escape, v)) + r")(?![\w+#])", re.I)
+           for k, v in SKILLS.items()}
+    NEG = re.compile(r"\b(?:never|no|not|without|lack(?:s|ed|ing)?|unfamiliar with|n't|nor)\b[^.;,:()]{0,40}$", re.I)
+
+    def positive(text):
+        out = set()
+        for name, p in PAT.items():
+            for m in p.finditer(text):
+                if not NEG.search(text[max(0, m.start() - 60):m.start()]):
+                    out.add(name); break
+        return out
+
+    def any_of(req):
+        spans = sorted((m.start(), m.end()) for p in PAT.values() for m in p.finditer(req))
+        gaps = [req[a:b].strip().lower() for (_, a), (b, _) in zip(spans, spans[1:])]
+        return bool(gaps) and all(re.fullmatch(r"(?:,|/|,?\s*or|either)", g) for g in gaps)
+
+    def evidenced(req, line):
+        need, have = {k for k, p in PAT.items() if p.search(req)}, positive(line)
+        return bool(need & have) if any_of(req) else need <= have
+
+    print(evidenced("Python, Java or Go", "Built services in Go"),
+          evidenced("Docker and Kubernetes", "Never used Kubernetes, but deployed Docker daily"),
+          evidenced("Docker or Kubernetes", "Never used Kubernetes, but deployed Docker daily"))
+    # True False True
+    ```
+  complexity: "O(S·L) for S skills and line length L (regex scans); negation check O(60) per match."
+  example: |
+    "Never used Kubernetes, but deployed Docker daily": Kubernetes is denied (cue 'never' within the clause); Docker is positive (the comma ends the negation scope). 'Docker and Kubernetes' → all-of → not evidenced; 'Docker or Kubernetes' → any-of → evidenced.
+  alternatives: |
+    - Dependency parsing for negation scope (more accurate, heavier).
+    - An LLM adjudicator for unclear cases (Alan does this in batches for ≤ 24 rows).
+  tradeoffs: "Regex rules are fast and explainable but brittle with unusual phrasing; parsers and models are more robust but slower and less predictable."
+  edge: |
+    - "Go" as a common English word — require catalogue context or capitalisation heuristics.
+    - "No problem using Kubernetes" — false negation; rare, accepted risk.
+    - "Python and/or R" — treat "/" as any-of.
+  testing: "Table of tricky phrasings; property: removing a negation cue never removes a skill; benchmark on labelled résumés (own job vs unrelated job)."
+  repo: "`services/resume/assessment.py` (`SKILL_PATTERNS`, `_NEGATION`, `positive_skills`, `skills_any_of`, `match_job`); Round 13 measured own-job higher in 57 of 77 résumés vs 15 before. Chapter 17."
+  followups:
+    - q: "How do competency requirements without catalogue skills match?"
+      a: "By shared word stems: partial evidence when a work line shares ≥ 3 stems and ≥ 1/3 of the requirement's stems; otherwise unclear rows can go to the model."
+    - q: "Why prefer work-section lines over a skills list?"
+      a: "A skill used in context ('containerised services with Docker') is stronger evidence than a bare list entry; Alan ranks contextual hits first."
+  wrong: |
+    - Substring matching ('java' in 'javascript').
+    - Global negation (any 'never' on the line denies every skill).
+  takeaway: "Scope negation to the clause, detect any-of vs all-of from connectors, and use word-boundary aliases."
+
+- id: Q39
+  short: "BM25 or embeddings for résumé search at scale?"
+  area: "Information retrieval"
+  level: Staff
+  title: "You must rank 2 million résumés for each new job posting. Choose between BM25, dense embeddings and a hybrid with reranking; estimate cost and explain evaluation."
+  concepts: ["BM25", "dense retrieval", "ANN indexes", "hybrid search", "reranking", "nDCG"]
+  expects: "Strengths/weaknesses, a two-stage design, index sizing, latency estimates, evaluation metrics and fairness/explainability concerns."
+  assumptions: "Résumés ~600 tokens; 768-dim embeddings; recruiters need explanations; queries ~200 tokens."
+  answer: |
+    Use a **two-stage hybrid**: (1) candidate generation with BM25 (exact skills, rare terms, explainable) **and** dense embeddings (paraphrase, related experience), merged with reciprocal-rank fusion to ~500 candidates; (2) reranking with a cross-encoder or an LLM judge over the top 50–100, producing evidence-linked explanations; (3) hard constraints in code (location, work authorisation) and explicit negation/requirement logic as in Alan's matcher.
+
+    BM25 alone misses synonyms ("k8s" vs "Kubernetes", "led" vs "managed") but is precise and cheap; embeddings alone blur seniority and negation ("never used Kubernetes" embeds near "Kubernetes expert") and are hard to explain. Rerankers are accurate but too slow for 2 M documents, hence the funnel.
+
+    **Sizing**: 2 M × 768 dims × 4 bytes = 6.1 GB of float32 vectors (1.5 GB at int8); an HNSW index adds ~1.5–2×. BM25 inverted index for ~1.2 B tokens ≈ a few GB. ANN query ~10 ms; BM25 query tens of ms; reranking 100 pairs with a cross-encoder ~100–300 ms on GPU.
+
+    **Evaluation**: recall@500 for stage 1, nDCG@10 and precision@10 for the final list on recruiter-labelled jobs; slice by seniority and demographic proxies to check fairness.
+  reasoning: |
+    1. Separate recall (generate) from precision (rerank).
+    2. Combine lexical and semantic signals.
+    3. Keep business rules deterministic.
+    4. Size indexes and latency.
+    5. Measure with ranking metrics.
+  diagram: null
+  diagram_note: "A funnel (2 M → 500 → 50 → 10) summarises the design; the stages are listed in the answer."
+  code: |
+    ```python
+    def rrf(rankings, k=60):
+        scores = {}
+        for ranking in rankings:
+            for rank, doc in enumerate(ranking):
+                scores[doc] = scores.get(doc, 0) + 1 / (k + rank + 1)
+        return sorted(scores, key=scores.get, reverse=True)
+    print(rrf([["a", "b", "c"], ["b", "c", "d"]])[:2])
+    # ['b', 'c']
+    ```
+  complexity: "BM25 O(Σ postings of query terms); HNSW ~O(log N) per query; reranking O(K) model calls."
+  example: |
+    BM25 IDF for a skill in 1 % of résumés: ln((N − n + 0.5)/(n + 0.5) + 1) ≈ ln(99 + 1) ≈ 4.6 — rare skills dominate scores, which is right for specialist roles and wrong for generic phrases (handled by stop lists).
+  alternatives: |
+    - SPLADE / learned sparse retrieval (lexical index with learned expansions).
+    - LLM-only scoring (unaffordable at 2 M).
+  tradeoffs: "Hybrid gives the best recall and precision but doubles infrastructure; pure BM25 is cheapest and most explainable."
+  edge: |
+    - Negated skills — handle in code before or after retrieval.
+    - Keyword stuffing — cap term frequency (BM25's k₁ saturation helps) and rerank on evidence quality.
+    - Model drift — re-embedding 2 M documents on model upgrades.
+  testing: "Offline relevance judgements; A/B with recruiter feedback; regression sets for negation and alternatives."
+  repo: "Alan's matcher works on one résumé at a time with rules plus model review (no BM25 or embeddings — labelled as supporting theory in Chapter 17); cosine similarity is implemented for face embeddings (`tier4/face/embedding.cosine_similarity`). Chapter 17."
+  followups:
+    - q: "Why reciprocal-rank fusion instead of adding scores?"
+      a: "BM25 and cosine scores are on different scales; RRF uses ranks only and is robust without calibration."
+    - q: "How do you explain a dense-retrieval match to a recruiter?"
+      a: "Don't rely on it for explanation: the reranker or rules extract supporting lines (evidence ids), as Alan does for its matcher."
+  wrong: |
+    - "Embeddings understand negation."
+    - "BM25 is obsolete."
+  takeaway: "At scale, retrieve with lexical and dense signals, rerank the top few with an expensive judge, and keep requirement logic and explanations explicit."
+
+- id: Q40
+  short: "Find the bottleneck in a voice turn"
+  area: "Performance engineering"
+  level: Senior
+  title: "Candidates report long silences after answering. Given the measured parts of a turn, where would you optimise first and why?"
+  concepts: ["latency budgets", "perceived latency", "percentiles", "Amdahl's law"]
+  expects: "Decompose the turn, use measurements per stage, consider perceived vs actual latency, prioritise by size and felt impact, verify."
+  assumptions: "Measured: end-of-turn wait 1.7 s (no browser transcript), server time per turn p50 ~1.5 s, cloned-voice first audio ~2.2 s streamed (or ~0 with the browser voice)."
+  answer: |
+    Decompose: silence = end-of-turn wait + upload/STT + brain (judge, follow-up, writes) + TTS first audio. With the cloned voice: 1.7 + 1.5 + 2.2 ≈ 5.4 s (budget, not a measured sum). The largest terms are TTS first audio and the end-of-turn wait.
+
+    Priorities: (1) **Perceived latency**: play an instant acknowledgement 150 ms after a clearly finished answer — it does not shorten the pipeline but ends the silence at ~2 s. (2) **TTS**: stream sentence-first (done: 11.1 → ~2.2 s), pre-generate the greeting, keep RTF low. (3) **End-of-turn**: word-aware waits when a transcript exists (0.9 s for finished sentences); keep 1.7 s without words because shorter waits cut thinking pauses. (4) **Server**: speculative decoding (done: p50 2.4 → 1.49 s), shorter live outputs, prefix caching. Verify each with before/after measurements, including p95.
+  reasoning: |
+    Amdahl's law: optimise the largest fraction first, but weigh perceived effects; acknowledgements give the biggest perceived gain per effort.
+  diagram: chart_latency_budget
+  code: |
+    ```python
+    parts = {"end wait": 1.7, "server": 1.49, "tts first audio": 2.2}
+    total = sum(parts.values())
+    print({k: round(v / total, 2) for k, v in parts.items()}, round(total, 2))
+    # {'end wait': 0.32, 'server': 0.28, 'tts first audio': 0.41} 5.39
+    ```
+  complexity: "Not applicable."
+  example: |
+    Live room test (Round 8): acknowledgement after a finished answer ~3.6 s → ~1.9 s after the candidate stopped; question timing otherwise unchanged apart from server time.
+  alternatives: |
+    - Start generating the next question speculatively while the candidate is still speaking (risky with continuation).
+    - Use the browser voice for speed and the cloned voice only for long scripted lines.
+  tradeoffs: "Shorter waits risk interruptions; fillers risk sounding robotic if overused; streaming adds complexity."
+  edge: |
+    - Concurrent interviews add queueing to the server term (p50 5.35 s with three on one 8B before speculative decoding).
+    - The cloned voice shares the GPU with background inference.
+  testing: "Per-stage timing marks and per-reply audio timing; p50/p95 before and after each change."
+  repo: "Timing marks in the orchestrators, `alan_local_turn_timings`, `evaluation/latency/*`, speculative decoding (log.md 6e), streaming TTS (Round 12), instant acknowledgement (Round 8). Chapter 18."
+  followups:
+    - q: "Why not shorten the 1.7 s wait without a transcript?"
+      a: "The benchmark showed 1.2 s cuts 221 of 412 thinking pauses vs 41 at 1.7 s; without words there is no signal that the answer is finished."
+    - q: "How do you measure perceived latency?"
+      a: "Time from the candidate's last voice to Alan's first sound (acknowledgement or question) in the browser, recorded per reply."
+  wrong: |
+    - Optimising database queries (milliseconds) first.
+    - Reporting only averages.
+  takeaway: "Decompose the turn, attack the largest felt terms, and use acknowledgements to cut perceived silence."

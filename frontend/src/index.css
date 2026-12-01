@@ -1,0 +1,125 @@
+:root {
+  --alan-bg: #f4f6fb;
+  --alan-surface: #ffffff;
+  --alan-subtle: #fafafa;
+  --alan-border: #f0f0f0;
+  --alan-text: rgba(0, 0, 0, 0.88);
+  --alan-muted: rgba(0, 0, 0, 0.45);
+  --alan-tint-warn: #fffbe6;
+  --alan-tint-orange: #fff7e6;
+  --alan-tint-ok: #f6ffed;
+  --alan-tint-info: #f0f5ff;
+  --alan-sider: #ffffff;
+}
+:root[data-theme='dark'] {
+  --alan-bg: #0f1115;
+  --alan-surface: #141414;
+  --alan-subtle: #1d1f24;
+  --alan-border: #303030;
+  --alan-text: rgba(255, 255, 255, 0.85);
+  --alan-muted: rgba(255, 255, 255, 0.45);
+  --alan-tint-warn: #2b2611;
+  --alan-tint-orange: #2b1d11;
+  --alan-tint-ok: #162312;
+  --alan-tint-info: #111a2c;
+  --alan-sider: #141414;
+}
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: var(--alan-bg);
+  color: var(--alan-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+}
+pre {
+  color: var(--alan-text);
+}
+.alan-content {
+  padding: 24px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+@media (max-width: 768px) {
+  .alan-content {
+    padding: 16px;
+  }
+}
+.alan-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px 12px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--alan-text);
+}
+.alan-brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(135deg, #3b5bdb, #7048e8);
+  font-weight: 800;
+}
+.alan-video {
+  width: 100%;
+  border-radius: 12px;
+  background: #000;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.alan-orb {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  margin: 0 auto;
+  background: radial-gradient(circle at 30% 30%, #91a7ff, #3b5bdb 60%, #364fc7);
+  box-shadow: 0 0 0 0 rgba(59, 91, 219, 0.5);
+}
+.alan-orb.speaking {
+  animation: alan-pulse 1.4s infinite;
+}
+.alan-orb.thinking {
+  animation: alan-spin-glow 2s linear infinite;
+}
+@keyframes alan-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(59, 91, 219, 0.55); }
+  70% { box-shadow: 0 0 0 22px rgba(59, 91, 219, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(59, 91, 219, 0); }
+}
+@keyframes alan-spin-glow {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+.alan-question {
+  font-size: 20px;
+  line-height: 1.55;
+  font-weight: 500;
+}
+.alan-transcript-interim {
+  color: var(--alan-muted);
+  font-style: italic;
+}
+
+/* ── Alan Tech ─────────────────────────────────────────────────────────── */
+.alan-orb.small {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+}
+.alan-tech-example {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  background: rgba(127, 127, 127, 0.08);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 6px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

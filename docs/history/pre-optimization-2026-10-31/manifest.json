@@ -1,0 +1,11 @@
+{
+  "description": "Exact pre-edit copies; not a Git revision. No environment files or candidate data included.",
+  "sha256": {
+    "README.md": "7c01e462845eee859e43d16219de1a858e652c4044393f17895870d8998ac3f9",
+    "SDD.md": "3670b99dfee9a00b23e25305f5d03460f9ee1144dae585d83205266f3aeab8af",
+    "backend/alan/tech/brain.py": "eaed958bb34d7604a1032ead5d43aab50b6f9d24e6b20bbb3957ecef976cefc2",
+    "backend/alan/tech/workspace.py": "d48244ef1a559d09e1ae38419ddbbdd79d1e7397d3da32eb86761f5a48675001",
+    "backend/alan/tech/problem_bank.py": "c66d1acc48760df795d20f0b49afacd51e5299c227ad5bc0ba51781d21cdfc7a",
+    "frontend/src/App.tsx": "746280f6dcc90dce5a6a1e4b6d98e6d7a4ae2e5e83e4eb0245328d2aea2ff131"
+  }
+}

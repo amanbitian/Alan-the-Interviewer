@@ -1,0 +1,1445 @@
+===== software-developer-strong (Software Developer, strong) — Isha Menon | session 3923e3dd-b25d-4574-8a28-467304f565a7
+01  Alan
+Hi Isha, I'm Alan, thanks for joining. Here's how the next 35 minutes will go: a couple of minutes to get to know you, then about 8 minutes going deep on one project from your own work, then about 12 minutes on a coding problem, and the last few minutes are yours for questions. Think out loud as much as you like, it helps me follow your reasoning, and clarifying questions are always welcome. If you get stuck I may offer a hint; that's a normal part of the process. You can code in Python or JavaScript, using the selector in the editor. To start, could you give me a one-minute overview of your background?
+
+02  Isha Menon
+I am a software developer with six years in backend engineering. At Relay Labs I owned a Python payments service backed by Postgres and Kafka.
+
+03  Alan
+Thanks, that's helpful context. I'd like to go deep on one piece of your own work. On your résumé you're Software Developer at Relay Labs. Pick the most technically interesting thing you built there and walk me through it, including the parts you personally owned.
+
+04  Isha Menon
+I built the ledger write path at Relay Labs: I chose the data model, put the idempotency-row insert and the ledger write in one transaction with a unique tenant and request key, and ran the migration. An outbox relay publishes to Kafka after commit.
+
+05  Alan
+What alternatives did you consider, and why did you rule them out?
+
+06  Isha Menon
+I chose a PostgreSQL unique index over a Redis lock, because an expiring lock could let a second write through. One transaction records the ledger entry and the outbox event, so HTTP retries return the original response.
+
+07  Alan
+What did the numbers look like — scale, latency, or the improvement you measured?
+
+08  Isha Menon
+I owned the query comparing ledger rows with distinct originating payment IDs: duplicates fell from 240 to 31 a week at similar volume, and I tracked p99 latency and outbox age for regressions.
+
+09  Alan
+Okay. You mention you designed an idempotent Python payments API using a PostgreSQL unique key and Kafka outbox. How did that work, and why did you build it that way?
+
+10  Isha Menon
+A retry with the same key hits the unique index and returns the stored response; a changed payload with the same key gets a 409. I proved it with an integration test that races two identical creates.
+
+11  Alan
+What was the hardest technical problem in it, and how did you solve it?
+
+12  Isha Menon
+The hardest part was a legacy consumer that could get two outbox messages after a restart. I stopped the canary, added a deduplication key in that consumer and replayed messages before resuming.
+
+13  Alan
+Got it. If the load grew ten times, what would break first?
+
+14  Isha Menon
+At ten times the load I'd expect lock contention on hot merchant accounts first, then outbox lag. I'd measure lock waits, isolate hot keys and load test with the same skew.
+
+15  Alan
+Thanks. Let's move on to the coding problem. It's on your screen now: balanced brackets. Take a moment to read it, and feel free to ask any clarifying questions before you start.
+
+16  Isha Menon
+Can the input be an empty string?
+
+17  Alan
+Yes, an empty string counts as balanced.
+
+18  Alan
+Sure. When you meet a closing bracket, which opening bracket does it have to match?
+
+19  Isha Menon
+I will use a stack of unmatched openings. A closer must match the latest opening. I will reject a mismatched or empty stack and require the stack to be empty at the end. This is O(n) time and O(n) space.
+
+20  Alan
+Sounds like a plan. Go ahead and code it up, and think out loud as you go.
+
+21  Isha Menon
+I am checking the interleaved and leftover opening cases now.
+
+22  Isha Menon
+I'm done. I verified the empty, properly nested and interleaved cases. The time and extra space are both O(n).
+
+23  Alan
+Okay. How would you report the position of the first unmatched bracket instead of just true or false?
+
+24  Isha Menon
+I would store each opening character and its original index. An unmatched closer reports its current index. If the stream ends with leftover openings, return the index of the earliest leftover opening.
+
+25  Alan
+Got it. If the string were too large to fit in memory and streamed in, what would change?
+
+26  Isha Menon
+I would process the stream one chunk at a time and carry the unmatched opening stack across chunks. Space depends on nesting depth. For one bracket type, a counter is sufficient.
+
+27  Alan
+Okay, let's pause that problem there, thanks for working through it. We have a few minutes left for your questions. What would you like to know?
+
+28  Isha Menon
+What does the team work on?
+
+29  Alan
+The team owns payments reliability. Anything else you'd like to ask?
+
+30  Isha Menon
+No more questions, thanks.
+
+31  Alan
+Thanks so much for your time today, I enjoyed the conversation. The recruiting team will be in touch with next steps. Have a great rest of your day.
+
+Result: completed / proceed_to_next_stage / verdict hire
+
+===== software-developer-vague (Software Developer, vague) — Rahul Verma | session 50e26867-1212-4479-8ec9-83ac9e90aab9
+01  Alan
+Hi Rahul, I'm Alan, thanks for joining. Here's how the next 35 minutes will go: a couple of minutes to get to know you, then about 8 minutes going deep on one project from your own work, then about 12 minutes on a coding problem, and the last few minutes are yours for questions. Think out loud as much as you like, it helps me follow your reasoning, and clarifying questions are always welcome. If you get stuck I may offer a hint; that's a normal part of the process. You can code in Python or JavaScript, using the selector in the editor. To start, could you give me a one-minute overview of your background?
+
+02  Rahul Verma
+I have about four years of experience as a developer, mostly back-end work on payments.
+
+03  Alan
+Thanks, that's helpful context. I'd like to go deep on one piece of your own work. On your résumé you're Software Developer at Kite Pay. Pick the most technically interesting thing you built there and walk me through it, including the parts you personally owned.
+
+04  Rahul Verma
+I worked on a lot of that with my team, and overall it went well.
+
+05  Alan
+What was the hardest technical problem in it, and how did you solve it?
+
+06  Rahul Verma
+We generally followed best practices and kept things simple.
+
+07  Alan
+How did you know it was working well in production?
+
+08  Rahul Verma
+It depends on the situation, but usually we would discuss it and decide together.
+
+09  Alan
+If the load grew ten times, what would break first?
+
+10  Rahul Verma
+My manager handled most of the decisions, I supported where needed.
+
+11  Alan
+Let's move on to the coding problem. It's on your screen now: balanced brackets. Take a moment to read it, and feel free to ask any clarifying questions before you start.
+
+12  Rahul Verma
+I will just loop through it and check the brackets.
+
+13  Alan
+Okay. And what would the time and space complexity of that be?
+
+14  Rahul Verma
+I'm done, I think it works.
+
+15  Alan
+Before we move on: your last run passed 2 of 3 visible tests. Would you like to take another look at the failing cases?
+
+16  Rahul Verma
+We used the standard tools that the company had, nothing special.
+
+17  Alan
+Okay, let's leave that problem there; the remaining test cases are still failing. We have a few minutes left for your questions. What would you like to know?
+
+18  Rahul Verma
+What does the team work on?
+
+19  Alan
+The team owns payments reliability. Anything else you'd like to ask?
+
+20  Rahul Verma
+No more questions, thanks.
+
+21  Alan
+Thanks so much for your time today, I enjoyed the conversation. The recruiting team will be in touch with next steps. Have a great rest of your day.
+
+Result: completed / recruiter_review / verdict no_hire
+
+===== software-developer-repeater (Software Developer, repeater) — Meera Pillai | session 1ea86d96-1013-4f08-a939-22831893137a
+01  Alan
+Hi Meera, I'm Alan, thanks for joining. Here's how the next 35 minutes will go: a couple of minutes to get to know you, then about 8 minutes going deep on one project from your own work, then about 12 minutes on a coding problem, and the last few minutes are yours for questions. Think out loud as much as you like, it helps me follow your reasoning, and clarifying questions are always welcome. If you get stuck I may offer a hint; that's a normal part of the process. You can code in Python or JavaScript, using the selector in the editor. To start, could you give me a one-minute overview of your background?
+
+02  Meera Pillai
+I am a backend developer with five years of experience, currently on reconciliation services in Python.
+
+03  Alan
+Thanks, that's helpful context. I'd like to go deep on one piece of your own work. On your résumé you're Software Developer at Ledgerline. Pick the most technically interesting thing you built there and walk me through it, including the parts you personally owned.
+
+04  Meera Pillai
+I built the ledger write path at Ledgerline: I chose the data model, put the idempotency-row insert and the ledger write in one transaction with a unique tenant and request key, and ran the migration. An outbox relay publishes to Kafka after commit.
+
+05  Alan
+What alternatives did you consider, and why did you rule them out?
+
+06  Meera Pillai
+I chose a PostgreSQL unique index over a Redis lock, because an expiring lock could let a second write through. One transaction records the ledger entry and the outbox event, so HTTP retries return the original response.
+
+07  Alan
+What went wrong along the way, and how did you deal with it?
+
+08  Meera Pillai
+I chose a PostgreSQL unique index over a Redis lock, because an expiring lock could let a second write through. One transaction records the ledger entry and the outbox event, so HTTP retries return the original response.
+
+09  Alan
+You covered that a little earlier. This one is about something different. What went wrong along the way, and how did you deal with it?
+
+10  Meera Pillai
+I chose a PostgreSQL unique index over a Redis lock, because an expiring lock could let a second write through. One transaction records the ledger entry and the outbox event, so HTTP retries return the original response.
+
+11  Alan
+Okay. You mention you built a reconciliation service in Python and PostgreSQL that matched 2 million settlement rows a day. How did that work, and why did you build it that way?
+
+12  Meera Pillai
+A retry with the same key hits the unique index and returns the stored response; a changed payload with the same key gets a 409. I proved it with an integration test that races two identical creates.
+
+13  Alan
+What was the hardest technical problem in it, and how did you solve it?
+
+14  Meera Pillai
+The hardest part was a legacy consumer that could get two outbox messages after a restart. I stopped the canary, added a deduplication key in that consumer and replayed messages before resuming.
+
+15  Alan
+Got it. How did you know it was working well in production?
+
+16  Meera Pillai
+I owned the query comparing ledger rows with distinct originating payment IDs: duplicates fell from 240 to 31 a week at similar volume, and I tracked p99 latency and outbox age for regressions.
+
+17  Alan
+If the load grew ten times, what would break first?
+
+18  Meera Pillai
+At ten times the load I'd expect lock contention on hot merchant accounts first, then outbox lag. I'd measure lock waits, isolate hot keys and load test with the same skew.
+
+19  Alan
+Thanks. Let's move on to the coding problem. It's on your screen now: balanced brackets. Take a moment to read it, and feel free to ask any clarifying questions before you start.
+
+20  Meera Pillai
+Can the input be an empty string?
+
+21  Alan
+Yes, an empty string counts as balanced.
+
+22  Alan
+Sure. When you meet a closing bracket, which opening bracket does it have to match?
+
+23  Meera Pillai
+I will use a stack of unmatched openings. A closer must match the latest opening. I will reject a mismatched or empty stack and require the stack to be empty at the end. This is O(n) time and O(n) space.
+
+24  Alan
+Sounds like a plan. Go ahead and code it up, and think out loud as you go.
+
+25  Meera Pillai
+I am checking the interleaved and leftover opening cases now.
+
+26  Meera Pillai
+I'm done. I verified the empty, properly nested and interleaved cases. The time and extra space are both O(n).
+
+27  Alan
+Okay. How would you report the position of the first unmatched bracket instead of just true or false?
+
+28  Meera Pillai
+I would store each opening character and its original index. An unmatched closer reports its current index. If the stream ends with leftover openings, return the index of the earliest leftover opening.
+
+29  Alan
+Got it. If the string were too large to fit in memory and streamed in, what would change?
+
+30  Meera Pillai
+I would process the stream one chunk at a time and carry the unmatched opening stack across chunks. Space depends on nesting depth. For one bracket type, a counter is sufficient.
+
+31  Alan
+Okay, let's pause that problem there, thanks for working through it. We have a few minutes left for your questions. What would you like to know?
+
+32  Meera Pillai
+What does the team work on?
+
+33  Alan
+The team owns payments reliability. Anything else you'd like to ask?
+
+34  Meera Pillai
+No more questions, thanks.
+
+35  Alan
+Thanks so much for your time today, I enjoyed the conversation. The recruiting team will be in touch with next steps. Have a great rest of your day.
+
+Result: completed / proceed_to_next_stage / verdict hire
+
+===== data-scientist-strong (Data Scientist, strong) — Nikhil Rao | session 8509fa6b-632a-4030-a87b-86e21fa71a45
+01  Alan
+Hi Nikhil, thanks for joining. Here's how this will go: I'll ask about your hands-on work with Python, pandas and scikit-learn in applied data science, walk through a few practical situations, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. Tell me about the kind of hands-on data science work you do in your current role.
+
+02  Nikhil Rao  [specific]
+I am a data scientist with five years of experience. At Cedar Analytics I built a delayed label risk classifier in Python and scikit-learn.
+
+03  Alan
+Right — delayed label risk classifier in Python and scikit-learn. What steps did you take to build the delayed label risk classifier, and how did you validate its performance?
+
+04  Nikhil Rao  [specific]
+I pull events, build point-in-time features with merge_asof, split by time, fit the Pipeline on the oldest months, tune on the next month, and only then score the untouched latest month once.
+
+05  Alan
+Right — merge_asof for point-in-time features and time-based splitting for the delayed label risk classifier. Describe a recent project where you used Python, pandas, and scikit-learn to solve a specific problem.
+
+06  Nikhil Rao  [specific]
+Most recently I used pandas and scikit-learn to rebuild the marketplace risk model: feature joins in pandas, a Pipeline with a ColumnTransformer, and logistic regression as the shipped model.
+
+07  Alan
+Understood. Which pandas function did you use to perform the feature joins in the marketplace risk model?
+
+08  Nikhil Rao
+At Cedar Analytics I own the Python training pipeline and temporal validation for a delayed-label risk classifier. Before that I spent two years as a data analyst at Cedar Analytics.
+
+09  Alan
+Sure — which pandas function did you use to perform the feature joins in the marketplace risk model?
+
+10  Nikhil Rao  [generic]
+I rebuild one model I already know end to end in the new tool on a small dataset with known results, then compare the numbers before trusting it on real work.
+
+11  Alan
+In your risk classifier project, which specific capability of scikit-learn did you rely on to handle the delayed labels, and why was that the right choice?
+
+12  Nikhil Rao  [specific]
+The one I rely on most is Pipeline with a ColumnTransformer, because every transform is fitted only on the training fold, which is exactly where leakage used to creep in for us.
+
+13  Alan
+How does the ColumnTransformer ensure that each transform is only fitted on the training fold when handling delayed labels?
+
+14  Nikhil Rao  [generic]
+An AI system would need point-in-time feature definitions and the label delay; the easy failure is training on information that only exists after the outcome, which looks great offline and fails in production.
+
+15  Alan
+In pandas, for your precision improvement task, what specific data files went into your pipeline, and what artifacts did you produce as output?
+
+16  Nikhil Rao  [specific]
+The input is a pandas dataframe with one row per transaction and time-stamped numeric and categorical features; the delayed label is joined separately. The output is a calibrated probability plus an action flag sized to the review team's daily capacity.
+
+17  Alan
+Understood. How did you determine the optimal size for the action flag based on the review team's daily capacity?
+
+18  Nikhil Rao  [generic]
+The threshold was chosen on validation to reach 0.70 recall within a review capacity of about three hundred cases a day, and I re-check it whenever the positive rate shifts.
+
+19  Alan
+In Python, walk me through the end-to-end workflow you used to move from raw transaction data to a validated model, in order.
+
+20  Nikhil Rao  [generic]
+I sort on prediction timestamp, fit transforms only on training folds, keep a later month untouched, and use only features available at prediction time. On that holdout precision at 0.70 recall moved from 0.41 to 0.58.
+
+21  Alan
+Walk me through the first step and what it produced.
+
+22  Nikhil Rao  [generic]
+The harder case was retraining with late labels: a labelling job marks which rows are mature, the feature step only uses mature rows, the Pipeline refits, and a comparison step blocks promotion unless precision at the threshold holds.
+
+23  Alan
+When selecting a threshold for your binary classifier, which feature of scikit-learn do you use to visualize the trade-off, and what is the main trade-off you are managing?
+
+24  Nikhil Rao  [generic]
+I compared regularised logistic regression with gradient boosting on the same time split. Boosting won slightly on PR-AUC, but logistic regression was easier to calibrate and explain, so we shipped it and kept boosting as a challenger.
+
+25  Alan
+Describe how you chain data loading, leakage prevention, and calibration in pandas, and how each step passes data to the next.
+
+26  Nikhil Rao  [generic]
+I calibrate on the validation month with CalibratedClassifierCV, isotonic when there are enough positives and sigmoid otherwise, and check it with a reliability plot and the Brier score.
+
+27  Alan
+What objective check do you run in scikit-learn to confirm your model's probability calibration is correct?
+
+28  Nikhil Rao  [generic]
+First I check whether the input changed: missing-feature rates, category drift and the label delay. Last time a timezone change in the event timestamp shifted features by a day, which explained the whole drop.
+
+29  Alan
+What check did you run to verify the output?
+
+30  Nikhil Rao  [generic]
+For the review queue the need was ranking, not a hard yes or no, so I used predict_proba and a capacity-based cutoff instead of the default 0.5 decision.
+
+31  Alan
+What automated validation do you set up in scikit-learn to catch leakage before deployment, and what specific issue does it catch?
+
+32  Nikhil Rao  [generic]
+A daily job checks missing features and score distributions, and once labels mature it compares precision at the threshold by cohort. A persistent alert triggers a shadow model before any retraining.
+
+33  Alan
+How would you explain a reproducible model performance discrepancy to an engineer so they can debug it?
+
+34  Nikhil Rao  [specific]
+I send the model version, the feature-schema hash, ten rows whose scores changed with expected and actual values, and the exact command that reproduces it, so the engineer does not have to guess.
+
+35  Alan
+Makes sense. How would you get productive in a new data science stack for this domain?
+
+36  Nikhil Rao  [generic]
+Positives were about two percent, so accuracy was meaningless. I used class_weight balanced, judged models on PR-AUC and precision at the operating recall, and avoided SMOTE because synthetic rows leaked across time.
+
+37  Alan
+What questions do you have about the role or the interview process?
+
+38  Nikhil Rao
+What does the team work on day to day?
+
+39  Alan
+Here's what the role description says: Data Scientist, Marketplace Risk. Build and validate binary classification models in Python, pandas, and scikit-learn. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+40  Nikhil Rao
+No more questions, thanks.
+
+41  Alan
+Thanks for your time today. Our team will review the conversation and follow up with you in the coming days.
+
+Result: completed / recruiter_review / verdict FAIL
+
+===== data-scientist-vague (Data Scientist, vague) — Sana Qureshi | session ea76ce08-9803-4224-8d54-e56e05cfe2fa
+01  Alan
+Hi Sana, thanks for joining. Here's how this will go: I'll ask about your hands-on work with Python, pandas and scikit-learn in applied data science, walk through a few practical situations, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. Tell me about the kind of hands-on work you do in applied data science, specifically regarding model validation and experiment design.
+
+02  Sana Qureshi  [generic]
+I have three years in data science, working on machine learning for risk.
+
+03  Alan
+What work did you personally own most recently?
+
+04  Sana Qureshi  [generic]
+I worked on a lot of that with my team, and overall it went well.
+
+05  Alan
+Describe a recent project where you used Python, pandas, or scikit-learn to build or validate a model.
+
+06  Sana Qureshi  [generic]
+We generally followed best practices and kept things simple.
+
+07  Alan
+Tell me about one project where you used it yourself.
+
+08  Sana Qureshi
+It depends on the situation, but usually we would discuss it and decide together.
+
+09  Alan
+Sure — tell me about one project where you used it yourself.
+
+10  Sana Qureshi
+My manager handled most of the decisions, I supported where needed.
+
+11  Alan
+In a real situation, which capability of scikit-learn did you rely on, and why was it the right choice?
+
+12  Sana Qureshi
+We used the standard tools that the company had, nothing special.
+
+13  Alan
+Sure — which scikit-learn capability did you rely on, and why was it the right choice?
+
+14  Sana Qureshi  [generic]
+I don't remember the exact numbers, but things improved over time.
+
+15  Alan
+In pandas, for one real task, what data or files went in, and what artifacts came out?
+
+16  Sana Qureshi
+Mostly I made sure deliverables were on time and stakeholders were happy.
+
+17  Alan
+Sure — what data or files did you use in pandas, and what artifacts did you produce?
+
+18  Sana Qureshi  [generic]
+Honestly I haven't gone that deep into it, I focused on the day to day work.
+
+19  Alan
+In Python, walk me through one real end-to-end workflow from input to completed output, in order.
+
+20  Sana Qureshi
+We did some testing and the business seemed fine with the results.
+
+21  Alan
+Let me ask that again. In Python, walk me through one real end-to-end workflow from input to completed output, in order.
+
+22  Sana Qureshi
+I would probably look into it and ask the team what they think.
+
+23  Alan
+In scikit-learn, for a concrete task from the job's scenario, which feature do you use for it and what trade-off does it involve?
+
+24  Sana Qureshi  [generic]
+I'm not sure, I would have to check.
+
+25  Alan
+In scikit-learn, in a harder scenario that chains several features, how does each step hand off to the next?
+
+26  Sana Qureshi  [generic]
+I'm not sure, I would have to check.
+
+27  Alan
+In scikit-learn, what is one objective check that shows an output is correct?
+
+28  Sana Qureshi  [generic]
+I'm not sure, I would have to check.
+
+29  Alan
+In Python, what test, alert, or validation do you automate, and what does it catch?
+
+30  Sana Qureshi  [generic]
+I'm not sure, I would have to check.
+
+31  Alan
+How would you explain a reproducible problem precisely enough for an engineer to act on?
+
+32  Sana Qureshi  [generic]
+I'm not sure, I would have to check.
+
+33  Alan
+How would you get productive in a new application in this domain?
+
+34  Sana Qureshi  [generic]
+I'm not sure, I would have to check.
+
+35  Alan
+What questions do you have about the role or the process?
+
+36  Sana Qureshi
+What does the team work on day to day?
+
+37  Alan
+Here's what the role description says: Data Scientist, Marketplace Risk. Build and validate binary classification models in Python, pandas, and scikit-learn. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+38  Sana Qureshi
+No more questions, thanks.
+
+39  Alan
+Here's what the role description says: Data Scientist, Marketplace Risk. Build and validate binary classification models in Python, pandas, and scikit-learn. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+40  Sana Qureshi
+No more questions, thanks.
+
+41  Alan
+Thanks for your time today. Our team will review the conversation and follow up with you in the coming days.
+
+Result: completed / recruiter_review / verdict FAIL
+
+===== data-scientist-repeater (Data Scientist, repeater) — Arjun Iyer | session b7e51533-2d10-4ba6-bff6-d555e5977a62
+01  Alan
+Hi Arjun, thanks for joining. Here's how this will go: I'll ask about your hands-on work with Python, pandas and scikit-learn in applied data science, walk through a few practical situations, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. Tell me about the kind of hands-on data science work you do in your current role, specifically regarding model validation or experiment design.
+
+02  Arjun Iyer  [generic]
+I am a data scientist with six years of experience, mostly credit-risk models in Python.
+
+03  Alan
+What work did you personally own most recently?
+
+04  Arjun Iyer  [specific]
+Most recently I used pandas and scikit-learn to rebuild the marketplace risk model: feature joins in pandas, a Pipeline with a ColumnTransformer, and logistic regression as the shipped model.
+
+05  Alan
+Right — pandas for feature joins, ColumnTransformer in the pipeline, and logistic regression as the shipped model. Describe a recent project where you used Python, pandas, or scikit-learn to solve a specific business problem.
+
+06  Arjun Iyer  [generic]
+I rebuild one model I already know end to end in the new tool on a small dataset with known results, then compare the numbers before trusting it on real work.
+
+07  Alan
+In your credit-risk scorecard project, which specific capability of scikit-learn did you rely on most, and why was it the right choice for that part of the work?
+
+08  Arjun Iyer  [generic]
+I rebuild one model I already know end to end in the new tool on a small dataset with known results, then compare the numbers before trusting it on real work.
+
+09  Alan
+That's close to what you told me earlier, so let me be more specific. In your credit-risk scorecard project, which specific capability of scikit-learn did you rely on most, and why was it the right choice for that part of the work?
+
+10  Arjun Iyer  [generic]
+I rebuild one model I already know end to end in the new tool on a small dataset with known results, then compare the numbers before trusting it on real work.
+
+11  Alan
+In pandas, for a typical model training run, what specific data files or objects go into the process, and what artifacts come out?
+
+12  Arjun Iyer  [specific]
+The input is a pandas dataframe with one row per transaction and time-stamped numeric and categorical features; the delayed label is joined separately. The output is a calibrated probability plus an action flag sized to the review team's daily capacity.
+
+13  Alan
+Right — pandas dataframe with time-stamped features and a calibrated probability output. How did you determine the size of the action flag based on the review team's daily capacity?
+
+14  Arjun Iyer  [generic]
+I calibrate on the validation month with CalibratedClassifierCV, isotonic when there are enough positives and sigmoid otherwise, and check it with a reliability plot and the Brier score.
+
+15  Alan
+In Python, walk me through the end-to-end workflow you used to build and validate your credit-risk scorecard, from raw data to final model artifact.
+
+16  Arjun Iyer  [specific]
+I pull events, build point-in-time features with merge_asof, split by time, fit the Pipeline on the oldest months, tune on the next month, and only then score the untouched latest month once.
+
+17  Alan
+How does the Pipeline account for time-based drift when validating the model on the latest month?
+
+18  Arjun Iyer  [specific]
+I sort on prediction timestamp, fit transforms only on training folds, keep a later month untouched, and use only features available at prediction time. On that holdout precision at 0.70 recall moved from 0.41 to 0.58.
+
+19  Alan
+Understood — sort on prediction timestamp, fit transforms on training folds, and use features available at prediction time. In scikit-learn, when selecting a threshold for a binary classifier to optimize for business impact, which specific feature or metric do you use, and what trade-off does that involve?
+
+20  Arjun Iyer
+An AI system would need point-in-time feature definitions and the label delay; the easy failure is training on information that only exists after the outcome, which looks great offline and fails in production.
+
+21  Alan
+Understood — sort on prediction timestamp, fit transforms on training folds, and use features available at prediction time. In scikit-learn, when selecting a threshold for a binary classifier to optimize for business impact, which specific feature or metric do you use, and what trade-off does that involve?
+
+22  Arjun Iyer  [generic]
+Positives were about two percent, so accuracy was meaningless. I used class_weight balanced, judged models on PR-AUC and precision at the operating recall, and avoided SMOTE because synthetic rows leaked across time.
+
+23  Alan
+Describe how you would chain data preprocessing, model training, and calibration steps together in scikit-learn, and how each step hands off to the next.
+
+24  Arjun Iyer  [specific]
+The harder case was retraining with late labels: a labelling job marks which rows are mature, the feature step only uses mature rows, the Pipeline refits, and a comparison step blocks promotion unless precision at the threshold holds.
+
+25  Alan
+Got it — labelling job, mature rows, Pipeline refits, precision threshold. In Python, what is one objective check you perform to ensure your model's predictions are correct and not just statistically plausible?
+
+26  Arjun Iyer  [generic]
+The threshold was chosen on validation to reach 0.70 recall within a review capacity of about three hundred cases a day, and I re-check it whenever the positive rate shifts.
+
+27  Alan
+What check did you run to verify the output?
+
+28  Arjun Iyer  [generic]
+First I check whether the input changed: missing-feature rates, category drift and the label delay. Last time a timezone change in the event timestamp shifted features by a day, which explained the whole drop.
+
+29  Alan
+In pandas, what kind of automated test or validation do you set up to catch data quality issues before they affect the model?
+
+30  Arjun Iyer  [specific]
+A daily job checks missing features and score distributions, and once labels mature it compares precision at the threshold by cohort. A persistent alert triggers a shadow model before any retraining.
+
+31  Alan
+How would you explain a reproducible bug in your data pipeline to an engineer so they can fix it?
+
+32  Arjun Iyer  [specific]
+I send the model version, the feature-schema hash, ten rows whose scores changed with expected and actual values, and the exact command that reproduces it, so the engineer does not have to guess.
+
+33  Alan
+Understood — model version, feature-schema hash, ten rows with expected vs actual, and exact command. How would you get productive in a new data science application or library in this domain?
+
+34  Arjun Iyer  [generic]
+At Harbor Credit I own the Python training pipeline and temporal validation for a delayed-label risk classifier. Before that I spent two years as a data analyst at Harbor Credit.
+
+35  Alan
+What questions do you have about the role or the interview process?
+
+36  Arjun Iyer
+What does the team work on day to day?
+
+37  Alan
+Here's what the role description says: Data Scientist, Marketplace Risk. Build and validate binary classification models in Python, pandas, and scikit-learn. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+38  Arjun Iyer
+No more questions, thanks.
+
+39  Alan
+Here's what the role description says: Data Scientist, Marketplace Risk. Build and validate binary classification models in Python, pandas, and scikit-learn. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+40  Arjun Iyer
+No more questions, thanks.
+
+41  Alan
+Thanks for your time today. Our team will review the conversation and follow up with you in the coming days.
+
+Result: completed / recruiter_review / verdict FAIL
+
+===== product-manager-strong (Product Manager, strong) — Tara Shah | session a244f781-854b-41e2-ae17-fd29f9fe49a5
+01  Alan
+Hi Tara, thanks for joining today, it's great to meet you. Here's how this will go: we'll talk through your recent experience and a few things from your résumé, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. To start, could you confirm the city you're currently based in?
+
+02  Tara Shah
+I am a product manager with 7 years of experience. At Orbit Market I own seller activation and worked with a designer, analysts and engineers.
+
+03  Alan
+Thanks. And before we go on, which city are you joining from today?
+
+04  Tara Shah  [specific]
+I'm based in Bengaluru.
+
+05  Alan
+It's good to have you here. At Orbit Market, you led onboarding experiments that raised seven-day seller activation from 34% to 40%. What specific changes did you implement to drive that increase?
+
+06  Tara Shah  [generic]
+Activation meant a first published listing within seven days. We assigned about two thousand eligible sellers per arm and activation moved from 34 to 40 percent; we checked assignment balance, refunds and support tickets before extending it.
+
+07  Alan
+Could you walk me through one specific experiment you ran and the result it produced?
+
+08  Tara Shah  [generic]
+Engineering wanted to rewrite import first. I agreed on a smaller validation change for a two-week test, and we used the result to decide whether the rewrite was worth it.
+
+09  Alan
+You also coordinated a retention initiative where churn fell by 12%. What was your specific role in that effort, and how did you measure the impact?
+
+10  Tara Shah  [specific]
+I coordinated that retention initiative and set the weekly review agenda. Churn fell 12 percent in the same period, but seller mix and a billing policy also changed, so I can't claim the full drop as my work.
+
+11  Alan
+So, you coordinated the retention initiative and noted the 12% churn reduction. What were the baseline and final churn rates, and how was the 12% reduction calculated?
+
+12  Tara Shah  [evasive]
+Only that the churn line on my résumé should read as a trend I contributed to, not a result I caused alone.
+
+13  Alan
+For the Seller Activation PM role, you'd need to balance activation goals with support volume. How would you prioritize a new onboarding feature if it risked increasing support tickets?
+
+14  Tara Shah  [specific]
+When activation and refunds pulled against each other, I set a guardrail first: refund rate under three percent. Any activation win that broke it was rolled back, which ruled out the aggressive auto-publish idea.
+
+15  Alan
+Understood. In your current role, which decisions are yours to make rather than your manager's?
+
+16  Tara Shah  [specific]
+I've been a product manager for seven years. At Orbit Market I own seller activation and work with a designer, two analysts and an engineering team.
+
+17  Alan
+Right — seller activation ownership with a cross-functional team. Before we wrap up, is there anything you'd like to add, or anything you'd like to ask me about the role or the process?
+
+18  Tara Shah
+What does the team work on day to day?
+
+19  Alan
+Here's what the role description says: Product Manager, Seller Activation. Define onboarding strategy, prioritize the roadmap, and partner with design, research, engineering, and analytics. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+20  Tara Shah
+No more questions, thanks.
+
+21  Alan
+Thanks so much, Tara, I really appreciate you walking me through your background today. Our team will review everything and follow up in the coming days.
+
+Result: completed / proceed_to_next_stage / verdict REAL
+
+===== product-manager-vague (Product Manager, vague) — Kabir Malhotra | session 6459d308-b448-49b8-8c38-05e4f8546b5d
+01  Alan
+Hi Kabir, thanks for joining today, it's great to meet you. Here's how this will go: we'll talk through your recent experience and a few things from your résumé, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. To start, could you confirm the city you're currently based in?
+
+02  Kabir Malhotra
+I have five years in product, mostly growth and strategy for marketplaces.
+
+03  Alan
+Thanks. And before we go on, which city are you joining from today?
+
+04  Kabir Malhotra  [specific]
+I'm based in Bengaluru.
+
+05  Alan
+It's good to have you here. You mentioned improving key metrics across the seller funnel. What was the specific onboarding bottleneck you identified first?
+
+06  Kabir Malhotra  [generic]
+I worked on a lot of that with my team, and overall it went well.
+
+07  Alan
+Which specific step in the onboarding flow had the highest drop-off rate?
+
+08  Kabir Malhotra  [generic]
+We generally followed best practices and kept things simple.
+
+09  Alan
+Tell me about one specific experiment you ran to improve seller activation. What was your hypothesis?
+
+10  Kabir Malhotra
+It depends on the situation, but usually we would discuss it and decide together.
+
+11  Alan
+Sure - Tell me about one specific experiment you ran to improve seller activation. What was your hypothesis?
+
+12  Kabir Malhotra  [generic]
+My manager handled most of the decisions, I supported where needed.
+
+13  Alan
+Who else was involved in defining that experiment?
+
+14  Kabir Malhotra  [generic]
+We used the standard tools that the company had, nothing special.
+
+15  Alan
+If activation rates improved but support tickets increased, how would you prioritize the next roadmap item?
+
+16  Kabir Malhotra  [generic]
+I don't remember the exact numbers, but things improved over time.
+
+17  Alan
+In your current role, which decisions are yours to make rather than your manager's?
+
+18  Kabir Malhotra  [generic]
+Mostly I made sure deliverables were on time and stakeholders were happy.
+
+19  Alan
+What was one specific decision you made in your current role and how did you go about implementing it?
+
+20  Kabir Malhotra  [generic]
+Honestly I haven't gone that deep into it, I focused on the day to day work.
+
+21  Alan
+Before we wrap up, is there anything you'd like to add, or anything you'd like to ask me about the role or the process?
+
+22  Kabir Malhotra
+What does the team work on day to day?
+
+23  Alan
+Here's what the role description says: Product Manager, Seller Activation. Define onboarding strategy, prioritize the roadmap, and partner with design, research, engineering, and analytics. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+24  Kabir Malhotra
+No more questions, thanks.
+
+25  Alan
+Thanks for your time today. Our team will review the conversation and follow up with you in the coming days.
+
+Result: completed / fraud_ops_review / verdict FAKE
+
+===== product-manager-repeater (Product Manager, repeater) — Leena Das | session a1184174-576a-4cc3-993a-8847284c0c2f
+01  Alan
+Hi Leena, thanks for joining today. Here's how this will go: we'll talk through your recent experience and a few things from your résumé, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. To start, could you confirm the city you're currently based in?
+
+02  Leena Das
+I am a product manager with six years of experience, focused on seller acquisition.
+
+03  Alan
+Thanks. And before we go on, which city are you joining from today?
+
+04  Leena Das  [specific]
+I'm based in Bengaluru.
+
+05  Alan
+It's good to have you here. You launched a seller referral program that brought in 3,000 new sellers. What was your specific role in defining that strategy?
+
+06  Leena Das  [generic]
+I've been a product manager for seven years. At Crate Lane I own seller activation and work with a designer, two analysts and an engineering team.
+
+07  Alan
+Which part of that program did you personally design or decide?
+
+08  Leena Das  [generic]
+I've been a product manager for seven years. At Crate Lane I own seller activation and work with a designer, two analysts and an engineering team.
+
+09  Alan
+That's close to what you told me earlier, so let me be more specific. Which part of that program did you personally design or decide?
+
+10  Leena Das  [generic]
+I've been a product manager for seven years. At Crate Lane I own seller activation and work with a designer, two analysts and an engineering team.
+
+11  Alan
+The role involves balancing activation with refunds and support volume. How did you handle trade-offs in your previous program?
+
+12  Leena Das  [specific]
+When activation and refunds pulled against each other, I set a guardrail first: refund rate under three percent. Any activation win that broke it was rolled back, which ruled out the aggressive auto-publish idea.
+
+13  Alan
+So, you set a refund rate guardrail to balance activation wins. What was the baseline refund rate before implementing the three percent guardrail, and how did you track changes over time?
+
+14  Leena Das  [specific]
+Activation meant a first published listing within seven days. We assigned about two thousand eligible sellers per arm and activation moved from 34 to 40 percent; we checked assignment balance, refunds and support tickets before extending it.
+
+15  Alan
+Understood. Tell me about the piece of work from the last two years you're proudest of. What part of it was yours?
+
+16  Leena Das  [generic]
+I coordinated that retention initiative and set the weekly review agenda. Churn fell 12 percent in the same period, but seller mix and a billing policy also changed, so I can't claim the full drop as my work.
+
+17  Alan
+What were the baseline and final churn rates during that retention initiative, and how did your specific actions directly impact the 12 percent drop?
+
+18  Leena Das  [generic]
+I owned the hypothesis, the requirements, the decision to delay the rollout by a week, and the weekly readout. The analyst wrote the SQL and engineering built the changes.
+
+19  Alan
+In your current role, which decisions are yours to make rather than your manager's?
+
+20  Leena Das  [specific]
+My first hypothesis was that new sellers stalled at catalog import, because the funnel showed the biggest drop there. We tested a simpler validated import against the existing flow.
+
+21  Alan
+Got it — hypothesis on catalog import with testing against the existing flow. Before we wrap up, is there anything you'd like to add, or anything you'd like to ask me about the role or the process?
+
+22  Leena Das
+What does the team work on day to day?
+
+23  Alan
+Here's what the role description says: Product Manager, Seller Activation. Define onboarding strategy, prioritize the roadmap, and partner with design, research, engineering, and analytics. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+24  Leena Das
+No more questions, thanks.
+
+25  Alan
+Thanks for your time today. Our team will review the conversation and follow up with you in the coming days.
+
+Result: completed / proceed_to_next_stage / verdict REAL
+
+===== business-analyst-strong (Business Analyst, strong) — Priya Nair | session df3b0ca4-a427-406e-9e34-691e0c2086bc
+01  Alan
+Hi Priya, thanks for joining. Here's how this will go: I'll ask about your hands-on work with SQL, Power BI and Excel in business analysis and operational reporting, walk through a few practical situations, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. Tell me about the kind of hands-on reporting work you do in your current role.
+
+02  Priya Nair  [generic]
+I am a business analyst with six years in supply chain reporting, mostly SQL, Power BI and Excel.
+
+03  Alan
+What work did you personally own most recently?
+
+04  Priya Nair  [specific]
+Most recently I rebuilt the fill-rate reporting: warehouse SQL views feeding a Power BI dataset, with an Excel what-if model the planners use for safety stock.
+
+05  Alan
+Right — SQL views feeding Power BI with an Excel what-if model for safety stock. Give me a recent example of how you used SQL, Power BI, or Excel to solve a business problem.
+
+06  Priya Nair  [specific]
+The Excel safety-stock model takes demand variability and lead time per SKU and lets planners change the service level to see the stock and cost impact.
+
+07  Alan
+Understood. How does the Excel safety-stock model integrate with the Power BI dataset for planners to view the results?
+
+08  Priya Nair  [specific]
+In Power BI I rely on a proper star schema with DAX measures instead of calculated columns, because the same fill-rate measure then works at every level of the hierarchy.
+
+09  Alan
+In your fill-rate dashboard project, which specific Power BI feature did you rely on to handle the data transformation, and why was it the right choice?
+
+10  Priya Nair  [generic]
+Inputs are the order lines, shipment and inventory snapshot tables in the warehouse; outputs are a Power BI fill-rate dashboard, a weekly Excel KPI pack and a definitions sheet.
+
+11  Alan
+Walk me through how you used that capability in that project, step by step.
+
+12  Priya Nair  [generic]
+I've spent six years in supply chain reporting. At Northwind Logistics I sit between the operations managers and the data team, turning their questions into SQL, Power BI reports and Excel models.
+
+13  Alan
+In Power BI, for that dashboard, what specific data sources went in, and what was the final artifact you delivered to the operations managers?
+
+14  Priya Nair  [generic]
+I start from the decision the manager has to make, write it as a question with an owner and a deadline, and agree the definition of each number in writing before touching SQL.
+
+15  Alan
+Walk me through what went into that task and what you handed over at the end.
+
+16  Priya Nair  [generic]
+Fill rate was defined as units shipped complete on the first shipment over units ordered; we excluded customer-requested holds after agreeing that with the operations lead.
+
+17  Alan
+In Power BI, walk me through the end-to-end workflow you used to build that dashboard, from the initial data pull to the final published report.
+
+18  Priya Nair  [specific]
+I write the SQL view, load it into the Power BI dataset, build the DAX measures, check totals against the ERP, publish to the operations workspace and set the refresh schedule.
+
+19  Alan
+Makes sense — SQL view first, then DAX measures and ERP checks. How did the DAX measures you built connect to the SQL view you wrote?
+
+20  Priya Nair  [specific]
+For on-time delivery I join shipments to order promises and use a window function to keep the latest promise date per order line, because promises get revised.
+
+21  Alan
+Got it. When defining a KPI like on-time delivery, which specific SQL feature do you use to calculate the percentage, and what trade-off does that calculation involve?
+
+22  Priya Nair  [generic]
+Partial shipments and split orders were the classic edge case: counting each split as late made on-time delivery look ten points worse than it was.
+
+23  Alan
+Describe a scenario where you chained SQL, Power BI, and Excel together to produce a final report, and how each step handed off to the next.
+
+24  Priya Nair  [generic]
+An AI could draft the SQL, but it has to get the business definitions right, like which holds count against fill rate, and it would need someone to reconcile its numbers.
+
+25  Alan
+What is one objective check you perform to ensure your SQL query results are correct before building the dashboard?
+
+26  Priya Nair  [specific]
+Every month I reconcile dashboard totals with the ERP shipment report by warehouse; anything over half a percent apart blocks publishing until I find the cause.
+
+27  Alan
+Right — reconciling dashboard totals with ERP shipment report by warehouse. How do you handle discrepancies between warehouse totals during the reconciliation process?
+
+28  Priya Nair  [specific]
+When fill rate suddenly jumped, I checked row counts first and found a duplicated shipment feed after a source change; I fixed the join and annotated the report.
+
+29  Alan
+Got it. In Power BI, what kind of automated validation or alert do you set up to catch data errors in your reporting pipeline?
+
+30  Priya Nair  [specific]
+The dataset refresh runs a row-count and null check on the key tables, and a failed check emails me before the operations team opens the report.
+
+31  Alan
+Understood — row-count and null check on key tables with email alert. How would you explain a reproducible data discrepancy to a data engineer so they can fix it?
+
+32  Priya Nair  [specific]
+I send the exact query, the expected and actual totals for one warehouse and one day, and the source table names, so the data engineer can reproduce it in minutes.
+
+33  Alan
+Makes sense. How would you get productive in a new reporting application in this domain?
+
+34  Priya Nair  [specific]
+I rebuild one report I already trust in the new tool and reconcile it line by line against the old one before I build anything new.
+
+35  Alan
+What questions do you have about the role or the interview process?
+
+36  Priya Nair
+What does the team work on day to day?
+
+37  Alan
+Here's what the role description says: Business Analyst, Supply Chain Reporting. Gather requirements from operations managers, write SQL against the warehouse, build Power BI dashboards and Excel models, define KPIs such as fill rate and on-time delivery, reconcile numbers against source systems, and document requirements and changes. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+38  Priya Nair
+No more questions, thanks.
+
+39  Alan
+Thanks for your time today. Our team will review the conversation and follow up with you in the coming days.
+
+Result: completed / proceed_to_next_stage / verdict PASS
+
+===== business-analyst-vague (Business Analyst, vague) — Vikram Joshi | session e810aaef-aca5-4119-a6b1-93c8b39f873a
+01  Alan
+Hi Vikram, thanks for joining. Here's how this will go: I'll ask about your hands-on work with SQL, Power BI and Excel in business analysis and operational reporting, walk through a few practical situations, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. Tell me about the kind of hands-on reporting work you do in your current role.
+
+02  Vikram Joshi  [generic]
+I have three years as a business analyst making reports for the business.
+
+03  Alan
+What work did you personally own most recently?
+
+04  Vikram Joshi  [generic]
+I worked on a lot of that with my team, and overall it went well.
+
+05  Alan
+Give me a recent example of a report or dashboard you built using SQL, Power BI, or Excel.
+
+06  Vikram Joshi  [generic]
+We generally followed best practices and kept things simple.
+
+07  Alan
+Describe a situation where you relied on a specific capability of SQL, Power BI, or Excel, and why that tool was the right choice for the task.
+
+08  Vikram Joshi
+It depends on the situation, but usually we would discuss it and decide together.
+
+09  Alan
+Let me ask that again. Describe a situation where you relied on a specific capability of SQL, Power BI, or Excel, and why that tool was the right choice for the task.
+
+10  Vikram Joshi
+My manager handled most of the decisions, I supported where needed.
+
+11  Alan
+In Power BI, for a recent reporting task, what data or files went into the process, and what artifacts came out?
+
+12  Vikram Joshi
+We used the standard tools that the company had, nothing special.
+
+13  Alan
+In Power BI, for a recent reporting task, what data or files went into the process, and what artifacts came out?
+
+14  Vikram Joshi  [generic]
+I don't remember the exact numbers, but things improved over time.
+
+15  Alan
+In Excel, walk me through one end-to-end workflow you performed, from receiving the data to delivering the final output, in order.
+
+16  Vikram Joshi
+Mostly I made sure deliverables were on time and stakeholders were happy.
+
+17  Alan
+Let me ask that again. In Excel, walk me through one end-to-end workflow you performed, from receiving the data to delivering the final output, in order.
+
+18  Vikram Joshi  [generic]
+Honestly I haven't gone that deep into it, I focused on the day to day work.
+
+19  Alan
+In SQL, when reconciling numbers against source systems, which specific feature do you use, and what trade-off does that involve?
+
+20  Vikram Joshi
+We did some testing and the business seemed fine with the results.
+
+21  Alan
+Sure — which SQL feature do you use for reconciliation and what trade-off does it involve?
+
+22  Vikram Joshi
+I would probably look into it and ask the team what they think.
+
+23  Alan
+In Power BI, describe a scenario where you chained several features together to build a complex dashboard, and how each step handed off to the next.
+
+24  Vikram Joshi  [generic]
+I'm not sure, I would have to check.
+
+25  Alan
+In SQL, what is one objective check you perform to show that a report output is correct?
+
+26  Vikram Joshi  [generic]
+I'm not sure, I would have to check.
+
+27  Alan
+In Power BI, describe a test, alert, or validation you automate, and what specific issue it catches.
+
+28  Vikram Joshi  [generic]
+I'm not sure, I would have to check.
+
+29  Alan
+How would you explain a reproducible data discrepancy to an engineer so they can act on it?
+
+30  Vikram Joshi  [generic]
+I'm not sure, I would have to check.
+
+31  Alan
+How would you get productive in a new application in this domain?
+
+32  Vikram Joshi  [generic]
+I'm not sure, I would have to check.
+
+33  Alan
+What questions do you have about the role or the process?
+
+34  Vikram Joshi
+What does the team work on day to day?
+
+35  Alan
+Here's what the role description says: Business Analyst, Supply Chain Reporting. Gather requirements from operations managers, write SQL against the warehouse, build Power BI dashboards and Excel models, define KPIs such as fill rate and on-time delivery, reconcile numbers against source systems, and document requirements and changes. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+36  Vikram Joshi
+No more questions, thanks.
+
+37  Alan
+Let me ask that again. Is there anything else you'd like to ask?
+
+38  Vikram Joshi
+No more questions, thanks.
+
+39  Alan
+Thanks for your time today. Our team will review the conversation and follow up with you in the coming days.
+
+Result: completed / recruiter_review / verdict FAIL
+
+===== business-analyst-repeater (Business Analyst, repeater) — Anita Kulkarni | session 581e21bd-d203-404f-8bfe-27ce7460e3d2
+01  Alan
+Hi Anita, thanks for joining. Here's how this will go: I'll ask about your hands-on work with SQL, Power BI and Excel in business analysis and operational reporting, walk through a few practical situations, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. Tell me about the kind of hands-on work you do in business analysis and operational reporting.
+
+02  Anita Kulkarni  [generic]
+I am a business analyst with five years of experience in retail operations reporting.
+
+03  Alan
+What work did you personally own most recently?
+
+04  Anita Kulkarni  [specific]
+Most recently I rebuilt the fill-rate reporting: warehouse SQL views feeding a Power BI dataset, with an Excel what-if model the planners use for safety stock.
+
+05  Alan
+Right — SQL views feeding Power BI with an Excel what-if model for safety stock. Describe a recent example where you used SQL, Power BI, or Excel to solve a business problem.
+
+06  Anita Kulkarni  [specific]
+The Excel safety-stock model takes demand variability and lead time per SKU and lets planners change the service level to see the stock and cost impact.
+
+07  Alan
+Understood. How does the Excel safety-stock model integrate with the Power BI dataset for planners to view the results?
+
+08  Anita Kulkarni  [generic]
+The Excel safety-stock model takes demand variability and lead time per SKU and lets planners change the service level to see the stock and cost impact.
+
+09  Alan
+You covered that a little earlier. This one is about something different. How does the Excel safety-stock model integrate with the Power BI dataset for planners to view the results?
+
+10  Anita Kulkarni  [generic]
+The Excel safety-stock model takes demand variability and lead time per SKU and lets planners change the service level to see the stock and cost impact.
+
+11  Alan
+In your recent work, which specific capability of Power BI did you rely on, and why was it the right choice for that situation?
+
+12  Anita Kulkarni  [specific]
+In Power BI I rely on a proper star schema with DAX measures instead of calculated columns, because the same fill-rate measure then works at every level of the hierarchy.
+
+13  Alan
+Right — DAX measures in a star schema for consistent fill-rate calculations. How does the fill-rate measure behave when aggregating across different levels of the hierarchy in Power BI?
+
+14  Anita Kulkarni  [generic]
+Inputs are the order lines, shipment and inventory snapshot tables in the warehouse; outputs are a Power BI fill-rate dashboard, a weekly Excel KPI pack and a definitions sheet.
+
+15  Alan
+In Excel, for a typical reporting task, what specific data sources or files go in, and what exact artifacts come out?
+
+16  Anita Kulkarni  [generic]
+I've spent six years in supply chain reporting. At Meridian Retail I sit between the operations managers and the data team, turning their questions into SQL, Power BI reports and Excel models.
+
+17  Alan
+Walk me through what went into that task and what you handed over at the end.
+
+18  Anita Kulkarni  [generic]
+Fill rate was defined as units shipped complete on the first shipment over units ordered; we excluded customer-requested holds after agreeing that with the operations lead.
+
+19  Alan
+In SQL, walk me through one end-to-end workflow you performed, from the initial input to the final completed output, in order.
+
+20  Anita Kulkarni  [generic]
+I write the SQL view, load it into the Power BI dataset, build the DAX measures, check totals against the ERP, publish to the operations workspace and set the refresh schedule.
+
+21  Alan
+Walk me through the first step and what it produced.
+
+22  Anita Kulkarni  [specific]
+When fill rate suddenly jumped, I checked row counts first and found a duplicated shipment feed after a source change; I fixed the join and annotated the report.
+
+23  Alan
+OK — Checked row counts first, found duplicated shipment feed. When defining a KPI like fill rate, which specific feature of Power BI do you use to calculate it, and what trade-off does that involve?
+
+24  Anita Kulkarni  [generic]
+Every month I reconcile dashboard totals with the ERP shipment report by warehouse; anything over half a percent apart blocks publishing until I find the cause.
+
+25  Alan
+Describe a scenario where you chained several features in SQL to produce a complex report, and how each step handed off to the next.
+
+26  Anita Kulkarni  [generic]
+For on-time delivery I join shipments to order promises and use a window function to keep the latest promise date per order line, because promises get revised.
+
+27  Alan
+What is one objective check you perform to ensure an output from Excel is correct?
+
+28  Anita Kulkarni  [generic]
+The dataset refresh runs a row-count and null check on the key tables, and a failed check emails me before the operations team opens the report.
+
+29  Alan
+What test, alert, or validation do you automate in SQL, and what specific issue does it catch?
+
+30  Anita Kulkarni  [generic]
+I rebuild one report I already trust in the new tool and reconcile it line by line against the old one before I build anything new.
+
+31  Alan
+How would you explain a reproducible data issue to an engineer so they can act on it?
+
+32  Anita Kulkarni  [specific]
+I send the exact query, the expected and actual totals for one warehouse and one day, and the source table names, so the data engineer can reproduce it in minutes.
+
+33  Alan
+Makes sense. How would you get productive in a new application in this domain?
+
+34  Anita Kulkarni  [generic]
+An AI could draft the SQL, but it has to get the business definitions right, like which holds count against fill rate, and it would need someone to reconcile its numbers.
+
+35  Alan
+What questions do you have about the role or the process?
+
+36  Anita Kulkarni
+What does the team work on day to day?
+
+37  Alan
+Here's what the role description says: Business Analyst, Supply Chain Reporting. Gather requirements from operations managers, write SQL against the warehouse, build Power BI dashboards and Excel models, define KPIs such as fill rate and on-time delivery, reconcile numbers against source systems, and document requirements and changes. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+38  Anita Kulkarni
+No more questions, thanks.
+
+39  Alan
+Thanks for your time today. Our team will review the conversation and follow up with you in the coming days.
+
+Result: completed / recruiter_review / verdict FAIL
+
+===== hr-strong (HR Business Partner, strong) — Divya Menon | session bca5c362-bb48-4296-ab16-612c8d057090
+01  Alan
+Hi Divya, thanks for joining today, it's great to meet you. Here's how this will go: we'll talk through your recent experience and a few things from your résumé, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. To start, could you confirm the city you're currently based in?
+
+02  Divya Menon
+I am an HR business partner with eight years of experience, the last four supporting engineering teams.
+
+03  Alan
+Thanks. And before we go on, which city are you joining from today?
+
+04  Divya Menon  [specific]
+I'm based in Bengaluru.
+
+05  Alan
+It's good to have you here. At Quanta Systems you reduced regretted attrition from 14% to 9%. What specific changes did you make to manager onboarding to achieve that?
+
+06  Divya Menon  [specific]
+Regretted attrition was 14 percent. Exit data pointed at first-year engineers under new managers, so I redesigned manager onboarding and added stay interviews at three and nine months. It came down to 9 percent the next year, with a hiring freeze also helping, which I always mention.
+
+07  Alan
+Understood. The role involves coaching first-time managers and keeping processes compliant. How did you handle a situation where a manager's behavior conflicted with company policy?
+
+08  Divya Menon  [generic]
+With first-time managers I role-play the first difficult conversation with them, using a real case from their team, and follow up after they've had it.
+
+09  Alan
+What specific behavior did the manager exhibit, and what was your first step in addressing it?
+
+10  Divya Menon
+Only that the attrition improvement was a team effort and the hiring freeze played a part.
+
+11  Alan
+Let's come back to the question: What specific behavior did the manager exhibit, and what was your first step in addressing it?
+
+12  Divya Menon
+I tracked regretted attrition by tenure and manager monthly, and survey scores on manager support; I compared teams that adopted stay interviews early with those that started later.
+
+13  Alan
+You supported a 300-person engineering org. How did you prioritize your time between hiring, performance reviews, and employee relations cases?
+
+14  Divya Menon  [specific]
+For a harassment complaint I separated the people involved the same day, ran interviews with a second HR partner, documented everything against the policy, and gave both sides a written outcome within three weeks.
+
+15  Alan
+So, harassment complaint resolution with interviews and written outcomes. Tell me about the piece of work from the last two years you're proudest of. What part of it was yours?
+
+16  Divya Menon  [generic]
+I've been in HR for eight years. For the last four I've been the HR business partner for a 300-person engineering organisation at Quanta Systems.
+
+17  Alan
+What specific initiative did you lead in the last two years that you're most proud of, and what was your direct role in it?
+
+18  Divya Menon  [generic]
+I owned the diagnosis and the stay-interview programme; the engineering directors ran the interviews and L&D built the onboarding sessions with me.
+
+19  Alan
+Before we wrap up, is there anything you'd like to add, or anything you'd like to ask me about the role or the process?
+
+20  Divya Menon
+What does the team work on day to day?
+
+21  Alan
+Here's what the role description says: HR Business Partner, Engineering. Partner with engineering leaders on hiring plans, performance reviews, employee relations cases, and attrition analysis. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+22  Divya Menon
+No more questions, thanks.
+
+23  Alan
+Thanks so much, Divya, I really appreciate you walking me through your background today. Our team will review everything and follow up in the coming days.
+
+Result: completed / proceed_to_next_stage / verdict REAL
+
+===== hr-vague (HR Business Partner, vague) — Rohan Gupta | session e0a5eb79-8fe6-461f-b97a-f3e569eda5f8
+01  Alan
+Hi Rohan, thanks for joining today, it's great to meet you. Here's how this will go: we'll talk through your recent experience and a few things from your résumé, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. To start, could you confirm the city you're currently based in?
+
+02  Rohan Gupta
+I have four years in HR, handling different HR activities for the company.
+
+03  Alan
+Thanks. And before we go on, which city are you joining from today?
+
+04  Rohan Gupta  [specific]
+I'm based in Bengaluru.
+
+05  Alan
+Thanks for making time today. At Bright Labs, you handled end-to-end HR operations. What was your specific role in the annual compensation review process?
+
+06  Rohan Gupta  [generic]
+I worked on a lot of that with my team, and overall it went well.
+
+07  Alan
+What specific steps did you take to ensure the compensation review process aligned with company goals and employee expectations?
+
+08  Rohan Gupta  [generic]
+We generally followed best practices and kept things simple.
+
+09  Alan
+The role you applied for involves coaching first-time managers in engineering. How did you approach that at Bright Labs?
+
+10  Rohan Gupta  [generic]
+It depends on the situation, but usually we would discuss it and decide together.
+
+11  Alan
+Could you share a specific example of a manager you coached and the outcome?
+
+12  Rohan Gupta  [generic]
+My manager handled most of the decisions, I supported where needed.
+
+13  Alan
+You mentioned handling employee relations cases. What was a complex case you managed, and how did you ensure compliance with labour law?
+
+14  Rohan Gupta  [generic]
+We used the standard tools that the company had, nothing special.
+
+15  Alan
+Could you describe the specific steps you took in that case?
+
+16  Rohan Gupta  [generic]
+I don't remember the exact numbers, but things improved over time.
+
+17  Alan
+Tell me about the piece of work from the last two years you're proudest of. What part of it was yours?
+
+18  Rohan Gupta  [generic]
+Mostly I made sure deliverables were on time and stakeholders were happy.
+
+19  Alan
+What specific actions did you take to ensure deliverables were on time, and what was the outcome of that work?
+
+20  Rohan Gupta  [generic]
+Honestly I haven't gone that deep into it, I focused on the day to day work.
+
+21  Alan
+Before we wrap up, is there anything you'd like to add, or anything you'd like to ask me about the role or the process?
+
+22  Rohan Gupta
+What does the team work on day to day?
+
+23  Alan
+Here's what the role description says: HR Business Partner, Engineering. Partner with engineering leaders on hiring plans, performance reviews, employee relations cases, and attrition analysis. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+24  Rohan Gupta
+No more questions, thanks.
+
+25  Alan
+Thanks for your time today. Our team will review the conversation and follow up with you in the coming days.
+
+Result: completed / recruiter_review / verdict UNCERTAIN
+
+===== hr-repeater (HR Business Partner, repeater) — Neha Bansal | session 3ac53350-8ef7-4035-a907-893e350681bd
+01  Alan
+Hi Neha, thanks for joining today, it's great to meet you. Here's how this will go: we'll talk through your recent experience and a few things from your résumé, and keep a few minutes at the end for your questions. Take your time, and feel free to ask me to repeat anything. To start, could you confirm the city you're currently based in?
+
+02  Neha Bansal
+I am an HR business partner with seven years of experience, mainly compensation and performance cycles.
+
+03  Alan
+Thanks. And before we go on, which city are you joining from today?
+
+04  Neha Bansal  [specific]
+I'm based in Bengaluru.
+
+05  Alan
+Thanks for joining. You ran the annual compensation review for 450 employees at Vertex Cloud. What was your specific role in designing the pay-band guidelines for managers?
+
+06  Neha Bansal  [generic]
+I ran the compensation review with a fixed budget; managers proposed increases within bands, and I checked pay-equity gaps before sign-off and fixed three outliers.
+
+07  Alan
+Which part of the pay-band guidelines did you personally draft or decide?
+
+08  Neha Bansal  [generic]
+I ran the compensation review with a fixed budget; managers proposed increases within bands, and I checked pay-equity gaps before sign-off and fixed three outliers.
+
+09  Alan
+That's close to what you told me earlier, so let me be more specific. Which part of the pay-band guidelines did you personally draft or decide?
+
+10  Neha Bansal  [generic]
+I ran the compensation review with a fixed budget; managers proposed increases within bands, and I checked pay-equity gaps before sign-off and fixed three outliers.
+
+11  Alan
+The role involves partnering with engineering leaders on hiring plans. How would you approach coaching a first-time engineering manager on their first performance review?
+
+12  Neha Bansal  [specific]
+With first-time managers I role-play the first difficult conversation with them, using a real case from their team, and follow up after they've had it.
+
+13  Alan
+So, role-playing difficult conversations with real cases. Tell me about the piece of work from the last two years you're proudest of. What part of it was yours?
+
+14  Neha Bansal  [specific]
+For a harassment complaint I separated the people involved the same day, ran interviews with a second HR partner, documented everything against the policy, and gave both sides a written outcome within three weeks.
+
+15  Alan
+Understood. In your current role, which decisions are yours to make rather than your manager's?
+
+16  Neha Bansal  [specific]
+Regretted attrition was 14 percent. Exit data pointed at first-year engineers under new managers, so I redesigned manager onboarding and added stay interviews at three and nine months. It came down to 9 percent the next year, with a hiring freeze also helping, which I always mention.
+
+17  Alan
+Got it — manager onboarding and stay interviews for retention. Before we wrap up, is there anything you'd like to add, or anything you'd like to ask me about the role or the process?
+
+18  Neha Bansal
+What does the team work on day to day?
+
+19  Alan
+Here's what the role description says: HR Business Partner, Engineering. Partner with engineering leaders on hiring plans, performance reviews, employee relations cases, and attrition analysis. The recruiting team can go into more detail. Is there anything else you'd like to ask?
+
+20  Neha Bansal
+No more questions, thanks.
+
+21  Alan
+Thanks so much, Neha, I really appreciate you walking me through your background today. Our team will review everything and follow up in the coming days.
+
+Result: completed / proceed_to_next_stage / verdict REAL

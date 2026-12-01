@@ -1,0 +1,178 @@
+# Alan Tech
+
+Alan is a local interview application with three tracks: resume/background verification,
+domain expertise, and a technical interview with voice, a code editor, tests and reviewer reports.
+The technical track currently targets software engineering. It does **not** yet implement ten
+separate, validated role-specific assessments.
+
+## Documentation
+
+- [Software design document](SDD.md): implemented behavior, contracts, failure handling and proposed extensions.
+- [Architecture](architecture.md): components, data flow, concurrency and deployment boundaries.
+- [Role-by-role interview flows](docs/role-interview-flows.md): all ten requested roles, actual support, proposed rounds and assessment criteria.
+- [Review and optimization record](docs/optimization-review.md): findings, previous behavior, changes, measurements, limitations and priorities.
+- [Previous version](docs/history/pre-optimization-2026-10-31/manifest.json): exact pre-edit copies and SHA-256 checksums, including the previous README and SDD. This is a local snapshot, not a Git commit.
+- [Build guide](BUILD_GUIDE.md): existing implementation history and extension guide; dated test claims there are historical.
+- [Prompt guide](backend/prompts/README.md), [porting map](PORTING.md), [data model](docs/alan-data-er-diagram.md).
+
+## Running it, and which model to use
+
+[how_to_run.md](how_to_run.md) is the step-by-step guide: install, tests, Ollama mode, **AMD dual-GPU
+mode** (`./run.sh --amd-dual-gpu`, details in [docs/amd-dual-gpu.md](docs/amd-dual-gpu.md)), which model
+suits which call, and troubleshooting.
+
+## Question difficulty and interview depth
+
+Each challenge can set **Difficulty** (easy / intermediate / hard / auto) and **Depth**
+(light / standard / deep / auto) on the Challenges page. Auto reads the level from the job description.
+Difficulty shapes the questions and their pass bar; depth sets the number of follow-ups and whether
+optional topics are asked, and is enforced in code. Not set = the interview behaves as before.
+Stored as `alan_configuration.interview_tuning`; logic in
+`backend/alan/services/alan/brain/interview_tuning.py`.
+
+## Resume Scorer
+
+Open **Resume Scorer** in Alan's admin navigation. Upload a PDF, DOCX, TXT, or Markdown document, or create a draft. Alan shows the original extraction, checks resume presentation, and can match the saved revision to a pasted job description, an Alan challenge, or a dated sample of job postings. Use the Editor to apply individual suggestions, confirm factual changes, compare saved versions, and download a single-column PDF or DOCX.
+
+Install the export, second-parser, and OCR rasterization libraries in Alan's existing virtual environment using `python -m pip install -e ".[resume]"`. OCR also needs a local Tesseract installation with the requested language data. Native text extraction, deterministic checks, and editing work with the base application. Tesseract is used only for pages without usable text, with a four-page OCR limit per PDF. A missing parser comparison or missing model judgment reduces assessment coverage, and a score is withheld when critical checks are unavailable.
+
+Resume evaluation uses Alan's configured model only when it is served on loopback. Resume jobs use a separate worker, prefer interactive rewrites, and use the background model lane in the AMD profile. Model prompts and replies for this workspace are excluded from Alan's LLM content logs. Uncheck **Use the local model** to run CPU-only checks. This workspace has separate database rows and stores originals under `data/resume-originals/` by default. Resume assessments do not change interview tracks or recommendations.
+
+Market snapshots are manually imported JSON arrays of job postings with `title`, `description`, and optional `employer` fields. Alan deduplicates postings and reports the sample date, size, and employer count. The resulting frequencies describe the sample. If you replace the model behind a stable endpoint alias, update `ALAN_RESUME_MODEL_REVISION` to invalidate cached semantic judgments.
+
+## Run locally
+
+Requires Python 3.11+, Node/npm and a compatible LLM service. The macOS local runner uses
+`sandbox-exec`; the Docker runner is the option for shared code-execution deployments.
+
+```bash
+ollama pull qwen2.5:7b-instruct
+./run.sh
+```
+
+Open http://localhost:8100. Use Assignments → Start interview as candidate. Use Sessions for
+reviewer reports and Health for provider/prompt diagnostics. `run.sh` sets up the virtual environment,
+seeds local data and builds the frontend when needed. After source changes, explicitly rebuild the UI:
+
+```bash
+cd frontend
+npm run build
+```
+
+For development, run `RELOAD=1 ./run.sh` and, in another terminal, `cd frontend && npm run dev`
+(UI at http://localhost:5174). The API serves `frontend/dist` for the production-style local build.
+
+## AMD dual-GPU mode
+
+With Dual GPU Studio running and one model preloaded on each GPU:
+
+```bash
+./run.sh --check-amd
+./run.sh --amd-dual-gpu
+```
+
+On native Windows, use the [PowerShell setup and start commands](how_to_run.md#windows-powershell).
+The switch routes live interview calls and background scoring to separate GPU lanes. Use
+`./run.sh --default` to return to existing settings. See [AMD setup and compatibility](docs/amd-dual-gpu.md)
+and [configuration template](.env.amd.example) for lane keys, context, Docker runners and validation.
+Both lanes have been verified with concurrent structured-output requests on an RX 9070 XT and an AI PRO R9700.
+
+## Configure an interview
+
+Challenge `alan_configuration` determines the track, not the candidate's job title:
+
+1. Enabled `technical_interview` object plus active `m1_tech`, `m4_tech`, `m5_tech` prompts → technical track.
+2. Otherwise valid `domain_interview` domain/application plus its required prompts → domain track.
+3. Otherwise → general background screen. A missing prompt can therefore change the assessment;
+   check the resulting session type before inviting candidates.
+
+Technical example:
+
+```json
+{
+  "technical_interview": {
+    "format": "tech_screen",
+    "target_level": "L4",
+    "languages": ["python", "javascript"]
+  }
+}
+```
+
+Formats: `coding`, `coding_with_warmup`, `system_design`, `behavioral`, `tech_screen`, `full_loop`.
+Levels are L3–L6; execution supports Python and JavaScript. The default `full_loop` does not include
+a system-design section: configure sections explicitly if needed. Topic preferences rank available
+questions; they do not create missing role content or enforce a hard domain boundary.
+
+## Important settings
+
+Use `.env.example` as the configuration reference; keep credentials out of shared artifacts.
+
+| Setting | Purpose |
+|---|---|
+| `ALAN_LLM_BASE_URL`, `ALAN_LLM_MODEL` | Local/OpenAI-compatible provider and default model |
+| `ALAN_LLM_FAST_MODEL` | Model for live calls |
+| `ALAN_LLM_NUM_CTX` | Local context budget |
+| `ALAN_LLM_NUM_CTX_MAX` | Largest window one oversized call may be given instead of a truncated prompt (Ollama only) |
+| `ALAN_LLM_WARM_UP` | Prime the live evaluator's prompt at plan-ready and interview start (general, domain and technical tracks). On the general and domain tracks the follow-up writer's prompt is primed too at plan-ready, before the evaluator's |
+| `ALAN_FIDELITY_MODE` | `improved` for fixes; `production` for legacy parity |
+| `ALAN_TECH_M1_LLM` | Optional background plan polish; default false |
+| `ALAN_TECH_OBSERVER_LLM` | Optional background code observer; default true |
+| `ALAN_TECH_HINT_LLM` | Optional hint rewording; default false |
+| `ALAN_TECH_SANDBOX` | `local` or `docker` code runner |
+| `ALAN_STT_PROVIDER`, `ALAN_TTS_PROVIDER` | Speech recognition and synthesis providers |
+| `ALAN_AUTH_DISABLED` | Local convenience; must be false for shared use |
+| `ALAN_ALLOW_REMOTE` | Explicit non-loopback deployment permission |
+| `ALAN_LLM_VISION_MODEL` | Vision-capable model for the three fraud-stack image checks; unset = those checks stay off |
+| `ALAN_FACE_MODELS_DIR` | Directory holding `det_10g.onnx` + `adaface_ir_101.onnx` for in-process face matching (`.[face]` extra); default `data/models/face` |
+| `ALAN_REALITY_DEFENDER_API_KEY` | Voice-clone detection (hosted service + `ffmpeg`); unset = reported as "not checked" |
+
+With authentication enabled, create an admin using
+`cd backend && ../.venv/bin/python -m scripts.create_admin you@example.com`.
+Media uses local storage and signed URLs. Durable preparation/scoring jobs live in
+`alan_local_jobs`. The architecture is intended for one API process: its session locks and admission
+controls are process-local. Scaling requires distributed coordination, not just more Uvicorn workers.
+
+## Fraud stack (M5 v4)
+
+Ported from vetting_engine `develop` @ `5653beaea` (2026-11-25, `SCORER_PROMPT_VERSION = SC-6.0`)
+together with idempotent `/start`, claim upserts, `stt_outage` events and screen snapshots; the full
+account is in [docs/alan-vetting-vs-local.md](docs/alan-vetting-vs-local.md). It runs after the tiered
+verdict on the **general background screen only** — the domain and technical tracks keep their own
+scoring, as upstream. Each layer is switched on by its prompt row:
+
+| Layer | Prompt key | Local default |
+|---|---|---|
+| Location check (said-country extractor + five-problem classifier) | `m5_location_extractor` | on |
+| Reviewer scorecard (verdict locked in code, snapped back if the model disagrees) | `m5_scorer_summary` | on |
+| Face verification / background analysis / screen recording analysis | `m5_tier4_face`, `m5_tier4_curtain`, `m5_tier4_video` | off until `ALAN_LLM_VISION_MODEL` is set |
+| Voice analysis | none (API key) | off until `ALAN_REALITY_DEFENDER_API_KEY` is set |
+
+A fraud verdict from any image or voice check makes the session FAKE; a location problem holds a REAL at
+UNCERTAIN. A session that is INCOMPLETE at Tier 1 or Tier 2 skips everything after it. The session page
+has a **Scorecard** tab, Health shows which layers are on, and Candidates accepts a profile picture (the
+reference photo for face verification). A domain-expertise demo challenge is seeded next to the others.
+
+## Validation and benchmarks
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q backend/tests/test_tech_optimization.py
+.venv/bin/python tools/benchmark_tech_reads.py
+cd frontend && npm run build
+```
+
+On 31 October 2026, the combined suite passed **868 tests with 284 skipped**, including five new
+optimization regression tests. The outer execution sandbox initially blocked nested macOS
+`sandbox-exec`; the existing suite passed when permitted to launch that runner. Skipped parity tests
+are not verified passes. No live-model speed or ten-role end-to-end validation is claimed.
+
+On 27 November 2026, after the fraud-stack port, the suite passed **1,589 tests with none skipped**,
+with the TypeScript parity harness installed (`tools/ts_parity/node_modules`) against vetting_engine
+`5653beaea` and the optional `face` packages present. No live-model run, real vision model, face-model
+files, `ffmpeg` or Reality Defender key was available, so those paths are covered by fakes only.
+
+Implemented in this review: compact database reads for polling/activity, one seed metadata lookup,
+route-level frontend loading, atomic run cooldown and consistent UTF-8 code-size limits.
+The synthetic benchmark measured 7.34 → 0.53 ms for the state run lookup and 8.05 → 1.09 ms for
+activity loading. These helpers exclude network, transcription, LLM generation and speech playback.
+See the review for raw results, previous behavior, remaining bottlenecks and rollback instructions.

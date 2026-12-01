@@ -1,0 +1,4935 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Engineering Reference</title><style>/* Shared typesetting for every Alan masterclass PDF. */
+@page {
+  size: A4;
+  margin: 17mm 15mm 17mm 15mm;
+  @bottom-center { content: counter(page); font: 9pt 'Segoe UI', Arial, sans-serif; color: #64748b; }
+  @top-right { content: var(--running, ""); font: 7.5pt 'Segoe UI', Arial, sans-serif; color: #94a3b8; }
+}
+@page cover { margin: 0; @bottom-center { content: none; } @top-right { content: none; } }
+:root { --ink: #0f172a; --body: #1e293b; --muted: #64748b; --rule: #e2e8f0; --accent: #1d4ed8; --accent2: #0f766e; }
+html { font-size: 10.2pt; }
+body { font-family: Cambria, Georgia, 'Times New Roman', serif; color: var(--body); line-height: 1.36; margin: 0; background: #fff; }
+h1, h2, h3, h4, .fig-title, .tcap, .box-title, th, .badge, nav, .cover, .chapter-head, .src, .meta { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; }
+h1 { font-size: 22pt; color: var(--ink); margin: 0 0 6pt; line-height: 1.15; break-after: avoid; }
+h2 { font-size: 13.5pt; color: var(--accent); margin: 16pt 0 5pt; border-bottom: 1.2pt solid var(--rule); padding-bottom: 2pt; break-after: avoid; }
+h3 { font-size: 11pt; color: var(--ink); margin: 11pt 0 3pt; break-after: avoid; }
+h4 { font-size: 10pt; color: #334155; margin: 8pt 0 2pt; break-after: avoid; }
+p { margin: 0 0 5.5pt; text-align: left; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
+li { margin: 1.5pt 0; }
+a { color: var(--accent); text-decoration: none; }
+a.xref { font-weight: 600; }
+code { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 8.6pt; background: #f1f5f9; padding: 0 2pt; border-radius: 2pt; word-break: break-word; }
+code.src { background: #ecfeff; color: #155e75; border: 0.5pt solid #a5f3fc; }
+pre { background: #0f172a; color: #e2e8f0; padding: 6pt 8pt; border-radius: 4pt; font-size: 8.2pt; line-height: 1.32; white-space: pre-wrap; word-break: break-word; margin: 4pt 0 8pt; break-inside: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: inherit; border: none; }
+.excerpt { margin: 6pt 0 9pt; border: 0.8pt solid #99f6e4; border-radius: 5pt; overflow: hidden; }
+.excerpt .ex-head { background: #f0fdfa; padding: 3pt 7pt; font: 8pt 'Segoe UI', Arial, sans-serif; color: #115e59; }
+.excerpt pre { margin: 0; border-radius: 0; background: #0b1220; }
+table { border-collapse: collapse; width: 100%; margin: 3pt 0 10pt; font-size: 8.7pt; line-height: 1.3; font-family: 'Segoe UI', Arial, sans-serif; word-break: break-word; }
+th { background: #1e293b; color: #f8fafc; font-weight: 600; text-align: left; padding: 3pt 5pt; font-size: 8.4pt; }
+td { border-bottom: 0.6pt solid var(--rule); padding: 2.6pt 5pt; vertical-align: top; }
+tr:nth-child(even) td { background: #f8fafc; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+.tcap { font-size: 9pt; font-weight: 700; color: #334155; margin: 8pt 0 2pt; break-after: avoid; }
+figure.fig { margin: 8pt 0 11pt; break-inside: avoid; border: 0.8pt solid var(--rule); border-radius: 6pt; padding: 6pt 8pt 5pt; }
+figure.fig .fig-title { font-size: 9.6pt; font-weight: 700; color: var(--ink); margin-bottom: 4pt; }
+figure.fig .fig-body { text-align: center; }
+figure.fig svg { max-width: 100%; height: auto; }
+figure.fig figcaption { font-size: 8.7pt; color: #475569; margin-top: 4pt; line-height: 1.32; }
+figure.fig .prov { display: block; margin-top: 2pt; font: italic 7.8pt 'Segoe UI', Arial, sans-serif; color: #64748b; }
+.eq { display: flex; align-items: center; justify-content: space-between; margin: 6pt 0 8pt; padding: 5pt 10pt; background: #f8fafc; border-left: 3pt solid var(--accent); break-inside: avoid; }
+.eq-body { font-family: Cambria Math, Cambria, Georgia, serif; font-size: 11pt; }
+.eq-num { font-family: 'Segoe UI', Arial, sans-serif; font-size: 9pt; color: var(--muted); padding-left: 10pt; }
+.box { border-radius: 6pt; padding: 5pt 9pt 3pt; margin: 7pt 0 9pt; border: 0.8pt solid; break-inside: avoid; }
+.box > .box-title { font-size: 8.4pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4pt; margin-bottom: 2pt; }
+.box p:last-child, .box ul:last-child, .box ol:last-child { margin-bottom: 3pt; }
+.box-objectives { background: #eff6ff; border-color: #bfdbfe; } .box-objectives > .box-title { color: #1d4ed8; }
+.box-theory { background: #f5f3ff; border-color: #ddd6fe; } .box-theory > .box-title { color: #6d28d9; }
+.box-impl { background: #f0fdfa; border-color: #99f6e4; } .box-impl > .box-title { color: #0f766e; }
+.box-warn { background: #fef2f2; border-color: #fecaca; } .box-warn > .box-title { color: #b91c1c; }
+.box-perf { background: #fff7ed; border-color: #fed7aa; } .box-perf > .box-title { color: #c2410c; }
+.box-measured { background: #ecfdf5; border-color: #a7f3d0; } .box-measured > .box-title { color: #047857; }
+.box-example, .box-trace { background: #fefce8; border-color: #fde68a; } .box-example > .box-title, .box-trace > .box-title { color: #a16207; }
+.box-myth { background: #fdf2f8; border-color: #fbcfe8; } .box-myth > .box-title { color: #be185d; }
+.box-takeaway { background: #f0f9ff; border-color: #7dd3fc; border-width: 1.2pt; } .box-takeaway > .box-title { color: #0369a1; }
+.box-lab { background: #f7fee7; border-color: #d9f99d; } .box-lab > .box-title { color: #4d7c0f; }
+.box-interview { background: #f8fafc; border-color: #cbd5e1; } .box-interview > .box-title { color: #334155; }
+.box-inference, .box-proposal { background: #fafaf9; border-color: #d6d3d1; border-style: dashed; } .box-inference > .box-title, .box-proposal > .box-title { color: #57534e; }
+.box-illus { background: #fffbeb; border-color: #fcd34d; } .box-illus > .box-title { color: #92400e; }
+.box-def, .box-tip { background: #f8fafc; border-color: #e2e8f0; } .box-def > .box-title, .box-tip > .box-title { color: #475569; }
+.box-lab, .box-interview, .box-takeaway, .box-trace { break-inside: auto; }
+.badge { display: inline-block; font-size: 6.4pt; font-weight: 700; letter-spacing: 0.3pt; padding: 0.4pt 3pt; border-radius: 2pt; margin: 0 2pt; vertical-align: 1pt; white-space: nowrap; }
+.b-impl { background: #ccfbf1; color: #115e59; } .b-theory { background: #ede9fe; color: #5b21b6; } .b-alt { background: #e2e8f0; color: #334155; }
+.b-m { background: #d1fae5; color: #065f46; } .b-s { background: #e0f2fe; color: #075985; } .b-e { background: #fef3c7; color: #92400e; }
+.b-i { background: #f5f5f4; color: #57534e; } .b-h { background: #f3f4f6; color: #6b7280; } .b-inf { background: #fae8ff; color: #86198f; } .b-prop { background: #ffe4e6; color: #9f1239; }
+.fact { font-weight: 700; color: #0f172a; }
+.chapter { break-before: page; }
+.chapter-head { border-bottom: 2.5pt solid var(--accent); padding-bottom: 6pt; margin-bottom: 8pt; }
+.chapter-head .kicker { font-size: 9pt; font-weight: 700; color: var(--accent2); letter-spacing: 1pt; text-transform: uppercase; }
+.chapter-head .meta { font-size: 8.5pt; color: var(--muted); margin-top: 3pt; }
+.part { background: linear-gradient(120deg, #0f172a, #1e3a8a 70%, #0f766e); color: #e2e8f0; border-radius: 6pt; padding: 7pt 12pt 8pt; margin-bottom: 12pt; }
+.part .kicker { font: 700 8pt 'Segoe UI', Arial, sans-serif; color: #99f6e4; letter-spacing: 2pt; text-transform: uppercase; }
+.part h1 { font-size: 15pt; color: #fff; margin: 1pt 0 2pt; }
+.part h1 a.hself { color: #fff; }
+.part p { color: #cbd5e1; font-size: 9pt; margin: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+.cover { page: cover; height: 297mm; box-sizing: border-box; padding: 38mm 22mm; background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 58%, #0f766e 100%); color: #f8fafc; position: relative; }
+.cover .kicker { font-size: 11pt; letter-spacing: 3pt; text-transform: uppercase; color: #99f6e4; }
+.cover h1 { color: #fff; font-size: 34pt; margin: 8mm 0 4mm; }
+.cover .sub { font-size: 14pt; color: #cbd5e1; max-width: 150mm; }
+.cover .facts { margin-top: 18mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; max-width: 165mm; }
+.cover .facts div { border: 0.8pt solid rgba(255,255,255,0.35); border-radius: 6pt; padding: 4mm; font-size: 9pt; color: #e2e8f0; }
+.cover .facts b { display: block; font-size: 18pt; color: #fff; }
+.cover .foot { position: absolute; bottom: 22mm; left: 22mm; right: 22mm; font-size: 8.5pt; color: #cbd5e1; }
+.cover svg { margin-top: 10mm; }
+nav.toc { break-before: page; }
+nav.toc h1 { margin-bottom: 8pt; }
+nav.toc .row { display: flex; align-items: baseline; font-size: 9.6pt; margin: 2.2pt 0; }
+nav.toc .row.l1 { font-weight: 700; margin-top: 6pt; font-size: 10.2pt; }
+nav.toc .row.grp { color: var(--accent2); text-transform: uppercase; letter-spacing: 1pt; font-size: 8.5pt; font-weight: 700; margin-top: 9pt; }
+nav.toc .row .t { flex: 0 1 auto; }
+nav.toc .row .dots { flex: 1 1 auto; border-bottom: 0.8pt dotted #94a3b8; margin: 0 4pt; transform: translateY(-3pt); }
+nav.toc .row .pn { flex: 0 0 auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+nav.toc .letters { font-size: 7.8pt; margin: 0 0 2pt 14pt; color: var(--muted); line-height: 1.5; }
+nav.toc .letters a { margin-right: 4pt; font-weight: 600; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 10pt; }
+.card { border: 0.9pt solid #cbd5e1; border-radius: 6pt; padding: 5pt 7pt; break-inside: avoid; font-size: 9pt; }
+.card .front { font-weight: 700; color: var(--ink); font-family: 'Segoe UI', Arial, sans-serif; }
+.card .back { color: #334155; margin-top: 3pt; border-top: 0.6pt dashed #cbd5e1; padding-top: 3pt; }
+.card .tag { font-size: 7pt; color: var(--muted); float: right; }
+.qa { break-before: auto; margin-top: 16pt; padding-top: 10pt; border-top: 2pt solid #cbd5e1; }
+.qa-head { break-after: avoid; }
+nav.toc + section.chapter + .qa, section.chapter + .qa { break-before: page; border-top: none; }
+.qa-head { border-left: 4pt solid var(--accent); padding: 3pt 0 3pt 8pt; margin-bottom: 6pt; }
+.qa-head .qid { font: 700 9pt 'Segoe UI', Arial, sans-serif; color: var(--accent2); }
+.qa-part { margin: 0 0 3pt; break-inside: auto; }
+.qa-part p { margin-bottom: 4pt; }
+.qa-part > .lab { font: 700 8.6pt 'Segoe UI', Arial, sans-serif; color: #1e3a8a; margin-top: 5pt; }
+.level { display: inline-block; font: 700 7.5pt 'Segoe UI', Arial, sans-serif; padding: 1pt 5pt; border-radius: 8pt; background: #1e293b; color: #fff; margin-left: 4pt; }
+.small { font-size: 8.6pt; } .muted { color: var(--muted); }
+.cheat h2 { font-size: 11pt; margin-top: 8pt; }
+.cheat { font-size: 8.8pt; }
+section.cheat { break-before: auto; }
+nav.toc + section.cheat { break-before: page; }
+.cheat .eq { display: inline-flex; width: 47.5%; margin: 3pt 1% 4pt 0; vertical-align: top; box-sizing: border-box; }
+.cheat h1 { margin-top: 12pt; }
+.cheat .box, .cheat table, .cheat .eq, .cheat figure { break-inside: avoid; }
+.cheat h2 { column-span: none; }
+.cheat h1 { column-span: all; margin-bottom: 6pt; }
+.nobreak { break-inside: avoid; }
+.pagebreak { break-before: page; }
+hr { border: none; border-top: 0.8pt solid var(--rule); margin: 8pt 0; }
+
+a.hself { color: inherit; text-decoration: none; }
+
+.b-c { background: #e0e7ff; color: #3730a3; }
+
+@page { @top-right { content: "Engineering Reference"; } } @page cover { @top-right { content: none; } }</style></head><body><section class="cover"><div class="kicker">Implementation reference</div><h1>Engineering Reference</h1><div class="sub">A concise implementation reference generated from the code inventory.</div><div class="facts"></div><div class="foot">Repository snapshot <b>895ff8ca0736</b> (SHA-256 prefix over the 600 inventoried files) · built 01 Dec 2026 · the repository is not a Git repository, so this snapshot ID replaces a commit ID. Labels: <b>MEASURED</b>, <b>SIMULATED</b>, <b>ESTIMATE</b>, <b>ILLUSTRATIVE</b>, <b>HISTORICAL</b>, <b>INFERENCE</b>, <b>PROPOSED</b>.</div></section><nav class="toc"><h1 id="contents"><a class="hself" href="#contents">Contents</a></h1><div class="row l1"><a class="t" href="#reference-how-to-use-this-reference">How to use this reference</a><span class="dots"></span><span class="pn" data-for="reference-how-to-use-this-reference">3</span></div><div class="row l1"><a class="t" href="#reference-subsystem-quick-reference">Subsystem quick reference</a><span class="dots"></span><span class="pn" data-for="reference-subsystem-quick-reference">4</span></div><div class="row l1"><a class="t" href="#reference-module-index-generated">Module index (generated)</a><span class="dots"></span><span class="pn" data-for="reference-module-index-generated">6</span></div><div class="row l1"><a class="t" href="#reference-api-route-inventory-generated">API route inventory (generated)</a><span class="dots"></span><span class="pn" data-for="reference-api-route-inventory-generated">21</span></div><div class="row l1"><a class="t" href="#reference-database-tables-generated">Database tables (generated)</a><span class="dots"></span><span class="pn" data-for="reference-database-tables-generated">25</span></div><div class="row l1"><a class="t" href="#reference-settings-generated">Settings (generated)</a><span class="dots"></span><span class="pn" data-for="reference-settings-generated">27</span></div><div class="row l1"><a class="t" href="#reference-llm-call-types-generated">LLM call types (generated)</a><span class="dots"></span><span class="pn" data-for="reference-llm-call-types-generated">33</span></div><div class="row l1"><a class="t" href="#reference-seed-prompts-generated">Seed prompts (generated)</a><span class="dots"></span><span class="pn" data-for="reference-seed-prompts-generated">34</span></div><div class="row l1"><a class="t" href="#reference-test-files-generated">Test files (generated)</a><span class="dots"></span><span class="pn" data-for="reference-test-files-generated">35</span></div></nav><section class="chapter "><h1 id="reference-how-to-use-this-reference"><a class="hself" href="#reference-how-to-use-this-reference">How to use this reference</a></h1>
+<p>This is a concise implementation reference for engineers working on Alan. The first sections summarise each subsystem: its entry points, data, settings and invariants. The later sections are <strong>generated from the code</strong> when the PDF is built: module index, API routes, tables, settings, LLM call types, prompts and tests. For explanations and theory, see the Engineering Masterclass; the chapter numbers below refer to it.</p></section><section class="chapter "><h1 id="reference-subsystem-quick-reference"><a class="hself" href="#reference-subsystem-quick-reference">Subsystem quick reference</a></h1>
+<h2 id="reference-process-and-lifecycle-ch-1-20"><a class="hself" href="#reference-process-and-lifecycle-ch-1-20">Process and lifecycle (Ch. 1, 20)</a></h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entry</td>
+<td><code>backend/alan/main.py</code> FastAPI app, <code>lifespan</code></td>
+</tr>
+<tr>
+<td>Background start</td>
+<td>only after this process serves its port (<code>_start_background_when_serving</code>)</td>
+</tr>
+<tr>
+<td>Threads</td>
+<td><code>ALAN_JOB_WORKERS</code> (2) general + technical-plans + scorecards + résumé + janitor; abandon sweeper (24 h)</td>
+</tr>
+<tr>
+<td>Startup checks</td>
+<td>bind safety (<code>check_bind_host</code>), secrets (<code>check_secrets</code>), AMD readiness (degraded unless <code>ALAN_REQUIRE_LLM_AT_STARTUP</code>)</td>
+</tr>
+<tr>
+<td>Hands-on instance</td>
+<td>127.0.0.1:18120 with <code>data/my-interview</code> (test data)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-session-lifecycle-ch-6"><a class="hself" href="#reference-session-lifecycle-ch-6">Session lifecycle (Ch. 6)</a></h2>
+<p><code>created → preparing → consent_pending → device_check → ready → in_progress → processing → completed</code>; <code>abandoned</code> or <code>failed</code> from any non-terminal state. <code>assert_transition</code> raises 422 for anything else.</p>
+<h2 id="reference-interview-engines-ch-11-12"><a class="hself" href="#reference-interview-engines-ch-11-12">Interview engines (Ch. 11–12)</a></h2>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>Selected when</th>
+<th>Plan</th>
+<th>Live call</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>General</td>
+<td>default</td>
+<td>M1 (<code>m1_plan</code>) + coverage + ≥ 4 topics</td>
+<td><code>m4_evaluator_fast</code></td>
+<td>M5 tiers (max severity) + fraud stack</td>
+</tr>
+<tr>
+<td>Domain</td>
+<td>valid <code>domain_interview</code> + prompts</td>
+<td>compact 17-stage script or bank</td>
+<td><code>m4_domain</code></td>
+<td>4-dimension rubric, or bank mean ≥ 3.3</td>
+</tr>
+<tr>
+<td>Technical</td>
+<td><code>technical_interview</code> + m1/m4/m5_tech</td>
+<td>deterministic from bank (~1 s)</td>
+<td><code>m4_tech</code> (policy-validated)</td>
+<td>bar table per level + downgrades</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-key-thresholds"><a class="hself" href="#reference-key-thresholds">Key thresholds</a></h2>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bank pass / review band</td>
+<td>3.3 / 0.3</td>
+<td><code>brain/question_bank.py</code></td>
+</tr>
+<tr>
+<td>Live/background blend</td>
+<td>0.4 / 0.6, unrounded</td>
+<td><code>brain/answer_rescorer.py</code></td>
+</tr>
+<tr>
+<td>Probe lift</td>
+<td>≤ +1</td>
+<td><code>question_bank.FOLLOWUP_LIFT</code></td>
+</tr>
+<tr>
+<td>Repeat answer</td>
+<td>3-gram overlap ≥ 0.6, ≥ 8 words</td>
+<td><code>brain/conversation_guard.py</code></td>
+</tr>
+<tr>
+<td>Similar question</td>
+<td>≥ 0.8</td>
+<td><code>conversation_guard.SIMILAR_QUESTION_THRESHOLD</code></td>
+</tr>
+<tr>
+<td>Follow-up caps</td>
+<td>light 1/stage, 6 total; deep 18 total</td>
+<td><code>brain/interview_tuning.py</code></td>
+</tr>
+<tr>
+<td>Chronology</td>
+<td>gap &gt; 6 months, overlap &gt; 1 month</td>
+<td><code>chronology_engine_service.py</code></td>
+</tr>
+<tr>
+<td>Hint stuck minutes</td>
+<td>4 / 3 / 3 / 2</td>
+<td><code>tech/constants.HINT_STUCK_MINUTES</code></td>
+</tr>
+<tr>
+<td>Hint penalties</td>
+<td>0 / 0.25 / 0.75 / 1.5; reveal cap 2.0</td>
+<td><code>tech/constants</code></td>
+</tr>
+<tr>
+<td>Hidden-test caps</td>
+<td>&lt; 0.5 → 2.0; &lt; 0.9 → 3.0; 0 → 1.0</td>
+<td><code>tech/constants.HIDDEN_TEST_CAPS</code>, <code>scoring.adjust_section</code></td>
+</tr>
+<tr>
+<td>Run gap / code size</td>
+<td>1.5 s / 60,000 B</td>
+<td><code>tech/workspace.py</code>, <code>tech/config.py</code></td>
+</tr>
+<tr>
+<td>Run timeouts</td>
+<td>visible 6 s, hidden 12 s</td>
+<td><code>tech/config.py</code></td>
+</tr>
+<tr>
+<td>End-of-turn</td>
+<td>0.9 s / 2.2 s / 1.7 s; resume hold 300 ms; onset 150 ms</td>
+<td><code>frontend/src/lib/endOfTurn.ts</code>, <code>answerCapture.ts</code></td>
+</tr>
+<tr>
+<td>Instant acknowledgement</td>
+<td>150 ms</td>
+<td><code>Room.tsx</code></td>
+</tr>
+<tr>
+<td>Thinking filler</td>
+<td>after 1.8 s</td>
+<td><code>ALAN_THINKING_FILLER_MS</code></td>
+</tr>
+<tr>
+<td>Request size</td>
+<td>25 MB</td>
+<td><code>main.MAX_REQUEST_BYTES</code></td>
+</tr>
+<tr>
+<td>Audio field</td>
+<td>16,000,000 base64 chars</td>
+<td><code>api/schemas/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>Breaker</td>
+<td>5 failures, 30 s</td>
+<td><code>ALAN_LLM_CB_*</code></td>
+</tr>
+<tr>
+<td>Priority gate</td>
+<td>60 s window, 900 s max</td>
+<td><code>ALAN_LLM_LIVE_PRIORITY_WINDOW_S</code>, <code>…BACKGROUND_MAX_WAIT_S</code></td>
+</tr>
+<tr>
+<td>Job stale reset</td>
+<td>600 s (start), 1,800 s (janitor every 120 s)</td>
+<td><code>queues.py</code></td>
+</tr>
+<tr>
+<td>PBKDF2</td>
+<td>260,000 iterations</td>
+<td><code>security.py</code></td>
+</tr>
+<tr>
+<td>LLM body retention</td>
+<td>30 days</td>
+<td><code>ALAN_LLM_LOG_RETENTION_DAYS</code></td>
+</tr>
+<tr>
+<td>Plan cache TTL</td>
+<td>168 h</td>
+<td><code>ALAN_PLAN_CACHE_TTL_HOURS</code></td>
+</tr>
+<tr>
+<td>Résumé limits</td>
+<td>8 MB, 16 pages, 48,000 chars, OCR ≤ 4 pages, coverage ≥ 65 %</td>
+<td><code>services/resume/*</code></td>
+</tr>
+<tr>
+<td>Voice recording</td>
+<td>10–120 s, guide match ≥ 60 %, 6 decoder steps</td>
+<td><code>voice_clone.py</code>, <code>voice/server.py</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-invariants-worth-protecting"><a class="hself" href="#reference-invariants-worth-protecting">Invariants worth protecting</a></h2>
+<ol>
+<li>One answer advances a session at most once (<code>answersTurnId</code> + <code>session-advance</code> lease).</li>
+<li>A job row is claimed by one worker at a time (CAS on <code>status='waiting'</code>); final writes check <code>claim_token</code>.</li>
+<li>Answer continuation rewrites only the last exchange (max seq ≤ answer + 1).</li>
+<li>Verdicts and scores are computed in code from stored facts; model labels never decide alone.</li>
+<li>Candidate code never runs outside the sandbox; expected outputs never enter it.</li>
+<li>Résumé inference only on loopback, never retried, never content-logged.</li>
+<li>Every coding interview uses its pinned problem snapshot and tests version.</li>
+<li>A streamed TTS clip is stored only when complete.</li>
+</ol></section><section class="chapter "><h1 id="reference-module-index-generated"><a class="hself" href="#reference-module-index-generated">Module index (generated)</a></h1>
+<p>Every in-scope source file with its line count and the first line of its module docstring (blank where the file has none). Paths under <code>backend/alan/</code> are shortened.</p>
+<h2 id="reference-backend-backend-alan-297-files"><a class="hself" href="#reference-backend-backend-alan-297-files">Backend (backend/alan) (297 files)</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Lines</th>
+<th>Purpose (docstring)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>__init__.py</code></td>
+<td>2</td>
+<td>Alan — local Python port of the Vetting Engine AI interviewer.</td>
+</tr>
+<tr>
+<td><code>amd_runtime.py</code></td>
+<td>132</td>
+<td>Read-only readiness checks for the Dual GPU Studio gateway.</td>
+</tr>
+<tr>
+<td><code>api/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>api/_services.py</code></td>
+<td>79</td>
+<td>Lazy service lookup for the route modules.</td>
+</tr>
+<tr>
+<td><code>api/admin_alan.py</code></td>
+<td>126</td>
+<td>Admin Alan routes — port of <code>server/router/api/admin/alan/{policies,prompts,monitoring/overview}.ts</code></td>
+</tr>
+<tr>
+<td><code>api/alan_interview.py</code></td>
+<td>98</td>
+<td>Alan challenge-launcher routes — port of</td>
+</tr>
+<tr>
+<td><code>api/alan_review.py</code></td>
+<td>206</td>
+<td>Reviewer (admin) routes — port of <code>server/router/api/alan/review/**</code>.</td>
+</tr>
+<tr>
+<td><code>api/alan_sessions.py</code></td>
+<td>1158</td>
+<td>Candidate-facing Alan session routes — port of</td>
+</tr>
+<tr>
+<td><code>api/alan_tech.py</code></td>
+<td>254</td>
+<td>Alan Tech routes.</td>
+</tr>
+<tr>
+<td><code>api/auth.py</code></td>
+<td>126</td>
+<td>Auth dependencies — port of <code>server/middleware/auth.ts</code> + <code>adminAuth.ts</code></td>
+</tr>
+<tr>
+<td><code>api/common.py</code></td>
+<td>265</td>
+<td>Shared API-layer plumbing — the Python stand-ins for the Express middleware</td>
+</tr>
+<tr>
+<td><code>api/document_text.py</code></td>
+<td>166</td>
+<td>Local-only: text out of an uploaded résumé or job description.</td>
+</tr>
+<tr>
+<td><code>api/local.py</code></td>
+<td>1011</td>
+<td>Local-only endpoints — replace what the hosted platform / admin tooling</td>
+</tr>
+<tr>
+<td><code>api/media.py</code></td>
+<td>84</td>
+<td>Local media + metrics routes (replace GCS signed URLs and Prometheus).</td>
+</tr>
+<tr>
+<td><code>api/resume.py</code></td>
+<td>342</td>
+<td>Resume workspace routes. All document and job reads are owner-scoped.</td>
+</tr>
+<tr>
+<td><code>api/schemas/__init__.py</code></td>
+<td>3</td>
+<td>Pydantic request/response models for the Alan API (ports of the joiful DTOs</td>
+</tr>
+<tr>
+<td><code>api/schemas/_types.py</code></td>
+<td>281</td>
+<td>Shared pydantic building blocks mirroring the joiful validators the TS DTOs</td>
+</tr>
+<tr>
+<td><code>api/schemas/admin_alan.py</code></td>
+<td>358</td>
+<td>Admin Alan DTOs — port of <code>server/resources/api/admin/alan/{policies,prompts,monitoring/overview}.ts</code></td>
+</tr>
+<tr>
+<td><code>api/schemas/alan_interview.py</code></td>
+<td>164</td>
+<td>DTOs for the Alan challenge launcher routes — port of</td>
+</tr>
+<tr>
+<td><code>api/schemas/alan_review.py</code></td>
+<td>225</td>
+<td>Reviewer (admin) DTOs — port of <code>server/resources/api/alan/review/**</code> plus</td>
+</tr>
+<tr>
+<td><code>api/schemas/alan_sessions.py</code></td>
+<td>448</td>
+<td>Request/response DTOs for the candidate-facing Alan session routes.</td>
+</tr>
+<tr>
+<td><code>api/voice_clone.py</code></td>
+<td>96</td>
+<td>Local addition — Voice page API (admin only): record a voice for Alan,</td>
+</tr>
+<tr>
+<td><code>config.py</code></td>
+<td>317</td>
+<td>Centralised config — Python equivalent of <code>server/services/properties.ts</code></td>
+</tr>
+<tr>
+<td><code>container.py</code></td>
+<td>44</td>
+<td>Tiny singleton container — stands in for TypeDI's <code>Container.get(Cls)</code>.</td>
+</tr>
+<tr>
+<td><code>db.py</code></td>
+<td>106</td>
+<td>Database engine + unit-of-work helpers (replaces TypeORM connection setup).</td>
+</tr>
+<tr>
+<td><code>errors.py</code></td>
+<td>63</td>
+<td>HTTP-mapped errors — port of <code>server/domain/errors</code> + <code>ErrorCodeMap</code>.</td>
+</tr>
+<tr>
+<td><code>locks.py</code></td>
+<td>99</td>
+<td>Locks that hold across threads AND processes (local addition).</td>
+</tr>
+<tr>
+<td><code>main.py</code></td>
+<td>336</td>
+<td>FastAPI application — replaces the Express app factory (<code>server/core/index.ts</code>)</td>
+</tr>
+<tr>
+<td><code>metrics.py</code></td>
+<td>247</td>
+<td>Port of server/metrics/alan.ts.</td>
+</tr>
+<tr>
+<td><code>models/__init__.py</code></td>
+<td>10</td>
+<td>ORM models. Importing this package registers every table on <code>Base.metadata</code>.</td>
+</tr>
+<tr>
+<td><code>models/_common.py</code></td>
+<td>49</td>
+<td>Column helpers shared by the ported TypeORM entities.</td>
+</tr>
+<tr>
+<td><code>models/alan/__init__.py</code></td>
+<td>122</td>
+<td>Alan ORM entities (port of server/domain/entities/alan/).</td>
+</tr>
+<tr>
+<td><code>models/alan/alan_ai_model.py</code></td>
+<td>34</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_assignment_difficulty.py</code></td>
+<td>31</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_audit_log.py</code></td>
+<td>39</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_brain_prompt.py</code></td>
+<td>81</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_claim.py</code></td>
+<td>61</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_config.py</code></td>
+<td>25</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_contradiction.py</code></td>
+<td>37</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_evidence.py</code></td>
+<td>42</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_final_report.py</code></td>
+<td>35</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_interview_plan.py</code></td>
+<td>60</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_interview_session.py</code></td>
+<td>163</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_interview_session_feedback.py</code></td>
+<td>35</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_interview_state.py</code></td>
+<td>174</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_interview_summary.py</code></td>
+<td>35</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_interview_turn.py</code></td>
+<td>67</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_liveness_result.py</code></td>
+<td>40</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_llm_call.py</code></td>
+<td>76</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_local_credential.py</code></td>
+<td>27</td>
+<td>Local-only login credentials (roadmap B6). No TS entity: the hosted</td>
+</tr>
+<tr>
+<td><code>models/alan/alan_local_job.py</code></td>
+<td>54</td>
+<td>Local-only durable job queue table (roadmap B3). No TS entity: the hosted</td>
+</tr>
+<tr>
+<td><code>models/alan/alan_local_turn_timing.py</code></td>
+<td>66</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_lock.py</code></td>
+<td>22</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_media_artifact.py</code></td>
+<td>43</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_policy_config.py</code></td>
+<td>35</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_profile_snapshot.py</code></td>
+<td>42</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_prompt_library.py</code></td>
+<td>36</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_reviewer_disposition.py</code></td>
+<td>45</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_risk_flag.py</code></td>
+<td>30</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_timeline_issue.py</code></td>
+<td>33</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_timeline_node.py</code></td>
+<td>33</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_track_score.py</code></td>
+<td>66</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_transcript.py</code></td>
+<td>43</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_turn_evaluation.py</code></td>
+<td>87</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_turn_state_snapshot.py</code></td>
+<td>53</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/alan/alan_voice_profile.py</code></td>
+<td>34</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models/platform.py</code></td>
+<td>315</td>
+<td>Platform (non-Alan) tables that Alan code reads or writes.</td>
+</tr>
+<tr>
+<td><code>models/resume.py</code></td>
+<td>69</td>
+<td>Private document revisions and durable outputs for the local resume workspace.</td>
+</tr>
+<tr>
+<td><code>queues.py</code></td>
+<td>631</td>
+<td>Durable job queues — replaces BullMQ + the worker process (roadmap B3).</td>
+</tr>
+<tr>
+<td><code>repositories/__init__.py</code></td>
+<td>4</td>
+<td>Repositories (port of server/domain/repositories).</td>
+</tr>
+<tr>
+<td><code>repositories/alan/__init__.py</code></td>
+<td>74</td>
+<td>Alan repositories (port of server/domain/repositories/alan/).</td>
+</tr>
+<tr>
+<td><code>repositories/alan/_base.py</code></td>
+<td>158</td>
+<td>Minimal stand-in for the TypeORM <code>Repository&lt;T&gt;</code> base methods the Alan</td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_ai_model_repository.py</code></td>
+<td>23</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_audit_log_repository.py</code></td>
+<td>33</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_brain_prompt_repository.py</code></td>
+<td>114</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_claim_repository.py</code></td>
+<td>17</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_contradiction_repository.py</code></td>
+<td>22</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_evidence_repository.py</code></td>
+<td>22</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_final_report_repository.py</code></td>
+<td>18</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_interview_plan_repository.py</code></td>
+<td>18</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_interview_session_feedback_repository.py</code></td>
+<td>35</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_interview_session_repository.py</code></td>
+<td>172</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_interview_state_repository.py</code></td>
+<td>18</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_interview_summary_repository.py</code></td>
+<td>20</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_interview_turn_repository.py</code></td>
+<td>41</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_liveness_result_repository.py</code></td>
+<td>22</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_llm_call_repository.py</code></td>
+<td>22</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_media_artifact_repository.py</code></td>
+<td>51</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_policy_config_repository.py</code></td>
+<td>31</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_profile_snapshot_repository.py</code></td>
+<td>24</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_prompt_library_repository.py</code></td>
+<td>28</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_reviewer_disposition_repository.py</code></td>
+<td>32</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_risk_flag_repository.py</code></td>
+<td>24</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_timeline_issue_repository.py</code></td>
+<td>18</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_timeline_node_repository.py</code></td>
+<td>18</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_track_score_repository.py</code></td>
+<td>29</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_transcript_repository.py</code></td>
+<td>22</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_turn_evaluation_repository.py</code></td>
+<td>26</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/alan/alan_turn_state_snapshot_repository.py</code></td>
+<td>11</td>
+<td></td>
+</tr>
+<tr>
+<td><code>repositories/developer_detail_repository.py</code></td>
+<td>116</td>
+<td>Port of server/domain/repositories/DeveloperDetail/index.ts — ONLY the method</td>
+</tr>
+<tr>
+<td><code>security.py</code></td>
+<td>181</td>
+<td>Local hardening helpers (roadmap B6). No TS equivalent.</td>
+</tr>
+<tr>
+<td><code>services/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/admin/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/admin/alan_ai_prompt_service/__init__.py</code></td>
+<td>445</td>
+<td>Port of <code>server/services/admin/AlanAiPromptService/index.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/admin/alan_monitoring_service/__init__.py</code></td>
+<td>1254</td>
+<td>Port of <code>server/services/admin/AlanMonitoringService/index.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/admin/alan_monitoring_service/rates.py</code></td>
+<td>68</td>
+<td>Port of <code>server/services/admin/AlanMonitoringService/rates.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/admin/alan_monitoring_service/sql_fragments.py</code></td>
+<td>147</td>
+<td>Port of <code>server/services/admin/AlanMonitoringService/sql-fragments.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/admin/alan_policy_service.py</code></td>
+<td>91</td>
+<td>Business logic lifted out of <code>server/router/api/admin/alan/policies/index.ts</code></td>
+</tr>
+<tr>
+<td><code>services/admin/alan_prompt_library_service.py</code></td>
+<td>93</td>
+<td>Business logic lifted out of <code>server/router/api/admin/alan/prompts/index.ts</code></td>
+</tr>
+<tr>
+<td><code>services/alan/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/abandon_stale_sessions_service.py</code></td>
+<td>131</td>
+<td>Port of <code>server/services/alan/AbandonStaleSessionsService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/alan_mixpanel_service.py</code></td>
+<td>96</td>
+<td>Port of server/services/alan/AlanMixpanelService.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/alan_session_media.py</code></td>
+<td>327</td>
+<td>Local equivalent of <code>DeveloperChallengeSubmissionsService.getAlanSessionMedia</code></td>
+</tr>
+<tr>
+<td><code>services/alan/answer_continuation.py</code></td>
+<td>224</td>
+<td>Port of <code>server/services/alan/AnswerContinuation.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/audit_log_service.py</code></td>
+<td>89</td>
+<td>Port of server/services/alan/AuditLogService.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/brain/_js_compat.py</code></td>
+<td>392</td>
+<td>JavaScript-semantics helpers for the in-interview brain modules.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/answer_assessment.py</code></td>
+<td>272</td>
+<td>Multi-part answer assessment (improved fidelity mode).</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/answer_rescorer.py</code></td>
+<td>155</td>
+<td>Post-session answer scoring on the background model (improved mode only).</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/brain_errors.py</code></td>
+<td>47</td>
+<td>Port of brain/BrainErrors.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/brain_fallback_policy.py</code></td>
+<td>63</td>
+<td>Port of brain/BrainFallbackPolicy.ts, extended with a <code>local</code> provider.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/brain_llm_client.py</code></td>
+<td>1102</td>
+<td>Port of brain/BrainLlmClient.ts — the single LLM client every Alan step uses.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/brain_llm_content.py</code></td>
+<td>251</td>
+<td>Port of server/services/alan/brain/BrainLlmContent.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/brain_orchestrator.py</code></td>
+<td>2777</td>
+<td>Port of brain/BrainOrchestrator.ts — drives the per-turn loop on top of the</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/build_info.py</code></td>
+<td>119</td>
+<td>Port of server/services/alan/brain/BuildInfo.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/claim_normalizer.py</code></td>
+<td>353</td>
+<td>Port of server/services/alan/brain/ClaimNormalizer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/compact_domain_plan.py</code></td>
+<td>214</td>
+<td>Build the standard domain plan from a small model-authored question set.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/conversation_guard.py</code></td>
+<td>810</td>
+<td>Checks on what Alan says and on what the candidate answers.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/counter_rules.py</code></td>
+<td>244</td>
+<td>Port of server/services/alan/brain/CounterRules.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/cx_scorer.py</code></td>
+<td>119</td>
+<td>Port of server/services/alan/brain/CxScorer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/domain_ack_planner.py</code></td>
+<td>146</td>
+<td>Port of brain/DomainAckPlanner.ts — acknowledgement planner for the</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/domain_candidate_context.py</code></td>
+<td>369</td>
+<td>Port of server/services/alan/brain/DomainCandidateContext.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/domain_evaluator_payload.py</code></td>
+<td>35</td>
+<td>Port of brain/DomainEvaluatorPayload.ts — M4 domain / M4 v13 response →</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/domain_interview.py</code></td>
+<td>441</td>
+<td>Port of server/services/alan/brain/DomainInterview.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/domain_scorer.py</code></td>
+<td>223</td>
+<td>Port of server/services/alan/brain/DomainScorer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/domain_tool_ruleout.py</code></td>
+<td>499</td>
+<td>Port of server/services/alan/brain/DomainToolRuleout.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/dynamic_followup.py</code></td>
+<td>145</td>
+<td>Port of brain/DynamicFollowup.ts — Brain Dynamic Follow-up. Mirrors</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/eval_config.py</code></td>
+<td>187</td>
+<td>Port of server/services/alan/brain/EvalConfig.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/evaluator_warm_up.py</code></td>
+<td>109</td>
+<td>Local addition (no TypeScript counterpart) — pre-warm the live prompts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/interview_tuning.py</code></td>
+<td>422</td>
+<td>Local addition (no TypeScript counterpart) — per-challenge interview tuning.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/json_repair.py</code></td>
+<td>398</td>
+<td>Port of server/services/alan/brain/JsonRepair.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/location_v2_extractor.py</code></td>
+<td>223</td>
+<td>Port of server/services/alan/brain/LocationV2Extractor.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/m1_domain_normalizer.py</code></td>
+<td>340</td>
+<td>Port of server/services/alan/brain/M1DomainNormalizer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/m1_v10_normalizer.py</code></td>
+<td>277</td>
+<td>Port of server/services/alan/brain/M1V10Normalizer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/m4_v13_ack_planner.py</code></td>
+<td>608</td>
+<td>Port of brain/M4V13AckPlanner.ts — M4 v13 acknowledgement planner, the</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/m5_claim_scorer.py</code></td>
+<td>333</td>
+<td>Port of server/services/alan/brain/M5ClaimScorer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/m5_lightweight_scorer.py</code></td>
+<td>337</td>
+<td>Port of server/services/alan/brain/M5LightweightScorer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/m5_scorecard_writer.py</code></td>
+<td>363</td>
+<td>Port of server/services/alan/brain/M5ScorecardWriter.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/orchestrator_features.py</code></td>
+<td>311</td>
+<td>Port of brain/OrchestratorFeatures.ts — pv2.6 orchestrator feature helpers</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/plan_cache.py</code></td>
+<td>138</td>
+<td>Interview plan cache (improved mode, <code>ALAN_PLAN_CACHE</code>, on by default).</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/plan_coverage.py</code></td>
+<td>184</td>
+<td>Deterministic competency coverage for interview plans (improved mode).</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/plan_generator.py</code></td>
+<td>941</td>
+<td>Port of server/services/alan/brain/PlanGenerator.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/prompt_store.py</code></td>
+<td>210</td>
+<td>Port of brain/PromptStore.ts — DB-backed prompt loader over <code>alan_brain_prompts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/prompts/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/brain/prompts/seed/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/brain/prompts/seed/dynamic_followup_prompt.py</code></td>
+<td>88</td>
+<td>Port of brain/prompts/seed/dynamicFollowup.prompt.ts — Dynamic Follow-up</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/prompts/seed/m4_evaluator_prompt.py</code></td>
+<td>21</td>
+<td>Port of brain/prompts/seed/m4Evaluator.prompt.ts — M4 per-turn answer</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/prompts/seed/m4_evaluator_v13_prompt.py</code></td>
+<td>62</td>
+<td>Port of brain/prompts/seed/m4EvaluatorV13.prompt.ts — M4 v13 — ack +</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/prompts/version.py</code></td>
+<td>15</td>
+<td>Port of brain/prompts/version.ts — compiled-in default versions stamped on sessions.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/question_bank.py</code></td>
+<td>269</td>
+<td>Recruiter question bank for the domain track (improved mode only).</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/response_evaluator.py</code></td>
+<td>682</td>
+<td>Port of brain/ResponseEvaluator.ts — Brain M4 per-turn answer evaluator.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/role_resolver.py</code></td>
+<td>768</td>
+<td>Port of server/services/alan/brain/RoleResolver.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scorer.py</code></td>
+<td>444</td>
+<td>Port of server/services/alan/brain/Scorer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scoring/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scoring/fraud_stack_rules.py</code></td>
+<td>400</td>
+<td>Port of server/services/alan/brain/scoring/FraudStackRules.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scoring/identity_consistency_scorer.py</code></td>
+<td>201</td>
+<td>Port of server/services/alan/brain/scoring/IdentityConsistencyScorer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scoring/liveness_scorer.py</code></td>
+<td>470</td>
+<td>Port of server/services/alan/brain/scoring/LivenessScorer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scoring/location_signals.py</code></td>
+<td>559</td>
+<td>Port of server/services/alan/brain/scoring/LocationSignals.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scoring/location_v2.py</code></td>
+<td>607</td>
+<td>Port of server/services/alan/brain/scoring/LocationV2.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scoring/m5_aggregator.py</code></td>
+<td>608</td>
+<td>Port of server/services/alan/brain/scoring/M5Aggregator.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scoring/m5_tiered_rules.py</code></td>
+<td>943</td>
+<td>Port of server/services/alan/brain/scoring/M5TieredRules.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scoring/scorecard_post_process.py</code></td>
+<td>422</td>
+<td>Port of server/services/alan/brain/scoring/ScorecardPostProcess.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/scoring/transcript_pairs.py</code></td>
+<td>117</td>
+<td>Port of server/services/alan/brain/scoring/TranscriptPairs.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/audio_pipeline.py</code></td>
+<td>527</td>
+<td>Port of server/services/alan/brain/tier4/AudioPipeline.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/curtain_pipeline.py</code></td>
+<td>161</td>
+<td>Port of server/services/alan/brain/tier4/CurtainPipeline.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/face/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/face/embedding.py</code></td>
+<td>81</td>
+<td>Port of server/services/alan/brain/tier4/face/embedding.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/face/face_verifier.py</code></td>
+<td>53</td>
+<td>Port of server/services/alan/brain/tier4/face/FaceVerifier.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/face/face_verify_config.py</code></td>
+<td>141</td>
+<td>Port of server/services/alan/brain/tier4/face/FaceVerifyConfig.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/face/geometry.py</code></td>
+<td>323</td>
+<td>Port of server/services/alan/brain/tier4/face/geometry.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/face/onnx_face_verifier.py</code></td>
+<td>316</td>
+<td>Port of server/services/alan/brain/tier4/face/OnnxFaceVerifier.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/face/scrfd.py</code></td>
+<td>274</td>
+<td>Port of server/services/alan/brain/tier4/face/scrfd.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/identity_pipeline.py</code></td>
+<td>167</td>
+<td>Port of server/services/alan/brain/tier4/IdentityPipeline.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/media_source.py</code></td>
+<td>188</td>
+<td>Port of server/services/alan/brain/tier4/MediaSource.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/reality_defender_client.py</code></td>
+<td>175</td>
+<td>Port of server/services/alan/brain/tier4/RealityDefenderClient.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/tier4_compact.py</code></td>
+<td>144</td>
+<td>Port of server/services/alan/brain/tier4/Tier4Compact.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/tier4_context.py</code></td>
+<td>78</td>
+<td>Port of server/services/alan/brain/tier4/Tier4Context.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/tier4_log.py</code></td>
+<td>106</td>
+<td>Port of server/services/alan/brain/tier4/Tier4Log.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/tier4_runner.py</code></td>
+<td>312</td>
+<td>Port of server/services/alan/brain/tier4/Tier4Runner.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/video_pipeline.py</code></td>
+<td>165</td>
+<td>Port of server/services/alan/brain/tier4/VideoPipeline.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tier4/vision_verdict.py</code></td>
+<td>267</td>
+<td>Port of server/services/alan/brain/tier4/VisionVerdict.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/tone_gate.py</code></td>
+<td>125</td>
+<td>Port of brain/ToneGate.ts — Brain Tone Gate (regex-based, no LLM).</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/turing_resume_normalizer.py</code></td>
+<td>491</td>
+<td>Port of server/services/alan/brain/TuringResumeNormalizer.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/types/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/brain/types/_zod.py</code></td>
+<td>274</td>
+<td>Shared zod → pydantic v2 plumbing for the brain type modules.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/types/claim_score.py</code></td>
+<td>538</td>
+<td>Port of server/services/alan/brain/types/claimScore.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/types/claims.py</code></td>
+<td>138</td>
+<td>Port of server/services/alan/brain/types/claims.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/types/domain_score.py</code></td>
+<td>468</td>
+<td>Port of server/services/alan/brain/types/domainScore.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/types/evaluation.py</code></td>
+<td>143</td>
+<td>Port of server/services/alan/brain/types/evaluation.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/types/fraud_stack.py</code></td>
+<td>352</td>
+<td>Port of server/services/alan/brain/types/fraudStack.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/types/integrity.py</code></td>
+<td>152</td>
+<td>Port of server/services/alan/brain/types/integrity.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/types/plan.py</code></td>
+<td>506</td>
+<td>Port of server/services/alan/brain/types/plan.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain/types/score.py</code></td>
+<td>729</td>
+<td>Port of server/services/alan/brain/types/score.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/brain_scoring_pipeline.py</code></td>
+<td>2891</td>
+<td>Port of server/services/alan/BrainScoringPipeline.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/chronology_engine_service.py</code></td>
+<td>545</td>
+<td>Port of <code>server/services/alan/ChronologyEngineService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/claim_extraction_service.py</code></td>
+<td>800</td>
+<td>Port of <code>server/services/alan/ClaimExtractionService.ts</code> (+ the Alan</td>
+</tr>
+<tr>
+<td><code>services/alan/classification_service.py</code></td>
+<td>146</td>
+<td>Port of <code>server/services/alan/ClassificationService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/coding_round.py</code></td>
+<td>105</td>
+<td>Local addition — an optional short coding round for spoken-only roles</td>
+</tr>
+<tr>
+<td><code>services/alan/constants.py</code></td>
+<td>132</td>
+<td>Port of server/services/alan/constants.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/contradiction_service.py</code></td>
+<td>169</td>
+<td>Port of server/services/alan/ContradictionService.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/difficulty_layers.py</code></td>
+<td>228</td>
+<td>Local addition — difficulty in three layers, settable per candidate.</td>
+</tr>
+<tr>
+<td><code>services/alan/domain_scoring_pipeline.py</code></td>
+<td>890</td>
+<td>Port of server/services/alan/DomainScoringPipeline.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/domain_track_resolver.py</code></td>
+<td>161</td>
+<td>Port of <code>server/services/alan/DomainTrackResolver.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/dyte_service.py</code></td>
+<td>151</td>
+<td>Port of <code>server/services/alan/DyteService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/evidence_extraction_service.py</code></td>
+<td>147</td>
+<td>Port of server/services/alan/EvidenceExtractionService.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/face_snapshot_service.py</code></td>
+<td>177</td>
+<td>Port of <code>server/services/alan/FaceSnapshotService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/fraud_stack_pipeline.py</code></td>
+<td>212</td>
+<td>Port of server/services/alan/FraudStackPipeline.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/interview_summary_service.py</code></td>
+<td>608</td>
+<td>Port of server/services/alan/InterviewSummaryService.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/liveness_service.py</code></td>
+<td>92</td>
+<td>Port of <code>server/services/alan/LivenessService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/llm_call_log_service.py</code></td>
+<td>168</td>
+<td>Port of LlmCallLogService.ts — best-effort trace of every LLM call into</td>
+</tr>
+<tr>
+<td><code>services/alan/llm_service.py</code></td>
+<td>67</td>
+<td>Port of LlmService.ts — the legacy JSON-schema completion path (used by</td>
+</tr>
+<tr>
+<td><code>services/alan/local_turn_timing_service.py</code></td>
+<td>291</td>
+<td>Local-only: per-reply audio timing (see <code>AlanLocalTurnTiming</code>).</td>
+</tr>
+<tr>
+<td><code>services/alan/media_service.py</code></td>
+<td>199</td>
+<td>Port of <code>server/services/alan/MediaService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/network_telemetry_service.py</code></td>
+<td>119</td>
+<td>Port of <code>server/services/alan/NetworkTelemetryService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/orchestrator_service.py</code></td>
+<td>1819</td>
+<td>Port of <code>server/services/alan/OrchestratorService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/post_session_pipeline_service.py</code></td>
+<td>519</td>
+<td>Port of server/services/alan/PostSessionPipelineService.ts (+ the hosted</td>
+</tr>
+<tr>
+<td><code>services/alan/prompt_selector_service.py</code></td>
+<td>584</td>
+<td>Port of <code>server/services/alan/PromptSelectorService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/realtime_token_service.py</code></td>
+<td>393</td>
+<td>Port of <code>server/services/alan/RealtimeTokenService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/report_assembler_service.py</code></td>
+<td>212</td>
+<td>Port of server/services/alan/ReportAssemblerService.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/reviewer_service.py</code></td>
+<td>1171</td>
+<td>Port of server/services/alan/ReviewerService.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/routing_engine_service.py</code></td>
+<td>188</td>
+<td>Port of server/services/alan/RoutingEngineService.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/scoring_service.py</code></td>
+<td>286</td>
+<td>Port of server/services/alan/ScoringService.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/session_service.py</code></td>
+<td>1050</td>
+<td>Port of <code>server/services/alan/SessionService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/speech_to_text_service.py</code></td>
+<td>312</td>
+<td>Local-only server-side speech-to-text (no TS equivalent).</td>
+</tr>
+<tr>
+<td><code>services/alan/speech_vocabulary.py</code></td>
+<td>254</td>
+<td>Local-only: a vocabulary hint for speech recognition, taken from the interview plan.</td>
+</tr>
+<tr>
+<td><code>services/alan/start_interview_mode.py</code></td>
+<td>68</td>
+<td>Port of <code>server/services/alan/StartInterviewMode.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/stt_outage.py</code></td>
+<td>91</td>
+<td>Port of <code>server/services/alan/SttOutage.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/stt_token_retry.py</code></td>
+<td>57</td>
+<td>Port of <code>server/services/alan/sttTokenRetry.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/tts/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/tts/impl/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/tts/impl/browser_text_to_speech_service.py</code></td>
+<td>21</td>
+<td>Local-only TTS provider "browser" (no TS equivalent).</td>
+</tr>
+<tr>
+<td><code>services/alan/tts/impl/cartesia_text_to_speech_service.py</code></td>
+<td>73</td>
+<td>Port of <code>server/services/alan/tts/impl/CartesiaTextToSpeechService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/tts/impl/clone_text_to_speech_service.py</code></td>
+<td>51</td>
+<td>Local-only TTS provider "clone" (no TS equivalent): Alan speaks in the</td>
+</tr>
+<tr>
+<td><code>services/alan/tts/impl/open_ai_text_to_speech_service.py</code></td>
+<td>74</td>
+<td>Port of <code>server/services/alan/tts/impl/OpenAiTextToSpeechService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/tts/impl/say_text_to_speech_service.py</code></td>
+<td>90</td>
+<td>Local-only TTS provider "say" (no TS equivalent): macOS <code>say</code> → wav.</td>
+</tr>
+<tr>
+<td><code>services/alan/tts/stream_utils.py</code></td>
+<td>50</td>
+<td>Port of <code>server/services/alan/tts/streamUtils.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/tts/text_to_speech_service.py</code></td>
+<td>173</td>
+<td>Port of <code>server/services/alan/tts/TextToSpeechService.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/tts/types.py</code></td>
+<td>26</td>
+<td>Port of <code>server/services/alan/tts/types.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/turn_detection.py</code></td>
+<td>261</td>
+<td>Port of <code>server/services/alan/turnDetection.ts</code>.</td>
+</tr>
+<tr>
+<td><code>services/alan/types/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan/types/claim_normalized.py</code></td>
+<td>63</td>
+<td>Port of server/services/alan/types/claim-normalized.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/types/dtos.py</code></td>
+<td>145</td>
+<td>Port of server/services/alan/types/dtos.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/types/enums.py</code></td>
+<td>139</td>
+<td>Shared enums for the Alan AI Interviewer feature.</td>
+</tr>
+<tr>
+<td><code>services/alan/types/prompt_plan.py</code></td>
+<td>34</td>
+<td>Port of server/services/alan/types/prompt-plan.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan/voice_clone.py</code></td>
+<td>437</td>
+<td>Local addition — Alan speaking in a recorded (cloned) voice.</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>services/alan_interview/_platform.py</code></td>
+<td>599</td>
+<td>Local stand-ins for the hosted Vetting Engine platform helpers that the</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/assert_alan_interview_track.py</code></td>
+<td>60</td>
+<td>Port of server/services/alan_interview/assertAlanInterviewTrack.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/constants.py</code></td>
+<td>8</td>
+<td>Port of server/services/alan_interview/constants.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/fetch_all_active_alan_interview_challenges_for_admin_user_usecase/__init__.py</code></td>
+<td>71</td>
+<td>Port of server/services/alan_interview/FetchAllActiveAlanInterviewChallengesForAdminUserUsecase/index.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/fetch_all_active_alan_interview_challenges_for_admin_user_usecase/dto.py</code></td>
+<td>33</td>
+<td>Port of server/services/alan_interview/FetchAllActiveAlanInterviewChallengesForAdminUserUsecase/dto.ts</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/fetch_user_alan_interview_status_use_case/__init__.py</code></td>
+<td>114</td>
+<td>Port of server/services/alan_interview/FetchUserAlanInterviewStatusUseCase/index.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/fetch_user_alan_interview_status_use_case/dto.py</code></td>
+<td>55</td>
+<td>Port of server/services/alan_interview/FetchUserAlanInterviewStatusUseCase/dto.ts</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/get_test_status_use_case/__init__.py</code></td>
+<td>92</td>
+<td>Port of server/services/alan_interview/GetTestStatusUseCase/index.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/load_problem_usecase/__init__.py</code></td>
+<td>164</td>
+<td>Port of server/services/alan_interview/LoadProblemUsecase/index.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/load_problem_usecase/dto.py</code></td>
+<td>45</td>
+<td>Port of server/services/alan_interview/LoadProblemUsecase/dto.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/submit_problem_use_case/__init__.py</code></td>
+<td>91</td>
+<td>Port of server/services/alan_interview/SubmitProblemUseCase/index.ts.</td>
+</tr>
+<tr>
+<td><code>services/alan_interview/submit_problem_use_case/dto.py</code></td>
+<td>24</td>
+<td>Port of server/services/alan_interview/SubmitProblemUseCase/dto.ts.</td>
+</tr>
+<tr>
+<td><code>services/resume/assessment.py</code></td>
+<td>513</td>
+<td>Pure, evidence-linked rubric, parser checks and job matching.</td>
+</tr>
+<tr>
+<td><code>services/resume/documents.py</code></td>
+<td>192</td>
+<td>Bounded, local document extraction for the resume workspace.</td>
+</tr>
+<tr>
+<td><code>services/resume/exports.py</code></td>
+<td>118</td>
+<td>Single-column exports, with an extraction round trip before download.</td>
+</tr>
+<tr>
+<td><code>services/resume/semantic.py</code></td>
+<td>235</td>
+<td>Bounded local model judgments. Evidence IDs are assigned and checked in code.</td>
+</tr>
+<tr>
+<td><code>services/resume/workspace.py</code></td>
+<td>443</td>
+<td>Storage and background operations for the private resume workspace.</td>
+</tr>
+<tr>
+<td><code>tech/__init__.py</code></td>
+<td>25</td>
+<td>Alan Tech — the <code>technical_interview</code> track.</td>
+</tr>
+<tr>
+<td><code>tech/bank/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tech/bank/coding.py</code></td>
+<td>969</td>
+<td>Seed coding problems.</td>
+</tr>
+<tr>
+<td><code>tech/bank/conversational.py</code></td>
+<td>320</td>
+<td>Seed system-design scenarios and behavioral competencies.</td>
+</tr>
+<tr>
+<td><code>tech/bank/role_coding.py</code></td>
+<td>1853</td>
+<td>Local addition — role-specific coding problems.</td>
+</tr>
+<tr>
+<td><code>tech/bank/topic_coding.py</code></td>
+<td>943</td>
+<td>Local addition — general coding problems for the topics a hiring team can ask</td>
+</tr>
+<tr>
+<td><code>tech/brain.py</code></td>
+<td>1380</td>
+<td>TechBrain — the live interviewer for the technical_interview track.</td>
+</tr>
+<tr>
+<td><code>tech/clarify.py</code></td>
+<td>199</td>
+<td>Clarification fast path + cheap intent detection (no LLM).</td>
+</tr>
+<tr>
+<td><code>tech/config.py</code></td>
+<td>70</td>
+<td>ALAN_TECH_* settings (read once; restart to change).</td>
+</tr>
+<tr>
+<td><code>tech/constants.py</code></td>
+<td>430</td>
+<td>Alan Tech vocabulary: track id, levels, sections, phases, rubric, bar table.</td>
+</tr>
+<tr>
+<td><code>tech/llm.py</code></td>
+<td>159</td>
+<td>Thin LLM helper for the tech prompts.</td>
+</tr>
+<tr>
+<td><code>tech/models.py</code></td>
+<td>222</td>
+<td>Alan Tech tables.</td>
+</tr>
+<tr>
+<td><code>tech/plan.py</code></td>
+<td>507</td>
+<td>TechPlanGenerator — the M1 step of Alan Tech.</td>
+</tr>
+<tr>
+<td><code>tech/policy.py</code></td>
+<td>299</td>
+<td>Policy engine — pure code, no LLM (tech_interview.md §8, Appendix B).</td>
+</tr>
+<tr>
+<td><code>tech/problem_bank.py</code></td>
+<td>472</td>
+<td>Problem bank: seeding, loading, selection.</td>
+</tr>
+<tr>
+<td><code>tech/profile.py</code></td>
+<td>342</td>
+<td>Candidate context for tailoring — résumé + job description, in code.</td>
+</tr>
+<tr>
+<td><code>tech/resolver.py</code></td>
+<td>171</td>
+<td>TechTrackResolver — decides whether a challenge runs Alan Tech.</td>
+</tr>
+<tr>
+<td><code>tech/review.py</code></td>
+<td>86</td>
+<td>Reviewer view of a technical interview: decision, score card, code replay,</td>
+</tr>
+<tr>
+<td><code>tech/sandbox.py</code></td>
+<td>427</td>
+<td>Code execution for the shared editor.</td>
+</tr>
+<tr>
+<td><code>tech/scoring.py</code></td>
+<td>705</td>
+<td>Alan Tech post-session scoring (tech_interview.md §10).</td>
+</tr>
+<tr>
+<td><code>tech/state.py</code></td>
+<td>91</td>
+<td>Tech interview state — a plain JSON dict on <code>alan_interview_states.tech_state</code>.</td>
+</tr>
+<tr>
+<td><code>tech/workspace.py</code></td>
+<td>256</td>
+<td>Shared-editor service: code snapshots, visible test runs, the background</td>
+</tr>
+<tr>
+<td><code>timeutil.py</code></td>
+<td>14</td>
+<td>UTC time without the deprecated <code>datetime.utcnow()</code> (local addition).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-frontend-frontend-src-44-files"><a class="hself" href="#reference-frontend-frontend-src-44-files">Frontend (frontend/src) (44 files)</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Lines</th>
+<th>Purpose (docstring)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frontend/src/App.tsx</code></td>
+<td>70</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/admin/AlanAiPrompts/index.tsx</code></td>
+<td>813</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/admin/AlanMonitoring/index.tsx</code></td>
+<td>1241</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/admin/AlanReviewer/AudioTimingCard.tsx</code></td>
+<td>123</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/admin/AlanReviewer/SessionDetail.tsx</code></td>
+<td>4061</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/admin/AlanReviewer/SessionList.tsx</code></td>
+<td>440</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/admin/AlanReviewer/TechReviewTab.tsx</code></td>
+<td>350</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/api/client.ts</code></td>
+<td>467</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/api/compat.ts</code></td>
+<td>170</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/api/monitoringTypes.ts</code></td>
+<td>168</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/api/tech.ts</code></td>
+<td>234</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/api/types.ts</code></td>
+<td>746</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/layout/AppLayout.tsx</code></td>
+<td>191</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/lib/answerCapture.ts</code></td>
+<td>439</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/lib/endOfTurn.ts</code></td>
+<td>107</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/lib/faceTracker.ts</code></td>
+<td>581</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/lib/media.ts</code></td>
+<td>185</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/lib/pageConstant.ts</code></td>
+<td>8</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/lib/router.ts</code></td>
+<td>16</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/lib/tts.ts</code></td>
+<td>354</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/main.tsx</code></td>
+<td>26</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/interview/InterviewFlow.tsx</code></td>
+<td>560</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/interview/Room.tsx</code></td>
+<td>1019</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/interview/Screens.tsx</code></td>
+<td>701</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/interview/TechWorkspace.tsx</code></td>
+<td>283</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/interview/integrity.ts</code></td>
+<td>345</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/interview/screenSnapshots.ts</code></td>
+<td>134</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/AssignmentsPage.tsx</code></td>
+<td>302</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/CandidatesPage.tsx</code></td>
+<td>307</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/ChallengesPage.tsx</code></td>
+<td>530</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/CodingTopicsSelect.tsx</code></td>
+<td>39</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/HealthPage.tsx</code></td>
+<td>463</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/InterviewTuningFields.tsx</code></td>
+<td>108</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/LoginPage.tsx</code></td>
+<td>147</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/ProblemBankPage.tsx</code></td>
+<td>223</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/StartInterviewPage.tsx</code></td>
+<td>104</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/VoicePage.tsx</code></td>
+<td>350</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/resume/ResumeEditor.tsx</code></td>
+<td>220</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/resume/ResumeReport.tsx</code></td>
+<td>149</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/resume/ResumeScorerPage.tsx</code></td>
+<td>254</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/resume/resumeApi.ts</code></td>
+<td>185</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/local/startCandidate.ts</code></td>
+<td>20</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/theme.tsx</code></td>
+<td>49</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frontend/src/vite-env.d.ts</code></td>
+<td>2</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-voice-server-2-files"><a class="hself" href="#reference-voice-server-2-files">Voice server (2 files)</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Lines</th>
+<th>Purpose (docstring)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>voice/server.py</code></td>
+<td>344</td>
+<td>Alan voice server: speaks text in an enrolled (cloned) voice.</td>
+</tr>
+<tr>
+<td><code>voice/start_voice.ps1</code></td>
+<td>10</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-operational-scripts-backend-scripts-7-files"><a class="hself" href="#reference-operational-scripts-backend-scripts-7-files">Operational scripts (backend/scripts) (7 files)</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Lines</th>
+<th>Purpose (docstring)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>backend/scripts/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>backend/scripts/alan_face_smoke.py</code></td>
+<td>97</td>
+<td>Port of scripts/alan-face-smoke.ts.</td>
+</tr>
+<tr>
+<td><code>backend/scripts/backup.py</code></td>
+<td>161</td>
+<td>Back up the local Alan database and media (roadmap P5.2).</td>
+</tr>
+<tr>
+<td><code>backend/scripts/check_speech.py</code></td>
+<td>162</td>
+<td>Measure local speech recognition on this machine. No GPU, no LLM, no browser.</td>
+</tr>
+<tr>
+<td><code>backend/scripts/create_admin.py</code></td>
+<td>105</td>
+<td>Create (or update) a local login for when auth is enabled (roadmap B6).</td>
+</tr>
+<tr>
+<td><code>backend/scripts/import_prompts.py</code></td>
+<td>333</td>
+<td>Import a production export of <code>alan_brain_prompts</code> (+ <code>alan_ai_models</code>).</td>
+</tr>
+<tr>
+<td><code>backend/scripts/seed.py</code></td>
+<td>525</td>
+<td>Idempotent local seed — makes a fresh database usable out of the box.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-evaluation-harnesses-34-files"><a class="hself" href="#reference-evaluation-harnesses-34-files">Evaluation harnesses (34 files)</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Lines</th>
+<th>Purpose (docstring)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>evaluation/analyze.py</code></td>
+<td>139</td>
+<td>Summarise a run_live.py output folder.</td>
+</tr>
+<tr>
+<td><code>evaluation/compare_labels.py</code></td>
+<td>131</td>
+<td>Compare Alan's assessments with independent human labels.</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/analyze_run.py</code></td>
+<td>154</td>
+<td>Analyse a dataset run: live answer scores vs the workbook, candidate scores,</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/build_excel.py</code></td>
+<td>254</td>
+<td>Build the results workbook for the eval-dataset run.</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/combine_search.py</code></td>
+<td>124</td>
+<td>Choose how to combine the live (8B, in conversation) and background (27B) answer</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/context_probe.py</code></td>
+<td>89</td>
+<td>Does the conversation history change the live judge's score for the same answer?</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/dry_setup_check.py</code></td>
+<td>84</td>
+<td>Dry test: every dataset scenario can be set up in Alan and lands on the intended track. No GPU.</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/grade_answers.py</code></td>
+<td>310</td>
+<td>Grade every workbook answer with Alan's own live judge and compare with the expected scores.</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/idempotency_check.py</code></td>
+<td>83</td>
+<td>Live check of offline_plan 1.5 on a second Alan (port 18101): an answer resent for a</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/import_workbook.py</code></td>
+<td>197</td>
+<td>Turn the Alan Tech Interview Eval workbook into files the evaluation tools read.</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/judge_compare.py</code></td>
+<td>109</td>
+<td>Compare judge set-ups on a stratified sample of workbook answers (tuning folds only).</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/rescore_offline.py</code></td>
+<td>103</td>
+<td>Recompute question-bank verdicts of a finished run with the current scoring</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/run_all.py</code></td>
+<td>254</td>
+<td>Unattended run of the whole eval dataset on the dual-GPU setup.</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/smoke_opt.py</code></td>
+<td>60</td>
+<td>A few live interviews on a second Alan (port 18101) without touching a running eval.</td>
+</tr>
+<tr>
+<td><code>evaluation/dataset/spec_bench.py</code></td>
+<td>89</td>
+<td>Does draft-free n-gram speculative decoding speed up the live judge?</td>
+</tr>
+<tr>
+<td><code>evaluation/finetune/build_sft.py</code></td>
+<td>133</td>
+<td>Build a supervised fine-tuning set for the live judge from the eval workbook. Nothing is trained here.</td>
+</tr>
+<tr>
+<td><code>evaluation/harness/__init__.py</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>evaluation/harness/candidate.py</code></td>
+<td>388</td>
+<td>Synthetic candidates that answer the question they were actually asked.</td>
+</tr>
+<tr>
+<td><code>evaluation/harness/facts.py</code></td>
+<td>243</td>
+<td>What each synthetic candidate knows: one fact card per piece of real work.</td>
+</tr>
+<tr>
+<td><code>evaluation/harness/question_intent.py</code></td>
+<td>71</td>
+<td>What a question asks for, as a small set of intent tags.</td>
+</tr>
+<tr>
+<td><code>evaluation/latency/build/endOfTurn.js</code></td>
+<td>80</td>
+<td></td>
+</tr>
+<tr>
+<td><code>evaluation/latency/endpointing_bench.mjs</code></td>
+<td>111</td>
+<td></td>
+</tr>
+<tr>
+<td><code>evaluation/latency/live_endpointing.py</code></td>
+<td>391</td>
+<td>Live end-of-turn check: the real interview room in Chromium, with a recorded voice</td>
+</tr>
+<tr>
+<td><code>evaluation/latency/sweep.mjs</code></td>
+<td>27</td>
+<td></td>
+</tr>
+<tr>
+<td><code>evaluation/latency/sweep_complete.mjs</code></td>
+<td>32</td>
+<td></td>
+</tr>
+<tr>
+<td><code>evaluation/latency_report.py</code></td>
+<td>109</td>
+<td>Per-part latency for every answer in a run, at p50 / p95 / p99.</td>
+</tr>
+<tr>
+<td><code>evaluation/load_test.py</code></td>
+<td>74</td>
+<td>Reply latency at 1, 3, 5 and 10 interviews at once.</td>
+</tr>
+<tr>
+<td><code>evaluation/regression/replay_judge.py</code></td>
+<td>135</td>
+<td>Regression check for the live answer judge, on the original 15 interviews.</td>
+</tr>
+<tr>
+<td><code>evaluation/rescore.py</code></td>
+<td>144</td>
+<td>Rescore every interview of a run with the model now on the background lane.</td>
+</tr>
+<tr>
+<td><code>evaluation/resume/bench_resume_scorer.py</code></td>
+<td>167</td>
+<td>Benchmark the Resume Scorer on evaluation-set résumés: speed, validity, consistency.</td>
+</tr>
+<tr>
+<td><code>evaluation/run_live.py</code></td>
+<td>295</td>
+<td>Run synthetic interviews from a scenario file against a running Alan.</td>
+</tr>
+<tr>
+<td><code>evaluation/scenarios.py</code></td>
+<td>191</td>
+<td>Builds the scenario sets the live runner reads.</td>
+</tr>
+<tr>
+<td><code>evaluation/scorecard.py</code></td>
+<td>60</td>
+<td>One score per candidate across a live run and its rescores: is the outcome repeatable?</td>
+</tr>
+<tr>
+<td><code>evaluation/synthesize.ps1</code></td>
+<td>12</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="reference-tools-11-files"><a class="hself" href="#reference-tools-11-files">Tools (11 files)</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Lines</th>
+<th>Purpose (docstring)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/benchmark_tech_reads.py</code></td>
+<td>72</td>
+<td>Offline, disposable SQLite comparison with the archived pre-change code.</td>
+</tr>
+<tr>
+<td><code>tools/ts_parity/shims/brainScoringShim.ts</code></td>
+<td>213</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tools/ts_parity/shims/domainScoringShim.ts</code></td>
+<td>81</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tools/ts_parity/shims/exports.ts</code></td>
+<td>35</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tools/ts_parity/shims/fraud_stack_shim.ts</code></td>
+<td>140</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tools/ts_parity/shims/location_v2Shim.ts</code></td>
+<td>57</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tools/ts_parity/shims/postSessionReportShim.ts</code></td>
+<td>110</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tools/ts_parity/shims/postSessionReportShimSetup.ts</code></td>
+<td>10</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tools/ts_parity/shims/postSessionShim.ts</code></td>
+<td>102</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tools/ts_parity/shims/tier4_content.ts</code></td>
+<td>34</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tools/ts_parity/shims/zodFuzz.ts</code></td>
+<td>243</td>
+<td></td>
+</tr>
+</tbody>
+</table></section><section class="chapter "><h1 id="reference-api-route-inventory-generated"><a class="hself" href="#reference-api-route-inventory-generated">API route inventory (generated)</a></h1>
+<p>126 route decorators. The full path is the router prefix plus the decorator path. The SPA fallback route in <code>main.py</code> serves the built frontend.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Full path</th>
+<th>Module</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/alan/monitoring/overview</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/alan/policies</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/alan/policies</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/alan/prompts</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/alan/prompts</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/copy_alan_ai_prompts</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/create_alan_ai_prompt</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/get_alan_ai_models</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/get_alan_ai_prompts</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/get_alan_challenges_for_prompts</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/admin/update_alan_ai_prompt</code></td>
+<td><code>api/admin_alan.py</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/alan_interview/{trackChallengeId}/load_problem</code></td>
+<td><code>api/alan_interview.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan_interview/{trackChallengeId}/submit</code></td>
+<td><code>api/alan_interview.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan_interview/{trackChallengeId}/test_status</code></td>
+<td><code>api/alan_interview.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/challenges/alan_interview/active</code></td>
+<td><code>api/alan_interview.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/challenges/alan_interview/status</code></td>
+<td><code>api/alan_interview.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/_ping</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/review/rescore</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/sessions</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/sessions/{sessionId}</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/sessions/{sessionId}/debug</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/sessions/{sessionId}/dispositions</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/review/sessions/{sessionId}/dispositions</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/sessions/{sessionId}/face_snapshots</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/sessions/{sessionId}/recording</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/sessions/{sessionId}/report</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/sessions/{sessionId}/summary</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/sessions/{sessionId}/transcript</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/{sessionId}/cost</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/{sessionId}/profile_snapshot</code></td>
+<td><code>api/alan_review.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/_ping</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/_self-check</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/sessions/{sessionId}/claim-graph</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/complete</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/consent</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/sessions/{sessionId}/current_turn</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/device-check</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/face_snapshot</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/feedback</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/leave</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/liveness</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/network_environment</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/network_telemetry</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/prepare_recording</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/proctoring_event</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/realtime_token</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/recording</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/screen_snapshot</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/speech_check</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/start</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/sessions/{sessionId}/status</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/turn_timing</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/turns</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/sessions/{sessionId}/turns/{turnId}/tts</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/utterance</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/challenge/{trackChallengeId}/network_probe</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/challenge/{trackChallengeId}/network_probe</code></td>
+<td><code>api/alan_sessions.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/tech/config</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/tech/problems</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/tech/problems/{problemId}</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/admin/tech/problems/{problemId}</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/tech/problems/{problemId}/status</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/tech/problems/{problemId}/verify</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/review/sessions/{sessionId}/tech</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/tech/hint</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/tech/run</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/tech/snapshot</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/sessions/{sessionId}/tech/state</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/alan/sessions/{sessionId}/tech/tick</code></td>
+<td><code>api/alan_tech.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/local/_pid</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/local/assignments</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/local/assignments</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/local/assignments/{trackChallengeId}/difficulty</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/local/candidates</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/local/candidates</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/local/candidates/{userId}</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/local/candidates/{userId}</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/local/candidates/{userId}/avatar</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/local/candidates/{userId}/resume</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/local/challenges</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/local/challenges</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/local/challenges/{challengeId}</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/local/coding-topics</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/local/documents/extract_text</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/local/health</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/local/jobs</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/local/login</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/local/sessions/{sessionId}/audio_timing</code></td>
+<td><code>api/local.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/_metrics</code></td>
+<td><code>api/media.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/alan/media/{path:path}</code></td>
+<td><code>api/media.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/metrics</code></td>
+<td><code>api/media.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/resume-jobs/{run_id}</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resume-jobs/{run_id}/cancel</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/resume-market</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resume-market</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/resume-market/{snapshot_id}</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/resumes</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resumes</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resumes/new</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/resumes/{document_id}</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/resumes/{document_id}</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resumes/{document_id}/analyze</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/resumes/{document_id}/ats</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>PATCH</td>
+<td><code>/api/resumes/{document_id}/content</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resumes/{document_id}/export</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resumes/{document_id}/match</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/resumes/{document_id}/original</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/resumes/{document_id}/report</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resumes/{document_id}/rewrite</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resumes/{document_id}/rewrite/{run_id}/{line_id}/dismiss</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resumes/{document_id}/validate</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/resumes/{document_id}/versions</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/resumes/{document_id}/versions/compare</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/resumes/{document_id}/versions/restore</code></td>
+<td><code>api/resume.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/local/voice</code></td>
+<td><code>api/voice_clone.py</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/local/voice/active</code></td>
+<td><code>api/voice_clone.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/local/voice/profiles</code></td>
+<td><code>api/voice_clone.py</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/local/voice/profiles/{profileId}</code></td>
+<td><code>api/voice_clone.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/local/voice/profiles/{profileId}/preview</code></td>
+<td><code>api/voice_clone.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/{full_path:path}</code></td>
+<td><code>main.py</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/health</code></td>
+<td><code>voice/server.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/synthesize</code></td>
+<td><code>voice/server.py</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/synthesize_stream</code></td>
+<td><code>voice/server.py</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/voices/{voice_id}</code></td>
+<td><code>voice/server.py</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/voices/{voice_id}</code></td>
+<td><code>voice/server.py</code></td>
+</tr>
+</tbody>
+</table></section><section class="chapter "><h1 id="reference-database-tables-generated"><a class="hself" href="#reference-database-tables-generated">Database tables (generated)</a></h1>
+<p>60 SQLAlchemy tables. Platform tables (<code>user_list_v4</code>, <code>dv2_*</code>, <code>ms2_*</code>, …) mirror the hosted platform's schema that Alan reads or writes.</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Model class</th>
+<th>Module</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>admin_user_v4</code></td>
+<td><code>AdminUserV4</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>alan_ai_models</code></td>
+<td><code>AlanAiModel</code></td>
+<td><code>models/alan/alan_ai_model.py</code></td>
+</tr>
+<tr>
+<td><code>alan_assignment_difficulty</code></td>
+<td><code>AlanAssignmentDifficulty</code></td>
+<td><code>models/alan/alan_assignment_difficulty.py</code></td>
+</tr>
+<tr>
+<td><code>alan_audit_log</code></td>
+<td><code>AlanAuditLog</code></td>
+<td><code>models/alan/alan_audit_log.py</code></td>
+</tr>
+<tr>
+<td><code>alan_brain_prompts</code></td>
+<td><code>AlanBrainPrompt</code></td>
+<td><code>models/alan/alan_brain_prompt.py</code></td>
+</tr>
+<tr>
+<td><code>alan_claims</code></td>
+<td><code>AlanClaim</code></td>
+<td><code>models/alan/alan_claim.py</code></td>
+</tr>
+<tr>
+<td><code>alan_code_runs</code></td>
+<td><code>AlanCodeRun</code></td>
+<td><code>tech/models.py</code></td>
+</tr>
+<tr>
+<td><code>alan_code_snapshots</code></td>
+<td><code>AlanCodeSnapshot</code></td>
+<td><code>tech/models.py</code></td>
+</tr>
+<tr>
+<td><code>alan_config</code></td>
+<td><code>AlanConfig</code></td>
+<td><code>models/alan/alan_config.py</code></td>
+</tr>
+<tr>
+<td><code>alan_contradictions</code></td>
+<td><code>AlanContradiction</code></td>
+<td><code>models/alan/alan_contradiction.py</code></td>
+</tr>
+<tr>
+<td><code>alan_evidence</code></td>
+<td><code>AlanEvidence</code></td>
+<td><code>models/alan/alan_evidence.py</code></td>
+</tr>
+<tr>
+<td><code>alan_final_reports</code></td>
+<td><code>AlanFinalReport</code></td>
+<td><code>models/alan/alan_final_report.py</code></td>
+</tr>
+<tr>
+<td><code>alan_interview_plans</code></td>
+<td><code>AlanInterviewPlan</code></td>
+<td><code>models/alan/alan_interview_plan.py</code></td>
+</tr>
+<tr>
+<td><code>alan_interview_session_feedback</code></td>
+<td><code>AlanInterviewSessionFeedback</code></td>
+<td><code>models/alan/alan_interview_session_feedback.py</code></td>
+</tr>
+<tr>
+<td><code>alan_interview_sessions</code></td>
+<td><code>AlanInterviewSession</code></td>
+<td><code>models/alan/alan_interview_session.py</code></td>
+</tr>
+<tr>
+<td><code>alan_interview_states</code></td>
+<td><code>AlanInterviewState</code></td>
+<td><code>models/alan/alan_interview_state.py</code></td>
+</tr>
+<tr>
+<td><code>alan_interview_summaries</code></td>
+<td><code>AlanInterviewSummary</code></td>
+<td><code>models/alan/alan_interview_summary.py</code></td>
+</tr>
+<tr>
+<td><code>alan_interview_turns</code></td>
+<td><code>AlanInterviewTurn</code></td>
+<td><code>models/alan/alan_interview_turn.py</code></td>
+</tr>
+<tr>
+<td><code>alan_liveness_results</code></td>
+<td><code>AlanLivenessResult</code></td>
+<td><code>models/alan/alan_liveness_result.py</code></td>
+</tr>
+<tr>
+<td><code>alan_llm_calls</code></td>
+<td><code>AlanLlmCall</code></td>
+<td><code>models/alan/alan_llm_call.py</code></td>
+</tr>
+<tr>
+<td><code>alan_local_credentials</code></td>
+<td><code>AlanLocalCredential</code></td>
+<td><code>models/alan/alan_local_credential.py</code></td>
+</tr>
+<tr>
+<td><code>alan_local_jobs</code></td>
+<td><code>AlanLocalJob</code></td>
+<td><code>models/alan/alan_local_job.py</code></td>
+</tr>
+<tr>
+<td><code>alan_local_turn_timings</code></td>
+<td><code>AlanLocalTurnTiming</code></td>
+<td><code>models/alan/alan_local_turn_timing.py</code></td>
+</tr>
+<tr>
+<td><code>alan_locks</code></td>
+<td><code>AlanLock</code></td>
+<td><code>models/alan/alan_lock.py</code></td>
+</tr>
+<tr>
+<td><code>alan_media_artifacts</code></td>
+<td><code>AlanMediaArtifact</code></td>
+<td><code>models/alan/alan_media_artifact.py</code></td>
+</tr>
+<tr>
+<td><code>alan_policy_configs</code></td>
+<td><code>AlanPolicyConfig</code></td>
+<td><code>models/alan/alan_policy_config.py</code></td>
+</tr>
+<tr>
+<td><code>alan_profile_snapshots</code></td>
+<td><code>AlanProfileSnapshot</code></td>
+<td><code>models/alan/alan_profile_snapshot.py</code></td>
+</tr>
+<tr>
+<td><code>alan_prompt_library</code></td>
+<td><code>AlanPromptLibrary</code></td>
+<td><code>models/alan/alan_prompt_library.py</code></td>
+</tr>
+<tr>
+<td><code>alan_reviewer_dispositions</code></td>
+<td><code>AlanReviewerDisposition</code></td>
+<td><code>models/alan/alan_reviewer_disposition.py</code></td>
+</tr>
+<tr>
+<td><code>alan_risk_flags</code></td>
+<td><code>AlanRiskFlag</code></td>
+<td><code>models/alan/alan_risk_flag.py</code></td>
+</tr>
+<tr>
+<td><code>alan_tech_decisions</code></td>
+<td><code>AlanTechDecision</code></td>
+<td><code>tech/models.py</code></td>
+</tr>
+<tr>
+<td><code>alan_tech_hints</code></td>
+<td><code>AlanTechHint</code></td>
+<td><code>tech/models.py</code></td>
+</tr>
+<tr>
+<td><code>alan_tech_scores</code></td>
+<td><code>AlanTechScore</code></td>
+<td><code>tech/models.py</code></td>
+</tr>
+<tr>
+<td><code>alan_tech_sections</code></td>
+<td><code>AlanTechSection</code></td>
+<td><code>tech/models.py</code></td>
+</tr>
+<tr>
+<td><code>alan_timeline_issues</code></td>
+<td><code>AlanTimelineIssue</code></td>
+<td><code>models/alan/alan_timeline_issue.py</code></td>
+</tr>
+<tr>
+<td><code>alan_timeline_nodes</code></td>
+<td><code>AlanTimelineNode</code></td>
+<td><code>models/alan/alan_timeline_node.py</code></td>
+</tr>
+<tr>
+<td><code>alan_track_scores</code></td>
+<td><code>AlanTrackScore</code></td>
+<td><code>models/alan/alan_track_score.py</code></td>
+</tr>
+<tr>
+<td><code>alan_transcripts</code></td>
+<td><code>AlanTranscript</code></td>
+<td><code>models/alan/alan_transcript.py</code></td>
+</tr>
+<tr>
+<td><code>alan_turn_evaluations</code></td>
+<td><code>AlanTurnEvaluation</code></td>
+<td><code>models/alan/alan_turn_evaluation.py</code></td>
+</tr>
+<tr>
+<td><code>alan_turn_state_snapshots</code></td>
+<td><code>AlanTurnStateSnapshot</code></td>
+<td><code>models/alan/alan_turn_state_snapshot.py</code></td>
+</tr>
+<tr>
+<td><code>alan_voice_profiles</code></td>
+<td><code>AlanVoiceProfile</code></td>
+<td><code>models/alan/alan_voice_profile.py</code></td>
+</tr>
+<tr>
+<td><code>developer_detail</code></td>
+<td><code>DeveloperDetail</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>dv2_challenge</code></td>
+<td><code>Dv2Challenge</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>dv2_challenge_pass_score</code></td>
+<td><code>Dv2ChallengePassScore</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>dv2_challenge_submit</code></td>
+<td><code>Dv2ChallengeSubmit</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>dv2_challenge_type</code></td>
+<td><code>Dv2ChallengeType</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>dv2_track_challenge</code></td>
+<td><code>Dv2TrackChallenge</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>dv2_track_challenge_session</code></td>
+<td><code>Dv2TrackChallengeSession</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>ms2_job</code></td>
+<td><code>Ms2Job</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>ms2_job_details</code></td>
+<td><code>Ms2JobDetails</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>resume_documents</code></td>
+<td><code>ResumeDocument</code></td>
+<td><code>models/resume.py</code></td>
+</tr>
+<tr>
+<td><code>resume_market_snapshots</code></td>
+<td><code>ResumeMarketSnapshot</code></td>
+<td><code>models/resume.py</code></td>
+</tr>
+<tr>
+<td><code>resume_runs</code></td>
+<td><code>ResumeRun</code></td>
+<td><code>models/resume.py</code></td>
+</tr>
+<tr>
+<td><code>resume_semantic_cache</code></td>
+<td><code>ResumeSemanticCache</code></td>
+<td><code>models/resume.py</code></td>
+</tr>
+<tr>
+<td><code>resume_versions</code></td>
+<td><code>ResumeVersion</code></td>
+<td><code>models/resume.py</code></td>
+</tr>
+<tr>
+<td><code>tech_problem_tests</code></td>
+<td><code>TechProblemTest</code></td>
+<td><code>tech/models.py</code></td>
+</tr>
+<tr>
+<td><code>tech_problems</code></td>
+<td><code>TechProblem</code></td>
+<td><code>tech/models.py</code></td>
+</tr>
+<tr>
+<td><code>tpm_countries</code></td>
+<td><code>TpmCountries</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>user_list_v4</code></td>
+<td><code>UserListV4</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+<tr>
+<td><code>vetting_video_recording</code></td>
+<td><code>VideoRecording</code></td>
+<td><code>models/platform.py</code></td>
+</tr>
+</tbody>
+</table></section><section class="chapter "><h1 id="reference-settings-generated"><a class="hself" href="#reference-settings-generated">Settings (generated)</a></h1>
+<p>Environment variable names found in the code and <code>.env.example</code>. The default column shows the fallback written in the code where one could be read statically; secret-like names never show a value. <code>.env</code> itself was not read.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Code default</th>
+<th>Referenced in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ALAN_ABANDON_SWEEP_INTERVAL_SECONDS</code></td>
+<td>86400</td>
+<td>.env.example, main.py</td>
+</tr>
+<tr>
+<td><code>ALAN_ADAPTIVE_ENDPOINTING</code></td>
+<td>—</td>
+<td>realtime_token_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_ADMIN_PASSWORD</code></td>
+<td>—</td>
+<td>create_admin.py</td>
+</tr>
+<tr>
+<td><code>ALAN_AI_PROMPTS</code></td>
+<td>—</td>
+<td>pageConstant.ts</td>
+</tr>
+<tr>
+<td><code>ALAN_ALLOW_REMOTE</code></td>
+<td>False</td>
+<td>.env.example, config.py, main.py, run.sh, security.py</td>
+</tr>
+<tr>
+<td><code>ALAN_AMD_BACKGROUND_LANE</code></td>
+<td>r9700</td>
+<td>.env.amd.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_AMD_CHECK_ONLY</code></td>
+<td>—</td>
+<td>run.sh</td>
+</tr>
+<tr>
+<td><code>ALAN_AMD_FAST_LANE</code></td>
+<td>9070xt</td>
+<td>.env.amd.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_AMD_GATEWAY_URL</code></td>
+<td>http://127.0.0.1:8090</td>
+<td>.env.amd.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_AMD_PROJECT</code></td>
+<td>alan-tech</td>
+<td>.env.amd.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_AMD_SANDBOX</code></td>
+<td>docker</td>
+<td>.env.amd.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_AMD_SUPPRESS_THINKING</code></td>
+<td>True</td>
+<td>.env.amd.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_ANSWER_CONTINUATION</code></td>
+<td>—</td>
+<td>.env.example, realtime_token_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_ANSWER_CONTINUATION_FLAG</code></td>
+<td>—</td>
+<td>realtime_token_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_ANTHROPIC_API_KEY</code></td>
+<td>—</td>
+<td>.env.example, brain_llm_client.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_AUTH_DISABLED</code></td>
+<td>True</td>
+<td>.env.example, App.tsx, LoginPage.tsx, alan_local_credential.py, auth.py, config.py, create</td>
+</tr>
+<tr>
+<td><code>ALAN_BACKUP_RETENTION_DAYS</code></td>
+<td>14</td>
+<td>.env.example, backup.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_BANK_SKIP_M5</code></td>
+<td>true</td>
+<td>domain_scoring_pipeline.py</td>
+</tr>
+<tr>
+<td><code>ALAN_BIND_HOST</code></td>
+<td>—</td>
+<td>main.py, run.sh, security.py</td>
+</tr>
+<tr>
+<td><code>ALAN_BIND_PORT</code></td>
+<td>—</td>
+<td>main.py</td>
+</tr>
+<tr>
+<td><code>ALAN_BRAIN_FALLBACK_ENABLED</code></td>
+<td>False</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_BRAIN_PROVIDER</code></td>
+<td>—</td>
+<td>alan_brain_prompt.py, index.tsx</td>
+</tr>
+<tr>
+<td><code>ALAN_BROWSER_SPEECH_RECOGNITION</code></td>
+<td>—</td>
+<td>.env.example, speech_to_text_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_BUILD_INFO</code></td>
+<td>—</td>
+<td>build_info.py, scorer.py</td>
+</tr>
+<tr>
+<td><code>ALAN_BUILD_SHA</code></td>
+<td>—</td>
+<td>build_info.py</td>
+</tr>
+<tr>
+<td><code>ALAN_BUILD_TAG</code></td>
+<td>—</td>
+<td>build_info.py, location_v2_extractor.py, m5_claim_scorer.py, m5_lightweight_scorer.py, m5_</td>
+</tr>
+<tr>
+<td><code>ALAN_CARTESIA_TTS_DEFAULT_VOICE_ID</code></td>
+<td>—</td>
+<td>constants.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CARTESIA_TTS_MODEL</code></td>
+<td>sonic-3.5</td>
+<td>cartesia_text_to_speech_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CARTESIA_TTS_VOICE_ID</code></td>
+<td>—</td>
+<td>cartesia_text_to_speech_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CARTESIA_TURN_DETECTION</code></td>
+<td>—</td>
+<td>constants.py, realtime_token_service.py, turn_detection.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CARTESIA_TURN_DETECTION_FLAG</code></td>
+<td>—</td>
+<td>realtime_token_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CARTESIA_TURN_LIMITS</code></td>
+<td>—</td>
+<td>constants.py, turn_detection.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CARTESIA_TURN_PROFILE</code></td>
+<td>—</td>
+<td>constants.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CARTESIA_TURN_PROFILES</code></td>
+<td>—</td>
+<td>answerCapture.ts, constants.py, turn_detection.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CARTESIA_TURN_THRESHOLD_FIELDS</code></td>
+<td>—</td>
+<td>constants.py, turn_detection.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CLAIM_EXTRACTION_JOB_QUEUE</code></td>
+<td>—</td>
+<td>claim_extraction_service.py, queues.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CONSENT_TEXT_VERSION</code></td>
+<td>—</td>
+<td>constants.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CONSENT_VERSION</code></td>
+<td>—</td>
+<td>session_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CORRECTNESS_REVIEW</code></td>
+<td>true</td>
+<td>response_evaluator.py</td>
+</tr>
+<tr>
+<td><code>ALAN_CURRENT_INTERVIEW_TYPE</code></td>
+<td>—</td>
+<td>constants.py, session_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_DATABASE_URL</code></td>
+<td>f</td>
+<td>.env.example, backup.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_DATA_DIR</code></td>
+<td>str(PROJECT_ROOT /</td>
+<td>.env.example, alan_face_smoke.py, backup.py, config.py, face_verify_config.py, plan_cache.</td>
+</tr>
+<tr>
+<td><code>ALAN_DISABLE_JOB_WORKERS</code></td>
+<td>—</td>
+<td>.env.example, main.py</td>
+</tr>
+<tr>
+<td><code>ALAN_DISABLE_PIPELINES</code></td>
+<td>—</td>
+<td>tier4_runner.py</td>
+</tr>
+<tr>
+<td><code>ALAN_DISABLE_SWEEPER</code></td>
+<td>—</td>
+<td>.env.example, main.py</td>
+</tr>
+<tr>
+<td><code>ALAN_DOMAIN_INTERVIEW_TYPE</code></td>
+<td>—</td>
+<td>domain_interview.py, domain_track_resolver.py, evaluator_warm_up.py, interview_summary_ser</td>
+</tr>
+<tr>
+<td><code>ALAN_END_COMPLETE_MS</code></td>
+<td>—</td>
+<td>realtime_token_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_END_MIC_ONLY_MS</code></td>
+<td>—</td>
+<td>realtime_token_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_END_TRAILING_MS</code></td>
+<td>—</td>
+<td>realtime_token_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_EVENTS</code></td>
+<td>—</td>
+<td>alan_mixpanel_service.py, orchestrator_service.py, post_session_pipeline_service.py, sessi</td>
+</tr>
+<tr>
+<td><code>ALAN_FACE_MODELS_DIR</code></td>
+<td>—</td>
+<td>.env.example, alan_face_smoke.py, config.py, face_verify_config.py, tier4_runner.py</td>
+</tr>
+<tr>
+<td><code>ALAN_FACE_RECOGNITION_INPUT</code></td>
+<td>—</td>
+<td>.env.example, config.py, tier4_runner.py</td>
+</tr>
+<tr>
+<td><code>ALAN_FEATURE_ENABLED</code></td>
+<td>True</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_FIDELITY_MODE</code></td>
+<td>improved</td>
+<td>.env.example, brain_orchestrator.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_FRAUD_NEEDS_INTEGRITY_SIGNAL</code></td>
+<td>true</td>
+<td>m5_tiered_rules.py</td>
+</tr>
+<tr>
+<td><code>ALAN_INSTANT_ACK</code></td>
+<td>—</td>
+<td>realtime_token_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_INTERVIEW</code></td>
+<td>—</td>
+<td>ChallengesPage.tsx, <strong>init</strong>.py, _platform.py, alan_session_media.py, assert_alan_intervie</td>
+</tr>
+<tr>
+<td><code>ALAN_INTERVIEWER_UNAVAILABLE_MESSAGE</code></td>
+<td>—</td>
+<td>InterviewFlow.tsx, Screens.tsx, constants.py, orchestrator_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_INTERVIEWER_UNAVAILABLE_REASON</code></td>
+<td>—</td>
+<td>constants.py, orchestrator_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_INTERVIEW_DEFAULT_PROMPT</code></td>
+<td>—</td>
+<td><strong>init</strong>.py, constants.py</td>
+</tr>
+<tr>
+<td><code>ALAN_INTERVIEW_VIRTUAL_PROBLEM_ID</code></td>
+<td>—</td>
+<td><strong>init</strong>.py, constants.py</td>
+</tr>
+<tr>
+<td><code>ALAN_JOB_JANITOR_SECONDS</code></td>
+<td>120</td>
+<td>.env.example, queues.py</td>
+</tr>
+<tr>
+<td><code>ALAN_JOB_POLL_SECONDS</code></td>
+<td>1.0</td>
+<td>.env.example, queues.py</td>
+</tr>
+<tr>
+<td><code>ALAN_JOB_RUNNING_STALE_SECONDS</code></td>
+<td>1800</td>
+<td>.env.example, queues.py</td>
+</tr>
+<tr>
+<td><code>ALAN_JOB_STALE_SECONDS</code></td>
+<td>600</td>
+<td>.env.example, queues.py</td>
+</tr>
+<tr>
+<td><code>ALAN_JOB_WORKERS</code></td>
+<td>2</td>
+<td>.env.example, config.py, fraud_stack_pipeline.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_API_KEY</code></td>
+<td>(not shown)</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_BACKGROUND_MAX_WAIT_S</code></td>
+<td>900</td>
+<td>.env.example, brain_llm_client.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_BASE_URL</code></td>
+<td>http://localhost:11434/v1</td>
+<td>.env.example, brain_fallback_policy.py, config.py, run.sh</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_CB_THRESHOLD</code></td>
+<td>5</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_CB_WINDOW_MS</code></td>
+<td>30000</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_FAST_BASE_URL</code></td>
+<td>—</td>
+<td>.env.example, brain_llm_client.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_FAST_MODEL</code></td>
+<td>—</td>
+<td>.env.example, brain_llm_client.py, config.py, import_prompts.py, seed.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_JSON_MODE</code></td>
+<td>True</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_JSON_SCHEMA</code></td>
+<td>True</td>
+<td>.env.example, brain_llm_client.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_KEEP_ALIVE</code></td>
+<td>-1</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_LIVE_PRIORITY_WINDOW_S</code></td>
+<td>60</td>
+<td>.env.example, brain_llm_client.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_LOG_RETENTION_DAYS</code></td>
+<td>30</td>
+<td>.env.example, llm_call_log_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_MAX_CONCURRENT</code></td>
+<td>2</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_MODEL</code></td>
+<td>qwen2.5:7b-instruct</td>
+<td>.env.example, brain_llm_client.py, config.py, import_prompts.py, seed.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_NUM_CTX</code></td>
+<td>16384</td>
+<td>.env.amd.example, .env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_NUM_CTX_FAST</code></td>
+<td>8192</td>
+<td>.env.amd.example, .env.example, brain_llm_client.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_NUM_CTX_MAX</code></td>
+<td>32768</td>
+<td>.env.example, brain_llm_client.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_REPEATABLE</code></td>
+<td>(_env(</td>
+<td>config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_RUNTIME</code></td>
+<td>default</td>
+<td>.env.amd.example, amd_runtime.py, config.py, run.sh</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_SEED</code></td>
+<td>42</td>
+<td>config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_THINK_CALL_TYPES</code></td>
+<td>m1_plan</td>
+<td>.env.amd.example, .env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_TIMEOUT_MULTIPLIER</code></td>
+<td>4</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_VISION_MODEL</code></td>
+<td>—</td>
+<td>.env.amd.example, .env.example, HealthPage.tsx, brain_llm_client.py, config.py, seed.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LLM_WARM_UP</code></td>
+<td>True</td>
+<td>.env.example, brain_llm_client.py, brain_orchestrator.py, config.py, evaluator_warm_up.py</td>
+</tr>
+<tr>
+<td><code>ALAN_LOG_LEVEL</code></td>
+<td>INFO</td>
+<td>.env.example, main.py</td>
+</tr>
+<tr>
+<td><code>ALAN_MAX_RECORDING_SECONDS</code></td>
+<td>—</td>
+<td>orchestrator_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_MAX_REQUEST_BYTES</code></td>
+<td>str(25 * 1024 * 1024</td>
+<td>.env.example, main.py</td>
+</tr>
+<tr>
+<td><code>ALAN_MEDIA_SECRET</code></td>
+<td>(not shown)</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_MEDIA_URL_TTL_SECONDS</code></td>
+<td>3600</td>
+<td>.env.example, config.py, media_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_METRICS_PREFIX</code></td>
+<td>—</td>
+<td>metrics.py</td>
+</tr>
+<tr>
+<td><code>ALAN_METRICS_TOKEN</code></td>
+<td>(not shown)</td>
+<td>.env.example, media.py</td>
+</tr>
+<tr>
+<td><code>ALAN_MONITORING</code></td>
+<td>—</td>
+<td><strong>init</strong>.py, pageConstant.ts</td>
+</tr>
+<tr>
+<td><code>ALAN_OPENAI_MODEL_TTS</code></td>
+<td>—</td>
+<td>open_ai_text_to_speech_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_OPENAI_TTS_BASE_URL</code></td>
+<td>—</td>
+<td>open_ai_text_to_speech_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_OPENAI_TTS_VOICE</code></td>
+<td>—</td>
+<td>open_ai_text_to_speech_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_PLAN_CACHE</code></td>
+<td>true</td>
+<td>plan_cache.py</td>
+</tr>
+<tr>
+<td><code>ALAN_PLAN_CACHE_MAX_ENTRIES</code></td>
+<td>500</td>
+<td>.env.example, plan_cache.py</td>
+</tr>
+<tr>
+<td><code>ALAN_PLAN_CACHE_TTL_HOURS</code></td>
+<td>168</td>
+<td>plan_cache.py</td>
+</tr>
+<tr>
+<td><code>ALAN_PORT</code></td>
+<td>—</td>
+<td>main.py</td>
+</tr>
+<tr>
+<td><code>ALAN_POST_SESSION_JOB_QUEUE</code></td>
+<td>—</td>
+<td>post_session_pipeline_service.py, queues.py</td>
+</tr>
+<tr>
+<td><code>ALAN_POST_SESSION_RESCORE</code></td>
+<td>true</td>
+<td>answer_rescorer.py, response_evaluator.py</td>
+</tr>
+<tr>
+<td><code>ALAN_PRE_SESSION_JOB_QUEUE</code></td>
+<td>—</td>
+<td>queues.py</td>
+</tr>
+<tr>
+<td><code>ALAN_PROMPT_PLAN_CACHE_PREFIX</code></td>
+<td>—</td>
+<td>constants.py, prompt_selector_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_PROMPT_PLAN_CACHE_TTL_SECONDS</code></td>
+<td>14400</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_RD_ENABLED</code></td>
+<td>—</td>
+<td>config.py, tier4_runner.py</td>
+</tr>
+<tr>
+<td><code>ALAN_REALITY_DEFENDER_API_KEY</code></td>
+<td>—</td>
+<td>.env.example, audio_pipeline.py, config.py, tier4_runner.py</td>
+</tr>
+<tr>
+<td><code>ALAN_REALITY_DEFENDER_BASE_URL</code></td>
+<td>https://api.prd.realitydefender.xyz</td>
+<td>.env.example, config.py, tier4_runner.py</td>
+</tr>
+<tr>
+<td><code>ALAN_REALITY_DEFENDER_ENABLED</code></td>
+<td>—</td>
+<td>.env.example, audio_pipeline.py, config.py, tier4_runner.py</td>
+</tr>
+<tr>
+<td><code>ALAN_RECORDING_READY_TIMEOUT_MS</code></td>
+<td>—</td>
+<td>orchestrator_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_REQUIRE_LLM_AT_STARTUP</code></td>
+<td>—</td>
+<td>amd_runtime.py</td>
+</tr>
+<tr>
+<td><code>ALAN_RESUME_MODEL_REVISION</code></td>
+<td>—</td>
+<td>.env.example, semantic.py</td>
+</tr>
+<tr>
+<td><code>ALAN_RESUME_OCR</code></td>
+<td>true</td>
+<td>.env.example, documents.py</td>
+</tr>
+<tr>
+<td><code>ALAN_RESUME_OCR_LANGUAGE</code></td>
+<td>eng</td>
+<td>.env.example, documents.py</td>
+</tr>
+<tr>
+<td><code>ALAN_RESUME_PDF_FONT</code></td>
+<td>—</td>
+<td>.env.example, exports.py</td>
+</tr>
+<tr>
+<td><code>ALAN_RESUME_SCORER</code></td>
+<td>True</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_REVIEWER_SESSIONS</code></td>
+<td>—</td>
+<td>SessionDetail.tsx, SessionList.tsx, pageConstant.ts</td>
+</tr>
+<tr>
+<td><code>ALAN_RUN_CHECK_ONLY</code></td>
+<td>—</td>
+<td>run.sh</td>
+</tr>
+<tr>
+<td><code>ALAN_SCORECARD_JOB_QUEUE</code></td>
+<td>—</td>
+<td>post_session_pipeline_service.py, queues.py</td>
+</tr>
+<tr>
+<td><code>ALAN_SKIP_SEED</code></td>
+<td>—</td>
+<td>.env.example, main.py</td>
+</tr>
+<tr>
+<td><code>ALAN_STT_PROVIDER</code></td>
+<td>auto</td>
+<td>.env.amd.example, .env.example, HealthPage.tsx, check_speech.py, config.py, local.py, spee</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_</code></td>
+<td>—</td>
+<td><strong>init</strong>.py, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_ALLOW_UNJAILED</code></td>
+<td>—</td>
+<td>.env.example, sandbox.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_DOCKER_NODE</code></td>
+<td>node:20-alpine</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_DOCKER_PYTHON</code></td>
+<td>python:3.12-alpine</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_FEEDBACK_LLM</code></td>
+<td>True</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_FILLER_ACK</code></td>
+<td>True</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_HIDDEN_TIMEOUT_S</code></td>
+<td>12.0</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_HINT_LLM</code></td>
+<td>False</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_INTERVIEW_TYPE</code></td>
+<td>—</td>
+<td>alan_tech.py, claim_extraction_service.py, constants.py, orchestrator_service.py, plan.py,</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_M1_LLM</code></td>
+<td>False</td>
+<td>.env.example, config.py, plan.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_MAX_CODE_BYTES</code></td>
+<td>60000</td>
+<td>config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_MAX_OUTPUT_BYTES</code></td>
+<td>16 * 1024 * 1024</td>
+<td>config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_NODE</code></td>
+<td>node</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_OBSERVER_EVERY</code></td>
+<td>3</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_OBSERVER_LLM</code></td>
+<td>True</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_PYTHON</code></td>
+<td>python3</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_RUN_TIMEOUT_S</code></td>
+<td>6.0</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TECH_SANDBOX</code></td>
+<td>local</td>
+<td>.env.example, config.py, sandbox.py</td>
+</tr>
+<tr>
+<td><code>ALAN_THINKING_FILLER</code></td>
+<td>—</td>
+<td>.env.example, realtime_token_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_THINKING_FILLER_MS</code></td>
+<td>—</td>
+<td>.env.example, realtime_token_service.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TTS_DEFAULT_VOICE</code></td>
+<td>—</td>
+<td>constants.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TTS_PROVIDER</code></td>
+<td>browser</td>
+<td>.env.amd.example, .env.example, browser_text_to_speech_service.py, cartesia_text_to_speech</td>
+</tr>
+<tr>
+<td><code>ALAN_TTS_VOICE</code></td>
+<td>Samantha</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TURN_DETECTION</code></td>
+<td>—</td>
+<td>.env.example, realtime_token_service.py, turn_detection.py</td>
+</tr>
+<tr>
+<td><code>ALAN_TURN_PROFILE</code></td>
+<td>patient</td>
+<td>.env.example, config.py, realtime_token_service.py, turn_detection.py</td>
+</tr>
+<tr>
+<td><code>ALAN_VOICE_DEVICE</code></td>
+<td>—</td>
+<td>server.py, start_voice.ps1</td>
+</tr>
+<tr>
+<td><code>ALAN_VOICE_DIR</code></td>
+<td>—</td>
+<td>server.py</td>
+</tr>
+<tr>
+<td><code>ALAN_VOICE_PORT</code></td>
+<td>—</td>
+<td>server.py</td>
+</tr>
+<tr>
+<td><code>ALAN_VOICE_PRIORITY</code></td>
+<td>high</td>
+<td>server.py</td>
+</tr>
+<tr>
+<td><code>ALAN_VOICE_SERVER_URL</code></td>
+<td>—</td>
+<td>voice_clone.py</td>
+</tr>
+<tr>
+<td><code>ALAN_VOICE_STEPS</code></td>
+<td>—</td>
+<td>server.py, start_voice.ps1</td>
+</tr>
+<tr>
+<td><code>ALAN_WHISPER_COMPUTE_TYPE</code></td>
+<td>int8</td>
+<td>config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_WHISPER_CPU_THREADS</code></td>
+<td>0</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_WHISPER_DEVICE</code></td>
+<td>auto</td>
+<td>.env.amd.example, .env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_WHISPER_MODEL</code></td>
+<td>base.en</td>
+<td>.env.example, config.py</td>
+</tr>
+<tr>
+<td><code>ALAN_WHISPER_PRELOAD</code></td>
+<td>True</td>
+<td>.env.example, config.py, main.py</td>
+</tr>
+<tr>
+<td><code>ALAN_WHISPER_VOCABULARY</code></td>
+<td>(_env(</td>
+<td>.env.example, HealthPage.tsx, check_speech.py, config.py, orchestrator_service.py, speech_</td>
+</tr>
+<tr>
+<td><code>JWT_SECRET</code></td>
+<td>(not shown)</td>
+<td>.env.example, auth.py, config.py, create_admin.py, run.sh, security.py</td>
+</tr>
+</tbody>
+</table></section><section class="chapter "><h1 id="reference-llm-call-types-generated"><a class="hself" href="#reference-llm-call-types-generated">LLM call types (generated)</a></h1>
+<p>From <code>CALL_TIMEOUTS_MS</code>, <code>CALL_RETRIES</code> and <code>FAST_TIER_CALL_TYPES</code> in <code>brain_llm_client.py</code>. Budgets are multiplied by <code>ALAN_LLM_TIMEOUT_MULTIPLIER</code> (default 4) for local models; résumé calls use 10 s, capped at 45 s, with no retries.</p>
+<table>
+<thead>
+<tr>
+<th>Call type</th>
+<th>Budget</th>
+<th>Retries</th>
+<th>Tier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>m0_claim_extractor</code></td>
+<td>60 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m1_plan</code></td>
+<td>240 s</td>
+<td>1</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m4_evaluator_fast</code></td>
+<td>15 s</td>
+<td>1</td>
+<td>live</td>
+</tr>
+<tr>
+<td><code>m4_liveness</code></td>
+<td>15 s</td>
+<td>1</td>
+<td>live</td>
+</tr>
+<tr>
+<td><code>m5_scorer</code></td>
+<td>120 s</td>
+<td>1</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m5_scorer_summary</code></td>
+<td>120 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m5_scorer_lightweight</code></td>
+<td>30 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m5_location_extractor</code></td>
+<td>30 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m5_tier4_face</code></td>
+<td>60 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m5_tier4_curtain</code></td>
+<td>60 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m5_tier4_video</code></td>
+<td>60 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m1_domain</code></td>
+<td>240 s</td>
+<td>1</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m1_domain_compact</code></td>
+<td>120 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m4_domain</code></td>
+<td>15 s</td>
+<td>1</td>
+<td>live</td>
+</tr>
+<tr>
+<td><code>m4_correctness_review</code></td>
+<td>30 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m5_answer_rescore</code></td>
+<td>60 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m5_scorer_domain</code></td>
+<td>90 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>cx_scorer</code></td>
+<td>60 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>evidence_extractor</code></td>
+<td>60 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>evidence_consolidator</code></td>
+<td>60 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>contradiction_detector</code></td>
+<td>60 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>interview_summary</code></td>
+<td>60 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>dynamic_followup</code></td>
+<td>15 s</td>
+<td>1</td>
+<td>live</td>
+</tr>
+<tr>
+<td><code>classification</code></td>
+<td>5 s</td>
+<td>1</td>
+<td>live</td>
+</tr>
+<tr>
+<td><code>tone_check</code></td>
+<td>15 s</td>
+<td>1</td>
+<td>live</td>
+</tr>
+<tr>
+<td><code>m1_tech</code></td>
+<td>120 s</td>
+<td>1</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m4_tech</code></td>
+<td>15 s</td>
+<td>1</td>
+<td>live</td>
+</tr>
+<tr>
+<td><code>tech_hint</code></td>
+<td>10 s</td>
+<td>1</td>
+<td>live</td>
+</tr>
+<tr>
+<td><code>tech_observer</code></td>
+<td>30 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m5_tech</code></td>
+<td>120 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+<tr>
+<td><code>m5_tech_feedback</code></td>
+<td>90 s</td>
+<td>3</td>
+<td>background</td>
+</tr>
+</tbody>
+</table></section><section class="chapter "><h1 id="reference-seed-prompts-generated"><a class="hself" href="#reference-seed-prompts-generated">Seed prompts (generated)</a></h1>
+<table>
+<thead>
+<tr>
+<th>Prompt file</th>
+<th>Lines</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>README.md</code></td>
+<td>96</td>
+</tr>
+<tr>
+<td><code>defaults/classification.md</code></td>
+<td>63</td>
+</tr>
+<tr>
+<td><code>defaults/contradiction_detector.md</code></td>
+<td>85</td>
+</tr>
+<tr>
+<td><code>defaults/cx_scorer.md</code></td>
+<td>47</td>
+</tr>
+<tr>
+<td><code>defaults/dynamic_followup.md</code></td>
+<td>65</td>
+</tr>
+<tr>
+<td><code>defaults/evidence_extractor.md</code></td>
+<td>97</td>
+</tr>
+<tr>
+<td><code>defaults/interview_summary.md</code></td>
+<td>63</td>
+</tr>
+<tr>
+<td><code>defaults/m0_claim_extractor.md</code></td>
+<td>88</td>
+</tr>
+<tr>
+<td><code>defaults/m1_domain.md</code></td>
+<td>179</td>
+</tr>
+<tr>
+<td><code>defaults/m1_plan.md</code></td>
+<td>145</td>
+</tr>
+<tr>
+<td><code>defaults/m1_tech.md</code></td>
+<td>28</td>
+</tr>
+<tr>
+<td><code>defaults/m4_domain.md</code></td>
+<td>198</td>
+</tr>
+<tr>
+<td><code>defaults/m4_evaluator_fast.md</code></td>
+<td>201</td>
+</tr>
+<tr>
+<td><code>defaults/m4_tech.md</code></td>
+<td>46</td>
+</tr>
+<tr>
+<td><code>defaults/m5_location_extractor.md</code></td>
+<td>37</td>
+</tr>
+<tr>
+<td><code>defaults/m5_scorer.md</code></td>
+<td>120</td>
+</tr>
+<tr>
+<td><code>defaults/m5_scorer_domain.md</code></td>
+<td>131</td>
+</tr>
+<tr>
+<td><code>defaults/m5_scorer_lightweight.md</code></td>
+<td>68</td>
+</tr>
+<tr>
+<td><code>defaults/m5_scorer_summary.md</code></td>
+<td>75</td>
+</tr>
+<tr>
+<td><code>defaults/m5_tech.md</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>defaults/m5_tech_feedback.md</code></td>
+<td>19</td>
+</tr>
+<tr>
+<td><code>defaults/m5_tier4_curtain.md</code></td>
+<td>26</td>
+</tr>
+<tr>
+<td><code>defaults/m5_tier4_face.md</code></td>
+<td>26</td>
+</tr>
+<tr>
+<td><code>defaults/m5_tier4_video.md</code></td>
+<td>29</td>
+</tr>
+<tr>
+<td><code>defaults/tech_hint.md</code></td>
+<td>15</td>
+</tr>
+<tr>
+<td><code>defaults/tech_observer.md</code></td>
+<td>21</td>
+</tr>
+</tbody>
+</table></section><section class="chapter "><h1 id="reference-test-files-generated"><a class="hself" href="#reference-test-files-generated">Test files (generated)</a></h1>
+<p>1322 test functions in 108 files (parametrised tests expand further at run time).</p>
+<table>
+<thead>
+<tr>
+<th>Test file</th>
+<th>Test functions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parity/test_parity_alan_constants.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_alan_helpers.py</code></td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_answer_continuation.py</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_brain_orchestrator.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_brain_orchestrator_helpers.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_brain_pure_helpers.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_brain_scoring_helpers.py</code></td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_brain_scoring_pipeline.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_chronology_engine.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_claim_extraction_pure.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_claim_normalizer.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_domain_candidate_context.py</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_domain_scoring_pipeline.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_domain_track_resolver.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_entities.py</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_fraud_stack_rules.py</code></td>
+<td>19</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_interview_summary_helpers.py</code></td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_json_repair.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_location_v2.py</code></td>
+<td>19</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_m1_normalizers.py</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_m4_v13_ack_planner.py</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_m5_aggregator_tiered.py</code></td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_m5_scorer_classes.py</code></td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_m5_signals_integrity.py</code></td>
+<td>13</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_monitoring_rates.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_orchestrator_features.py</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_plan_generator.py</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_post_session_pipeline_service.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_post_session_report_services.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_prompt_selector.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_repositories.py</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_response_evaluator.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_reviewer_helpers.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_role_resolver.py</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_scoring_service.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_session_transitions.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_stability_pure.py</code></td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_tier4_face_geometry.py</code></td>
+<td>15</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_tier4_pure.py</code></td>
+<td>11</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_tone_gate.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_transcript_pairs.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_turing_resume_normalizer.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_turn_detection.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>parity/test_parity_zod_schemas.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>test_alan_monitoring_service.py</code></td>
+<td>14</td>
+</tr>
+<tr>
+<td><code>test_amd_runtime.py</code></td>
+<td>14</td>
+</tr>
+<tr>
+<td><code>test_answer_continuation.py</code></td>
+<td>15</td>
+</tr>
+<tr>
+<td><code>test_api_smoke.py</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td><code>test_brain_llm_content.py</code></td>
+<td>19</td>
+</tr>
+<tr>
+<td><code>test_brain_scoring_pipeline.py</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td><code>test_cartesia_turn_profile.py</code></td>
+<td>17</td>
+</tr>
+<tr>
+<td><code>test_claim_extraction_scenarios.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>test_claim_upsert.py</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td><code>test_document_text.py</code></td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>test_domain_ack_and_payload.py</code></td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>test_domain_resume_text.py</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td><code>test_domain_scoring_pipeline_scenarios.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>test_domain_track_e2e.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>test_fraud_stack_e2e.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>test_gap_b20_resume.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>test_gap_durable_jobs.py</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td><code>test_gap_fidelity_fixes.py</code></td>
+<td>13</td>
+</tr>
+<tr>
+<td><code>test_gap_liveness.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>test_gap_security.py</code></td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>test_gap_stt_backup_metrics.py</code></td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>test_hardening.py</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>test_interview_quality.py</code></td>
+<td>39</td>
+</tr>
+<tr>
+<td><code>test_interview_tuning.py</code></td>
+<td>23</td>
+</tr>
+<tr>
+<td><code>test_json_repair.py</code></td>
+<td>11</td>
+</tr>
+<tr>
+<td><code>test_live_room_fixes.py</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>test_llm_brain_client.py</code></td>
+<td>35</td>
+</tr>
+<tr>
+<td><code>test_llm_local_controls.py</code></td>
+<td>20</td>
+</tr>
+<tr>
+<td><code>test_llm_response_evaluator_b10.py</code></td>
+<td>16</td>
+</tr>
+<tr>
+<td><code>test_local_audio.py</code></td>
+<td>15</td>
+</tr>
+<tr>
+<td><code>test_local_gap_fixes.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>test_location_v2.py</code></td>
+<td>43</td>
+</tr>
+<tr>
+<td><code>test_locks.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>test_m1_normalizers.py</code></td>
+<td>64</td>
+</tr>
+<tr>
+<td><code>test_m4_v13_ack_planner.py</code></td>
+<td>37</td>
+</tr>
+<tr>
+<td><code>test_m5_claim_aggregate.py</code></td>
+<td>42</td>
+</tr>
+<tr>
+<td><code>test_m5_fraud_stack.py</code></td>
+<td>40</td>
+</tr>
+<tr>
+<td><code>test_m5_scoring_sc30_counter_rules.py</code></td>
+<td>14</td>
+</tr>
+<tr>
+<td><code>test_m5_tiered.py</code></td>
+<td>90</td>
+</tr>
+<tr>
+<td><code>test_orchestrator_features.py</code></td>
+<td>23</td>
+</tr>
+<tr>
+<td><code>test_post_session_pipeline_service.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>test_question_bank.py</code></td>
+<td>19</td>
+</tr>
+<tr>
+<td><code>test_resume_workspace.py</code></td>
+<td>15</td>
+</tr>
+<tr>
+<td><code>test_reviewer_admin_services.py</code></td>
+<td>19</td>
+</tr>
+<tr>
+<td><code>test_role_coding_bank.py</code></td>
+<td>21</td>
+</tr>
+<tr>
+<td><code>test_role_resolver.py</code></td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>test_route_parity.py</code></td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>test_screen_snapshot.py</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td><code>test_session_orchestrator_scenarios.py</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>test_speech_vocabulary.py</code></td>
+<td>11</td>
+</tr>
+<tr>
+<td><code>test_start_interview_mode.py</code></td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>test_start_interview_orchestrator.py</code></td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>test_stt_metrics.py</code></td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>test_stt_outage.py</code></td>
+<td>14</td>
+</tr>
+<tr>
+<td><code>test_stt_token_mint.py</code></td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>test_stt_token_retry.py</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>test_tech_e2e.py</code></td>
+<td>18</td>
+</tr>
+<tr>
+<td><code>test_tech_optimization.py</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>test_tech_units.py</code></td>
+<td>56</td>
+</tr>
+<tr>
+<td><code>test_tier4_audio.py</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>test_tier4_face_models.py</code></td>
+<td>34</td>
+</tr>
+<tr>
+<td><code>test_tier4_pipelines.py</code></td>
+<td>48</td>
+</tr>
+<tr>
+<td><code>test_topic_coding_bank.py</code></td>
+<td>16</td>
+</tr>
+<tr>
+<td><code>test_voice_clone.py</code></td>
+<td>17</td>
+</tr>
+</tbody>
+</table></section></body></html>

@@ -1,0 +1,439 @@
+- id: Q25
+  short: "Parts, not labels: designing an LLM judge"
+  area: "AI and machine learning"
+  level: Senior
+  title: "A small live model labels interview answers ('specific', 'tooGeneric', …) and often gets the label wrong while noticing the right properties. How would you redesign the judge?"
+  concepts: ["decomposed evaluation", "rubric anchors", "explainability", "model proposes, code decides"]
+  expects: "Decompose into orthogonal, checkable parts; deterministic combination with rubric anchors; robustness to fluency and length; storage for audit; evaluation plan."
+  assumptions: "8B live model with ~15 s budget; reviewers need to understand scores; a labelled dataset exists."
+  answer: |
+    Ask the model for **parts** it can judge reliably, each a short enum: relevance (yes/partly/no), specificity (concrete/general/none), completeness (complete/partial/missing), evidence (own work/team/hypothetical/none), intent (answer/refusal/don't know/question/meta), contradiction (none/résumé/earlier), correctness (sound/flawed/wrong/unclear), verification (yes/no). Then decide in code: the label, whether to follow up, what to ask about (the missing part), and a 1–5 score on the rubric's anchors. Length never enters the formula.
+
+    Why: the combination step is where the small model was inconsistent; code makes it identical for every candidate, auditable (store the parts with each answer), and tunable without re-prompting. Correctness and verification address the original blind spot: a confident, specific, wrong answer used to pass as "specific". Alan made exactly this change in Rounds 4–5 and then measured it on 1,215 labelled answers.
+  reasoning: |
+    1. Find the failure: label drift and missing correctness dimension.
+    2. Choose parts that are observable in the text.
+    3. Map parts to the human rubric's anchors (1 = incorrect … 5 = core task + verification).
+    4. Keep the model's own label as a fallback when parts are missing.
+    5. Evaluate against labels on held-out roles and a length baseline.
+  diagram: dims_to_score
+  code: |
+    ```python
+    def answer_score(d):
+        if d["intent"] in ("meta", "question"): return None
+        if d["intent"] in ("refusal", "dont_know") or d["relevance"] == "no": return 1
+        if d["correctness"] == "wrong": return 1
+        if d["correctness"] == "flawed": return 2
+        s = {"missing": 2, "partial": 3, "complete": 4}.get(d["completeness"], 3)
+        if s == 4 and d["verification"] == "yes": s = 5
+        if d["specificity"] == "none": s = min(s, 2)
+        elif d["specificity"] == "general": s = min(s, 3)
+        if d["relevance"] == "partly": s = min(s, 3)
+        if d["contradiction"] in ("resume", "earlier"): s = min(s, 2)
+        return s
+    print(answer_score(dict(intent="answer", relevance="yes", correctness="sound", completeness="complete",
+                            verification="yes", specificity="general", contradiction="none")))
+    # 3
+    ```
+  complexity: "O(1) per answer; the cost is the model call, unchanged."
+  example: |
+    "Retrain and promote whenever drift crosses the threshold" — specific and fluent, but promoting without validation is flawed → score 2, follow-up asks how they would check the new model. Under the old label scheme it could pass as 'specific'.
+  alternatives: |
+    - Better prompt for the label (still inconsistent).
+    - Larger live model (Gemma 12B: 92.1 % agreement but 8.6 s per judgement here).
+    - Fine-tuned classifier (data prepared in `evaluation/finetune/`, not run).
+  tradeoffs: "Parts add output tokens and require a mapping you must maintain; they give consistency and explanations in return."
+  edge: |
+    - Missing or invalid parts → fall back to the model's label, no score.
+    - Terse expert answers can be marked 'general'; the background re-scorer's ladder avoids capping sound terse wording.
+  testing: "Unit tests over the parts table; dataset grader replay comparing with labels and the length-only baseline; within-length-bin agreement."
+  repo: "`brain/answer_assessment.py` (`DIMENSIONS`, `parse_dims`, `assess`, `answer_score`, `focus`, `established_by`); prompts `m4_domain` local-1.6, `m4_evaluator_fast` local-1.5. Chapter 9."
+  followups:
+    - q: "How did the redesign perform?"
+      a: "Grader replay on 1,215 answers went from Spearman 0.624 to 0.731 and MAE 0.87 to 0.54 between runs 1 and 2 (together with the other Round 6 changes), still below the leaky length baseline of 0.82."
+    - q: "What stops a long answer from scoring high?"
+      a: "Length is not an input; completeness and correctness must be judged complete and sound, and caps apply for vagueness and contradictions."
+  wrong: |
+    - "Ask for a 1–5 score directly" — the model's numbers drift and reward fluency.
+    - "Average several labels" — averages noise, not judgement quality.
+  takeaway: "Have the model extract observable parts and let code turn them into decisions and scores."
+
+- id: Q26
+  short: "A judge that loses to a length baseline"
+  area: "AI and machine learning"
+  level: Staff
+  title: "Your answer judge reaches Spearman 0.73 against labels, but scoring answers by their length alone reaches 0.82. Is the judge useless? How do you evaluate it honestly?"
+  concepts: ["label leakage", "baselines", "stratified evaluation", "held-out folds", "construct validity"]
+  expects: "Recognise leakage, avoid using length, evaluate within length strata and at decision level, report both, and fix the dataset."
+  assumptions: "Labels were written by people who wrote longer answers for better candidates; the product must not reward verbosity."
+  answer: |
+    Not useless — the baseline exploits a **dataset artefact**. If better answers in the dataset are systematically longer, length predicts labels without measuring quality; a judge that ignores length correctly cannot match it on raw correlation. Using length would make the product reward verbosity — the wrong construct.
+
+    Evaluate honestly: (1) **stratify** by length bins and report agreement within bins (Alan's run 1: 0.34–0.62 within similar-length bins), (2) evaluate at the **decision** level the product uses (candidate-level verdicts, false fails vs false passes), (3) test on **held-out roles** (tune on folds 1–3, report fold 4), (4) build adversarial cases (long-but-wrong, short-but-right) where the baseline fails, (5) fix the data: length-balanced training/evaluation sets (Alan's fine-tuning data is length-balanced).
+  reasoning: |
+    1. Ask why a trivial feature works → leakage.
+    2. Decide whether the feature is valid for the product → no.
+    3. Remove its effect by stratification.
+    4. Measure what matters (decisions) on unseen roles.
+  diagram: chart_eval_runs
+  code: |
+    ```python
+    def within_bins(pairs, bins=5):
+        # pairs: (length, label, score)
+        pairs = sorted(pairs)
+        size = max(1, len(pairs) // bins)
+        out = []
+        for i in range(0, len(pairs), size):
+            chunk = pairs[i:i + size]
+            out.append(spearman([p[2] for p in chunk], [p[1] for p in chunk]))
+        return out
+    ```
+  complexity: "O(n log n) for sorting and ranks."
+  example: |
+    Personal review of the 11 biggest disagreements found the label right in 9: Alan's errors were terse expert answers scored low and confident wrong answers scored high — both independent of length, which is the evaluation you want to drive improvements.
+  alternatives: |
+    - Partial correlation controlling for length.
+    - Regress label on length and evaluate the judge on residuals.
+  tradeoffs: "Stratified metrics are noisier (fewer samples per bin) but measure the right thing; raw correlation is stable but misleading."
+  edge: |
+    - Too many bins → unstable estimates; report n per bin.
+    - Length-balanced resampling can drop rare classes.
+  testing: "Report raw, within-bin and decision-level metrics for every change; include adversarial sets in regression."
+  repo: "`evaluation/dataset/grade_answers.py` (length baseline, length bins), `evaluation/README.md` ('The length-only baseline is the bar to beat'), `evaluation/finetune/build_sft.py` (length-balanced rows). Chapter 10."
+  followups:
+    - q: "Would adding length as a feature help the product?"
+      a: "It would raise correlation on this dataset and hurt real candidates — rewarding verbosity is exactly what the rubric forbids."
+    - q: "How do you know held-out improvements are real?"
+      a: "Check fold 4 and the noise floor; Round 6e reverted an 'implication' change that improved folds 1–3 but not fold 4."
+  wrong: |
+    - "Beat the baseline by adding length."
+    - "Correlation 0.73 < 0.82, so the judge is worse."
+  takeaway: "When a trivial baseline wins, suspect leakage; evaluate within strata and at the decision level on held-out data."
+
+- id: Q27
+  short: "Set a pass bar and a human-review band"
+  area: "AI and machine learning"
+  level: Staff
+  title: "Given per-candidate mean scores and labels for 69 interviews, how do you choose an automatic pass threshold and a band that routes uncertain cases to a recruiter?"
+  concepts: ["threshold selection", "cost-sensitive decisions", "confusion matrices", "calibration", "human-in-the-loop"]
+  expects: "Define costs, sweep thresholds, choose a band from error analysis, validate out of sample, and monitor drift."
+  assumptions: "False fails (good candidate rejected silently) are worse than false passes (caught later); recruiters can review some volume."
+  answer: |
+    Treat it as a cost-sensitive classification. (1) Fix the score definition first (Alan anchored per-question scores and changed the live/background blend before touching the bar). (2) Sweep thresholds and compute the confusion matrix at each; weight false fails above false passes. (3) Pick the bar where false fails reach ~0 with acceptable false passes. (4) Add a **review band** just above the bar: passes inside it go to a recruiter, so most remaining false passes get human eyes. (5) Choose the band width from where false passes cluster and from recruiter capacity. (6) Validate on held-out data and monitor drift.
+
+    Alan's numbers after the blend change: bar 3.3, band 0.3. On run 2 rescored: 19 automatic passes (15 labelled pass), 25 borderline to a recruiter (18), 25 fails (1 labelled pass). Earlier, at 3.5 with the old scoring, there were no false fails but more automatic false passes.
+  reasoning: |
+    1. Make scores right before choosing thresholds.
+    2. Express costs explicitly.
+    3. Use the band to convert uncertainty into review, not errors.
+  diagram: chart_bank_bar
+  code: |
+    ```python
+    def sweep(cands, bars, band):
+        for bar in bars:
+            auto = [c for c in cands if c.score >= bar + band]
+            border = [c for c in cands if bar <= c.score < bar + band]
+            fail = [c for c in cands if c.score < bar]
+            yield bar, sum(not c.good for c in auto), sum(c.good for c in fail), len(border)
+    ```
+  complexity: "O(B·n) for B candidate bars."
+  example: |
+    At 3.3/0.3: automatic false passes = 19 − 15 = 4; false fails = 1; review load 25 of 69 (36 %). Accuracy treating borderline as pass = (33 + 24)/69 = 0.83.
+  alternatives: |
+    - Probability calibration (isotonic/Platt) then a threshold on probability.
+    - Per-role bars (needs more data per role).
+  tradeoffs: "A wider band reduces silent errors and raises recruiter workload; a higher bar trades false passes for false fails."
+  edge: |
+    - Small samples: one candidate moves accuracy by 1.4 points; avoid over-fitting the bar.
+    - Distribution shift when real candidates replace synthetic ones.
+  testing: "Offline rescoring (`rescore_offline.py`) for every change; held-out fold report; live spot checks (Round 6d checked five interviews)."
+  repo: "`brain/question_bank.py` `BANK_PASS_SCORE = 3.3`, `BANK_REVIEW_BAND = 0.3`, `bank_decision`; log.md Rounds 6b and 6d. Chapters 10–11."
+  followups:
+    - q: "Why recalibrate the bar after changing the blend?"
+      a: "The blend removed leniency, so all scores moved down ~0.2 for strong candidates; an unchanged bar would have failed good candidates."
+    - q: "How do you monitor drift in production?"
+      a: "Track the share of borderline and automatic passes over time, recruiter overrides, and the live-vs-background lean (`questionBank.liveLean`)."
+  wrong: |
+    - "Maximise accuracy" without costs.
+    - Tuning the bar and evaluating on the same candidates without a held-out check.
+  takeaway: "Fix scores first, then choose thresholds by explicit costs, and use a review band to turn uncertainty into human attention."
+
+- id: Q28
+  short: "Stop an LLM interviewer repeating itself"
+  area: "AI and machine learning"
+  level: Intermediate
+  title: "An LLM interviewer asks the same question twice, reads prompt examples aloud and re-asks for facts the candidate already gave. How do you fix this systematically?"
+  concepts: ["deterministic guards", "similarity", "memory", "evidence ledger", "prompt hygiene"]
+  expects: "Measure first, add memory and deterministic checks around the model, clean prompts, and verify with counts."
+  assumptions: "Conversation history is available per turn; questions come from a plan and a live follow-up writer."
+  answer: |
+    Measure the failure (count repeats per interview), then put **code** around the model:
+
+    1. Read the interview's questions and answers once per turn (memory).
+    2. Before speaking, compare the candidate question with every asked question after stripping leading acknowledgements; skip if similarity ≥ 0.8.
+    3. Skip planned "how many years" questions when the years are known.
+    4. Keep an evidence ledger per stage (parts already established) and tell the follow-up writer what not to ask.
+    5. Write re-asks from code (the open question), not by the model — the model had copied a prompt example 9 times.
+    6. Remove copyable examples from prompts; use "you" phrasing in plan goals.
+    7. Re-ask off-target answers once, then move on.
+    Then re-measure. Alan's counts: questions asked again 39 → 19 → 16 over three runs; prompt example read aloud 9 → 0.
+  reasoning: |
+    1. Quantify.
+    2. Identify which component produces each failure (planner, follow-up writer, re-ask).
+    3. Replace probabilistic behaviour with deterministic checks where possible.
+    4. Verify with the same counts.
+  diagram: brain_turn
+  code: |
+    ```python
+    LEADING_ACK = re.compile(r"^\s*(?:got it|right|okay|sure|thanks)[,.!—-]*\s*", re.I)
+    def already_asked(q, asked, threshold=0.8):
+        core = LEADING_ACK.sub("", q)
+        return any(similarity(core, LEADING_ACK.sub("", a)) >= threshold for a in asked)
+    ```
+  complexity: "O(Q·L) per check for Q asked questions of length L."
+  example: |
+    "Right — how did you test it?" vs earlier "How did you test it?" → after stripping, identical → skipped.
+  alternatives: |
+    - Put the full history in the prompt and instruct "do not repeat" (helps, but not reliably).
+    - Embedding similarity for paraphrased repeats.
+  tradeoffs: "Deterministic guards are reliable and testable but can block a legitimate deliberate re-ask; allow one explicit re-ask path."
+  edge: |
+    - Candidate asks "can you repeat that?" — a repeat is correct then.
+    - Two different questions with shared boilerplate — tune the threshold and strip prefixes.
+  testing: "Unit tests per guard; run-level counts in live evaluations (Alan's REPORT.md tables)."
+  repo: "`brain/conversation_guard.py` (`count_similar_questions`, `SIMILAR_QUESTION_THRESHOLD = 0.8`, `duration_already_given`, `clean_spoken_line`, `off_target_reask`), `brain_orchestrator._skip_redundant_stages`, `answer_assessment.established_by`. Chapters 9 and 11."
+  followups:
+    - q: "Why not just give the model more context?"
+      a: "It already had it; small models still drift. Code checks make the behaviour a guarantee."
+    - q: "How do you avoid over-blocking?"
+      a: "Keep thresholds high, strip only known prefixes, and preserve the explicit 'repeat please' path."
+  wrong: |
+    - "Lower the temperature" — repetition is not randomness.
+    - "Add 'never repeat' in capitals to the prompt."
+  takeaway: "Measure conversational failures, then enforce memory and non-repetition with deterministic guards around the model."
+
+- id: Q29
+  short: "Design a question-bank interview product"
+  area: "Senior system design"
+  level: Senior
+  title: "Recruiters for 20 roles want to supply their own interview questions (or have them generated from the job description) and get a pass/fail with evidence. Design it."
+  concepts: ["product design", "caching", "generation safeguards", "scoring", "concurrency"]
+  expects: "Requirements, configuration model, generation with quality filters, caching per job, interview flow, scoring and verdict, review loop, metrics."
+  assumptions: "Local LLMs (8B live, 27B background); hundreds of interviews per week; recruiters non-technical."
+  answer: |
+    **Requirements.** Functional: recruiter lists questions or chooses "auto" with a count; candidates are asked them verbatim with method follow-ups; each answer gets a 1–5 score with reasons; a verdict with a borderline review path. Non-functional: no LLM plan wait for fixed banks, consistent questions per job, explainable scores, < 3 s turn latency.
+
+    **Configuration.** `alan_configuration.question_bank`: a list of `{question, …}` or `"auto"` with `question_bank_count`. Build the plan in code: opening, one stage per question (`bank1…bankN`), candidate questions, close; no LLM call.
+
+    **Auto generation.** Background model writes N practical case questions from the JD under strict rules (≤ 40 words, one ask, no trivia/definitions/yes-no). Filter in code (patterns for trivia and two-ask questions, length). Cache per job (payload has no candidate data), keyed by inputs; a per-key lease lock makes concurrent sessions wait instead of generating twice. Warm the bank when the challenge is saved.
+
+    **Interview.** Ask verbatim; the live judge returns parts; follow-ups probe method only ("how would you…", never "in your past project"), at most one per question by default.
+
+    **Scoring.** Final answer score = 0.4·live + 0.6·background (context-free re-score after the interview). Per-question score = direct answer, lifted by at most 1 by a probe. Verdict = mean ≥ 3.3; < 3.6 → recruiter. Unanswered = 1. Store every answer's live, background and final scores for offline recalibration.
+
+    **Review.** Report shows a card per question with scores and flags answers ≤ 2; recruiters confirm borderline passes.
+  reasoning: |
+    1. Remove the slow, variable step (LLM planning) for fixed banks.
+    2. Make generation safe and cached for auto banks.
+    3. Separate live conversation from final scoring.
+    4. Make the verdict tunable offline.
+  diagram: chart_combine
+  code: |
+    ```python
+    def build_bank_plan(questions):
+        stages = [{"stageId": f"bank{i+1}", "question": q["question"], "depthBudget": 1}
+                  for i, q in enumerate(questions[:40])]
+        return {"version": "M1_domain_bank_1", "stages": [opening()] + stages + [candidate_questions(), close()]}
+    ```
+  complexity: "Plan build O(N); scoring O(answers)."
+  example: |
+    10 auto questions written in ~17 s on the 27B; the second session for the same job read them from cache (log.md Round 6e).
+  alternatives: |
+    - LLM-written plans per candidate (personalised but slow and inconsistent across candidates).
+    - Fixed rubric per role with scripted follow-ups (no generation, more authoring work).
+  tradeoffs: "Verbatim banks give fairness and speed but less personalisation; auto banks reduce authoring but need filters and review."
+  edge: |
+    - Bank longer than the interview → `MAX_BANK_QUESTIONS = 40`; coding round can spread questions by time.
+    - Candidate asks for clarification → answered from FAQ/JD.
+    - Generated question invalid → dropped; too few left → regenerate.
+  testing: "Unit tests for plan build, question score, verdict; offline rescoring on stored runs; live smoke tests."
+  repo: "`brain/question_bank.py` (`build_bank_plan`, `AUTO_BANK_SYSTEM`, `clean_auto_bank`, `question_score`, `bank_decision`), `answer_rescorer.combine`, `api/local._warm_auto_question_bank`, `locks.held` for bank generation. Chapters 10–11."
+  followups:
+    - q: "Why score with a context-free background model?"
+      a: "The live judge scored the same answer +0.71 higher when it saw earlier turns; the background re-score without history removes most of that halo."
+    - q: "How do you keep auto questions consistent across candidates for the same job?"
+      a: "Generate once per job and cache; candidate data is never in the generation payload."
+  wrong: |
+    - "Generate a fresh bank per candidate" — unfair comparisons.
+    - "Average every answer in a stage" — follow-up probes inflate scores.
+  takeaway: "Banks trade personalisation for fairness and speed; make generation cached and filtered, and score with a blend you can recalibrate offline."
+
+- id: Q30
+  short: "A fair hint policy for coding interviews"
+  area: "Senior system design"
+  level: Senior
+  title: "Design when and how an automated coding interviewer gives hints, so that candidates in the same situation get the same help and the score reflects it."
+  concepts: ["policy engines", "state machines", "fairness", "scoring penalties"]
+  expects: "Objective 'stuck' signal, hint levels with triggers, spacing, time-aware escalation, penalties in scoring, candidate-requested hints, audit."
+  assumptions: "Heartbeat every ~5 s with editor activity; visible test runs; section time budgets."
+  answer: |
+    Compute **stuck minutes** in code from activity: time since the last meaningful code change, newly passing test, stated approach, hint or phase start; add bonuses for a failing-run streak, an observer "no progress" flag and no stated approach. Define four levels (nudge, direction, concrete, reveal) with thresholds (e.g. 4/3/3/2 minutes), at least 2 minutes between hints, level 3 also when ≤ 10 minutes remain, level 4 only when ≤ 6 minutes remain and nothing works. Candidate requests go through the same ladder. Scoring subtracts penalties per level from problem solving (0/0.25/0.75/1.5) and caps it at 2 after a reveal. Every hint is stored with level, time and trigger for reviewers.
+
+    The model only phrases hints (optionally); the decision is deterministic, so two candidates with the same activity get the same hint at the same time.
+  reasoning: |
+    1. Replace the subjective "stuck" judgement with a formula over observable events.
+    2. Escalate gradually, spaced, and time-aware.
+    3. Price help into the score transparently.
+    4. Log everything.
+  diagram: hint_ladder
+  code: |
+    ```python
+    def hint_due(level, stuck, minutes_left, since_last_hint, working):
+        if since_last_hint is not None and since_last_hint < 2.0: return False
+        if level == 4: return minutes_left <= 6 and not working and stuck >= 2.0
+        if level == 3 and minutes_left <= 10 and stuck >= 1.5: return True
+        return stuck >= {1: 4.0, 2: 3.0, 3: 3.0}[level]
+    ```
+  complexity: "O(1) per heartbeat; runs every ~5 s."
+  example: |
+    Last change 3.5 min ago, two failing runs, approach stated: stuck = 3.5 + 1.0 = 4.5 ≥ 4 → level-1 nudge. A later level-2 hint costs 0.25 on problem solving.
+  alternatives: |
+    - Hints only on request (unfair to quiet candidates).
+    - LLM decides hints from the transcript (inconsistent, latency).
+  tradeoffs: "Fixed thresholds are fair and explainable but not tuned per problem difficulty; calibrate with real timings."
+  edge: |
+    - Candidate typing constantly but making no progress (noise edits) — 'meaningful change' must ignore whitespace and trivial edits.
+    - Hidden tab — heartbeats continue from the editor's timer.
+    - Already-solved problem — no hints even if idle.
+  testing: "Table-driven tests of `hint_due` and `stuck_minutes`; end-to-end interview with scripted activity; scoring tests for penalties."
+  repo: "`tech/policy.py` (`stuck_minutes`, `hint_due`, `tick`), `tech/constants.py` (`HINT_STUCK_MINUTES`, `DEFAULT_HINT_PENALTY`, `HINT_L3_TIME_LEFT_MIN`, `HINT_L4_TIME_LEFT_MIN`, `REVEAL_PROBLEM_SOLVING_CAP`), `tech/scoring.adjust_section`. Chapter 12."
+  followups:
+    - q: "Why put the penalty on problem solving and not on coding?"
+      a: "Hints give away parts of the approach, which is what problem solving measures; coding quality is still the candidate's own."
+    - q: "How would you calibrate thresholds?"
+      a: "From time-to-progress distributions per difficulty level in real interviews; set thresholds near a high percentile of normal thinking time."
+  wrong: |
+    - "Let the model decide when someone is stuck."
+    - Unpriced hints — scores no longer comparable.
+  takeaway: "Make 'stuck' a deterministic function of observable activity, escalate hints on a schedule, and price them into the score."
+
+- id: Q31
+  short: "Coding: select a problem by topic, role and difficulty"
+  area: "Data structures and algorithms"
+  level: Intermediate
+  title: "Implement `choose(pool, count, target, topics, families, seed, exclude)` that returns problem ids: recruiter topics first (in listed order), then problems for the role family within one difficulty step of the target, then closest difficulty, then least-used, with a stable pseudo-random tie-break per interview."
+  concepts: ["lexicographic sorting", "stable tie-breaking", "hashing"]
+  expects: "A clear sort key, correct tier logic, deterministic tie-break, exclusion handling, complexity and tests."
+  assumptions: "Pool of ~50 dicts {id, difficulty, topics, roles, exposure}; seed unique per interview."
+  answer: |
+    Build a tuple key per problem; Python sorts tuples lexicographically, so earlier elements dominate. Topic tier: 0 if the problem has a chosen topic (with its position in the recruiter's list as the next key), else 1. Role tier: 0 if a listed role family is among the problem's roles and its difficulty is within one of the target, else 1, followed by which family (primary first). Then absolute difficulty distance, exposure count, and finally SHA-1 of `seed:id` as a deterministic tie-break that differs per interview. Sort once, skip excluded ids, take `count`.
+  reasoning: |
+    1. Encode priorities as ordered key elements.
+    2. Compute tiers as 0/1 so "has property" sorts first.
+    3. Use a hash for ties to rotate problems fairly without nondeterminism.
+  diagram: problem_rank
+  code: |
+    ```python
+    import hashlib
+
+    def choose(pool, count, target, topics=(), families=(), seed="s", exclude=()):
+        def key(p):
+            hits = [topics.index(t) for t in p["topics"] if t in topics]
+            topic_tier, topic_order = (0, min(hits)) if hits else (1, 0)
+            tagged = [families.index(r) for r in p["roles"] if r in families]
+            role_tier, fam = (0, min(tagged)) if tagged and abs(p["difficulty"] - target) <= 1 else (1, 0)
+            tie = hashlib.sha1(f"{seed}:{p['id']}".encode()).hexdigest()
+            return (topic_tier, topic_order, role_tier, abs(p["difficulty"] - target), fam, p["exposure"], tie)
+        out = []
+        for p in sorted(pool, key=key):
+            if p["id"] not in exclude:
+                out.append(p["id"])
+            if len(out) == count:
+                break
+        return out
+
+    pool = [dict(id="valid_brackets", difficulty=1, topics=["stack"], roles=["general"], exposure=9),
+            dict(id="match_orders", difficulty=4, topics=["heaps"], roles=["quant"], exposure=0),
+            dict(id="vwap", difficulty=2, topics=["arrays"], roles=["quant"], exposure=0),
+            dict(id="edit_distance", difficulty=4, topics=["dynamic_programming"], roles=["general"], exposure=1)]
+    print(choose(pool, 1, 4, families=["quant"]), choose(pool, 1, 4, topics=["dynamic_programming"], families=["quant"]))
+    # ['match_orders'] ['edit_distance']
+    ```
+  complexity: "O(P log P) time for P problems (one SHA-1 per problem), O(P) memory. For huge pools, a heap gives O(P log count)."
+  example: |
+    Quant, target 4, no topics: match_orders (role tier 0, distance 0) wins; vwap is a quant problem but two difficulty steps away, so its role tier is 1; edit_distance is not tagged quant. With topics ["dynamic_programming"], edit_distance wins on the first key.
+  alternatives: |
+    - Weighted scoring function (sum of weighted features) — tunable but trade-offs between features become implicit and harder to reason about.
+    - Random choice within filtered candidates — simpler but repeats and unfair difficulty.
+  tradeoffs: "Lexicographic keys make priorities explicit and testable but cannot express 'slightly worse topic but much better difficulty' trade-offs."
+  edge: |
+    - Empty pool or all excluded → fewer than count results.
+    - Pinned problem ids should bypass the sort (Alan does this first).
+    - Topic aliases ("dp") need normalisation.
+  testing: "Table-driven tests per priority; determinism (same seed → same choice); rotation (different seeds → different ties); property: result never contains excluded ids."
+  repo: "`tech/problem_bank.choose_from_pool` (11-element key incl. level listed, section topics, relevance), `profile.infer_role_families`, `constants.CODING_TOPICS`. Chapter 12."
+  followups:
+    - q: "Why hash the seed instead of `random.shuffle`?"
+      a: "A hash is stable for the interview (re-planning gives the same choice) and reproducible in tests, yet varies across interviews."
+    - q: "How does Alan stop everyone getting the same problem?"
+      a: "Exposure count is a sort key, and seen problems per user are excluded."
+  wrong: |
+    - Sorting by difficulty first — recruiter topics would be ignored.
+    - Using Python's built-in `hash()` — randomised per process, so not reproducible.
+  takeaway: "Express ranked priorities as a tuple sort key with a deterministic hash tie-break."
+
+- id: Q32
+  short: "Design a secure code-execution service"
+  area: "Senior system design"
+  level: Staff
+  title: "Design the service that runs candidates' code for an interview platform: isolation, resource limits, test protocol, scaling and abuse handling."
+  concepts: ["sandboxing", "containers", "microVMs", "resource limits", "job scheduling", "threat modelling"]
+  expects: "Threat model, isolation choice with justification, limits, harness protocol, hidden tests, capacity math, scaling and monitoring."
+  assumptions: "Up to 200 concurrent coding sessions; Python and JavaScript; visible runs on demand, hidden tests after the interview."
+  answer: |
+    **Threats**: infinite loops, memory/disk/process exhaustion, network exfiltration and lateral movement, privilege escalation, reading test answers, kernel exploits.
+
+    **Isolation**: containers with strict flags as the baseline — no network, read-only root, small tmpfs, memory/CPU/PID limits, no-new-privileges, non-root user, seccomp default profile, pinned local images (`--pull=never`), force-removal on timeout. For a multi-tenant service add a stronger boundary: gVisor or Firecracker microVMs, on dedicated runner hosts with no access to internal networks or secrets.
+
+    **Protocol**: function-style problems; a harness calls the function per test with JSON arguments and prints one JSON line per case; expected outputs never enter the sandbox; comparison modes (exact, unordered, float, any-of) outside. Partial results survive timeouts.
+
+    **Scheduling**: a run queue with leased slots per runner host; per-session rate limits (token bucket); priority for visible runs (candidate waiting) over hidden suites.
+
+    **Capacity**: visible runs average one per 30–60 s per session, ~1 s CPU each (cold containers slower). 200 sessions → ~3.3–6.7 runs/s → with warm pools and ~1.5 s wall time, L = λW ≈ 10 concurrent sandboxes → 2–3 runner hosts with headroom. Hidden suites (12 s × 2 suites per section) run asynchronously after interviews.
+
+    **Monitoring**: run latency p95, timeouts, OOM kills, escape-attempt signals (blocked syscalls), queue depth.
+  reasoning: |
+    1. Enumerate threats; map each to a control.
+    2. Choose isolation strength by tenancy.
+    3. Keep secrets (expected outputs) out of the sandbox.
+    4. Size with Little's Law.
+  diagram: sandbox_layers
+  code: |
+    ```text
+    docker run --rm --pull=never --network none --read-only --tmpfs /tmp:size=16m \
+      --memory 256m --cpus 1 --pids-limit 64 --security-opt no-new-privileges \
+      -v /runs/<id>:/code:ro python:3.12-alpine python /code/harness.py
+    ```
+  complexity: "Per run O(tests × solution cost) bounded by the timeout."
+  example: |
+    Little's Law: λ = 200 sessions / 40 s ≈ 5 runs/s; W ≈ 1.5 s warm → L ≈ 7.5 concurrent sandboxes; at 1 CPU each, two 8-core hosts with 30 % headroom.
+  alternatives: |
+    - WebAssembly runtimes for supported languages (fast start, strong isolation, limited libraries).
+    - Hosted judges (Judge0-like services).
+    - Client-side execution in the browser (no server risk, but tests can be tampered with).
+  tradeoffs: "Containers start fast and are simple but share the kernel; microVMs add isolation at some start-up cost; WASM is fastest but language-limited."
+  edge: |
+    - Fork bombs → PID limit; output floods → output cap; zombie containers → force removal and periodic sweeps.
+    - Time-of-check/time-of-use on mounted code → mount read-only copies.
+    - Cold starts on Windows Docker > 5 s → warm pools.
+  testing: "Red-team test suite (network, fork bomb, disk fill, /proc reads); reference solutions must pass every test in the sandbox (Alan runs both references)."
+  repo: "`tech/sandbox.py` (Docker flags, `_limits` rlimits, `_unjailed` refusal, `outputs_match`, `_grade`), `tech/workspace.run_visible`, hidden suites in `tech/scoring.py`, `test_role_coding_bank.py`. Chapter 13."
+  followups:
+    - q: "Why must expected outputs stay outside the sandbox?"
+      a: "Code inside could read them and print them; comparing outside makes the harness output the only signal."
+    - q: "Why does Alan refuse the local runner on Linux/Windows by default?"
+      a: "Without macOS sandbox-exec it only has rlimits — no filesystem or network isolation — so it requires an explicit opt-in."
+  wrong: |
+    - "Run code in a subprocess with a timeout" — no isolation.
+    - "Containers are VMs" — they share the kernel.
+  takeaway: "Treat candidate code as hostile: layered isolation, limits, secrets outside the sandbox, and capacity planned with Little's Law."

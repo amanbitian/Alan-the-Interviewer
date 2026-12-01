@@ -1,0 +1,213 @@
+--- a/backend/alan/tech/brain.py
++++ b/backend/alan/tech/brain.py
+@@ -1012,9 +1012,8 @@
+             snap = _latest_snapshot(session_id, sec["sectionId"])
+             if snap is not None:
+                 language, code = snap.language, snap.code
+-            runs = _section_runs(session_id, sec["sectionId"])
+-            if runs:
+-                r = runs[-1]
++            r = _latest_run(session_id, sec["sectionId"])
++            if r is not None:
+                 last_run = {"passed": r.passed, "failed": r.failed, "total": r.total, "errorKind": r.error_kind}
+         return {
+             "sessionId": session_id,
+@@ -1059,6 +1058,19 @@
+     return snap.code if snap is not None else ""
+ 
+ 
++def _latest_run(session_id: str, section_id: str) -> Optional[AlanCodeRun]:
++    """State polling needs one summary, never the full test-result history."""
++    from sqlalchemy.orm import load_only
++
++    with db_session() as s:
++        return s.scalars(
++            select(AlanCodeRun)
++            .options(load_only(AlanCodeRun.passed, AlanCodeRun.failed, AlanCodeRun.total, AlanCodeRun.error_kind))
++            .where(AlanCodeRun.session_id == session_id, AlanCodeRun.section_id == section_id, AlanCodeRun.kind == "visible")
++            .order_by(desc(AlanCodeRun.created_at), desc(AlanCodeRun.id)).limit(1)
++        ).first()
++
++
+ def _section_runs(session_id: str, section_id: str, kind: str = "visible") -> list[AlanCodeRun]:
+     with db_session() as s:
+         return list(
+@@ -1081,13 +1093,24 @@
+ def load_activity(session_id: str, section_id: str, ts: dict, heartbeat: dict) -> dict[str, Any]:
+     with db_session() as s:
+         snaps = list(
+-            s.scalars(
+-                select(AlanCodeSnapshot)
++            s.execute(
++                select(AlanCodeSnapshot.id, AlanCodeSnapshot.seq, AlanCodeSnapshot.created_at,
++                       AlanCodeSnapshot.chars_added, AlanCodeSnapshot.observer)
+                 .where(AlanCodeSnapshot.session_id == session_id, AlanCodeSnapshot.section_id == section_id)
+                 .order_by(desc(AlanCodeSnapshot.seq)).limit(40)
+             ).all()
+         )
+-    runs = _section_runs(session_id, section_id)
++        # Keep exact policy history, but don't deserialize every test payload.
++        runs = list(s.execute(
++            select(AlanCodeRun.id, AlanCodeRun.passed, AlanCodeRun.failed,
++                   AlanCodeRun.total, AlanCodeRun.error_kind, AlanCodeRun.error, AlanCodeRun.created_at)
++            .where(AlanCodeRun.session_id == session_id, AlanCodeRun.section_id == section_id, AlanCodeRun.kind == "visible")
++            .order_by(AlanCodeRun.created_at, AlanCodeRun.id)
++        ).all())
++        last_results = s.scalar(select(AlanCodeRun.results).where(AlanCodeRun.id == runs[-1].id)) if runs else []
++        latest_code = s.scalar(
++            select(AlanCodeSnapshot.code).where(AlanCodeSnapshot.id == snaps[0].id)
++        ) if snaps else ""
+     meaningful = next((x for x in snaps if x.chars_added >= 8), None)
+     last_run = runs[-1] if runs else None
+     streak = 0
+@@ -1108,7 +1131,7 @@
+             "passed": last_run.passed, "failed": last_run.failed, "total": last_run.total,
+             "errorKind": last_run.error_kind, "error": last_run.error, "at": _ms(last_run.created_at),
+         }
+-        fail = next((c for c in (last_run.results or []) if not c.get("passed")), None)
++        fail = next((c for c in (last_results or []) if not c.get("passed")), None)
+         if fail is not None:
+             lr.update(
+                 failingArgs=fail.get("args"), failingActual=fail.get("actual"), failingExpected=fail.get("expected"),
+@@ -1118,7 +1141,7 @@
+             lr["failingKey"] = f"err:{last_run.error_kind}:{(last_run.error or '')[:40]}"
+     typing_at = heartbeat.get("lastTypingAt") or (_ms(snaps[0].created_at) if snaps else None)
+     return {
+-        "codeChars": len(snaps[0].code.strip()) if snaps else 0,
++        "codeChars": len((latest_code or "").strip()),
+         "lastMeaningfulChangeAt": _ms(meaningful.created_at) if meaningful else None,
+         "lastTypingAt": typing_at,
+         "lastSpeechAt": heartbeat.get("lastSpeechAt") or ts.get("lastCandidateAt"),
+--- a/backend/alan/tech/workspace.py
++++ b/backend/alan/tech/workspace.py
+@@ -47,6 +47,7 @@
+     def __init__(self) -> None:
+         self.sandbox = Sandbox()
+         self._last_run: dict[str, float] = {}
++        self._run_lock = threading.Lock()
+         self._observer_busy: set[str] = set()
+         self._observer_lock = threading.Lock()
+ 
+@@ -122,11 +123,17 @@
+     def run_visible(self, session_id: str, user_id: int, *, section_id: Optional[str], language: str, code: str) -> dict[str, Any]:
+         if language not in LANGUAGES:
+             raise BadRequestError(f"language must be one of {', '.join(LANGUAGES)}")
+-        now = time.time()
+-        if now - self._last_run.get(session_id, 0) < MIN_RUN_GAP_S:
+-            raise TooManyRequestsError("Please wait a moment before running again.")
+-        self._last_run[session_id] = now
++        if len(code.encode()) > tech_config().max_code_bytes:
++            raise BadRequestError("code is too large")
+         _, plan, section = self._current_code_section(session_id, user_id, section_id)
++        now = time.monotonic()
++        with self._run_lock:
++            previous = self._last_run.get(session_id)
++            if previous is not None and now - previous < MIN_RUN_GAP_S:
++                raise TooManyRequestsError("Please wait a moment before running again.")
++            # Only recent entries matter; do not retain every historical session.
++            self._last_run = {sid: at for sid, at in self._last_run.items() if now - at < MIN_RUN_GAP_S}
++            self._last_run[session_id] = now
+         snap = self._insert_snapshot(session_id, section, language, code, 0, 0, "run")
+         problem = problem_bank.load_problem(section["problemId"]) or {}
+         tests = problem_bank.load_tests(problem["id"], visible=True)
+--- a/backend/alan/tech/problem_bank.py
++++ b/backend/alan/tech/problem_bank.py
+@@ -146,11 +146,14 @@
+     from alan.tech.bank.conversational import BEHAVIORAL_PROBLEMS, DESIGN_PROBLEMS, DISCUSSION_PROBLEMS
+ 
+     changed = 0
+-    for problem in [*CODING_PROBLEMS, *DESIGN_PROBLEMS, *BEHAVIORAL_PROBLEMS, *DISCUSSION_PROBLEMS]:
++    problems = [*CODING_PROBLEMS, *DESIGN_PROBLEMS, *BEHAVIORAL_PROBLEMS, *DISCUSSION_PROBLEMS]
++    with db_session() as s:
++        existing = dict(s.execute(
++            select(TechProblem.id, TechProblem.extra).where(TechProblem.id.in_([p["id"] for p in problems]))
++        ).all())
++    for problem in problems:
+         digest = _content_hash(problem)
+-        with db_session() as s:
+-            row = s.get(TechProblem, problem["id"])
+-            current = (row.extra or {}) if row is not None else None
++        current = (existing[problem["id"]] or {}) if problem["id"] in existing else None
+         if current is not None and (current.get("source") != "seed" or current.get("seedHash") == digest):
+             continue
+         entry = dict(problem)
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1,19 +1,20 @@
+-import React, { useEffect } from 'react';
++import React, { lazy, Suspense, useEffect } from 'react';
+ import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+ import { AppLayout } from './layout/AppLayout';
+-import { AlanReviewerSessionList } from './admin/AlanReviewer/SessionList';
+-import { AlanReviewerSessionDetail } from './admin/AlanReviewer/SessionDetail';
+-import AlanMonitoring from './admin/AlanMonitoring';
+-import AlanAiPromptsManagement from './admin/AlanAiPrompts';
+-import { CandidatesPage } from './pages/local/CandidatesPage';
+-import { ChallengesPage } from './pages/local/ChallengesPage';
+-import { ProblemBankPage } from './pages/local/ProblemBankPage';
+-import { AssignmentsPage } from './pages/local/AssignmentsPage';
+-import { HealthPage } from './pages/local/HealthPage';
+-import { StartInterviewPage } from './pages/local/StartInterviewPage';
+-import { LoginPage } from './pages/local/LoginPage';
+-import { InterviewFlow } from './pages/interview/InterviewFlow';
+ import { getAuth, loginAs } from './api/client';
++
++const AlanReviewerSessionList = lazy(() => import('./admin/AlanReviewer/SessionList').then(m => ({ default: m.AlanReviewerSessionList })));
++const AlanReviewerSessionDetail = lazy(() => import('./admin/AlanReviewer/SessionDetail').then(m => ({ default: m.AlanReviewerSessionDetail })));
++const AlanMonitoring = lazy(() => import('./admin/AlanMonitoring'));
++const AlanAiPromptsManagement = lazy(() => import('./admin/AlanAiPrompts'));
++const CandidatesPage = lazy(() => import('./pages/local/CandidatesPage').then(m => ({ default: m.CandidatesPage })));
++const ChallengesPage = lazy(() => import('./pages/local/ChallengesPage').then(m => ({ default: m.ChallengesPage })));
++const ProblemBankPage = lazy(() => import('./pages/local/ProblemBankPage').then(m => ({ default: m.ProblemBankPage })));
++const AssignmentsPage = lazy(() => import('./pages/local/AssignmentsPage').then(m => ({ default: m.AssignmentsPage })));
++const HealthPage = lazy(() => import('./pages/local/HealthPage').then(m => ({ default: m.HealthPage })));
++const StartInterviewPage = lazy(() => import('./pages/local/StartInterviewPage').then(m => ({ default: m.StartInterviewPage })));
++const LoginPage = lazy(() => import('./pages/local/LoginPage').then(m => ({ default: m.LoginPage })));
++const InterviewFlow = lazy(() => import('./pages/interview/InterviewFlow').then(m => ({ default: m.InterviewFlow })));
+ 
+ const SessionDetailRoute: React.FC = () => {
+   const { sessionId } = useParams();
+@@ -40,23 +41,25 @@
+ export const App: React.FC = () => {
+   useAdminBootstrap();
+   return (
+-    <Routes>
+-      <Route path="/interview/:trackChallengeId" element={<InterviewFlow />} />
+-      <Route path="/login" element={<LoginPage />} />
+-      <Route element={<AppLayout />}>
+-        <Route path="/" element={<Navigate to="/admin/alan/sessions" replace />} />
+-        <Route path="/start" element={<StartInterviewPage />} />
+-        <Route path="/admin/alan/sessions" element={<AlanReviewerSessionList />} />
+-        <Route path="/admin/alan/sessions/:sessionId" element={<SessionDetailRoute />} />
+-        <Route path="/admin/alan/monitoring" element={<AlanMonitoring />} />
+-        <Route path="/admin/alan_ai_prompts" element={<AlanAiPromptsManagement />} />
+-        <Route path="/admin/candidates" element={<CandidatesPage />} />
+-        <Route path="/admin/challenges" element={<ChallengesPage />} />
+-        <Route path="/admin/tech/problems" element={<ProblemBankPage />} />
+-        <Route path="/admin/assignments" element={<AssignmentsPage />} />
+-        <Route path="/admin/health" element={<HealthPage />} />
+-        <Route path="*" element={<Navigate to="/admin/alan/sessions" replace />} />
+-      </Route>
+-    </Routes>
++    <Suspense fallback={<div role="status" style={{ padding: 24 }}>Loading…</div>}>
++      <Routes>
++        <Route path="/interview/:trackChallengeId" element={<InterviewFlow />} />
++        <Route path="/login" element={<LoginPage />} />
++        <Route element={<AppLayout />}>
++          <Route path="/" element={<Navigate to="/admin/alan/sessions" replace />} />
++          <Route path="/start" element={<StartInterviewPage />} />
++          <Route path="/admin/alan/sessions" element={<AlanReviewerSessionList />} />
++          <Route path="/admin/alan/sessions/:sessionId" element={<SessionDetailRoute />} />
++          <Route path="/admin/alan/monitoring" element={<AlanMonitoring />} />
++          <Route path="/admin/alan_ai_prompts" element={<AlanAiPromptsManagement />} />
++          <Route path="/admin/candidates" element={<CandidatesPage />} />
++          <Route path="/admin/challenges" element={<ChallengesPage />} />
++          <Route path="/admin/tech/problems" element={<ProblemBankPage />} />
++          <Route path="/admin/assignments" element={<AssignmentsPage />} />
++          <Route path="/admin/health" element={<HealthPage />} />
++          <Route path="*" element={<Navigate to="/admin/alan/sessions" replace />} />
++        </Route>
++      </Routes>
++    </Suspense>
+   );
+ };

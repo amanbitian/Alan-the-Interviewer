@@ -1,0 +1,30 @@
+{
+ "fold1": [
+  "AI Engineer",
+  "Applied Physics",
+  "Data Analyst",
+  "HR",
+  "Product Manager"
+ ],
+ "fold2": [
+  "AI Product Manager",
+  "Business Analyst",
+  "Data Science",
+  "LLM Trainer",
+  "Quant Developer"
+ ],
+ "fold3": [
+  "Analytical Chemistry",
+  "Business Consultant",
+  "Data Scientist",
+  "ML Engineer",
+  "Quant Researcher"
+ ],
+ "fold4": [
+  "Applied Mathematics",
+  "Computational Physics",
+  "Frontier Engineer",
+  "Materials Science",
+  "Software Developer"
+ ]
+}

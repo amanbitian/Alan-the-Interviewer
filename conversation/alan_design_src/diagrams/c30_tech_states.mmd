@@ -1,0 +1,14 @@
+stateDiagram-v2
+  direction LR
+  [*] --> Intro
+  Intro --> Problem
+  Problem --> Clarify
+  Clarify --> Approach
+  Approach --> Code
+  Code --> Test
+  Test --> Code: failing test
+  Test --> Complexity
+  Complexity --> FollowUp
+  FollowUp --> Wrap
+  Wrap --> Questions
+  Questions --> [*]

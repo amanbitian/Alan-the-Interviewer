@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-31",
+  "full_suite": {
+    "passed": 891,
+    "skipped": 284,
+    "failed": 0,
+    "seconds": 26.89
+  },
+  "amd_and_existing_llm_contract_tests": {
+    "passed": 68,
+    "failed": 0
+  },
+  "checks": [
+    "bash -n run.sh",
+    "AMD offline config rendering",
+    "archived SHA-256 checksums",
+    "local documentation links"
+  ],
+  "hardware_tested": false,
+  "gpu_calls": "mock HTTP transport only",
+  "external_repository_modified": false,
+  "github_push": false
+}

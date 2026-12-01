@@ -1,0 +1,1570 @@
+{
+ "84510ecc-fb21-46bf-921b-a8987952103d": {
+  "ok": true,
+  "status": 200,
+  "ms": 2773,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask how the delayed label risk classifier was validated or deployed.\",\n  \"ack\": \"Right — delayed label risk classifier in Python and scikit-learn.\",\n  \"reasoning\": \"Names a specific model (delayed label risk classifier) and tools (Python, scikit-learn) from hands-on experience.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 137,
+  "decodeTps": 86.42613933164634
+ },
+ "0730a5f1-bb94-4f58-9f37-98619d970be4": {
+  "ok": true,
+  "status": 200,
+  "ms": 1495,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — merge_asof for point-in-time features and time-based splitting.\",\n  \"reasoning\": \"Names concrete steps and artifacts from Python and scikit-learn.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 114,
+  "decodeTps": 88.13850693369254
+ },
+ "6135790e-84d2-4f0a-a0a6-318c676ad367": {
+  "ok": true,
+  "status": 200,
+  "ms": 1594,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask which part of the Pipeline was most critical for the model's performance.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Names a specific project and mentions pandas, scikit-learn, and a concrete task.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 121,
+  "decodeTps": 87.5138198907244
+ },
+ "56f212fa-aef6-46f6-99c7-4b02c2a4c768": {
+  "ok": true,
+  "status": 200,
+  "ms": 1589,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — which pandas function did you use to perform the feature joins in the marketplace risk model?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Describes job role and past experience, not the pandas function used for feature joins.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 122,
+  "decodeTps": 87.94537792527404
+ },
+ "6b28cfa5-24f7-4502-a105-85edd5467bda": {
+  "ok": true,
+  "status": 200,
+  "ms": 1461,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — which pandas function did you use to perform the feature joins in the marketplace risk model?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Describes job role and past experience, not the pandas function used for feature joins.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 122,
+  "decodeTps": 88.29293992139738
+ },
+ "322ee980-29e2-47a0-b6ce-e7c127cc668b": {
+  "ok": true,
+  "status": 200,
+  "ms": 1345,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer lacks specific pandas function and concrete task in the marketplace risk model.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 101,
+  "decodeTps": 87.8034046648193
+ },
+ "d369ccab-d63a-4e3c-8973-7b5907781971": {
+  "ok": true,
+  "status": 200,
+  "ms": 2074,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask how the ColumnTransformer helped prevent leakage in the risk classifier.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Names ColumnTransformer and explains its role in preventing leakage.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"scikit-learn\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"scikit-learn\"]\n    }\n  ]\n}",
+  "outputTokens": 161,
+  "decodeTps": 87.13904014168807
+ },
+ "d52a2b78-9d09-4a1f-85d3-19365b624941": {
+  "ok": true,
+  "status": 200,
+  "ms": 1671,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for specific examples of validation or leakage prevention tasks.\",\n  \"ack\": \"Right — machine learning for risk, but no mention of validation or leakage prevention.\",\n  \"reasoning\": \"Generic statement about data science experience, no specific mention of validation or leakage prevention.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 129,
+  "decodeTps": 88.09657035922065
+ },
+ "f5ed067c-4b8a-436f-ad8c-c8cab6a76cbd": {
+  "ok": true,
+  "status": 200,
+  "ms": 1503,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — more details on the validation or experiment design part.\",\n  \"reasoning\": \"Answer is generic and lacks specific mention of validation, leakage prevention, or experiment design.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 116,
+  "decodeTps": 87.82474152796722
+ },
+ "5c8580ae-12a9-4230-a65d-4b5f7589d7a8": {
+  "ok": true,
+  "status": 200,
+  "ms": 2095,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — ColumnTransformer ensures transforms are fitted only on the training fold.\",\n  \"reasoning\": \"Answer explains issues with label delay but doesn't name a specific scikit-learn function or class.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"scikit-learn\",\n      \"state\": \"unknown\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": []\n    }\n  ]\n}",
+  "outputTokens": 165,
+  "decodeTps": 88.25636105031526
+ },
+ "bd379661-d621-41b3-83be-60d0f22fae77": {
+  "ok": true,
+  "status": 200,
+  "ms": 1454,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific project and tool used in model validation.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Generic statement about best practices without naming a specific project or tool.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 114,
+  "decodeTps": 87.90702703880122
+ },
+ "955c00da-394f-49c5-ad71-669e97665d6a": {
+  "ok": true,
+  "status": 200,
+  "ms": 2094,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask how the action flag is sized to the review team's daily capacity.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Names input as pandas dataframe and output as calibrated probability and action flag.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"pandas\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"pandas\"]\n    }\n  ]\n}",
+  "outputTokens": 165,
+  "decodeTps": 88.46216085009978
+ },
+ "d3358091-bfd1-4bb9-a979-e1d4d4822a77": {
+  "ok": true,
+  "status": 200,
+  "ms": 1450,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — tell me about one project where you used it yourself.\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Avoids the question by talking about discussion rather than personal use.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 112,
+  "decodeTps": 88.30562976233853
+ },
+ "62183bb4-bf0e-449e-aa1e-f75ef59d1415": {
+  "ok": true,
+  "status": 200,
+  "ms": 1373,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — tell me about one project where you used it yourself.\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Avoids the question by talking about discussion rather than personal use.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 112,
+  "decodeTps": 88.1023002637513
+ },
+ "0c672909-9d6c-4003-abf5-59e67e5fb0de": {
+  "ok": true,
+  "status": 200,
+  "ms": 1967,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer focuses on recall and capacity but does not name input file types or output artifacts.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"pandas\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"pandas\"]\n    }\n  ]\n}",
+  "outputTokens": 152,
+  "decodeTps": 87.77676566451953
+ },
+ "2770a331-1667-4f84-ba0a-709875219a53": {
+  "ok": true,
+  "status": 200,
+  "ms": 1525,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — tell me about one project where you used it yourself.\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Avoids the question by talking about managerial decisions rather than specific projects or tools.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 115,
+  "decodeTps": 87.14044057901
+ },
+ "9b6c2dce-f415-4518-8d45-4573e97bfa23": {
+  "ok": true,
+  "status": 200,
+  "ms": 2268,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"workflowFragmented\",\n  \"confidence\": 0.8,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask how the holdout set was used to validate the model's performance.\",\n  \"ack\": \"Makes sense — sorting by timestamp, using holdout for validation.\",\n  \"reasoning\": \"Names steps but skips the full workflow from data to model.\",\n  \"answeredQuestion\": \"partly\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Python\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Python\"]\n    }\n  ]\n}",
+  "outputTokens": 173,
+  "decodeTps": 87.77346281620136
+ },
+ "2e366380-f914-4348-9fb1-486fd0fffd08": {
+  "ok": true,
+  "status": 200,
+  "ms": 1625,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — which scikit-learn capability did you rely on, and why was it the right choice?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Avoids the question by stating they used standard tools without naming a specific scikit-learn capability.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 127,
+  "decodeTps": 87.77747434947138
+ },
+ "425f7776-8d0f-4c3a-93ea-a1b6a995dfa5": {
+  "ok": true,
+  "status": 200,
+  "ms": 2151,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"workflowFragmented\",\n  \"confidence\": 0.8,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask how the labelling job feeds into the feature step and the Pipeline refit.\",\n  \"ack\": \"Got it.\",\n  \"reasoning\": \"Names labelling, feature step, Pipeline, and comparison but skips how they connect in order.\",\n  \"answeredQuestion\": \"partly\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Python\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Python\"]\n    }\n  ]\n}",
+  "outputTokens": 172,
+  "decodeTps": 87.91095802380278
+ },
+ "cab8746f-0415-4090-98be-dcfa79358aba": {
+  "ok": true,
+  "status": 200,
+  "ms": 1651,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — which scikit-learn capability did you rely on, and why was it the right choice?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and talks about general improvements instead of naming a specific scikit-learn capability.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 127,
+  "decodeTps": 88.54837587520582
+ },
+ "4aed92e7-de4a-43d8-b16e-8b575bc467fd": {
+  "ok": true,
+  "status": 200,
+  "ms": 2023,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Direct — logistic regression for calibration, boosting as challenger.\",\n  \"reasoning\": \"Names models but not a scikit-learn plotting function or metric calculation.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"scikit-learn\",\n      \"state\": \"unknown\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": []\n    }\n  ]\n}",
+  "outputTokens": 157,
+  "decodeTps": 88.10965811758234
+ },
+ "0e98e308-14e6-4bc7-b963-8d9b837f8816": {
+  "ok": true,
+  "status": 200,
+  "ms": 1886,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — in pandas, for one real task, what data or files went in, and what artifacts came out?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again about the data or files that went in and the artifacts that came out in a pandas task.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Answer talks about deliverables and stakeholder satisfaction, not the data or files in/out of a pandas task.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 151,
+  "decodeTps": 88.24936210419426
+ },
+ "f0f02b48-6b67-4452-ae8b-ac28c7865c11": {
+  "ok": true,
+  "status": 200,
+  "ms": 1885,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer focuses on calibration without detailing the full pipeline or data flow between steps.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"pandas\",\n      \"state\": \"unknown\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": []\n    }\n  ]\n}",
+  "outputTokens": 144,
+  "decodeTps": 86.72658685394758
+ },
+ "e1d6fa63-65c8-49f3-a290-3459736d55d3": {
+  "ok": true,
+  "status": 200,
+  "ms": 2003,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — in pandas, for one real task, what data or files went in, and what artifacts came out?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again about the data or files that went in and the artifacts that came out in a pandas task.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Answer talks about deliverables and stakeholder satisfaction, not the data or files in/out of a pandas task.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 151,
+  "decodeTps": 84.28467316932286
+ },
+ "5ffaa080-b35c-4121-8f8b-a0750c9b21fc": {
+  "ok": true,
+  "status": 200,
+  "ms": 2332,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific test or plot like a reliability diagram or Brier score calculation.\",\n  \"ack\": \"Right — input changes and timezone shifts, but no specific calibration check named.\",\n  \"reasoning\": \"Answer focuses on data drift, not a specific calibration test or plot.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"scikit-learn\",\n      \"state\": \"unknown\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": []\n    }\n  ]\n}",
+  "outputTokens": 176,
+  "decodeTps": 82.84560939573359
+ },
+ "f1480ee0-c5e3-4872-b281-9f1d3c516145": {
+  "ok": true,
+  "status": 200,
+  "ms": 1684,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — what data or files did you use in pandas, and what artifacts did you produce?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Avoids the question about specific input and output artifacts in pandas.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 118,
+  "decodeTps": 82.45667324675618
+ },
+ "a493f0e6-1d64-45ba-8844-3e7303d3a111": {
+  "ok": true,
+  "status": 200,
+  "ms": 2335,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Got it.\",\n  \"reasoning\": \"Answer explains cutoff choice but doesn't name a specific test or plot.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"scikit-learn\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"scikit-learn\"]\n    }\n  ]\n}",
+  "outputTokens": 156,
+  "decodeTps": 81.99058324927095
+ },
+ "81fb3722-0143-4342-bdb4-4a9e31edba28": {
+  "ok": true,
+  "status": 200,
+  "ms": 1826,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — what data or files did you use in pandas, and what artifacts did you produce?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Avoids the question about specific input and output artifacts in pandas.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 118,
+  "decodeTps": 77.38837388506172
+ },
+ "baedbe52-1de6-4d29-b67a-07388e37751f": {
+  "ok": true,
+  "status": 200,
+  "ms": 2082,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Understood — daily job checks missing features and score distributions.\",\n  \"reasoning\": \"Answer lacks specific test or assertion related to leakage prevention.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"scikit-learn\",\n      \"state\": \"unknown\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": []\n    }\n  ]\n}",
+  "outputTokens": 154,
+  "decodeTps": 84.54379230297843
+ },
+ "74ddd7cd-0b00-4f49-8195-ecd1110ed5fa": {
+  "ok": true,
+  "status": 200,
+  "ms": 1810,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for the specific steps in the workflow and the artifacts produced.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Answer lacks concrete steps or artifacts from the workflow.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 112,
+  "decodeTps": 80.50338549372508
+ },
+ "9828728e-41aa-4ca5-9bb5-c351eeb67f45": {
+  "ok": true,
+  "status": 200,
+  "ms": 2337,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 1.0,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Makes sense.\",\n  \"reasoning\": \"Names model version, feature-schema hash, expected vs. actual values, and exact command — meets minimumSufficientEvidence.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Python\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Python\"]\n    }\n  ]\n}",
+  "outputTokens": 158,
+  "decodeTps": 80.28723397182992
+ },
+ "0111809b-0537-4bae-8b26-deeb068d2672": {
+  "ok": true,
+  "status": 200,
+  "ms": 1712,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for the specific steps in the workflow and the artifacts produced.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Answer lacks concrete steps or artifacts from the workflow.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 112,
+  "decodeTps": 81.56888565879366
+ },
+ "98e1bbe6-4536-4e25-8d1f-33d6db5e85e2": {
+  "ok": true,
+  "status": 200,
+  "ms": 1717,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer lacks documentation, small experiments, and collaboration elements required for the stage.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 102,
+  "decodeTps": 78.97288337034372
+ },
+ "3be524f1-5995-4ca6-84db-82cf5fe7db10": {
+  "ok": true,
+  "status": 200,
+  "ms": 2253,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — walk me through one real end-to-end workflow from input to completed output, in order.\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a real end-to-end workflow from input to completed output, in order.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Candidate avoids the question and talks about team input instead of providing a workflow.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 140,
+  "decodeTps": 75.68979815872315
+ },
+ "307439b9-c684-482e-a3c4-b30e9e13d997": {
+  "ok": true,
+  "status": 200,
+  "ms": 1717,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — team's daily work aligns with your model validation focus.\",\n  \"reasoning\": \"Candidate asked a relevant question about the team's work.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 111,
+  "decodeTps": 77.23265565188574
+ },
+ "cd6c36ee-a446-409f-a896-3d097580eba4": {
+  "ok": true,
+  "status": 200,
+  "ms": 2003,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — walk me through one real end-to-end workflow from input to completed output, in order.\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a real end-to-end workflow from input to completed output, in order.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Candidate avoids the question and talks about team input instead of providing a workflow.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 140,
+  "decodeTps": 79.45399670751783
+ },
+ "02e48f01-87a1-4f74-bd5c-2d1c1f5835c3": {
+  "ok": true,
+  "status": 200,
+  "ms": 1966,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — what does the team work on day to day?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.9,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and ends the conversation without asking anything.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 109,
+  "decodeTps": 76.32627503749174
+ },
+ "c9dd6650-e459-4c7d-b460-69331fd05c37": {
+  "ok": true,
+  "status": 200,
+  "ms": 1977,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — which scikit-learn feature do you use for a concrete task and what trade-off does it involve?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and gives no concrete feature or trade-off.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 122,
+  "decodeTps": 78.08607796217278
+ },
+ "c97a938d-5a9c-4c1c-a174-b62d016479f4": {
+  "ok": true,
+  "status": 200,
+  "ms": 2418,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — in scikit-learn, in a harder scenario that chains several features, how does each step hand off to the next?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.5,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and says they would have to check, not providing any concrete workflow details.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 131,
+  "decodeTps": 65.31672077905766
+ },
+ "7bd42971-fd91-4d8d-a4c4-92fd3b9d1bec": {
+  "ok": true,
+  "status": 200,
+  "ms": 1733,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — what is one objective check that shows an output is correct?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and says they would have to check.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 112,
+  "decodeTps": 75.39884972601688
+ },
+ "27a90c73-9793-4a70-9ecc-602041e221c1": {
+  "ok": true,
+  "status": 200,
+  "ms": 1879,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — what test, alert, or validation do you automate, and what does it catch?\",\n  \"isWait\": false,\n  \"classification\": \"unclear\",\n  \"confidence\": 0.5,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate asked Alan to repeat the question (which was about the automated check and its purpose).\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 123,
+  "decodeTps": 77.14717340977228
+ },
+ "ffcb75fb-9f84-4691-8b4f-ab406212813c": {
+  "ok": true,
+  "status": 200,
+  "ms": 2419,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for specific examples of model validation or experiment design tasks.\",\n  \"ack\": \"Right — credit-risk models in Python, focusing on validation and experiments.\",\n  \"reasoning\": \"Names the role and tools but lacks specific tasks related to model validation or experiment design.\",\n  \"answeredQuestion\": \"partly\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 130,
+  "decodeTps": 73.55913898172484
+ },
+ "59b845d2-cfb1-4cbd-b4c2-5acf255cdb4a": {
+  "ok": true,
+  "status": 200,
+  "ms": 2676,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — how would you explain a reproducible problem precisely enough for an engineer to act on?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and says they would have to check, not providing any explanation.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 122,
+  "decodeTps": 72.76790466321991
+ },
+ "528b5ead-752d-4987-8607-d7db957290f9": {
+  "ok": true,
+  "status": 200,
+  "ms": 2449,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — pandas for feature joins, ColumnTransformer in the pipeline, and logistic regression as the shipped model.\",\n  \"reasoning\": \"Names specific tools and tasks from hands-on experience.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 117,
+  "decodeTps": 75.65174631621647
+ },
+ "7458e3a4-1ea7-4eb8-9985-681bc598808c": {
+  "ok": true,
+  "status": 200,
+  "ms": 2530,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — how would you get productive in a new application in this domain?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question, says they would have to check instead of outlining a plan.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 118,
+  "decodeTps": 73.67066943970623
+ },
+ "88dca7fe-e1cd-48f8-8ef4-54d33a37f4d7": {
+  "ok": true,
+  "status": 200,
+  "ms": 1957,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for the specific tool used in the rebuild process.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Answer lacks specific tool identification and project details.\",\n  \"answeredQuestion\": \"partly\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 110,
+  "decodeTps": 69.66458738112281
+ },
+ "1f6b8e87-501b-4f33-a4c0-c57afe9daa7f": {
+  "ok": true,
+  "status": 200,
+  "ms": 2376,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Makes sense.\",\n  \"reasoning\": \"Asks a relevant question about the team's daily work.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 101,
+  "decodeTps": 47.77837713097534
+ },
+ "9ded655c-068f-47b0-a5a4-3dc3040ecd6a": {
+  "ok": true,
+  "status": 200,
+  "ms": 2217,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask which scikit-learn capability was used in the credit-risk scorecard project.\",\n  \"ack\": \"OK — model rebuild with known results before real work.\",\n  \"reasoning\": \"Answer lacks specific scikit-learn function or feature name.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 126,
+  "decodeTps": 71.97053008310581
+ },
+ "6270ca67-e257-450d-8592-4f40b319586e": {
+  "ok": true,
+  "status": 200,
+  "ms": 2228,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Makes sense.\",\n  \"reasoning\": \"Candidate avoids the question by declining to ask anything else.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 101,
+  "decodeTps": 78.91432823783516
+ },
+ "79a449c4-304b-4dc6-9497-5a0c2f5df3f0": {
+  "ok": true,
+  "status": 200,
+  "ms": 1857,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer lacks specific scikit-learn function or feature name.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 99,
+  "decodeTps": 79.62980267247369
+ },
+ "273d9e0c-2021-454e-b2e8-e66df4b7f5ab": {
+  "ok": true,
+  "status": 200,
+  "ms": 1626,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — is there anything else you'd like to ask?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.9,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate deflects and says no more questions, avoiding the expected question.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 111,
+  "decodeTps": 80.2979491903777
+ },
+ "55c28714-afaa-4d8a-8ab9-e7d20c73f76b": {
+  "ok": true,
+  "status": 200,
+  "ms": 2483,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask how the action flag is sized to the review team's daily capacity.\",\n  \"ack\": \"Right — pandas DataFrame with time-stamped features and a calibrated probability output.\",\n  \"reasoning\": \"Names specific pandas DataFrame inputs and outputs with concrete details.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"pandas\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"pandas\"]\n    }\n  ]\n}",
+  "outputTokens": 174,
+  "decodeTps": 80.75444254461449
+ },
+ "a01d911e-858e-4767-8b5a-85f606f93609": {
+  "ok": true,
+  "status": 200,
+  "ms": 2663,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Answer focuses on calibration methods, not the direct sizing of the action flag based on daily capacity.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"pandas\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"pandas\"]\n    }\n  ]\n}",
+  "outputTokens": 157,
+  "decodeTps": 66.93474891745915
+ },
+ "41fdfe28-479f-4ba7-834d-7392c783b5ee": {
+  "ok": true,
+  "status": 200,
+  "ms": 2874,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask which scikit-learn method you used for hyperparameter tuning.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Names pandas, merge_asof, Pipeline, and time-based splitting with clear order.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Python\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Python\"]\n    }\n  ]\n}",
+  "outputTokens": 162,
+  "decodeTps": 63.22065658382274
+ },
+ "bc9c09c4-e37d-4f7c-a712-a4cff1c6d27d": {
+  "ok": true,
+  "status": 200,
+  "ms": 2338,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Makes sense — sorted by timestamp, fit on training folds, and used only available features at prediction time.\",\n  \"reasoning\": \"Names concrete steps in order and explains time-based drift handling.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Python\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Python\"]\n    }\n  ]\n}",
+  "outputTokens": 165,
+  "decodeTps": 80.31593546516639
+ },
+ "a21f515a-7315-44da-9739-cb846933b3a2": {
+  "ok": true,
+  "status": 200,
+  "ms": 2934,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask which scikit-learn feature or metric they use to select a threshold for business impact.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Describes data issues but does not name a specific metric or method from scikit-learn.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 124,
+  "decodeTps": 48.577201416084655
+ },
+ "485fb970-d691-4275-ab9d-adb4e7d57695": {
+  "ok": true,
+  "status": 200,
+  "ms": 2826,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Names class_weight and PR-AUC but does not name a specific metric or method from scikit-learn.\",\n  \"answeredQuestion\": \"partly\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"scikit-learn\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"scikit-learn\"]\n    }\n  ]\n}",
+  "outputTokens": 162,
+  "decodeTps": 65.70511381676516
+ },
+ "56ac4570-daf3-4fb9-8b25-27a6f23c3806": {
+  "ok": true,
+  "status": 200,
+  "ms": 2465,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.9,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Direct — Pipeline refits with mature rows, comparison blocks promotion unless precision holds.\",\n  \"reasoning\": \"Names scikit-learn Pipeline, mature rows, and precision threshold in order.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"scikit-learn\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"scikit-learn\"]\n    }\n  ]\n}",
+  "outputTokens": 169,
+  "decodeTps": 78.36095012652028
+ },
+ "a567e96e-4b38-47fa-870e-d22ac5a7b405": {
+  "ok": true,
+  "status": 200,
+  "ms": 2259,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"verificationSubjective\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific objective check like row counts or probability sums.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Checks correctness by positive rate shifts, not objective metrics.\",\n  \"answeredQuestion\": \"partly\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Python\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Python\"]\n    }\n  ]\n}",
+  "outputTokens": 158,
+  "decodeTps": 81.86305718369184
+ },
+ "2ecbdffa-8b5a-45f7-91ab-2772e5b1afb4": {
+  "ok": true,
+  "status": 200,
+  "ms": 2314,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"verificationSubjective\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — checking input changes like timezone shifts and category drift.\",\n  \"reasoning\": \"Checks correctness by explaining a drop rather than an objective measure.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Python\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Python\"]\n    }\n  ]\n}",
+  "outputTokens": 158,
+  "decodeTps": 76.73603049890639
+ },
+ "cb39b936-7b80-4b4c-ab13-baab0e0b17b0": {
+  "ok": true,
+  "status": 200,
+  "ms": 2349,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Names specific tests (missing features, score distributions, precision by cohort) and explains what they catch.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"pandas\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"pandas\"]\n    }\n  ]\n}",
+  "outputTokens": 154,
+  "decodeTps": 72.82146034157549
+ },
+ "34b1bdcd-3a0b-43f8-bfb3-2ce28ea57643": {
+  "ok": true,
+  "status": 200,
+  "ms": 2306,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 1.0,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Understood — model version, feature-schema hash, ten rows with expected vs actual values, and the exact command.\",\n  \"reasoning\": \"Names concrete artifacts and steps to reproduce the bug.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Python\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Python\"]\n    }\n  ]\n}",
+  "outputTokens": 164,
+  "decodeTps": 81.35417264553288
+ },
+ "d5269b77-322e-4fb7-8f07-26e5a4724b01": {
+  "ok": true,
+  "status": 200,
+  "ms": 1717,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Direct — Prior experience at Harbor Credit with Python pipelines and risk classifiers.\",\n  \"reasoning\": \"Answer lacks specific strategy for learning new tools, instead restates past roles.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 116,
+  "decodeTps": 80.74697269067168
+ },
+ "02e2b2ac-6f9b-46f9-ab3a-3bdd9bd9393f": {
+  "ok": true,
+  "status": 200,
+  "ms": 1489,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate asked a relevant question about the team's daily work.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 98,
+  "decodeTps": 80.85523162523184
+ },
+ "65ac707c-8675-4a82-9805-03ecf5a026c1": {
+  "ok": true,
+  "status": 200,
+  "ms": 1409,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and ends the conversation without asking anything.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 99,
+  "decodeTps": 81.11501695552165
+ },
+ "acf8ed71-a381-4e07-bebb-dbd96e5dcf3e": {
+  "ok": true,
+  "status": 200,
+  "ms": 1691,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — is there anything else you'd like to ask?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question by declining to ask anything.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 108,
+  "decodeTps": 74.36783862040014
+ },
+ "1ed54c3f-bdf0-4a2f-9996-5a4066715b53": {
+  "ok": true,
+  "status": 200,
+  "ms": 3963,
+  "text": "{\n  \"askedFor\": \"city you're currently based in\",\n  \"answerGives\": \"product manager role and experience\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflects the product manager role and experience they named.\",\n  \"ack\": \"So, product manager with 7 years of experience.\",\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"It's good to have you here. Could you share the city you're currently based in?\",\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for the city they're currently based in.\",\n  \"reasoning\": \"The answer describes their role and experience, not the city they're based in.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 188,
+  "decodeTps": 81.3250680390743
+ },
+ "11273b95-a085-45ba-98a3-a2cb3f9b4bd2": {
+  "ok": true,
+  "status": 200,
+  "ms": 2199,
+  "text": "{\n  \"askedFor\": \"city they are joining from today\",\n  \"answerGives\": \"city they are based in\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the city they named.\",\n  \"ack\": \"Got it — Bengaluru.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.9,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The candidate named a city, which answers the question about where they are based.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 148,
+  "decodeTps": 76.36054227413123
+ },
+ "d105ebc5-862f-475a-b3ca-b803a5392394": {
+  "ok": true,
+  "status": 200,
+  "ms": 2614,
+  "text": "{\n  \"askedFor\": \"specific changes implemented to drive the increase\",\n  \"answerGives\": \"assigned sellers per arm, checked balance, refunds and support tickets\",\n  \"chosenShape\": \"short_nod\",\n  \"ackReasoning\": \"Planned nod.\",\n  \"ack\": \"Understood.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"tooGeneric\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for the specific onboarding steps changed and how the 34% to 40% lift was measured.\",\n  \"reasoning\": \"The answer mentions actions taken but lacks specific onboarding steps changed and how the activation lift was measured.\",\n  \"answeredQuestion\": \"partly\"\n}",
+  "outputTokens": 183,
+  "decodeTps": 80.93057712839637
+ },
+ "9e01bc77-aa68-413e-bdca-91a093e93233": {
+  "ok": true,
+  "status": 200,
+  "ms": 2977,
+  "text": "{\n  \"askedFor\":\"specific experiment, result, and ownership\",\n  \"answerGives\":\"agreed on validation change, two-week test, used result to decide\",\n  \"chosenShape\":\"short_nod\",\n  \"ackReasoning\":\"Planned nod.\",\n  \"ack\":\"Understood.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":true,\n  \"followupHint\":\"Ask again for the specific onboarding steps changed, the hypothesis tested, and how the 34% to 40% lift was measured.\",\n  \"reasoning\":\"The answer discusses a validation change and a test but does not name specific onboarding steps changed, the hypothesis tested, or how the 34% to 40% lift was measured.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 198,
+  "decodeTps": 78.12651816282916
+ },
+ "4d48417b-1c05-413d-aaf0-f4498d51c480": {
+  "ok": true,
+  "status": 200,
+  "ms": 2644,
+  "text": "{\n  \"askedFor\": \"specific role in retention initiative and method to attribute churn drop\",\n  \"answerGives\": \"coordinated initiative, set agenda, acknowledged other factors\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the role they named and the acknowledgment of other factors.\",\n  \"ack\": \"So, coordinated the initiative and acknowledged other factors.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"Names their role and acknowledges other factors affecting churn, meeting the bar for specific contribution and measurement.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 172,
+  "decodeTps": 77.33039206508776
+ },
+ "7df5458d-227f-4d57-8d78-14081f15ba92": {
+  "ok": true,
+  "status": 200,
+  "ms": 2414,
+  "text": "{\n  \"askedFor\":\"baseline and final churn rates, and how the 12% reduction was calculated\",\n  \"answerGives\":\"churn line on resume should read as a trend I contributed to\",\n  \"chosenShape\":\"short_nod\",\n  \"ackReasoning\":\"Planned nod.\",\n  \"ack\":\"Understood.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"evasive\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"Avoids the requested information about baseline, final churn rates, and the calculation method for the 12% reduction.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 163,
+  "decodeTps": 80.50881571532082
+ },
+ "5d07abdf-5798-4751-b583-74c8db4f5ce2": {
+  "ok": true,
+  "status": 200,
+  "ms": 2377,
+  "text": "{\n  \"askedFor\":\"framework for prioritizing features based on activation impact versus support cost, with a concrete example\",\n  \"answerGives\":\"guardrail on refund rate, rolled back aggressive auto-publish idea\",\n  \"chosenShape\":\"short_nod\",\n  \"ackReasoning\":\"Planned nod.\",\n  \"ack\":\"Understood.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"Names a guardrail and a concrete example of rolling back a feature due to support impact.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 156,
+  "decodeTps": 77.44288587166965
+ },
+ "23b22e71-1a65-4bb1-9dc7-239c7693aed0": {
+  "ok": true,
+  "status": 200,
+  "ms": 2372,
+  "text": "{\n  \"askedFor\": \"decisions are yours to make rather than your manager's\",\n  \"answerGives\": \"own seller activation, work with a designer and engineering team\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the ownership of seller activation they named.\",\n  \"ack\": \"Got it — seller activation ownership and team collaboration.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"Names the decision they own and the team they work with, meeting the bar for role credibility.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 170,
+  "decodeTps": 80.39793648467872
+ },
+ "fb7469ee-cdc7-41d5-984b-031eaaa9ddf0": {
+  "ok": true,
+  "status": 200,
+  "ms": 2638,
+  "text": "{\n  \"askedFor\":\"anything to add or ask about the role or process\",\n  \"answerGives\":\"team's daily work\",\n  \"chosenShape\":\"skip\",\n  \"ackReasoning\":\"Off-topic question, no ack.\",\n  \"ack\":\"\",\n  \"nextQuestionCategory\":\"no\",\n  \"responseIfNo\":\"Let's come back to the question: Is there anything you'd like to add, or anything you'd like to ask me about the role or the process?\",\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":true,\n  \"followupHint\":\"Ask again for anything they'd like to add or ask about the role or process.\",\n  \"reasoning\":\"The candidate asked about the team's daily work, which is unrelated to the question about adding or asking about the role or process.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 193,
+  "decodeTps": 80.78241131290352
+ },
+ "c9aa2532-b13a-4405-8b72-7336d3c54b49": {
+  "ok": true,
+  "status": 200,
+  "ms": 1816,
+  "text": "{\n  \"askedFor\":\"anything else you'd like to ask\",\n  \"answerGives\":\"no more questions\",\n  \"chosenShape\":\"skip\",\n  \"ackReasoning\":\"Polite refusal, no ack.\",\n  \"ack\":\"\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"evasive\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The candidate politely refuses to ask anything else.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 127,
+  "decodeTps": 79.87098933532123
+ },
+ "8c8aed62-d5a4-41b2-93ed-78a279feb6a1": {
+  "ok": true,
+  "status": 200,
+  "ms": 2376,
+  "text": "{\n  \"askedFor\": \"city you're currently based in\",\n  \"answerGives\": \"five years in product, mostly growth and strategy for marketplaces\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflects the product experience they named.\",\n  \"ack\": \"So, five years in product, mostly growth and strategy for marketplaces.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for the city they're currently based in.\",\n  \"reasoning\": \"Describes their experience, not the city they're based in.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 175,
+  "decodeTps": 80.53967134259632
+ },
+ "fda7a1e2-0fb8-4ccf-aed0-cf3f47e0db34": {
+  "ok": true,
+  "status": 200,
+  "ms": 2162,
+  "text": "{\n  \"askedFor\": \"city they are joining from today\",\n  \"answerGives\": \"city they are based in\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the city they named.\",\n  \"ack\": \"Got it — Bengaluru.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The candidate named a city, which answers the question about where they are based.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 149,
+  "decodeTps": 79.9125281786153
+ },
+ "ceb9049a-b9da-4ab2-b7a6-4823acab6fdc": {
+  "ok": true,
+  "status": 200,
+  "ms": 2627,
+  "text": "{\n  \"askedFor\": \"specific onboarding bottleneck identified first\",\n  \"answerGives\": \"worked on a lot of that with my team, overall it went well\",\n  \"chosenShape\": \"short_nod\",\n  \"ackReasoning\": \"Planned nod.\",\n  \"ack\": \"Understood.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"tooGeneric\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for the specific onboarding bottleneck and the data source used to identify it.\",\n  \"reasoning\": \"The answer is vague and does not name a specific step in the funnel or the data source used to identify the bottleneck.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 180,
+  "decodeTps": 80.25084891051628
+ },
+ "f459c4a9-c33c-4940-85a4-e95e43226668": {
+  "ok": true,
+  "status": 200,
+  "ms": 2297,
+  "text": "{\n  \"askedFor\": \"specific step in the onboarding flow with the highest drop-off rate\",\n  \"answerGives\": \"general approach, no specific step or data source\",\n  \"chosenShape\": \"short_nod\",\n  \"ackReasoning\": \"Planned nod.\",\n  \"ack\": \"Understood.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"tooGeneric\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The answer is too vague and does not name a specific step or data source.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 158,
+  "decodeTps": 77.71392366215728
+ },
+ "fa1215a7-83eb-4f5c-a47e-88333b97673c": {
+  "ok": true,
+  "status": 200,
+  "ms": 2316,
+  "text": "{\n  \"askedFor\": \"specific experiment to improve seller activation\",\n  \"answerGives\": \"depends on situation, discuss and decide together\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the candidate's mention of discussion and decision-making.\",\n  \"ack\": \"So, discussion and decision-making process.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"tooGeneric\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific experiment and hypothesis they tested.\",\n  \"reasoning\": \"The answer is too vague and does not provide a specific experiment or hypothesis.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 168,
+  "decodeTps": 81.49422342592932
+ },
+ "776fb011-a6f3-47c5-99f2-4a9cef74200d": {
+  "ok": true,
+  "status": 200,
+  "ms": 2279,
+  "text": "{\n  \"askedFor\": \"specific experiment to improve seller activation\",\n  \"answerGives\": \"depends on situation, discuss and decide together\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the candidate's mention of discussion and decision-making.\",\n  \"ack\": \"So, discussion and decision-making process.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific experiment and hypothesis they tested.\",\n  \"reasoning\": \"The answer avoids providing a specific experiment or hypothesis, instead focusing on the decision-making process.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 171,
+  "decodeTps": 78.438827404127
+ },
+ "54fb641e-1a4b-4553-80de-674eb5f290d7": {
+  "ok": true,
+  "status": 200,
+  "ms": 2137,
+  "text": "{\n  \"askedFor\":\"hypothesis for improving seller activation\",\n  \"answerGives\":\"manager handled decisions, candidate supported where needed\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflect the candidate's role in the experiment.\",\n  \"ack\":\"So, you supported where needed.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":true,\n  \"followupHint\":\"Ask again for the hypothesis and expected outcome of the experiment.\",\n  \"reasoning\":\"The answer describes the candidate's role but does not state a clear hypothesis for improving seller activation.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 161,
+  "decodeTps": 84.3228976720556
+ },
+ "47e5feac-f461-4c02-b501-496f5737a7a5": {
+  "ok": true,
+  "status": 200,
+  "ms": 2218,
+  "text": "{\n  \"askedFor\": \"who else was involved in defining that experiment\",\n  \"answerGives\": \"standard tools used, no special actions\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the standard tools they named.\",\n  \"ack\": \"I see — standard tools used, nothing special.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"tooGeneric\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The answer mentions standard tools but lacks specific details about who was involved in defining the experiment.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 161,
+  "decodeTps": 82.52186829509819
+ },
+ "a7b0cca6-17d8-4675-bc21-9bf78d85110c": {
+  "ok": true,
+  "status": 200,
+  "ms": 2333,
+  "text": "{\n  \"askedFor\":\"how to prioritize the next roadmap item given conflicting metrics\",\n  \"answerGives\":\"no specific trade-off rationale, only vague statement about improvement\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflects the vague statement about improvement\",\n  \"ack\":\"I see — things improved over time.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"metricUnverified\",\n  \"confidence\":0.85,\n  \"needsFollowup\":true,\n  \"followupHint\":\"Ask for the specific trade-off decision and rationale.\",\n  \"reasoning\":\"The answer gives no specific trade-off decision with a clear rationale, only a vague statement about improvement.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 167,
+  "decodeTps": 84.18686644311502
+ },
+ "53321638-d1d1-41e9-8877-94add6ca69a7": {
+  "ok": true,
+  "status": 200,
+  "ms": 2434,
+  "text": "{\n  \"askedFor\":\"decisions in current role and who made them\",\n  \"answerGives\":\"ensured deliverables on time, stakeholders happy\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflects the candidate's role in deliverables and stakeholder satisfaction\",\n  \"ack\":\"So, ensuring deliverables on time and stakeholder satisfaction.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"ownershipUnclear\",\n  \"confidence\":0.75,\n  \"needsFollowup\":true,\n  \"followupHint\":\"Ask for a specific decision they made and how they implemented it.\",\n  \"reasoning\":\"The answer describes actions but does not clearly name a decision they made or how they made it.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 176,
+  "decodeTps": 80.6862852679753
+ },
+ "f4a672f8-b98c-4da7-bce9-98bcf5e62638": {
+  "ok": true,
+  "status": 200,
+  "ms": 1748,
+  "text": "{\n  \"askedFor\":\"one specific decision and how it was implemented\",\"answerGives\":\"no specific decision, focus on day to day\",\"chosenShape\":\"connector\",\"ackReasoning\":\"Reflects the candidate's focus on day-to-day work.\",\"ack\":\"I see — day-to-day focus.\",\"nextQuestionCategory\":\"yes\",\"responseIfNo\":null,\"isWait\":false,\"classification\":\"evasive\",\"confidence\":0.85,\"needsFollowup\":false,\"followupHint\":null,\"reasoning\":\"The candidate avoids naming a specific decision and instead describes their general focus.\",\"answeredQuestion\":\"no\"}",
+  "outputTokens": 125,
+  "decodeTps": 82.30266939415942
+ },
+ "473d877e-543b-4aab-a80e-308187627b09": {
+  "ok": true,
+  "status": 200,
+  "ms": 2431,
+  "text": "{\n  \"askedFor\":\"anything to add or ask about the role or process\",\n  \"answerGives\":\"what the team works on day to day\",\n  \"chosenShape\":\"skip\",\n  \"ackReasoning\":\"Off-topic question, no ack.\",\n  \"ack\":\"\",\n  \"nextQuestionCategory\":\"no\",\n  \"responseIfNo\":\"Let's come back to the question: Is there anything you'd like to add, or anything you'd like to ask me about the role or the process?\",\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":true,\n  \"followupHint\":null,\n  \"reasoning\":\"The candidate asked about the team's daily work instead of adding or asking about the role or process.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 176,
+  "decodeTps": 81.2877843040256
+ },
+ "f9c9a049-edc4-46b3-9585-47bee0229da0": {
+  "ok": true,
+  "status": 200,
+  "ms": 1778,
+  "text": "{\n  \"askedFor\":\"anything else you'd like to ask\",\n  \"answerGives\":\"no more questions\",\n  \"chosenShape\":\"skip\",\n  \"ackReasoning\":\"Candidate politely refuses to ask more questions.\",\n  \"ack\":\"\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.9,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The candidate explicitly states they have no more questions to ask.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 129,
+  "decodeTps": 81.84739808400357
+ },
+ "aea8c49e-4d81-4d92-8c67-31e7e2fc43ed": {
+  "ok": true,
+  "status": 200,
+  "ms": 2423,
+  "text": "{\n  \"askedFor\": \"city you're currently based in\",\n  \"answerGives\": \"product manager role and years of experience\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the product manager role they named.\",\n  \"ack\": \"So, product manager with six years of experience.\",\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"It's good to have you here. Could you share the city you're currently based in?\",\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for the city they're currently based in.\",\n  \"reasoning\": \"Describes their role, not the city that was asked.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 182,
+  "decodeTps": 82.13030585598156
+ },
+ "8c4d3ad3-4cc0-4873-a1d4-464e3d6ae4ee": {
+  "ok": true,
+  "status": 200,
+  "ms": 2023,
+  "text": "{\n  \"askedFor\": \"city they are joining from today\",\n  \"answerGives\": \"city they are based in\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the city they named.\",\n  \"ack\": \"Got it — Bengaluru.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The candidate named a city, which answers the question about where they are based.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 149,
+  "decodeTps": 82.16703336481218
+ },
+ "fb79dac5-d194-49a3-934a-b03bb4117e0a": {
+  "ok": true,
+  "status": 200,
+  "ms": 2161,
+  "text": "{\n  \"askedFor\":\"specific role in defining the referral program strategy\",\n  \"answerGives\":\"product manager role, ownership of seller activation, team structure\",\n  \"chosenShape\":\"short_nod\",\n  \"ackReasoning\":\"Planned nod.\",\n  \"ack\":\"Understood.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":true,\n  \"followupHint\":\"Ask again for their specific role in defining the referral program strategy.\",\n  \"reasoning\":\"Describes their role and team, not the specific role in defining the referral program strategy.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 158,
+  "decodeTps": 82.98781506297559
+ },
+ "8b5b34d0-4a12-4e46-ad24-57327b6bed97": {
+  "ok": true,
+  "status": 200,
+  "ms": 2292,
+  "text": "{\n  \"askedFor\": \"which part of that program did you personally design or decide\",\n  \"answerGives\": \"own seller activation and work with a designer, two analysts and an engineering team\",\n  \"chosenShape\": \"short_nod\",\n  \"ackReasoning\": \"Planned nod.\",\n  \"ack\": \"Understood.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for the specific decisions made and rationale behind them.\",\n  \"reasoning\": \"Describes their role and team, not the specific decisions made regarding the referral program.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 174,
+  "decodeTps": 84.05263930145941
+ },
+ "b8304c77-81a2-4c90-86de-ab7d2c1543ea": {
+  "ok": true,
+  "status": 200,
+  "ms": 2487,
+  "text": "{\n  \"askedFor\": \"which part of that program did you personally design or decide\",\n  \"answerGives\": \"own seller activation and work with a designer, two analysts and an engineering team\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the ownership of seller activation they named.\",\n  \"ack\": \"I see — seller activation and team collaboration.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for the specific decisions they made in the referral program.\",\n  \"reasoning\": \"Describes their role and team, not the specific decisions made in the referral program.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 184,
+  "decodeTps": 83.4959527276029
+ },
+ "0d9091cd-05f7-465b-a2ea-bf979402bac0": {
+  "ok": true,
+  "status": 200,
+  "ms": 2154,
+  "text": "{\n  \"askedFor\":\"how to handle trade-offs between activation and refunds\",\n  \"answerGives\":\"set a refund rate guardrail, rolled back activation wins that broke it\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflects the guardrail approach they described.\",\n  \"ack\":\"So, refund rate guardrail with rollback for activation wins.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.9,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"Describes a specific trade-off and the reasoning behind it with concrete details.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 158,
+  "decodeTps": 83.11447404154983
+ },
+ "3c442d0e-525d-4b5d-9ef5-cc4a147f4f9f": {
+  "ok": true,
+  "status": 200,
+  "ms": 2417,
+  "text": "{\n  \"askedFor\":\"baseline refund rate before implementing the three percent guardrail, and how did you track changes over time\",\n  \"answerGives\":\"activation definition, seller assignment, activation percentage change, and checks on refunds and support tickets\",\n  \"chosenShape\":\"short_nod\",\n  \"ackReasoning\":\"Planned nod.\",\n  \"ack\":\"Understood.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"Describes the activation definition, seller assignment, activation percentage change, and checks on refunds and support tickets, which aligns with the question about trade-offs and tracking changes.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 179,
+  "decodeTps": 83.35136157726998
+ },
+ "5a4f0b6c-f78c-487e-a139-525e61acaa38": {
+  "ok": true,
+  "status": 200,
+  "ms": 2396,
+  "text": "{\n  \"askedFor\":\"piece of work from the last two years they're proudest of and their own part\",\n  \"answerGives\":\"coordinated retention initiative, set agenda, churn fell 12 percent, but can't claim full drop\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflect the retention initiative and churn reduction they named.\",\n  \"ack\":\"I see — retention initiative with churn reduction.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"Names a specific initiative, their role, and a measurable result, though acknowledges other factors.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 176,
+  "decodeTps": 83.36544888006857
+ },
+ "b5961fa1-54ed-45fa-9e44-15de1a0e3c01": {
+  "ok": true,
+  "status": 200,
+  "ms": 2378,
+  "text": "{\n  \"askedFor\":\"baseline and final churn rates, and specific actions impacting 12 percent drop\",\n  \"answerGives\":\"owned hypothesis, requirements, decision to delay rollout, weekly readout\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflect the ownership of hypothesis and requirements.\",\n  \"ack\":\"Got it — hypothesis, requirements, and rollout delay.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The answer focuses on ownership of hypothesis and rollout decisions but does not mention baseline or final churn rates or the direct impact on the 12 percent drop.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 179,
+  "decodeTps": 83.3554209589245
+ },
+ "68e8cfa8-c4a1-4ffa-8694-5007b9e0ec0a": {
+  "ok": true,
+  "status": 200,
+  "ms": 1986,
+  "text": "{\n  \"askedFor\":\"decisions are yours to make rather than your manager's\",\"answerGives\":\"hypothesis, tested a simpler validated import against existing flow\",\"chosenShape\":\"connector\",\"ackReasoning\":\"Reflect the hypothesis and testing approach they named.\",\"ack\":\"Got it — hypothesis and tested simpler validated import against existing flow.\",\"nextQuestionCategory\":\"yes\",\"responseIfNo\":null,\"isWait\":false,\"classification\":\"specific\",\"confidence\":0.85,\"needsFollowup\":true,\"followupHint\":\"Ask for the specific decision they made and how they implemented it.\",\"reasoning\":\"Names a decision they made and how they tested it, meeting the bar.\",\"answeredQuestion\":\"yes\"}",
+  "outputTokens": 144,
+  "decodeTps": 81.25253914184819
+ },
+ "f9947361-040e-419b-8f4a-2e2609b310d6": {
+  "ok": true,
+  "status": 200,
+  "ms": 2447,
+  "text": "{\n  \"askedFor\":\"anything to add or ask about the role or process\",\n  \"answerGives\":\"team's day-to-day work\",\n  \"chosenShape\":\"skip\",\n  \"ackReasoning\":\"Off-topic question, no ack.\",\n  \"ack\":\"\",\n  \"nextQuestionCategory\":\"no\",\n  \"responseIfNo\":\"Let's come back to the question: What does the team work on day to day?\",\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":true,\n  \"followupHint\":\"Ask again for anything they'd like to add or ask about the role or process.\",\n  \"reasoning\":\"The candidate asked about the team's day-to-day work, which is unrelated to the question about adding or asking about the role or process.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 183,
+  "decodeTps": 82.99538554776726
+ },
+ "3fdea39f-9dc6-4998-ac41-800c839eddb7": {
+  "ok": true,
+  "status": 200,
+  "ms": 1767,
+  "text": "{\n  \"askedFor\":\"anything else you'd like to ask\",\n  \"answerGives\":\"no more questions, thanks\",\n  \"chosenShape\":\"skip\",\n  \"ackReasoning\":\"Closing statement, no ack.\",\n  \"ack\":\"\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.9,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The candidate confirms they have no more questions to ask.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 128,
+  "decodeTps": 82.58894894832403
+ },
+ "62e03f20-7640-4197-bb7f-23b62ed76ebf": {
+  "ok": true,
+  "status": 200,
+  "ms": 2569,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for specific tasks like building dashboards or writing queries.\",\n  \"ack\": \"Right — SQL, Power BI and Excel in supply chain reporting.\",\n  \"reasoning\": \"Names tools but lacks specific tasks or artifacts.\",\n  \"answeredQuestion\": \"partly\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 121,
+  "decodeTps": 85.08321138073035
+ },
+ "d413f764-734a-4e30-a754-583209920063": {
+  "ok": true,
+  "status": 200,
+  "ms": 1648,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — SQL views feeding Power BI with an Excel what-if model for safety stock.\",\n  \"reasoning\": \"Names SQL, Power BI, and Excel with specific tasks in reporting.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 117,
+  "decodeTps": 84.00330799233542
+ },
+ "fe894c1f-cacd-4d20-822e-3ee00f53c203": {
+  "ok": true,
+  "status": 200,
+  "ms": 1607,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask which SQL views were used to feed the Power BI dataset.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Names Excel and a concrete business outcome (safety stock impact).\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 115,
+  "decodeTps": 85.16182240323676
+ },
+ "034fbb6d-69ca-463e-9c4b-6078b020a8ec": {
+  "ok": true,
+  "status": 200,
+  "ms": 1673,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Names Power BI and explains DAX usage for fill-rate measure.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 99,
+  "decodeTps": 84.6854927701921
+ },
+ "ba094d81-6787-4b38-8cb2-8b682bf2c7e5": {
+  "ok": true,
+  "status": 200,
+  "ms": 1864,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask which Power BI feature was used for data transformation in the fill-rate dashboard.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Answer describes inputs and outputs but does not name a specific Power BI feature for data transformation.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 120,
+  "decodeTps": 78.26609683686583
+ },
+ "7d74b5da-f7de-4b7d-be8f-e07c79d62ba9": {
+  "ok": true,
+  "status": 200,
+  "ms": 2045,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — SQL, Power BI reports and Excel models.\",\n  \"reasoning\": \"Names Power BI but does not name a specific feature or justify its use.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Power BI\",\n      \"state\": \"unknown\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": []\n    }\n  ]\n}",
+  "outputTokens": 155,
+  "decodeTps": 84.79830667693057
+ },
+ "6e430cb8-8343-4c9b-b0a5-bd1f4140bb1f": {
+  "ok": true,
+  "status": 200,
+  "ms": 1558,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for the specific data sources and final artifact delivered.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Answer lacks specific input tables/files and output dashboard/report file.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 112,
+  "decodeTps": 85.11982724509295
+ },
+ "509c4306-f596-4d38-a764-b007c5f50342": {
+  "ok": true,
+  "status": 200,
+  "ms": 1376,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer lacks specific input tables/files and output dashboard/report file.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 99,
+  "decodeTps": 85.61135241476428
+ },
+ "f2ee1de1-0760-4e24-b6d4-299fcbf3dced": {
+  "ok": true,
+  "status": 200,
+  "ms": 2316,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask which Power BI feature turns the SQL view into the dataset the dashboard reads from.\",\n  \"ack\": \"Makes sense — SQL view first, then DAX measures and refresh schedule.\",\n  \"reasoning\": \"Names all steps in order with named artifacts from Power BI.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Power BI\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Power BI\"]\n    }\n  ]\n}",
+  "outputTokens": 177,
+  "decodeTps": 85.2772260868849
+ },
+ "fc782b0f-c291-494b-9cd9-d47a28b73799": {
+  "ok": true,
+  "status": 200,
+  "ms": 1925,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Got it.\",\n  \"reasoning\": \"Names SQL view and DAX measures with a clear connection.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Power BI\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Power BI\"]\n    }\n  ]\n}",
+  "outputTokens": 149,
+  "decodeTps": 86.52015919709292
+ },
+ "c822e63c-7121-4bba-ac9a-82e4371adbb1": {
+  "ok": true,
+  "status": 200,
+  "ms": 2040,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Direct — Partial shipments and split orders impacted on-time delivery calculations.\",\n  \"reasoning\": \"Answer describes edge case but doesn't name a SQL function or trade-off.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"SQL\",\n      \"state\": \"unknown\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": []\n    }\n  ]\n}",
+  "outputTokens": 156,
+  "decodeTps": 87.0227224749936
+ },
+ "a4bb2cb2-0403-48dd-903e-3b5c8218dd1c": {
+  "ok": true,
+  "status": 200,
+  "ms": 1470,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer discusses AI and reconciliation, not the SQL-Power BI-Excel workflow or hand-off.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 106,
+  "decodeTps": 85.10569316560758
+ },
+ "644f6ed8-603e-46b7-abab-0ffe99445a3d": {
+  "ok": true,
+  "status": 200,
+  "ms": 2299,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask how the reconciliation process handles discrepancies under 0.5%.\",\n  \"ack\": \"Right — ERP shipment report by warehouse and blocking publish on over half a percent.\",\n  \"reasoning\": \"Names a specific check (reconciliation with ERP report) and threshold (half a percent).\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"SQL\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"SQL\"]\n    }\n  ]\n}",
+  "outputTokens": 180,
+  "decodeTps": 86.39834269637161
+ },
+ "25b15b46-5cc3-4423-8530-7e47724c67cb": {
+  "ok": true,
+  "status": 200,
+  "ms": 2286,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Got it.\",\n  \"reasoning\": \"Names row count check and source change artifact from own work.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"SQL\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"SQL\"]\n    }\n  ]\n}",
+  "outputTokens": 147,
+  "decodeTps": 78.8168830082137
+ },
+ "c026e2c3-a0b5-4e98-9354-39d77bfc00dc": {
+  "ok": true,
+  "status": 200,
+  "ms": 2062,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Understood — row-count and null check on key tables with email alert.\",\n  \"reasoning\": \"Names concrete Power BI artifacts and automated check.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Power BI\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Power BI\"]\n    }\n  ]\n}",
+  "outputTokens": 158,
+  "decodeTps": 85.26255708382504
+ },
+ "57c9c273-dc77-4720-a9c8-8db17f7c503e": {
+  "ok": true,
+  "status": 200,
+  "ms": 1986,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 1.0,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Makes sense.\",\n  \"reasoning\": \"Names exact query, expected/actual totals, source tables — meets minimumSufficientEvidence.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"SQL\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"SQL\"]\n    }\n  ]\n}",
+  "outputTokens": 152,
+  "decodeTps": 85.34207477322181
+ },
+ "9ca4c566-8226-438f-92c1-5b9a8face748": {
+  "ok": true,
+  "status": 200,
+  "ms": 1340,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 1.0,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Names a concrete plan with named artifacts and steps.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 95,
+  "decodeTps": 83.31390819339109
+ },
+ "d176bfb9-5105-4d6d-b5cb-c6dd678cffef": {
+  "ok": true,
+  "status": 200,
+  "ms": 1428,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 1.0,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — team's daily work on reports and analysis tools.\",\n  \"reasoning\": \"Candidate asked a relevant question about the team's daily work.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 109,
+  "decodeTps": 86.09728195664044
+ },
+ "75f7def7-6b15-4a49-a6ca-60f76f86efe0": {
+  "ok": true,
+  "status": 200,
+  "ms": 1414,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — no more questions, thanks.\",\n  \"reasoning\": \"Candidate asked a relevant question about the job or team and provided a clear response.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 110,
+  "decodeTps": 85.91214261730948
+ },
+ "3f7961a2-f7eb-4622-acbd-cc9013116907": {
+  "ok": true,
+  "status": 200,
+  "ms": 1699,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for specific examples of reports or tools used.\",\n  \"ack\": \"Right — three years as a business analyst making reports for the business.\",\n  \"reasoning\": \"Generic statement about role and experience, lacks specific reporting tasks or stakeholder interactions.\",\n  \"answeredQuestion\": \"partly\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 127,
+  "decodeTps": 85.34122265524991
+ },
+ "11951bd9-af83-4d71-9f5c-443479c08d6a": {
+  "ok": true,
+  "status": 200,
+  "ms": 1465,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — team collaboration on reporting, but no specific tasks mentioned.\",\n  \"reasoning\": \"No named reporting tasks or stakeholder interactions described.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 110,
+  "decodeTps": 84.79718691167089
+ },
+ "e2b80d3e-170b-496f-978e-b0f37171eda7": {
+  "ok": true,
+  "status": 200,
+  "ms": 1543,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific example of a report or dashboard built using one of the tools.\",\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Answer is generic and lacks specific tool or output artifact.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 117,
+  "decodeTps": 86.05698753063926
+ },
+ "bc50b0e1-0548-4ac1-a16e-cb07f39178a7": {
+  "ok": true,
+  "status": 200,
+  "ms": 1576,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific example of a tool capability and its business reason.\",\n  \"ack\": \"Direct — No specific tool feature or business reason mentioned.\",\n  \"reasoning\": \"Answer avoids naming a specific tool feature or business reason.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 122,
+  "decodeTps": 86.12510347468526
+ },
+ "2f569c21-85c3-41da-8a49-648171e9a3b2": {
+  "ok": true,
+  "status": 200,
+  "ms": 1555,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific example of a tool capability and its business reason.\",\n  \"ack\": \"Direct — No specific tool feature or business reason mentioned.\",\n  \"reasoning\": \"Answer avoids the question by discussing decision-making without naming a tool feature or business reason.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 128,
+  "decodeTps": 86.11243707689637
+ },
+ "2146ca10-ef3d-4e6b-8aff-6e03ead3eb8f": {
+  "ok": true,
+  "status": 200,
+  "ms": 1943,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — describe a situation where you relied on a specific capability of SQL, Power BI, or Excel, and why that tool was the right choice for the task.\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for a specific SQL, Power BI, or Excel capability and its business reason.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question by talking about managerial decisions rather than a specific tool capability.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 152,
+  "decodeTps": 86.10297916307904
+ },
+ "6e4b3f7f-d902-44a0-8e07-1ae57da60afa": {
+  "ok": true,
+  "status": 200,
+  "ms": 1619,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for specific input sources and output files or dashboards from the Power BI task.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Answer is generic and does not name specific input sources or output files/dashboards.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 120,
+  "decodeTps": 85.16668336601634
+ },
+ "e9a1f584-c266-4ac5-9e03-a08eb9064c9a": {
+  "ok": true,
+  "status": 200,
+  "ms": 1550,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — what data or files went into the process, and what artifacts came out?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question, talks about improvement rather than specific input/output.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 117,
+  "decodeTps": 84.37725945570848
+ },
+ "334e97d0-20e4-45c9-b706-b9dfdf441c4b": {
+  "ok": true,
+  "status": 200,
+  "ms": 1642,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for the specific steps and artifacts in the Excel workflow.\",\n  \"ack\": \"Right — on time deliverables and stakeholder satisfaction, but no named Excel steps.\",\n  \"reasoning\": \"Answer stays generic and lacks named Excel artifacts or steps.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 126,
+  "decodeTps": 86.1968501602227
+ },
+ "0429e99e-573a-4a4d-938c-3444cfe0fea2": {
+  "ok": true,
+  "status": 200,
+  "ms": 1605,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for the specific steps and artifacts in the Excel workflow.\",\n  \"ack\": \"Right — on time deliverables and stakeholder satisfaction, but no named Excel steps.\",\n  \"reasoning\": \"Answer stays generic and lacks named Excel artifacts or workflow steps.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 127,
+  "decodeTps": 84.20202873427644
+ },
+ "38b70016-8efc-4c68-8e4e-3dcfc47c6439": {
+  "ok": true,
+  "status": 200,
+  "ms": 2008,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — walk me through one end-to-end workflow you performed in Excel, from receiving the data to delivering the final output, in order.\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for one end-to-end workflow in Excel, from receiving the data to delivering the final output, in order.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Avoids the question about an end-to-end workflow in Excel, instead talking about day-to-day work.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 158,
+  "decodeTps": 86.08805986026317
+ },
+ "2f6094ed-3520-4f30-a8fc-9f8a0987d02f": {
+  "ok": true,
+  "status": 200,
+  "ms": 1679,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — walk me through one end-to-end workflow you performed in Excel, from receiving the data to delivering the final output, in order.\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question, talks about day-to-day work instead of an end-to-end workflow in Excel.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 135,
+  "decodeTps": 85.28779219820373
+ },
+ "60689f43-35c0-4fa6-b7c8-5c857a643c2d": {
+  "ok": true,
+  "status": 200,
+  "ms": 1616,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — which SQL feature do you use for reconciliation and what trade-off does it involve?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer avoids the question about a specific SQL reconciliation feature and trade-off.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 118,
+  "decodeTps": 84.2276825437048
+ },
+ "b7ad2334-65b3-4387-8c16-fc03f473c24b": {
+  "ok": true,
+  "status": 200,
+  "ms": 1483,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — which SQL feature do you use for reconciliation and what trade-off does it involve?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer avoids the question about a specific SQL reconciliation feature and trade-off.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 118,
+  "decodeTps": 84.4085199218536
+ },
+ "9f1488f4-35a9-41fe-8229-0fcf47f296c6": {
+  "ok": true,
+  "status": 200,
+  "ms": 1687,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — which SQL feature do you use for reconciliation and what trade-off does it involve?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids naming a SQL feature and instead suggests consulting the team, which is not a concrete answer.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 124,
+  "decodeTps": 82.57338961750393
+ },
+ "35fe0dfa-0030-4d65-8523-9a4917cc7ef7": {
+  "ok": true,
+  "status": 200,
+  "ms": 1553,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — which SQL feature do you use for reconciliation and what trade-off does it involve?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids naming a SQL feature and instead suggests consulting the team, which is evasive.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 122,
+  "decodeTps": 82.45264594629403
+ },
+ "357092e0-f5be-4f55-8010-6516d5c90e94": {
+  "ok": true,
+  "status": 200,
+  "ms": 1592,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — which Power BI feature do you use for reconciliation and what trade-off does it involve?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and says they would have to check.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 117,
+  "decodeTps": 85.42942277695703
+ },
+ "594c281a-2e47-457d-9eb1-1d37664f4f01": {
+  "ok": true,
+  "status": 200,
+  "ms": 1706,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — what is one objective check you perform in SQL to show a report output is correct?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and says they would have to check, not providing a specific validation method.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 124,
+  "decodeTps": 83.68929634311796
+ },
+ "8a03ea38-cfb6-410b-9668-ab9ec0b110fe": {
+  "ok": true,
+  "status": 200,
+  "ms": 1429,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate gives no concrete example of an automated check or error detection in Power BI.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 103,
+  "decodeTps": 85.01764116054082
+ },
+ "9d720647-d1d0-4698-b56c-9a8200b3e06d": {
+  "ok": true,
+  "status": 200,
+  "ms": 1561,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — how would you explain a reproducible data discrepancy to an engineer so they can act on it?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and says they would have to check.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 119,
+  "decodeTps": 85.71501211269344
+ },
+ "93b4159a-2a88-4b36-aebf-8110900c0dfd": {
+  "ok": true,
+  "status": 200,
+  "ms": 1554,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — how would you get productive in a new application in this domain?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question and gives no specific onboarding plan.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 113,
+  "decodeTps": 82.90161576729516
+ },
+ "f1b63c90-807f-4158-aaac-a281456d7bd9": {
+  "ok": true,
+  "status": 200,
+  "ms": 1499,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Understood — What does the team work on day to day?\",\n  \"reasoning\": \"Candidate asked a relevant question about the team's daily work.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 111,
+  "decodeTps": 85.4765941773344
+ },
+ "aaa35792-0af1-474c-97b4-9dd0b38a155a": {
+  "ok": true,
+  "status": 200,
+  "ms": 1476,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — what questions do you have about the role or the process?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question by declining to ask anything.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 110,
+  "decodeTps": 85.4489795118433
+ },
+ "81b75f64-17da-43f6-9de1-4615082cd01e": {
+  "ok": true,
+  "status": 200,
+  "ms": 1433,
+  "text": "{\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Sure — is there anything else you'd like to ask?\",\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate deflects to a personal topic, avoids asking questions.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 110,
+  "decodeTps": 86.38521465537055
+ },
+ "50ff56ce-bd75-4945-859a-847e5d31d4be": {
+  "ok": true,
+  "status": 200,
+  "ms": 1635,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for specific examples of SQL, Power BI, or Excel tasks.\",\n  \"ack\": \"Right — five years in retail operations reporting.\",\n  \"reasoning\": \"Generic statement about experience, no named tasks or tools.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 120,
+  "decodeTps": 85.45952809104959
+ },
+ "f51ed1e4-c948-469c-ae34-58c05f537727": {
+  "ok": true,
+  "status": 200,
+  "ms": 1675,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 1.0,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — SQL views feeding Power BI with an Excel what-if model for safety stock.\",\n  \"reasoning\": \"Names SQL views, Power BI dataset and Excel what-if model from hands-on work.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 119,
+  "decodeTps": 84.45389819154144
+ },
+ "7c7dae79-ab80-47ec-a2de-238b9f780cb3": {
+  "ok": true,
+  "status": 200,
+  "ms": 1546,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Names Excel and a concrete business outcome: safety-stock model for planners.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 103,
+  "decodeTps": 84.4889824710211
+ },
+ "0c2a1820-4828-4f50-99a0-836a5c4286ca": {
+  "ok": true,
+  "status": 200,
+  "ms": 1346,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer restates the Excel model without explaining integration with Power BI dataset.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 101,
+  "decodeTps": 86.98284350394728
+ },
+ "9bc9cfeb-2ef0-47d2-af32-d5127420f21f": {
+  "ok": true,
+  "status": 200,
+  "ms": 1463,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"OK — Excel model for stock and cost impact.\",\n  \"reasoning\": \"Names Excel and a business outcome but lacks a specific tool or artifact.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 111,
+  "decodeTps": 85.88214627291003
+ },
+ "ba922db6-b619-4345-9544-60a3352ee2de": {
+  "ok": true,
+  "status": 200,
+  "ms": 2299,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask how the fill-rate measure behaves at different hierarchy levels.\",\n  \"ack\": \"Right — DAX measures in a star schema for consistent fill-rate calculations.\",\n  \"reasoning\": \"Names DAX measures and star schema, explains their use for consistent fill-rate calculations.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Power BI\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Power BI\"]\n    }\n  ]\n}",
+  "outputTokens": 177,
+  "decodeTps": 84.53052896899649
+ },
+ "bb6d5162-fd36-4a3c-95c0-6457a30bbb24": {
+  "ok": true,
+  "status": 200,
+  "ms": 1957,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Understood.\",\n  \"reasoning\": \"Names tables and outputs but not the DAX measure behavior across hierarchy levels.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Power BI\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"Power BI\"]\n    }\n  ]\n}",
+  "outputTokens": 153,
+  "decodeTps": 86.1663838859792
+ },
+ "f1ad38be-2df5-4952-80e5-257cb4fabd45": {
+  "ok": true,
+  "status": 200,
+  "ms": 1471,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for specific input and output types in Excel.\",\n  \"ack\": \"\",\n  \"reasoning\": \"Answer is generic and lacks named input/output types.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 106,
+  "decodeTps": 86.50533284780498
+ },
+ "1859bdc2-83e5-4688-a886-4c9d19a249de": {
+  "ok": true,
+  "status": 200,
+  "ms": 1587,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.7,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Makes sense — Fill rate defined as shipped over ordered, with holds excluded.\",\n  \"reasoning\": \"Answer defines fill rate but does not list specific input/output types like CSV, database table, or PDF/dashboard.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 123,
+  "decodeTps": 86.33513033066355
+ },
+ "e4343320-2651-49a7-ac0f-de4147b544ca": {
+  "ok": true,
+  "status": 200,
+  "ms": 2362,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"workflowFragmented\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask how the SQL view feeds into the Power BI dataset and the DAX measures.\",\n  \"ack\": \"Got it.\",\n  \"reasoning\": \"Names SQL view, Power BI dataset, DAX measures, ERP check, and refresh schedule but skips how the SQL view feeds into the dataset.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"SQL\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"SQL\"]\n    }\n  ]\n}",
+  "outputTokens": 182,
+  "decodeTps": 85.02914009701779
+ },
+ "06216b58-4596-45aa-b5ae-f44b6cb2a0bf": {
+  "ok": true,
+  "status": 200,
+  "ms": 2188,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Names SQL, Power BI, DAX, ERP, and refresh schedule with clear input-output flow.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"SQL\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"SQL\"]\n    }\n  ]\n}",
+  "outputTokens": 152,
+  "decodeTps": 86.02081931697191
+ },
+ "9e0936cd-7325-4699-8356-562aa51843ee": {
+  "ok": true,
+  "status": 200,
+  "ms": 1562,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Answer lacks named Power BI feature and trade-off.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 97,
+  "decodeTps": 83.42958152243344
+ },
+ "21554f4f-6248-490f-88a1-90dc0438c5f2": {
+  "ok": true,
+  "status": 200,
+  "ms": 2045,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.9,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — join shipments to order promises and window function for latest promise date.\",\n  \"reasoning\": \"Names SQL features and explains data flow between steps.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"SQL\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"SQL\"]\n    }\n  ]\n}",
+  "outputTokens": 156,
+  "decodeTps": 86.1747367917757
+ },
+ "5a84a5a9-afa5-4ecd-8c56-3bbf4fcee7c7": {
+  "ok": true,
+  "status": 200,
+  "ms": 2029,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"verificationSubjective\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific objective check like row counts or known totals.\",\n  \"ack\": \"Got it.\",\n  \"reasoning\": \"Checks correctness by email alerts rather than objective metrics like row counts.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"Excel\",\n      \"state\": \"unknown\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": []\n    }\n  ]\n}",
+  "outputTokens": 157,
+  "decodeTps": 86.65939690614842
+ },
+ "4b8b149c-7897-40d4-a5c3-c1c48a5530e7": {
+  "ok": true,
+  "status": 200,
+  "ms": 1968,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Understood — line-by-line reconciliation against the old report.\",\n  \"reasoning\": \"Names a process but not a specific automated check or error detected.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"SQL\",\n      \"state\": \"unknown\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": []\n    }\n  ]\n}",
+  "outputTokens": 153,
+  "decodeTps": 86.06748596873486
+ },
+ "c688efbc-20f9-4bde-a4dd-31df023ad2ce": {
+  "ok": true,
+  "status": 200,
+  "ms": 2019,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 1.0,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Makes sense.\",\n  \"reasoning\": \"Names exact query, totals, warehouse, day, and source tables — meets minimumSufficientEvidence.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": [\n    {\n      \"questionTool\": \"SQL\",\n      \"state\": \"hands_on_confirmed\",\n      \"actualTool\": null,\n      \"bestReplacement\": null,\n      \"confirmedTools\": [\"SQL\"]\n    }\n  ]\n}",
+  "outputTokens": 154,
+  "decodeTps": 84.6270766820876
+ },
+ "bbd5015b-4dd9-4259-9e92-35ffba0be813": {
+  "ok": true,
+  "status": 200,
+  "ms": 1439,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"insufficient\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Lacks a clear plan for learning and applying the new tool to business problems.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 103,
+  "decodeTps": 85.41991004111043
+ },
+ "9869de8b-dfe0-4c32-9c4b-5b3052b511ee": {
+  "ok": true,
+  "status": 200,
+  "ms": 1465,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"Right — team's daily work on operational reporting and SQL tasks.\",\n  \"reasoning\": \"Candidate asked a relevant question about the team's daily work.\",\n  \"answeredQuestion\": \"yes\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 111,
+  "decodeTps": 87.57397015001422
+ },
+ "d418149b-2e86-4a8c-bf56-d3d41654ae8e": {
+  "ok": true,
+  "status": 200,
+  "ms": 1282,
+  "text": "{\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"ack\": \"\",\n  \"reasoning\": \"Candidate avoids the question by declining to ask anything further.\",\n  \"answeredQuestion\": \"no\",\n  \"toolStatuses\": []\n}",
+  "outputTokens": 98,
+  "decodeTps": 88.0491041684443
+ },
+ "be621ce6-0b64-4744-befb-9ce0ff344b6c": {
+  "ok": true,
+  "status": 200,
+  "ms": 3497,
+  "text": "{\n  \"askedFor\": \"city you're currently based in\",\n  \"answerGives\": \"role, years of experience, and current team support\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflects their role and experience in HR.\",\n  \"ack\": \"So, HR business partner with eight years of experience.\",\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"It's good to have you here. Could you share the city you're currently based in?\",\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for the city they're currently based in.\",\n  \"reasoning\": \"The answer provides details about their role and experience but does not name a city.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 190,
+  "decodeTps": 86.48140123663829
+ },
+ "4a9e7ed1-d35b-4bc1-9317-7afd75ba2d84": {
+  "ok": true,
+  "status": 200,
+  "ms": 1879,
+  "text": "{\n  \"askedFor\": \"city they are joining from today\",\n  \"answerGives\": \"city they are based in\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the city they named.\",\n  \"ack\": \"Got it — Bengaluru.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The answer names a city, which is what was asked for.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 146,
+  "decodeTps": 87.13549569580698
+ },
+ "37cfa8eb-a35d-44a3-9e31-a2849b6cd815": {
+  "ok": true,
+  "status": 200,
+  "ms": 2056,
+  "text": "{\n  \"askedFor\": \"specific changes to manager onboarding to reduce attrition\",\n  \"answerGives\": \"redesigned onboarding, added stay interviews at three and nine months\",\n  \"chosenShape\": \"short_nod\",\n  \"ackReasoning\": \"Planned nod.\",\n  \"ack\": \"Understood.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.9,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"Names the two onboarding changes and how they were implemented.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 154,
+  "decodeTps": 86.77749230062446
+ },
+ "3187dbc6-2474-4da6-bace-3769a7342ada": {
+  "ok": true,
+  "status": 200,
+  "ms": 2398,
+  "text": "{\n  \"askedFor\": \"how you handled a situation where a manager's behavior conflicted with company policy\",\n  \"answerGives\": \"role-played difficult conversation with first-time managers using real cases and followed up\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflects the role-play approach they described.\",\n  \"ack\": \"So, role-played difficult conversations with first-time managers using real cases.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The answer describes a specific coaching interaction and includes a follow-up step, meeting the evidence bar.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 183,
+  "decodeTps": 86.77894208840677
+ },
+ "810a0e69-564c-468e-8d4b-c47e6a61aad4": {
+  "ok": true,
+  "status": 200,
+  "ms": 2628,
+  "text": "{\n  \"askedFor\": \"specific behavior did the manager exhibit, and what was your first step in addressing it\",\n  \"answerGives\": \"attrition improvement was a team effort and hiring freeze played a part\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the attrition improvement and hiring freeze mentioned.\",\n  \"ack\": \"I see — attrition improvement and hiring freeze.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific example of coaching a manager and ensuring policy compliance.\",\n  \"reasoning\": \"The answer discusses attrition and hiring freeze but does not address the specific behavior of the manager or the first step taken to address it.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 200,
+  "decodeTps": 85.73672620988954
+ },
+ "03f7fbc9-937b-4040-81ec-50fb967e50e7": {
+  "ok": true,
+  "status": 200,
+  "ms": 2273,
+  "text": "{\n  \"askedFor\":\"specific behavior did the manager exhibit, and what was your first step in addressing it\",\n  \"answerGives\":\"tracked attrition by tenure and manager monthly, compared teams with stay interviews\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflects the attrition tracking and team comparison they named.\",\n  \"ack\":\"So, attrition tracking by tenure and manager monthly.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The answer describes attrition tracking and team comparison, not the specific behavior of the manager or the first step in addressing it.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 179,
+  "decodeTps": 87.54233261955184
+ },
+ "552b12cf-8c4a-43ac-ba57-f1627eccb2d8": {
+  "ok": true,
+  "status": 200,
+  "ms": 2067,
+  "text": "{\n  \"askedFor\":\"how they prioritized time between hiring, performance reviews, and employee relations cases\",\n  \"answerGives\":\"handled harassment complaint with specific actions and timeline\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflects the harassment complaint handling they named.\",\n  \"ack\":\"So, harassment complaint resolution with interviews and documentation.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The answer names a specific HR function and provides details on how it was handled, meeting the evidence bar.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 163,
+  "decodeTps": 87.09396471081578
+ },
+ "0a05f1c4-1c3d-49e7-8c3b-68edf6111288": {
+  "ok": true,
+  "status": 200,
+  "ms": 2494,
+  "text": "{\n  \"askedFor\":\"piece of work from the last two years they're proudest of and their own part\",\n  \"answerGives\":\"HR role, years in HR, current role and organisation\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflect the HR role and organisation they named.\",\n  \"ack\":\"I see — HR business partner for a 300-person engineering organisation at Quanta Systems.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":true,\n  \"followupHint\":\"Ask again for the piece of work they're proudest of and their own part in it.\",\n  \"reasoning\":\"Describes their role and organisation, not the specific piece of work or their own part in it.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 197,
+  "decodeTps": 86.96246327388828
+ },
+ "02bfb064-3355-4578-8549-ae4337de3693": {
+  "ok": true,
+  "status": 200,
+  "ms": 1912,
+  "text": "{\n  \"askedFor\":\"specific initiative led in last two years and direct role\",\n  \"answerGives\":\"owned diagnosis and stay-interview programme, others did rest\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflect the initiative they named.\",\n  \"ack\":\"Got it — diagnosis and stay-interview programme.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"Names the initiative and their direct role in it.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 147,
+  "decodeTps": 86.13178044419222
+ },
+ "960abba5-9303-4bcc-b8f0-854d4c4e5627": {
+  "ok": true,
+  "status": 200,
+  "ms": 2281,
+  "text": "{\n  \"askedFor\":\"anything to add or ask about the role or process\",\n  \"answerGives\":\"team's daily work\",\n  \"chosenShape\":\"skip\",\n  \"ackReasoning\":\"Off-topic question about team work, no ack.\",\n  \"ack\":\"\",\n  \"nextQuestionCategory\":\"no\",\n  \"responseIfNo\":\"Let's come back to the question: Is there anything you'd like to add, or anything you'd like to ask me about the role or the process?\",\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":true,\n  \"followupHint\":null,\n  \"reasoning\":\"The candidate asked about the team's daily work, which is unrelated to the question about adding or asking about the role or process.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 181,
+  "decodeTps": 87.26756526401833
+ },
+ "bd9dbef3-03df-4d2f-a591-769e08a60886": {
+  "ok": true,
+  "status": 200,
+  "ms": 1709,
+  "text": "{\n  \"askedFor\":\"anything else you'd like to ask\",\n  \"answerGives\":\"no more questions\",\n  \"chosenShape\":\"skip\",\n  \"ackReasoning\":\"Candidate politely refuses to ask more questions.\",\n  \"ack\":\"\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.9,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The candidate explicitly states they have no more questions to ask.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 129,
+  "decodeTps": 85.86472147295562
+ },
+ "52791609-4eee-4e35-816b-d366de7477d0": {
+  "ok": true,
+  "status": 200,
+  "ms": 2099,
+  "text": "{\n  \"askedFor\": \"city you're currently based in\",\n  \"answerGives\": \"four years in HR, handling different HR activities for the company\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the HR experience they named.\",\n  \"ack\": \"So, four years in HR with varied responsibilities.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for the city they're currently based in.\",\n  \"reasoning\": \"Describes HR experience, not the city they're based in.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 169,
+  "decodeTps": 87.60731896573303
+ },
+ "8b0c5062-ea85-4c92-b5cb-f04e65c545f2": {
+  "ok": true,
+  "status": 200,
+  "ms": 2131,
+  "text": "{\n  \"askedFor\": \"city they are joining from today\",\n  \"answerGives\": \"city they are based in\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the city they named.\",\n  \"ack\": \"Got it — Bengaluru.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.95,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The candidate named a city, which answers the question about where they are based.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 149,
+  "decodeTps": 85.48035338040143
+ },
+ "d1265617-61ae-47ed-a0f7-65f6babeaf1e": {
+  "ok": true,
+  "status": 200,
+  "ms": 2382,
+  "text": "{\n  \"askedFor\": \"specific role in the annual compensation review process\",\n  \"answerGives\": \"worked on a lot of that with my team, overall it went well\",\n  \"chosenShape\": \"short_nod\",\n  \"ackReasoning\": \"Planned nod.\",\n  \"ack\": \"Understood.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for their specific input into the comp review, such as data analysis or manager coaching.\",\n  \"reasoning\": \"Describes team involvement, not their specific input into the comp review.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 174,
+  "decodeTps": 83.9891037488755
+ },
+ "3763962c-1488-480a-9321-2896c886b7ca": {
+  "ok": true,
+  "status": 200,
+  "ms": 1864,
+  "text": "{\n  \"askedFor\":\"specific steps to ensure compensation review aligned with goals and expectations\",\n  \"answerGives\":\"followed best practices and kept things simple\",\n  \"chosenShape\":\"short_nod\",\n  \"ackReasoning\":\"Planned nod.\",\n  \"ack\":\"Understood.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"tooGeneric\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The answer is on topic but vague, with no concrete details about specific steps taken.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 146,
+  "decodeTps": 86.6891500457659
+ },
+ "caaad624-31ca-4da8-a3dc-72f1c167d472": {
+  "ok": true,
+  "status": 200,
+  "ms": 2261,
+  "text": "{\n  \"askedFor\": \"how you approached coaching first-time managers in engineering at Bright Labs\",\n  \"answerGives\": \"general approach of discussing and deciding together\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the general approach of discussing and deciding together.\",\n  \"ack\": \"So, discussing and deciding together.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"tooGeneric\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific coaching scenario or framework used with a manager.\",\n  \"reasoning\": \"The answer is general and does not name a specific coaching scenario or framework used with a manager.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 178,
+  "decodeTps": 87.79409160643843
+ },
+ "d63d4834-64b6-4796-8e5f-e5b34ab9bd20": {
+  "ok": true,
+  "status": 200,
+  "ms": 2299,
+  "text": "{\n  \"askedFor\": \"specific example of a manager you coached and the outcome\",\n  \"answerGives\": \"manager handled decisions, candidate supported where needed\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflects the candidate's role in supporting the manager.\",\n  \"ack\": \"So, you supported the manager where needed.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific example of a manager they coached and the outcome.\",\n  \"reasoning\": \"The answer describes the candidate's role but does not provide a specific example of coaching a manager or the outcome.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 184,
+  "decodeTps": 86.91939152626176
+ },
+ "a2f0e0c5-f49a-4718-a207-1830ea79b778": {
+  "ok": true,
+  "status": 200,
+  "ms": 2063,
+  "text": "{\n  \"askedFor\": \"complex case and compliance steps\",\n  \"answerGives\": \"standard tools, nothing special\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflects the standard tools mentioned.\",\n  \"ack\": \"So, standard tools for employee relations cases.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"tooGeneric\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask for a specific case and the compliance steps taken.\",\n  \"reasoning\": \"The answer is too generic and lacks specific details about a complex case and compliance steps.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 164,
+  "decodeTps": 87.56336928803461
+ },
+ "b619ea6c-1111-4130-beac-336dd9421af9": {
+  "ok": true,
+  "status": 200,
+  "ms": 2111,
+  "text": "{\n  \"askedFor\": \"specific steps you took in that case\",\n  \"answerGives\": \"improved over time, no exact numbers\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflects the candidate's acknowledgment of not remembering exact numbers.\",\n  \"ack\": \"I see — improvements over time, no exact numbers.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"knowledgeThin\",\n  \"confidence\": 0.75,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The answer lacks specific steps or details about the case handling, indicating thin knowledge of the process.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 168,
+  "decodeTps": 87.34300487133382
+ },
+ "370d5df6-b85e-4a9c-8b2e-b4adaa1c6e16": {
+  "ok": true,
+  "status": 200,
+  "ms": 2102,
+  "text": "{\n  \"askedFor\":\"piece of work from the last two years they're proudest of and their own part\",\"answerGives\":\"ensured deliverables were on time and stakeholders were happy\",\"chosenShape\":\"connector\",\"ackReasoning\":\"Reflect the candidate's focus on deliverables and stakeholder satisfaction.\",\"ack\":\"So, ensuring deliverables were on time and stakeholders were happy.\",\"nextQuestionCategory\":\"yes\",\"responseIfNo\":null,\"isWait\":false,\"classification\":\"tooGeneric\",\"confidence\":0.75,\"needsFollowup\":true,\"followupHint\":\"Ask for the name of the project, the specific actions they took, and the result.\",\"reasoning\":\"The answer is on topic but vague, with no concrete example or detail about a specific piece of work.\",\"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 167,
+  "decodeTps": 87.6006087714595
+ },
+ "d8c145aa-d11d-4993-87aa-f61902ccda3e": {
+  "ok": true,
+  "status": 200,
+  "ms": 2029,
+  "text": "{\n  \"askedFor\":\"specific actions and outcome of work to ensure deliverables were on time\",\n  \"answerGives\":\"no specific actions, focused on day to day work\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflect the focus on day to day work.\",\n  \"ack\":\"So, day to day work focus.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"evasive\",\n  \"confidence\":0.85,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The answer avoids providing specific actions or outcomes related to ensuring deliverables were on time.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 158,
+  "decodeTps": 87.01044845850184
+ },
+ "18fe8274-f204-4005-bbc8-22a243fa275c": {
+  "ok": true,
+  "status": 200,
+  "ms": 2226,
+  "text": "{\n  \"askedFor\":\"anything to add or ask about the role or process\",\n  \"answerGives\":\"team's day-to-day work\",\n  \"chosenShape\":\"skip\",\n  \"ackReasoning\":\"Off-topic question about team work, no ack.\",\n  \"ack\":\"\",\n  \"nextQuestionCategory\":\"no\",\n  \"responseIfNo\":\"Let's come back to the question: Is there anything you'd like to add, or anything you'd like to ask me about the role or the process?\",\n  \"isWait\":false,\n  \"classification\":\"scopeMismatch\",\n  \"confidence\":0.85,\n  \"needsFollowup\":true,\n  \"followupHint\":null,\n  \"reasoning\":\"The candidate asked about the team's day-to-day work, not the role or process.\",\n  \"answeredQuestion\":\"no\"\n}",
+  "outputTokens": 175,
+  "decodeTps": 86.51026538764057
+ },
+ "e196fa5e-f6c6-4cc4-a9ac-d9b3cd09d107": {
+  "ok": true,
+  "status": 200,
+  "ms": 1660,
+  "text": "{\n  \"askedFor\":\"anything else you'd like to ask\",\n  \"answerGives\":\"no more questions\",\n  \"chosenShape\":\"skip\",\n  \"ackReasoning\":\"Candidate politely refuses to ask more questions.\",\n  \"ack\":\"\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.9,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The candidate confirms they have no further questions to ask.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 128,
+  "decodeTps": 86.30648997621475
+ },
+ "44d5b4e2-5bcf-4635-a6de-ae04ca434da7": {
+  "ok": true,
+  "status": 200,
+  "ms": 2217,
+  "text": "{\n  \"askedFor\": \"city you're currently based in\",\n  \"answerGives\": \"role and experience in HR\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the HR role and experience mentioned.\",\n  \"ack\": \"So, HR business partner with seven years of experience.\",\n  \"nextQuestionCategory\": \"no\",\n  \"responseIfNo\": \"Thanks for joining. Could you share the city you're currently based in?\",\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for the city they are currently based in.\",\n  \"reasoning\": \"The answer describes their role and experience, not the city they are based in.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 181,
+  "decodeTps": 87.5023333955572
+ },
+ "c728ac32-7331-4594-897e-4d0d258bc037": {
+  "ok": true,
+  "status": 200,
+  "ms": 1820,
+  "text": "{\n  \"askedFor\":\"city they are joining from today\",\n  \"answerGives\":\"city they are based in\",\n  \"chosenShape\":\"connector\",\n  \"ackReasoning\":\"Reflect the city they named.\",\n  \"ack\":\"Got it — Bengaluru.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.95,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"The candidate named a city, which answers the question about where they are joining from.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 140,
+  "decodeTps": 85.89058651530151
+ },
+ "590e9aa9-184c-4b02-9198-473704736ce2": {
+  "ok": true,
+  "status": 200,
+  "ms": 2051,
+  "text": "{\n  \"askedFor\":\"specific role in designing the pay-band guidelines for managers\",\n  \"answerGives\":\"ran compensation review with fixed budget, checked pay-equity gaps, fixed three outliers\",\n  \"chosenShape\":\"short_nod\",\n  \"ackReasoning\":\"Planned nod.\",\n  \"ack\":\"Understood.\",\n  \"nextQuestionCategory\":\"yes\",\n  \"responseIfNo\":null,\n  \"isWait\":false,\n  \"classification\":\"specific\",\n  \"confidence\":0.9,\n  \"needsFollowup\":false,\n  \"followupHint\":null,\n  \"reasoning\":\"Names a specific decision they made about the pay bands and one concrete step in the review process they personally handled.\",\n  \"answeredQuestion\":\"yes\"\n}",
+  "outputTokens": 156,
+  "decodeTps": 87.10644745064718
+ },
+ "1bc9cb25-ecc5-4d97-8409-01e207863415": {
+  "ok": true,
+  "status": 200,
+  "ms": 2118,
+  "text": "{\n  \"askedFor\": \"which part of the pay-band guidelines did you personally draft or decide\",\n  \"answerGives\": \"ran compensation review, checked pay-equity gaps, fixed three outliers\",\n  \"chosenShape\": \"short_nod\",\n  \"ackReasoning\": \"Planned nod.\",\n  \"ack\": \"Understood.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.9,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"Names a specific decision they made about the pay bands and one concrete step in the review process they personally handled.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 166,
+  "decodeTps": 86.61699225906565
+ },
+ "86dcf3e8-93b8-4f69-a68b-24fea71152c8": {
+  "ok": true,
+  "status": 200,
+  "ms": 2298,
+  "text": "{\n  \"askedFor\": \"which part of the pay-band guidelines they personally drafted or decided\",\n  \"answerGives\": \"ran compensation review, checked pay-equity gaps, fixed three outliers\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflect the compensation review and pay-equity gap checks they mentioned.\",\n  \"ack\": \"So, compensation review with a fixed budget and pay-equity gap checks.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.9,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The answer names specific decisions about the pay bands and steps in the review process they personally handled.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 181,
+  "decodeTps": 87.00548859623895
+ },
+ "4df283df-3034-4d8a-bcfc-265bd8671caa": {
+  "ok": true,
+  "status": 200,
+  "ms": 2229,
+  "text": "{\n  \"askedFor\": \"how to approach coaching a first-time engineering manager on their first performance review\",\n  \"answerGives\": \"role-play difficult conversation with real case and follow up\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflects the role-play approach and real case usage\",\n  \"ack\": \"So, role-play difficult conversations with real cases from their team.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.9,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The answer describes a concrete coaching step involving role-play and real cases from their team.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 174,
+  "decodeTps": 85.63317815413478
+ },
+ "5795877c-2915-43f5-8c24-e7d21b6db349": {
+  "ok": true,
+  "status": 200,
+  "ms": 2186,
+  "text": "{\n  \"askedFor\": \"piece of work from the last two years they're proudest of. What part of it was theirs\",\n  \"answerGives\": \"separated people, ran interviews, documented, gave written outcome\",\n  \"chosenShape\": \"short_nod\",\n  \"ackReasoning\": \"Planned nod.\",\n  \"ack\": \"Understood.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"Names their own actions on one specific piece of work and one concrete result.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 167,
+  "decodeTps": 84.61064830105894
+ },
+ "b3283f7d-6962-4559-bbfe-45981da75572": {
+  "ok": true,
+  "status": 200,
+  "ms": 2481,
+  "text": "{\n  \"askedFor\": \"decisions are yours to make rather than your manager's\",\n  \"answerGives\": \"reduced attrition, redesigned onboarding, added stay interviews, mentioned hiring freeze\",\n  \"chosenShape\": \"connector\",\n  \"ackReasoning\": \"Reflects the decisions they made and the outcome.\",\n  \"ack\": \"Got it — reduced attrition, redesigned onboarding, added stay interviews.\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"specific\",\n  \"confidence\": 0.9,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"Names at least one decision they own and how they made it recently.\",\n  \"answeredQuestion\": \"yes\"\n}",
+  "outputTokens": 175,
+  "decodeTps": 82.40552135936906
+ },
+ "1ee524d1-2c84-4894-85d6-855c45bdf2a9": {
+  "ok": true,
+  "status": 200,
+  "ms": 2494,
+  "text": "{\n  \"askedFor\": \"anything you'd like to add, or anything you'd like to ask me about the role or the process\",\n  \"answerGives\": \"what the team works on day to day\",\n  \"chosenShape\": \"skip\",\n  \"ackReasoning\": \"Off-target answer, no ack.\",\n  \"ack\": \"\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"scopeMismatch\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": true,\n  \"followupHint\": \"Ask again for anything they'd like to add or ask about the role or process.\",\n  \"reasoning\": \"The answer describes the team's work, not the requested addition or question about the role or process.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 183,
+  "decodeTps": 82.5046975545517
+ },
+ "2f0c2152-3fd7-4e22-ab57-93130e463213": {
+  "ok": true,
+  "status": 200,
+  "ms": 1943,
+  "text": "{\n  \"askedFor\": \"anything else you'd like to ask\",\n  \"answerGives\": \"no more questions, thanks\",\n  \"chosenShape\": \"skip\",\n  \"ackReasoning\": \"The candidate politely refuses to ask anything else.\",\n  \"ack\": \"\",\n  \"nextQuestionCategory\": \"yes\",\n  \"responseIfNo\": null,\n  \"isWait\": false,\n  \"classification\": \"evasive\",\n  \"confidence\": 0.85,\n  \"needsFollowup\": false,\n  \"followupHint\": null,\n  \"reasoning\": \"The candidate avoids the question by stating they have no more questions to ask.\",\n  \"answeredQuestion\": \"no\"\n}",
+  "outputTokens": 147,
+  "decodeTps": 84.24400526005721
+ }
+}

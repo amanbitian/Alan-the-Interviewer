@@ -1,0 +1,21 @@
+flowchart TD
+  A[Real answer evaluated]:::llm --> B{Opening/closing stage<br/>or no follow-up needed?}:::code
+  B -- yes --> ADV[Advance]:::good
+  B -- no --> C{Limit reached?<br/>budget, 4/claim, 11 total}:::code
+  C -- yes --> ADV
+  C -- no --> D{Depth 0 and branch<br/>for this classification?}:::code
+  D -- yes --> L1[Planned level-1 branch]:::code
+  D -- no --> E{Depth 1, nested<br/>branch matches?}:::code
+  E -- yes --> L2[Planned level-2 branch]:::code
+  E -- no --> DYN[Dynamic follow-up]:::llm
+  ADV --> F{Stages left?}:::code
+  F -- yes --> NX[Next uncovered stage]:::code
+  F -- no --> CL[Closing message]:::good
+
+classDef llm fill:#F1E9FF,stroke:#7A4FC4,color:#2B1A4D,stroke-width:1.5px
+classDef code fill:#E4F6F2,stroke:#2A8C7A,color:#103B33,stroke-width:1.5px
+classDef store fill:#FFF3DC,stroke:#C98A1A,color:#4A3208,stroke-width:1.5px
+classDef ui fill:#E6F0FC,stroke:#3A6EA5,color:#14263D,stroke-width:1.5px
+classDef ext fill:#F0F2F5,stroke:#7D8794,color:#2A2F36,stroke-width:1.5px
+classDef bad fill:#FDE8E8,stroke:#C24545,color:#4D1414,stroke-width:1.5px
+classDef good fill:#E6F6E6,stroke:#3C9A3C,color:#143D14,stroke-width:1.5px

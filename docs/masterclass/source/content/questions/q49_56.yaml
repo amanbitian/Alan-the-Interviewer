@@ -1,0 +1,407 @@
+- id: Q49
+  short: "Cohen's kappa for judge vs human labels"
+  area: "AI and machine learning"
+  level: Intermediate
+  title: "A human and the live judge label 20 answers as acceptable/not acceptable. They agree on 16. The human says 'acceptable' 12 times, the judge 14 times. Compute Cohen's κ and explain why raw agreement is not enough."
+  concepts: ["inter-rater agreement", "chance correction", "confusion matrices"]
+  expects: "Correct p_o and p_e, the κ formula, interpretation, and when to use weighted κ."
+  assumptions: "Binary labels; one human rater."
+  answer: |
+    p_o = 16/20 = 0.80. Chance agreement p_e = P(both acceptable) + P(both not) = (12/20)(14/20) + (8/20)(6/20) = 0.42 + 0.12 = 0.54. κ = (0.80 − 0.54)/(1 − 0.54) = 0.26/0.46 = **0.565** — "moderate" agreement.
+
+    Raw agreement ignores how often two raters would agree by chance given their base rates; with most answers acceptable, two raters who both say "acceptable" most of the time agree often without sharing judgement. κ removes that. For ordinal 1–5 scores use weighted κ (linear or quadratic) so near-misses count partially.
+  reasoning: |
+    1. Observed agreement from the counts.
+    2. Expected agreement from marginal rates.
+    3. Normalise the excess agreement by its maximum possible value.
+  diagram: null
+  diagram_note: "A 2×2 table suffices: rows human, columns judge (see the example)."
+  code: |
+    ```python
+    def kappa(po, a_yes, b_yes, n):
+        pe = (a_yes / n) * (b_yes / n) + (1 - a_yes / n) * (1 - b_yes / n)
+        return (po - pe) / (1 - pe)
+    print(round(kappa(16 / 20, 12, 14, 20), 3))
+    # 0.565
+    ```
+  complexity: "O(n) to build counts."
+  example: |
+    Consistent 2×2 table: both acceptable 11, human-only 1, judge-only 3, both not 5 → agreement 16; human yes 12; judge yes 14.
+  alternatives: |
+    - Krippendorff's α (many raters, missing data).
+    - Quadratic-weighted κ for ordinal scales.
+  tradeoffs: "κ depends on prevalence (it can be low even with high agreement on skewed data); report raw agreement and the confusion table too."
+  edge: |
+    - p_e = 1 (both raters constant) → κ undefined; Alan's implementation returns 1.0 in that case.
+  testing: "Compare with sklearn's `cohen_kappa_score` on random data."
+  repo: "`evaluation/compare_labels.py` (`kappa`, agreement and confusion per level). Chapter 10."
+  followups:
+    - q: "Why might κ be low while accuracy is 90 %?"
+      a: "With 90 % of answers acceptable, chance agreement is already ~0.82; little is left to explain."
+    - q: "Should you compare the judge against one human?"
+      a: "Better two humans: human–human κ is the ceiling a judge can reasonably reach."
+  wrong: |
+    - Reporting accuracy alone.
+    - Using unweighted κ for 1–5 scores.
+  takeaway: "κ corrects agreement for chance; report it with the confusion table and use weighted κ for ordinal scales."
+
+- id: Q50
+  short: "Versioned résumé editing with provenance"
+  area: "Senior system design"
+  level: Senior
+  title: "Design a résumé editor where users apply AI rewrite suggestions and their own edits, without the system ever inventing claims, with full version history and safe concurrent editing."
+  concepts: ["versioning", "provenance", "optimistic concurrency", "human confirmation", "content hashing"]
+  expects: "Version model, per-line provenance, suggestion validation, confirmation of new claims, concurrency control, export integrity."
+  assumptions: "Single owner per document; several tabs possible; local model suggestions."
+  answer: |
+    **Model**: `documents(id, owner, revision)`, immutable `versions(document_id, number, text, content_hash, sources)` where `sources` maps each line id to its origin: original upload, a supported suggestion (with suggestion id), or a user edit confirmed as factual (with revision and timestamp).
+
+    **Suggestions**: generated per line with evidence; a suggestion is "supported" only if its facts come from the original line (no new numbers, names or claims); unsupported suggestions can be shown as questions, not applied.
+
+    **Save**: client sends `base` revision + new text + accepted suggestion ids + a "confirmed" flag. Under a short per-document lock: if `revision != base` → 409; diff old vs new lines; each changed line must match an accepted supported suggestion exactly (normalised) or be confirmed by the user; otherwise refuse ("confirm new or changed claims"). Write a new version; bump revision.
+
+    **History**: compare any two versions; restore = write a new version with the old text (never rewrite history).
+
+    **Export**: render PDF/DOCX, extract text back and compare tokens with the source; block downloads that lose or reorder text.
+  reasoning: |
+    1. Immutability gives history and auditability.
+    2. Provenance per line makes "who said this?" answerable.
+    3. Confirmation turns AI text into user-owned claims.
+    4. Optimistic concurrency fits single-user, low-contention editing.
+  diagram: optimistic_save
+  code: |
+    ```python
+    def save(doc, base, text, accepted, confirmed):
+        with lock(f"resume:{doc.id}", wait_s=5):
+            if doc.revision != base: raise Conflict("This draft changed.")
+            sources = provenance_of(previous(doc))
+            for line in changed_lines(previous(doc).text, text):
+                if (line.id, norm(line.text)) in accepted: sources[line.id] = "supported_edit"
+                elif confirmed: sources[line.id] = "user_confirmed"
+                else: raise Conflict("Confirm new or changed claims before saving.")
+            doc.revision += 1
+            write_version(doc, text, sources)
+    ```
+  complexity: "O(lines) diff per save."
+  example: |
+    Tab A saves revision 5 from base 4; tab B still on base 4 saves → 409; B reloads, re-applies, saves revision 6. A rewrite that added "by 30 %" not present in the original is not 'supported' and cannot be applied without confirmation.
+  alternatives: |
+    - Operational transformation/CRDTs for real-time co-editing (unnecessary for one owner).
+    - Last-write-wins (loses edits).
+  tradeoffs: "Strict provenance adds friction (confirmations) but prevents fabricated claims; optimistic concurrency is simple but asks users to retry on conflicts."
+  edge: |
+    - Identical save (no changes) → return current version, no new revision.
+    - Restoring an old version that contains claims later removed → a new version with original provenance.
+    - Very long documents → size caps (48,000 characters).
+  testing: "409 on stale base; refusal of unconfirmed changes; provenance after accept/confirm; export round-trip failure on a font without glyphs."
+  repo: "`services/resume/workspace.py` (`save`, `restore`, `compare`, `_safe_copyedit`, `validate_text`), `exports.export` (round trip), `models/resume.py`. Chapter 17."
+  followups:
+    - q: "Why store whole texts rather than diffs?"
+      a: "Résumés are small; full snapshots make restore, compare and hashing trivial."
+    - q: "How do you detect a 'safe copy-edit' automatically?"
+      a: "Compare token sets: allow changes that do not introduce new numbers, named entities or claim words; anything else needs confirmation."
+  wrong: |
+    - Applying AI rewrites directly to the stored résumé.
+    - Overwriting versions on restore.
+  takeaway: "Immutable versions + per-line provenance + confirmation of new claims + optimistic concurrency make AI-assisted editing trustworthy."
+
+- id: Q51
+  short: "Size a job queue with Little's Law"
+  area: "Performance engineering"
+  level: Intermediate
+  title: "Post-session jobs arrive at 6 per hour on one machine and each needs 90 s of background GPU time served one at a time. What is the utilisation, the expected queue, and the time to a report? What changes at 30 per hour?"
+  concepts: ["Little's Law", "utilisation", "M/M/1 / M/D/1", "capacity"]
+  expects: "Compute ρ, waiting time with a stated model, L via Little's Law, and the saturation point."
+  assumptions: "Poisson arrivals; deterministic service 90 s (M/D/1) as a closer model than exponential; one background slot."
+  answer: |
+    λ = 6/h = 0.00167/s; S = 90 s → ρ = λS = 0.15. M/D/1 waiting time W_q = ρ·S / (2(1 − ρ)) = 0.15·90 / 1.7 = **7.9 s**; time to report W = 98 s; jobs in system L = λW = 0.00167 × 98 ≈ **0.16**.
+
+    At 30/h: λ = 0.00833/s, ρ = 0.75 → W_q = 0.75·90 / 0.5 = **135 s**; W = 225 s; L ≈ 1.9. At 40/h ρ = 1.0 — the queue grows without bound: ~40 reports/hour is the ceiling for one background slot (less, since plans, résumé jobs and summaries share it).
+  reasoning: |
+    1. Utilisation first; it decides everything.
+    2. Choose a queue model; deterministic service halves M/M/1 waiting.
+    3. Little's Law connects time and count.
+  diagram: job_states
+  code: |
+    ```python
+    def md1(lam_per_h, service_s):
+        lam = lam_per_h / 3600; rho = lam * service_s
+        wq = rho * service_s / (2 * (1 - rho)); w = wq + service_s
+        return round(rho, 2), round(wq, 1), round(w), round(lam * w, 2)
+    print(md1(6, 90), md1(30, 90))
+    # (0.15, 7.9, 98, 0.16) (0.75, 135.0, 225, 1.88)
+    ```
+  complexity: "Closed-form."
+  example: |
+    Alan's measured report readiness of 38–50 s after an interview (Round 6c) is consistent with low utilisation and shorter service time than the 90 s assumed here.
+  alternatives: |
+    - Simulation with recorded job durations (captures variance and bursts).
+    - G/G/1 approximations (Kingman's formula) using measured variance.
+  tradeoffs: "Simple models give quick bounds; real traffic is bursty (interviews end together), so measure queue age too."
+  edge: |
+    - Retries add load (failed jobs re-enter the queue).
+    - Priorities reorder service but do not change average utilisation.
+  testing: "Replay recorded job timings through a simulator; compare predicted and observed queue ages."
+  repo: "`queues.py` (lanes and priority), AMD single background slot in `brain_llm_client`, report readiness in log.md Round 6c. Chapters 5 and 18."
+  followups:
+    - q: "Why does deterministic service wait half as long as exponential?"
+      a: "Pollaczek–Khinchine: waiting is proportional to (1 + C²)/2 where C is the service-time coefficient of variation; C = 0 for deterministic, 1 for exponential."
+    - q: "What raises the ceiling most cheaply?"
+      a: "Shorter background work (skip unneeded scoring like the M5 tool rubric on bank interviews, ~30 s saved) and batching."
+  wrong: |
+    - Using ρ > 1 results.
+    - Ignoring shared use of the background slot.
+  takeaway: "Utilisation sets the queue: below ~0.7 waits are small; near 1 they explode — compute ρ before anything else."
+
+- id: Q52
+  short: "Debug: candidates cut off mid-sentence"
+  area: "Debugging and incident response"
+  level: Senior
+  title: "After a release, candidates complain that the interviewer starts talking while they are still answering. How do you find and fix the cause?"
+  concepts: ["endpointing", "VAD", "reproduction", "instrumentation", "regression testing"]
+  expects: "Gather per-turn evidence, reproduce, isolate capture vs server, hypothesise from mechanisms, fix with measurement."
+  assumptions: "Browser capture with RMS VAD and end-of-turn rules; answer continuation enabled."
+  answer: |
+    1. **Evidence**: from the audit log, count `continuation_not_applied` and continuation merges per session; from per-reply timing, find turns where the candidate's audio continues after Alan's first sound; check which end kind fired (complete/trailing/micOnly/timeout) via the capture debug hook.
+    2. **Split the problem**: (a) the end fired too early (capture), or (b) continuation failed to merge (server or timing: Alan already spoke).
+    3. **Reproduce** in a controlled room test: synthetic speech with pauses (1.3 s mid-sentence, soft restarts), both old and new rules.
+    4. **Typical causes**: a shorter wait applied without a transcript; noise floor calibrated during speech (too high → speech looks like silence); soft restarts not confirmed within the 150 ms onset; hidden tab stopping frame sampling.
+    5. **Fix** (Alan's case): hold the end while a sound above threshold occurred in the last 300 ms after the last confirmed voice; keep 1.7 s without words. Measured: 12 of 41 cuts before, 0 of 10 after.
+    6. **Prevent**: keep the benchmark of recorded pauses in CI; alert on continuation rates.
+  reasoning: |
+    Instrument first, then reproduce with controlled inputs, then change one mechanism and measure the same metric.
+  diagram: chart_vad
+  code: |
+    ```typescript
+    const onsetPending = lastAboveAt > lastVoiceAt && now - lastAboveAt < RESUME_HOLD_MS;
+    if ((decision.settled && quiet >= decision.quietMs && !onsetPending) || quiet >= endTimeoutMs) endTurn();
+    ```
+  complexity: "Not applicable."
+  example: |
+    Round 8 live test: a 1.3 s mid-sentence pause was cut about half the time once 1.5 s of voice had been heard, under both rules, because the soft restart took ≥ 400 ms to pass the onset. The resume hold fixed it without lengthening waits.
+  alternatives: |
+    - Longer waits everywhere (slower for all).
+    - Neural VAD.
+  tradeoffs: "Holding the end slightly delays turns with trailing noise; the 300 ms window keeps that cost small."
+  edge: |
+    - Background noise bursts keep holding — bounded by the hard timeout.
+    - Continuation listener calibrating after the filler sound — reuse the answer's floor.
+  testing: "Endpointing benchmark (1,215 simulated answers) and live room tests with the debug hook; unit tests of the pure end-of-turn function."
+  repo: "`answerCapture.ts` (`RESUME_HOLD_MS`, `evaluateEnd`, `window.__alanCaptureDebug`), `endOfTurn.ts`, `evaluation/latency/live_endpointing.py`, `test_live_room_fixes.py`. Chapters 6 and 15."
+  followups:
+    - q: "Why didn't answer continuation hide the problem?"
+      a: "Continuation only works if the candidate resumes before Alan speaks; with fast replies (acknowledgement and quick judgements) the window is short."
+    - q: "What metric would you alert on?"
+      a: "Share of turns with candidate audio overlapping Alan's first sound, and continuation-not-applied events per 100 turns."
+  wrong: |
+    - Raising all waits to 3 s.
+    - Blaming the model.
+  takeaway: "Instrument end decisions per turn, reproduce with controlled audio, fix the specific mechanism and keep the benchmark as a regression test."
+
+- id: Q53
+  short: "Debug: plan generation fails after a restart"
+  area: "Debugging and incident response"
+  level: Senior
+  title: "After restarting the server during a batch of interviews, some sessions stay 'preparing' and logs show unique-constraint errors on the plan table. Explain the likely race and the fix."
+  concepts: ["crash recovery", "duplicate execution", "upserts", "unique constraints", "idempotency"]
+  expects: "Identify duplicate job execution after recovery, why insert fails, idempotent upsert fix, and the runner/process duplication angle."
+  assumptions: "Plans are stored one per session (unique session_id); recovery re-enqueues work; a second process may have been running briefly."
+  answer: |
+    After a restart, recovery resets orphaned plan jobs and may also re-enqueue sessions still 'preparing'. If the original job was still finishing (or a second Alan process briefly ran workers), two executions generate a plan for the same session. Both try to **insert** a plan row; the unique index on `session_id` rejects the second insert, the job fails, retries, fails again, and the session never leaves 'preparing'.
+
+    Fix: make the write idempotent — **look up the row and update it, or insert if absent** (an upsert), so whichever execution finishes last simply overwrites with an equivalent plan; keep the unique index as the safety net. Also stop the duplication at its source: only start workers once this process owns its port (a second process on a taken port must not claim jobs) and dedupe enqueues by job key per session.
+
+    Alan applied all three: the plan write always looks up the existing row first (comment: "A plan job resumed after a restart can race the original and hit the unique session_id index"), background work starts only when serving, and claim extraction is enqueued with `job_id = session_id`.
+  reasoning: |
+    1. Unique-constraint errors + restart ⇒ duplicate execution.
+    2. At-least-once execution is normal; non-idempotent inserts are the bug.
+    3. Fix the effect (upsert) and reduce duplicates (dedupe, start-when-serving).
+  diagram: null
+  diagram_note: "The fencing timeline in Figure 5.3 shows the same duplicate-execution pattern."
+  code: |
+    ```python
+    with db_session() as s:
+        row = s.scalars(select(Plan).where(Plan.session_id == sid).limit(1)).first()
+        if row is None:
+            row = Plan(session_id=sid, plan_json={}); s.add(row)
+        row.plan_json = plan; row.generated_at = now     # update in place: idempotent
+    ```
+  complexity: "One indexed lookup + one write."
+  example: |
+    Round 6 runner bug: on Windows the venv python.exe is a launcher, so terminating it left the old Alan serving; each restart started a second Alan that could not bind, claimed queued plan jobs and died, leaving plans 'running' for 40 minutes. Fixes: the runner kills the process tree; Alan starts workers only after binding; the plan write became an upsert.
+  alternatives: |
+    - `INSERT … ON CONFLICT DO UPDATE` (SQLite ≥ 3.24, PostgreSQL).
+    - Fencing tokens on the plan row.
+  tradeoffs: "Upserts hide genuine duplicate work (wasted GPU time) — log when they overwrite, and fix the duplication source too."
+  edge: |
+    - Two different plans (non-deterministic model) — last writer wins; repeatable decoding makes them identical.
+    - Session already moved to consent_pending — status transitions must be idempotent.
+  testing: "Run the plan processor twice for one session; assert one row and success; kill-and-restart integration test."
+  repo: "`claim_extraction_service.py` (plan lookup before insert), `main._start_background_when_serving`, `queues.recover_stuck_sessions`, `evaluation/dataset/run_all.py` (process-tree kill). Chapters 5 and 20."
+  followups:
+    - q: "Why not just catch IntegrityError and ignore it?"
+      a: "The second plan might be the complete one; ignoring would keep a possibly partial plan and still mark the job failed unless handled carefully. Upsert is clearer."
+    - q: "How would you notice this earlier?"
+      a: "Alert on sessions in 'preparing' longer than N minutes and on jobs failing with constraint errors."
+  wrong: |
+    - Dropping the unique index.
+    - Disabling recovery to avoid duplicates.
+  takeaway: "Recovery implies duplicate execution; make writes idempotent and remove duplicate sources such as stray processes."
+
+- id: Q54
+  short: "From a single box to a multi-tenant service"
+  area: "Principal-level strategy"
+  level: Principal
+  title: "Leadership wants to sell the single-machine interviewer as a multi-tenant SaaS for 200 customers. Lay out the architecture evolution, sequencing, risks and what you would not change."
+  concepts: ["architecture evolution", "multi-tenancy", "data isolation", "platform boundaries", "risk management", "sequencing"]
+  expects: "A phased roadmap tied to measured bottlenecks and risks, tenancy model, data and security posture, evaluation gates, organisational aspects, and explicit non-goals."
+  assumptions: "Current system: one process, SQLite, local GPUs, local media; strong evaluation harness; synthetic-only validation so far."
+  answer: |
+    **Principles**: keep the parts that make Alan good — decisions in code, explicit rules, durable jobs, evaluation discipline, measured changes — and replace the parts that assume one machine.
+
+    **Phase 0 — prove value safely (before scale)**: real, consented pilot interviews with two-rater human labels; κ and decision-level error rates by role; legal review of biometric features (face, voice) and data retention. Without this, scaling multiplies unknown errors.
+
+    **Phase 1 — tenancy and data**: PostgreSQL with tenant id on every row and row-level security; migrations (Alembic); object storage with per-tenant prefixes, encryption at rest and lifecycle rules; SSO and RBAC per tenant; audit export.
+
+    **Phase 2 — stateless app tier**: API pods behind a load balancer; move session locks and rate limits to the database/Redis; job queue on PostgreSQL `SKIP LOCKED` or a managed queue with leases and fencing; idempotency everywhere.
+
+    **Phase 3 — inference platform**: separate live and background model pools on datacenter GPUs with continuous batching, a router that enforces call-type policies, per-tenant quotas and admission at session start; GPU STT; TTS strategy (cached lines, browser voice by default, cloned voice as premium).
+
+    **Phase 4 — sandbox service**: dedicated runner hosts, microVM isolation, global slot scheduling.
+
+    **Cross-cutting**: SLOs per journey, tracing, per-tenant cost attribution (token counts already logged), prompt versioning per tenant with review, model upgrade process gated by the regression harness.
+
+    **Risks**: fairness and legal exposure of automated hiring decisions (mitigate with human review defaults and audits); quality drift across roles; GPU cost; noisy-neighbour effects. **Not changing**: local-first option for privacy-sensitive customers, code-decided verdicts, durable job semantics.
+  reasoning: |
+    1. Validate the product on real data before scaling.
+    2. Order phases by dependency (data and tenancy before stateless scale; inference pools before customer growth).
+    3. Tie each phase to a measured bottleneck from the capacity plan (Q42).
+  diagram: module_layers
+  code: |
+    ```sql
+    -- tenancy at the data layer (PostgreSQL row-level security)
+    ALTER TABLE alan_interview_sessions ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY tenant_isolation ON alan_interview_sessions
+      USING (tenant_id = current_setting('app.tenant_id')::uuid);
+    ```
+  complexity: "Not applicable."
+  example: |
+    200 customers × 20 interviews/day = 4,000/day ≈ 0.05 interviews/s average, with peaks of maybe 10× → 0.5/s, i.e. ~600 concurrent 20-minute interviews at peak — about 60 % of the Q42 plan, so start with ~3 live GPUs, ~12 background, ~4 STT and a cached-TTS strategy.
+  alternatives: |
+    - Dedicated single-tenant deployments (simplest isolation, higher cost per customer).
+    - Hybrid: SaaS control plane, customer-hosted inference.
+  tradeoffs: "Shared infrastructure lowers cost but raises isolation and noisy-neighbour risk; single-tenant raises cost but simplifies compliance."
+  edge: |
+    - Customers with data-residency requirements → regional deployments.
+    - Tenant-specific prompts breaking parsers → schema tests per tenant.
+  testing: "Tenant-isolation tests (cross-tenant access must fail), load tests per phase, chaos tests on the queue and inference router, evaluation gates for prompt/model changes."
+  repo: "Current limits stated in architecture.md ('add migrations, DB/distributed session coordination, lease-based job recovery, bounded sandbox/observer workers, shared object storage and separate inference capacity'); evaluation kit in `evaluation/`. Chapters 1, 18–20."
+  followups:
+    - q: "What would you do first if you had one engineer for a quarter?"
+      a: "Phase 0: real-data evaluation with human labels, because every later investment depends on the system making correct decisions."
+    - q: "How do you keep per-tenant customisation from fragmenting the product?"
+      a: "Configuration as data with schemas and validation (as challenges already are), not per-tenant code branches."
+  wrong: |
+    - "Containerise it and add replicas."
+    - Scaling before validating decisions on real candidates.
+  takeaway: "Evolve by measured bottleneck and risk: validate on real data, then tenancy and data, stateless compute, inference pools and sandboxing — keeping decisions in code."
+
+- id: Q55
+  short: "Choose models with evidence, not intuition"
+  area: "Principal-level strategy"
+  level: Principal
+  title: "Your team debates replacing the live judge (Qwen3-8B) with a more accurate but slower model, and the background scorer with a bigger one. Design the decision process and make the call with the data you have."
+  concepts: ["evaluation-driven decisions", "latency–quality trade-offs", "noise floors", "system-level optimisation"]
+  expects: "Define success metrics at the product level, use replayed traffic and held-out data, consider system alternatives (compensating designs), noise, cost, and a reversible decision."
+  assumptions: "Measured: Qwen3-8B 87.8 % agreement, 1.5 s; Gemma 4 12B 92.1 %, 8.6 s on the shared card (3.3 s empty); Qwen 27B 12/15 verdicts on rescore vs Gemma 31B 14/15 but ~25 % slower and writes `[TOOL 0]` placeholders in 16 of 102 questions; rescoring noise 2/15."
+  answer: |
+    **Decision process**: (1) agree product metrics — turn latency p95 (live), verdict error rates at the decision boundary, reviewer agreement; (2) replay the same recorded requests on each candidate model (fair comparison, no harness noise); (3) evaluate on held-out roles; (4) measure the noise floor (same model rescored) before reading small differences; (5) consider **system** alternatives that get the quality without the cost; (6) make the change reversible (configuration per lane) and monitored.
+
+    **Call with current data**: keep Qwen3-8B live. Gemma's +4.3 points of agreement come with 5.7× latency on the shared card — unacceptable for conversation — and the gap is concentrated in the general track (75 % vs 87.5 %), which is cheaper to fix with targeted prompt examples and re-asking 'partly' answers. Recover quality *after* the interview instead, at no live cost: adding the 27B re-scorer (with the other Round 6 changes, then combined by a rounded mean) raised held-out fold-4 Spearman from 0.670 to 0.746, and replacing the rounded mean with the 0.4/0.6 blend (Round 6d) cut candidate mean error from 0.30 to 0.19 and raised candidate Spearman from 0.855 to 0.875. For the background model, 14/15 vs 12/15 is within the measured noise (2 of 15 verdicts changed on rescoring the same model), Gemma is 25 % slower and introduces placeholder defects; keep Qwen 27B, revisit with a larger labelled set.
+  reasoning: |
+    1. Product metrics over model leaderboards.
+    2. Controlled replays and held-out data.
+    3. Respect noise floors.
+    4. Prefer architectural compensation over expensive swaps.
+    5. Keep decisions reversible and monitored.
+  diagram: model_pipeline
+  code: |
+    ```python
+    def worth_switching(delta_quality, noise, latency_ratio, max_latency_ratio=1.5):
+        return delta_quality > 2 * noise and latency_ratio <= max_latency_ratio
+    # 0.02 agreement noise is an ASSUMPTION for illustration; 2/15 is the measured verdict noise
+    print(worth_switching(0.043, 0.02, 8.6 / 1.5), worth_switching(2 / 15, 2 / 15, 1.25))
+    # False False
+    ```
+  complexity: "Not applicable."
+  example: |
+    With speculative decoding the live 8B judge dropped from 2.41 to 1.37 s — a configuration change that the larger live candidate could not match on this card (Gemma 4 12B needed 3.3 s even on an empty card). For comparison, the 27B used alone as a re-scorer reached Spearman 0.827 / 0.742 (folds 1–3 / fold 4) in the Round 6 sample, so the log does not show the combined system beating the 27B alone on ranking; the blend was chosen to correct the level (bias).
+  alternatives: |
+    - Fine-tune the 8B on the labelled data (prepared; needs a training stack).
+    - Route only hard or disputed answers to the larger model (correctness second opinion).
+  tradeoffs: "Bigger models improve per-call accuracy but cost latency, VRAM and throughput; system designs can capture most of the quality with targeted escalation."
+  edge: |
+    - Model-specific failure modes (placeholders, thinking tokens) matter more than average accuracy.
+    - Desktop VRAM use changes the latency comparison drastically (8.6 s vs 3.3 s).
+  testing: "Replay benchmarks (`judge_compare.py`, `spec_bench.py`), held-out fold reports, live smoke tests after switching."
+  repo: "log.md 'Model benchmark (30 Nov 2026)', Round 6 (re-scorer, folds), Round 6e (speculative decoding); `evaluation/dataset/judge_compare.py`. Chapters 7 and 10."
+  followups:
+    - q: "When would you switch the live judge?"
+      a: "If a candidate model matches latency (e.g. on dedicated hardware or with better speculative decoding) and improves held-out decision metrics beyond the noise floor."
+    - q: "How large must the labelled set be to separate 12/15 from 14/15?"
+      a: "Far larger: with 15 interviews, a 2-verdict difference is within run-to-run noise; hundreds of labelled interviews are needed for a confident difference of a few points."
+  wrong: |
+    - "Use the most accurate model on the leaderboard."
+    - Comparing models on different, non-replayed conversations.
+  takeaway: "Choose models by product metrics on replayed, held-out data, above the noise floor — and look for system designs that buy quality without live latency."
+
+- id: Q56
+  short: "Calibrate an LLM judge's context bias"
+  area: "AI and machine learning"
+  level: Staff
+  title: "The live judge scores the same answer +0.71 higher when it sees the earlier conversation. Removing the history hurts ranking. How do you correct the level without losing the ranking benefit?"
+  concepts: ["calibration", "halo effects", "ensembling", "held-out tuning", "bias–variance"]
+  expects: "Diagnose with controlled replay, keep useful signal, correct level with a second judge or calibration, tune on folds, verify on held-out, monitor."
+  assumptions: "Live judge sees history (needed for follow-ups); a context-free background model is available after the interview; labelled data with role folds."
+  answer: |
+    First **measure causally**: replay identical requests with and without history (Alan: 100 calls, +0.71 with history, 44 changed). Removing history lowered scores 0.4 below labels and worsened candidate ranking (0.844 → 0.783), so history carries useful signal for ranking but biases level.
+
+    Correct the **level** without discarding the signal: score every answer again after the interview with a **context-free** model (unbiased on weak candidates, 0.00 measured) and **blend**: final = w·live + (1−w)·background, choosing w on folds 1–3 and checking fold 4. Alan chose w = 0.4, unrounded (rounding half-up had added bias). Weak-candidate bias +0.40 → +0.09; candidate MAE 0.30 → 0.19; Spearman 0.855 → 0.875. Then re-set thresholds (bar 3.3 with a review band) because the level moved, and **monitor** per-interview lean (live − background), flagging values above +0.8 for reviewers.
+  reasoning: |
+    1. Confirm the effect with a controlled experiment.
+    2. Decompose into ordering (keep) vs level (correct).
+    3. Use an independent estimator to correct the level.
+    4. Tune on training folds, verify held-out, then recalibrate decisions.
+  diagram: null
+  diagram_note: "Figure 10.2 (why the final score is 0.4 × live + 0.6 × background) shows the measured biases."
+  code: |
+    ```python
+    def combine(live, background, w=0.4):
+        if background is None: return live
+        if live is None: return background
+        return round(w * live + (1 - w) * background, 2)       # not rounded to integers
+    print(combine(4, 3), combine(3, 2))
+    # 3.4 2.4
+    ```
+  complexity: "O(1) per answer; one extra background call (~1 s) per answer after the interview."
+  example: |
+    A weak answer: live 4 (halo), background 3 → old rounded mean 3.5 → 4; new blend 3.4. Over a bank of answers, this removes most of the systematic +0.4.
+  alternatives: |
+    - Isotonic calibration of live scores to labels (needs labelled data per role; drifts with prompts).
+    - Prompt changes to reduce halo (fragile).
+    - Hiding history from the live judge (hurts follow-ups and ranking).
+  tradeoffs: "Blending costs background GPU time and delays final scores until after the interview; calibration curves are cheaper but need maintenance."
+  edge: |
+    - Background score missing (model down) → fall back to the live score and mark the report.
+    - Order effects (earlier strong answers lifting later weak ones) — watch with real candidates.
+  testing: "combine_search on folds; offline rescoring of stored runs; live check on a few interviews (Round 6d: average weak bias +0.43 → +0.11)."
+  repo: "`brain/answer_rescorer.py` (`LIVE_WEIGHT = 0.4`, `combine`, `rescore_score`), `evaluation/dataset/context_probe.py`, `combine_search.py`, `questionBank.liveLean`. Chapter 10."
+  followups:
+    - q: "Why not weight the background model 100 %?"
+      a: "The live judge carries complementary signal (it saw the follow-ups and context); the fold search found 0.4/0.6 best for candidate-level error."
+    - q: "Why must the pass bar change after this?"
+      a: "Scores moved down (strong candidates ~0.2 low), so the old bar would fail good candidates; Alan moved from 3.5 to 3.3."
+  wrong: |
+    - Subtracting a constant 0.71 from every live score (the bias depends on the candidate's level).
+    - Tuning w on the test fold.
+  takeaway: "Separate ordering signal from level bias: correct level with an independent, context-free estimator, tune on folds, then recalibrate decisions."

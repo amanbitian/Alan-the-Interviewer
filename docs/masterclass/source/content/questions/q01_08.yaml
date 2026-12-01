@@ -1,0 +1,487 @@
+- id: Q01
+  short: "When does async make a Python web service slower?"
+  area: "Foundational computer science"
+  level: Intermediate
+  title: "Your FastAPI service calls SQLite, an HTTP model server and Docker on every request. A colleague proposes converting every handler to `async def`. Would that help or hurt, and why?"
+  concepts: ["event loops", "coroutines", "thread pools", "blocking I/O", "GIL"]
+  expects: "Recognise that `async def` only helps if every call inside it is non-blocking; a single blocking call in a coroutine stalls the whole event loop. Know that FastAPI runs `def` handlers on a thread pool. Weigh the cost of async drivers against the benefit."
+  assumptions: "One Uvicorn process; SQLAlchemy sync engine; httpx sync client; subprocess for Docker; tens of concurrent requests, not thousands."
+  answer: |
+    It would hurt unless every blocking call is also replaced. An asyncio event loop runs coroutines on **one thread**; a coroutine yields only at `await`. A synchronous SQLAlchemy query, a synchronous `httpx.post` to the model, or `subprocess.run` for Docker does not yield — the thread blocks, and *every other request* waits until it returns. With `def` handlers, FastAPI instead calls `run_in_threadpool`, so the blocking happens on a pool thread and the loop keeps accepting and serving other requests.
+
+    Alan deliberately uses `def` handlers for this reason: its work is blocking by nature (SQLite, model HTTP calls of 1–20 s, Whisper inference, Docker). Converting correctly would mean an async database driver, an async HTTP client, `asyncio.create_subprocess_exec`, and running Whisper in an executor anyway (it is CPU/GPU-bound). That is a large change for little benefit at tens of concurrent requests, where a thread pool is cheap.
+
+    Async pays off when you have many concurrent, mostly idle connections (long polling, WebSockets, fan-out to many slow upstream services) and non-blocking libraries for everything on the path.
+  reasoning: |
+    1. Identify the scheduling model: cooperative (async) vs pre-emptive (threads).
+    2. Classify each call on the request path: DB (blocking driver), model HTTP (blocking client), subprocess (blocking), Whisper (CPU/GPU-bound).
+    3. Conclude: in `async def`, each of these would freeze the loop for its full duration.
+    4. Check the alternative FastAPI already provides: `def` → thread pool (default capacity 40 threads in AnyIO).
+    5. Estimate: 10 concurrent turns × 2 s model call = 10 threads busy — well within the pool.
+    6. Decide: keep `def`; convert only if concurrency grows by orders of magnitude, and then convert the whole path.
+  diagram: event_loop_threads
+  code: |
+    ```python
+    # Illustrative — what goes wrong
+    @app.post("/turns")
+    async def submit(body: Body):
+        text = whisper.transcribe(body.audio)   # blocks the loop for ~1 s
+        reply = httpx.post(MODEL_URL, json=...)  # blocks the loop for ~1.5 s
+        return reply.json()
+
+    # What Alan does: a plain def handler runs in the thread pool
+    @app.post("/turns")
+    def submit(body: Body):
+        ...
+    ```
+  complexity: "Throughput with blocking calls in a coroutine ≈ 1 / (service time) requests per second for the whole process; with a thread pool of T threads ≈ T / service time until the pool or a downstream resource saturates."
+  example: |
+    Service time 2.5 s per turn (STT + judge). Async with blocking calls: at most 0.4 turns/s for the entire server, and a health check waits behind them. Thread pool with 40 threads: up to 16 turns/s before the pool saturates — far beyond what one live GPU (~0.7 judgements/s at 1.4 s each) can serve, so the GPU, not the web layer, is the limit.
+  alternatives: |
+    - Fully async stack: asyncpg/aiosqlite, `httpx.AsyncClient`, async subprocess, executors for CPU work.
+    - Separate worker processes for blocking work with an async front end (e.g. a queue).
+    - Hybrid: async handlers that explicitly `await run_in_threadpool(blocking_fn)`.
+  tradeoffs: "Threads cost memory (~8 MB stack reservation each) and context switches but keep code simple and libraries unchanged. Async scales to many idle connections but requires every dependency to be non-blocking and is easy to get subtly wrong."
+  edge: |
+    - A pure-CPU Python loop holds the GIL and slows all threads; Whisper's C++ (CTranslate2) releases it.
+    - Thread-pool exhaustion under slow handlers looks like the server "hanging" while CPU is idle.
+    - Async code that calls `time.sleep` instead of `asyncio.sleep` blocks the loop.
+  testing: "Load-test with concurrent slow requests plus a fast health check; measure health-check latency. Blocking in the loop shows up as health-check latency equal to the slow call's duration."
+  repo: "Alan's routers use `def` handlers (e.g. `api/alan_sessions.py`). Daemon threads (`queues.start_workers`, `main._abandon_sweeper`) run beside the loop. See Chapter 3 and [[fig:event_loop_threads]]."
+  followups:
+    - q: "When would you move Alan to async?"
+      a: "When concurrent connections are mostly idle and numerous — e.g. thousands of rooms holding WebSockets for streaming audio — and only together with async DB/HTTP clients. At the current scale the GPU is the bottleneck."
+    - q: "Does the GIL make the thread pool useless?"
+      a: "No: blocking I/O and native extensions release the GIL, so threads overlap waiting time. The GIL only serialises pure-Python bytecode."
+  wrong: |
+    - "Async is always faster" — only for non-blocking work.
+    - "Just add `await` before the call" — you cannot await a synchronous function.
+    - "More Uvicorn workers fix it" — in Alan that also duplicates process-local gates and workers.
+  takeaway: "Async helps only when the whole path is non-blocking; for blocking work, threads (FastAPI `def` handlers) are the correct, simpler choice."
+
+- id: Q02
+  short: "Detect a recycled interview answer"
+  area: "Data structures and algorithms"
+  level: Intermediate
+  title: "Write a function that decides whether a candidate's new answer mostly repeats an earlier answer in the same interview. Short answers like 'yes' must never count."
+  concepts: ["shingling", "set similarity", "Jaccard vs containment", "hashing"]
+  expects: "A shingle-based similarity, a justified choice of normalisation (divide by the new answer), a minimum length, thresholds, complexity, and awareness of paraphrase limits."
+  assumptions: "Up to ~40 earlier answers of up to ~300 words; English; exact word reuse is the behaviour to catch (recycling a prepared answer)."
+  answer: |
+    Represent each answer as the set of its word 3-grams (shingles). Measure how much of the **new** answer already appeared before: containment C(A,B) = |A ∩ B| / |A|. Flag a repeat when C ≥ 0.6 and both answers have at least 8 words. Choose the earlier answer with the highest C.
+
+    Why containment over Jaccard (|A∩B|/|A∪B|): Jaccard penalises a new answer that is a repeat *plus* a little extra; containment asks exactly "is most of what was just said old?". Why not divide by the smaller set: a long, genuinely new answer that reuses one sentence of a short earlier answer would score high and be skipped — Alan's Round 6 fix 1 changed exactly this.
+  reasoning: |
+    1. Tokenise to lowercase words.
+    2. Build 3-gram sets; 3 words are specific enough to avoid matches on common pairs ("I would").
+    3. Compute containment against each earlier answer; skip short ones.
+    4. Return the best match above the threshold.
+  diagram: null
+  diagram_note: "Not needed: the algorithm is a single pass over sets."
+  code: |
+    ```python
+    import re
+
+    def words(text: str) -> list[str]:
+        return re.findall(r"[a-z0-9']+", text.lower())
+
+    def shingles(tokens: list[str], n: int = 3) -> set[tuple[str, ...]]:
+        if len(tokens) < n:
+            return {tuple(tokens)} if tokens else set()
+        return {tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)}
+
+    def containment(new: str, old: str) -> float:
+        a, b = shingles(words(new)), shingles(words(old))
+        return len(a & b) / len(a) if a and b else 0.0
+
+    def find_repeat(new: str, earlier: list[str], threshold=0.6, min_words=8):
+        if len(words(new)) < min_words:
+            return None
+        best, best_score = None, 0.0
+        for old in earlier:
+            if len(words(old)) < min_words:
+                continue
+            s = containment(new, old)
+            if s >= threshold and s > best_score:
+                best, best_score = old, s
+        return best
+    ```
+  complexity: "Building shingles is O(n) per answer; intersection with hash sets O(min(|A|,|B|)). Total O(n + Σ|eᵢ|) per check; memory O(n + max|eᵢ|)."
+  example: |
+    Earlier: "I would reconcile the totals against the source table and then spot check accounts." New: "As I said I would reconcile the totals against the source table and then spot check accounts by hand."
+    New answer 3-grams: 17; shared with the earlier answer: 12 → C = 0.71 ≥ 0.6 → repeat. Jaccard would be 12/(17+12−12)… = 12/17 ≈ 0.71 here too, but if the new answer added two more sentences Jaccard falls while containment correctly stays focused on the new answer's content.
+  alternatives: |
+    - MinHash + LSH: approximate Jaccard for millions of documents; overkill for 40 answers.
+    - Embedding cosine similarity: catches paraphrase but needs a model, a threshold that drifts with the model, and is harder to explain to a reviewer.
+    - Edit distance: O(n·m) and sensitive to small insertions.
+  tradeoffs: "Shingles are exact, cheap and explainable but miss paraphrases; embeddings catch paraphrases but blur 'similar topic' with 'same answer'."
+  edge: |
+    - Very short answers: excluded by `min_words`.
+    - Repeating a *question's* wording: compare only answers.
+    - Legitimate repeats ("as I said, I'd use X"): one shared sentence in a long new answer stays below 0.6.
+    - Fillers and punctuation: normalised by tokenisation.
+  testing: "Unit tests: identical answer → repeat; one shared sentence in a long new answer → not a repeat; short answers → None; property test: containment ∈ [0,1] and C(A,A)=1."
+  repo: "`conversation_guard.find_repeated_answer` and `answer_overlap` (REPEAT_ANSWER_THRESHOLD 0.6, REPEAT_ANSWER_MIN_WORDS 8, 3-gram `_shingles`); production mode divides by the smaller set, improved mode by the new answer. Chapter 9."
+  followups:
+    - q: "How does Alan react to a detected repeat?"
+      a: "First time: it names the repeat and re-asks the question. Second time: it records a non-answer and moves on (marks `repeatedAnswerRedirect`, then `repeatedAnswerAdvance`)."
+    - q: "How would you scale this to compare against a corpus of all previous candidates' answers (to detect shared scripts)?"
+      a: "MinHash signatures with LSH banding to find candidate pairs in sub-linear time, then exact containment on the candidates; store signatures per answer."
+  wrong: |
+    - Using raw string equality — misses minor edits.
+    - Dividing by the smaller set — flags long new answers that quote one old sentence.
+    - Using embeddings without a length guard — "yes, that's right" matches everything.
+  takeaway: "Containment of word 3-grams, normalised by the new answer, is a cheap, explainable repeat detector; choose the denominator to match the question you are asking."
+
+- id: Q03
+  short: "Resolve layered configuration (most specific wins)"
+  area: "Backend engineering"
+  level: Intermediate
+  title: "A setting can be defined per challenge and overridden per candidate, with an 'auto' value derived from the job description. Design the resolution so that many existing readers keep working unchanged."
+  concepts: ["configuration as data", "override precedence", "adapter pattern", "provenance"]
+  expects: "A precedence chain, normalisation of values, handling of 'auto', a single resolution point, write-back to existing keys, and provenance for the UI."
+  assumptions: "Many readers (planner, scorer, cache key) already read `alan_configuration`; layers are overall/interview/coding; values have aliases."
+  answer: |
+    Define, per layer, an ordered chain from most to least specific. For the interview layer: assignment.interview → assignment.overall → challenge `interview_tuning.difficulty` → challenge `difficulty.overall`. Normalise each candidate value through an alias table (unknown spellings become "unset"); stop at the first set value. If it is `auto`, derive it from the job description. Then **write the effective value back into the configuration key readers already use** and return that copy from the one lookup function all readers call. Separately return (value, source) for display.
+
+    This is what `difficulty_layers.apply_layers` does inside `PromptStore.get_challenge_alan_configuration`; because every reader already went through that function, per-candidate difficulty reached the planner, the question-bank cache and the technical engine with no reader changes.
+  reasoning: |
+    1. Find the single choke point readers share; if there is none, create it first.
+    2. Encode precedence as data (a list per layer), not nested if-statements.
+    3. Normalise before testing "set" so junk does not mask a lower layer.
+    4. Resolve `auto` after choosing the source, so an explicit `auto` on the assignment overrides a fixed challenge value.
+    5. Write back to existing keys; keep a provenance record for the UI and audits.
+  diagram: difficulty_layers
+  code: |
+    ```python
+    CHAIN = {
+        "interview": [("assignment", "interview"), ("assignment", "overall"),
+                      ("challenge", "interview_tuning.difficulty"), ("challenge", "difficulty.overall")],
+    }
+    def resolve(layer, sources, jd):
+        for scope, key in CHAIN[layer]:
+            v = normalise(get(sources[scope], key))
+            if v is not None:
+                return (infer_from_jd(jd) if v == "auto" else v), f"{scope}.{key}"
+        return None, None
+    ```
+  complexity: "O(L) lookups per layer (L = 4); negligible."
+  example: |
+    Challenge overall = hard; assignment interview = easy; nothing else. Interview → easy (source assignment.interview); coding → challenge overall hard → L5. Written back: interview_tuning.difficulty = easy (depth follows: light), technical_interview.target_level = L5. Log.md Round 9 records this exact live case: coding L5 critical_path, spoken L3.
+  alternatives: |
+    - Teach every reader about layers (many changes, easy to miss one).
+    - Materialise an "effective configuration" table on save (stale when the challenge changes).
+    - A rules engine for configuration (over-built for four keys).
+  tradeoffs: "Write-back is minimal and consistent but hides provenance from readers; materialisation is fast to read but goes stale; reader-side resolution is explicit but error-prone."
+  edge: |
+    - Alias typos ("intermidiate") must map; unknown values must fall through, not error.
+    - `auto` with no JD → defaults.
+    - Coding layer given as easy/intermediate/hard → map to L3/L4/L5.
+    - The challenge changes mid-interview → pin the effective configuration per session.
+  testing: "Table-driven tests over all combinations; a property test: result equals the first non-null in chain order; tests that unknown values fall through."
+  repo: "`services/alan/difficulty_layers.py` (`apply_layers`, `LEVEL_FOR_DIFFICULTY`), `brain/interview_tuning.py` (`infer_level_from_job_description`, `_DIFFICULTY_ALIASES`), API `PUT /api/local/assignments/{id}/difficulty`. Chapter 2."
+  followups:
+    - q: "Why resolve at read time instead of saving the effective value on the assignment?"
+      a: "The challenge can change after assignment; read-time resolution always reflects current layers. To freeze it for a running interview, snapshot it on the session."
+    - q: "How do you stop a recruiter believing a typo took effect?"
+      a: "Show effective values with their source next to each assignment (Alan does), and validate on save with warnings for unknown values."
+  wrong: |
+    - Treating any non-empty string as "set" — a typo silently masks the challenge value.
+    - Resolving `auto` before choosing the layer — changes precedence.
+    - Duplicating resolution in each reader.
+  takeaway: "Resolve layered settings once, most specific first, normalise before testing, and write the result back into the shape existing readers already consume."
+
+- id: Q04
+  short: "Exponential backoff with jitter"
+  area: "Data structures and algorithms"
+  level: Foundational
+  title: "Implement a retry helper with exponential backoff and jitter. Which errors should it retry, and what is the worst-case time?"
+  concepts: ["retry policy", "exponential backoff", "jitter", "idempotency", "thundering herd"]
+  expects: "Correct loop, retriable error classification, jitter, a cap, a total-time bound, and the idempotency precondition."
+  assumptions: "Calling an HTTP model server; the request is safe to repeat; base 200 ms."
+  answer: |
+    Retry only failures that may succeed on a later attempt: network errors, timeouts, 429 and 5xx. Never retry 4xx validation errors — they will fail identically. Sleep base·2ⁿ plus random jitter between attempts so many clients do not retry in lockstep. Bound the attempts (and ideally total time). The operation must be idempotent or deduplicated, because a timed-out request may have succeeded.
+
+    Alan's LLM client does exactly this: retriable = status ≥ 500, 429 or 0 (network); sleep (200·2ⁿ + U(0,100)) ms; hot-path calls get one retry, most background calls three, plans and M5 scoring one.
+  reasoning: |
+    1. Classify errors by whether repetition can change the outcome.
+    2. Grow delays exponentially so a struggling server gets breathing room.
+    3. Add jitter to de-correlate clients.
+    4. Cap attempts to bound latency; combine with a circuit breaker for outages.
+  diagram: chart_backoff
+  code: |
+    ```python
+    import random, time
+
+    RETRIABLE = lambda status: status == 0 or status == 429 or status >= 500
+
+    def with_retry(fn, retries=3, base_ms=200, jitter_ms=100):
+        for attempt in range(retries + 1):
+            try:
+                return fn()
+            except HttpError as err:           # err.status: 0 for network errors
+                if not RETRIABLE(err.status) or attempt == retries:
+                    raise
+                time.sleep((base_ms * 2 ** attempt + random.random() * jitter_ms) / 1000)
+    ```
+  complexity: "Worst-case time = (r+1)·T + Σ_{i=0}^{r−1} (b·2ⁱ + j) for per-attempt timeout T, base b and jitter j."
+  example: |
+    r = 3, T = 60 s, b = 0.2 s, j = 0.1 s: sleeps ≤ 0.3 + 0.5 + 0.9 = 1.7 s; worst case = 4·60 + 1.7 ≈ 241.7 s. Hence Alan's per-call-type budgets: a 15 s live call gets 1 retry; the M5 scorer's comment explains why it got 1 retry with a longer 120 s budget instead of 3 retries at 60 s.
+  alternatives: |
+    - "Full jitter" (sleep U(0, b·2ⁿ)) — better de-correlation under heavy contention.
+    - Retry budgets (retry at most x % of requests) — protects the server globally.
+    - Hedged requests — send a second request after a delay; costs extra load.
+  tradeoffs: "More retries improve success under transient errors but multiply load during outages and lengthen tail latency; budgets and breakers counter this."
+  edge: |
+    - Timeouts on non-idempotent operations can duplicate side effects.
+    - Retry-After headers on 429 should override computed delays.
+    - Retries inside retries (client + gateway) multiply attempts.
+  testing: "Inject failures with a fake: 2 × 503 then success → 3 calls; 400 → 1 call; network errors → retried; assert sleep bounds with a fake clock."
+  repo: "`BrainLlmClient._call_with_retry` and `retries_for`, `CALL_RETRIES`, `CALL_TIMEOUTS_MS` in `brain_llm_client.py`; durable jobs use backoff_ms·2^(attempt−1) in `queues.execute_job`. Chapters 5 and 8."
+  followups:
+    - q: "Why does Alan not retry résumé calls?"
+      a: "They are private, capped at 45 s and run in a background job that the user can re-run; a retry would re-send private content and hold the background lane longer."
+    - q: "Where does a circuit breaker fit?"
+      a: "Around the retry loop: after N consecutive failed calls, stop calling for a window so retries do not hammer a dead server."
+  wrong: |
+    - Retrying all exceptions, including programming errors.
+    - Fixed delays without jitter.
+    - Unbounded retries "until it works".
+  takeaway: "Retry only retriable failures, back off exponentially with jitter, bound the total, and make the operation idempotent."
+
+- id: Q05
+  short: "Make 'submit answer' idempotent under concurrency"
+  area: "Backend engineering"
+  level: Senior
+  title: "Browsers retry and users double-click. Design an idempotent 'submit answer' endpoint for a turn-based interview, including the race where two copies arrive at the same time."
+  concepts: ["idempotency keys", "check-then-act race", "locks", "natural keys", "exactly-once effects"]
+  expects: "Identify the race, choose a key (natural vs client-generated), make the check and the write atomic, define the duplicate response, and consider the continuation exception."
+  assumptions: "One interviewer question is open at a time; each advance creates the next question; there is a legitimate 'replace my last answer' path (continuation)."
+  answer: |
+    Use the **natural key** of the operation: the id of the question being answered (`answersTurnId`). Each question has exactly one valid answer slot; once the interview advanced, a later copy naming the old question is a duplicate. To close the race (two copies both reading "question T7 is open" before either writes T8), make check-then-act atomic with a per-session lock — Alan uses a database lease lock `session-advance:{session}` (120 s wait, 300 s lease) that also works across processes. Inside the lock: if the open interviewer turn ≠ `answersTurnId`, return the current open question with `duplicate: true` and do nothing; otherwise advance once.
+
+    The duplicate response returns the *current* state, so the client converges. The continuation path (replacing the previous answer) is explicitly exempt and uses its own key (`supersedesAnswerToTurnId`).
+  reasoning: |
+    1. Show the race: R1 and R2 read open=T7; both advance → two answers, two questions.
+    2. Choose the key: natural key available → no key store needed.
+    3. Serialise per session: lock scope = one session, so sessions do not block each other.
+    4. Define idempotent response: same visible result (current question), no side effects.
+    5. Handle legitimate replacement separately.
+  diagram: idempotent_answer
+  code: |
+    ```python
+    def submit(session_id, answers_turn_id, payload):
+        with held(f"session-advance:{session_id}", wait_s=120, lease_s=300):
+            open_turn = latest_interviewer_turn(session_id)
+            if answers_turn_id and open_turn.id != answers_turn_id:
+                return {"nextTurn": view(open_turn), "duplicate": True}
+            return advance_once(session_id, payload)
+    ```
+  complexity: "O(1) indexed reads per request; lock wait bounded; contention only within one session."
+  example: |
+    Live check in Round 6d: "a resend and a simultaneous double send each advanced once; 2 answers stored, not 4" (evaluation/dataset/idempotency_check.py).
+  alternatives: |
+    - Client idempotency key + response cache (Stripe-style): general, needs storage and TTL, still needs atomic insert.
+    - Unique constraint on (session, question) for answers: database-enforced, but conflicts with legitimate answer replacement.
+    - Optimistic version number on the interview state: retry on conflict; more complex client behaviour.
+  tradeoffs: "Natural key + lock: no extra storage, simple; relies on a lock service and a clear 'open question' notion. Client keys: general but more moving parts."
+  edge: |
+    - Lock wait exceeds 120 s → 422 "another answer still processing" (better than a hang).
+    - Process crash while holding the lease → expires after 300 s.
+    - Old clients without `answersTurnId` → no dedupe (backward compatible).
+    - Continuation arriving concurrently with a duplicate → continuation path ordered by the same lock.
+  testing: "Concurrency test: two threads submit the same payload with a barrier; assert one answer stored and one question created; live check script as in the repository."
+  repo: "`OrchestratorService._advance_turn` (orchestrator_service.py), `locks.held`, `answersTurnId` in `api/schemas/alan_sessions.py`, Room.tsx sends the id. Chapter 3."
+  followups:
+    - q: "Why is a process-local threading.Lock insufficient?"
+      a: "Two API processes (or a restarted process alongside a dying one) would each hold their own lock; the database lease is shared."
+    - q: "What does the duplicate response need to contain?"
+      a: "Enough for the client to resynchronise: the current open question (and that it is a duplicate), so a retried client plays the right question."
+  wrong: |
+    - "Compare ids without a lock" — the classic check-then-act race.
+    - "Debounce in the browser" — retries and multiple tabs bypass it.
+    - "Make the endpoint return 409 on duplicates" — the client then cannot recover the current question.
+  takeaway: "Idempotency needs a key and an atomic check-and-act; prefer a natural key when the domain has one."
+
+- id: Q06
+  short: "Rate-limit code runs across processes"
+  area: "Backend engineering"
+  level: Senior
+  title: "Alan limits each coding session to one visible test run every 1.5 s, but the limiter is process-local and does not cap total containers. Design a limiter that works across processes and protects the machine."
+  concepts: ["token bucket", "leaky bucket", "distributed rate limiting", "admission control", "semaphores"]
+  expects: "Two separate controls (per-session rate, global concurrency), an algorithm, a shared store, atomicity, failure behaviour and the response contract."
+  assumptions: "Several API processes on one or more hosts; Docker runs on one host with ~8 CPU cores; a visible run takes up to 6 s."
+  answer: |
+    Separate the two concerns. **Per-session rate**: a token bucket per session with capacity 2 and refill 1 token per 1.5 s, stored in a shared store (Redis with a Lua script, or a database row updated with a compare-and-set). **Global concurrency**: a counting semaphore of K container slots (e.g. K = cores − 2 = 6) — a Redis sorted set of leases or a table of slot rows with expiry — acquired before `docker run` and released after; expired slots are reclaimed. Return 429 with `Retry-After` for rate violations and 503/queued for slot exhaustion.
+
+    Atomicity: the read-modify-write of the bucket must be a single atomic step (Lua script or `UPDATE … WHERE tokens >= 1`). Slots use leases so a crashed process cannot leak capacity.
+  reasoning: |
+    1. Rate per session prevents spam; concurrency cap protects the host.
+    2. Token bucket allows short bursts (run twice quickly after typing) while bounding average rate.
+    3. Shared store gives one truth across processes.
+    4. Leases handle crashes.
+    5. Clear client contract: retry after N seconds.
+  diagram: null
+  diagram_note: "A sequence would mirror the lease lock in Chapter 5 (Figure 5.4); the new element is the counter."
+  code: |
+    ```python
+    # Token bucket in SQL (one row per session): atomic refill + take
+    UPDATE run_buckets
+       SET tokens = MIN(2.0, tokens + (:now - updated_at) / 1.5) - 1,
+           updated_at = :now
+     WHERE session_id = :sid
+       AND MIN(2.0, tokens + (:now - updated_at) / 1.5) >= 1;
+    -- rowcount 1 → allowed; 0 → 429 Retry-After
+    ```
+  complexity: "O(1) per check; one round trip to the store."
+  example: |
+    Little's law for containers: with 20 active coding sessions each running at most 1/1.5 s and 6 s per run, worst-case concurrent containers L = λW = (20/1.5)·6 = 80 — far above 6 slots. Realistic rate (one run every 30 s per session): λ = 20/30 = 0.67/s, L ≈ 4 → K = 6 is enough with headroom.
+  alternatives: |
+    - Fixed window counters: simple, bursty at window edges.
+    - Sliding window log: precise, O(n) memory.
+    - Leaky bucket queue: smooths output, adds latency.
+    - Process-local limiter + sticky sessions: works only if each session always hits one process.
+  tradeoffs: "Shared store adds a dependency and latency (~1 ms) but gives correctness across processes; local limiters are free but wrong at scale."
+  edge: |
+    - Clock skew between hosts → use the store's clock.
+    - Store unavailable → fail closed for the global cap (protect the host), fail open for per-session rate.
+    - A run that hangs → slot lease expiry must exceed the run timeout.
+  testing: "Concurrent load test from multiple processes; assert ≤ K containers via `docker ps`; unit tests with a fake clock for refill math."
+  repo: "Current: `tech/workspace.py` `MIN_RUN_GAP_S = 1.5` with a process-local dict and lock, raising `TooManyRequestsError`; `architecture.md` notes no total container cap. Chapter 3 and 13."
+  followups:
+    - q: "Why both a rate limit and a concurrency cap?"
+      a: "Rate limits bound requests per actor; they do not bound simultaneous long-running work across many actors. The cap protects the host's CPU and memory."
+    - q: "How do you pick K?"
+      a: "From the container limits: each run gets 1 CPU and 256 MB; K ≈ cores minus headroom for Alan, Whisper and the database, then validate with a load test."
+  wrong: |
+    - "Use the existing 1.5 s gap per process" — multiple processes multiply the allowance.
+    - "Count runs per minute in memory" — not shared, lost on restart.
+    - Unbounded queues — move overload into memory instead of rejecting it.
+  takeaway: "Rate limit per actor with a token bucket, cap global concurrency with leased slots, and keep both in one atomic shared store."
+
+- id: Q07
+  short: "Claim jobs from a relational table"
+  area: "Database engineering"
+  level: Intermediate
+  title: "Write the claim step of a job queue stored in a SQL table, so that two workers can never run the same job, failed jobs retry with backoff, and the hot query uses an index."
+  concepts: ["compare-and-set", "indexes", "backoff", "SKIP LOCKED"]
+  expects: "Correct CAS UPDATE, ordering, index design, retry scheduling, and awareness of database-specific alternatives."
+  assumptions: "SQLite (no SELECT … FOR UPDATE SKIP LOCKED); dozens of jobs per minute; workers poll every second."
+  answer: |
+    Select a few due candidates, then claim one with a guarded update:
+
+    `SELECT id FROM jobs WHERE status='waiting' AND next_run_at <= :now ORDER BY priority, next_run_at, created_at LIMIT 10`
+
+    For each id: `UPDATE jobs SET status='active', claim_token=:uuid, attempts=attempts+1, started_at=:now WHERE id=:id AND status='waiting'`. If rowcount = 1 you own it; else another worker won — try the next. On failure: if attempts ≥ max, set failed; else set waiting with `next_run_at = now + backoff·2^(attempts−1)`. Finish with `WHERE claim_token=:uuid` so a reset-and-reclaimed job is not overwritten by a late finisher. Index `(status, next_run_at)`.
+  reasoning: |
+    1. The guard `AND status='waiting'` makes the update a CAS; the database serialises writes, so only one succeeds.
+    2. Selecting several candidates avoids all workers fighting for the first row.
+    3. The composite index serves the equality + range predicate.
+    4. The token protects the final write.
+  diagram: claim_race
+  code: |
+    ```python
+    def claim_next(db, now):
+        ids = db.scalars(select(J.id).where(J.status == "waiting", J.next_run_at <= now)
+                         .order_by(J.priority, J.next_run_at, J.created_at).limit(10)).all()
+        for job_id in ids:
+            token = str(uuid.uuid4())
+            res = db.execute(update(J).where(J.id == job_id, J.status == "waiting")
+                             .values(status="active", claim_token=token, attempts=J.attempts + 1,
+                                     started_at=now))
+            if res.rowcount == 1:
+                return job_id, token
+        return None
+
+    def fail(db, job, token, now):
+        if job.attempts >= job.max_attempts:
+            values = {"status": "failed"}
+        else:
+            values = {"status": "waiting",
+                      "next_run_at": now + timedelta(milliseconds=job.backoff_ms * 2 ** (job.attempts - 1))}
+        db.execute(update(J).where(J.id == job.id, J.claim_token == token).values(claim_token=None, **values))
+    ```
+  complexity: "Claim: O(log N + k log k) for the indexed select with k due rows, plus ≤ 10 single-row updates. Idle polling: one indexed query per worker per second."
+  example: |
+    Claim extraction job, backoff 5 s, 3 attempts: fails at 10:00:00 (attempt 1) → next 10:00:05; fails again → next 10:00:15; third failure → failed. Total backoff 15 s.
+  alternatives: |
+    - PostgreSQL `SELECT … FOR UPDATE SKIP LOCKED`: one statement, no contention retries.
+    - `UPDATE … RETURNING` with a subquery: single round trip where supported.
+    - A broker (Redis streams, RabbitMQ, SQS) with visibility timeouts.
+  tradeoffs: "Table queues are transactional with your data and need no broker; they cost polling and do not scale to very high rates."
+  edge: |
+    - Worker dies after claiming → orphan reset by age or dead pid; do not charge the attempt.
+    - Clock skew across hosts → `next_run_at` comparisons drift.
+    - Long transactions block the single SQLite writer.
+  testing: "Barrier-synchronised threads claim the same job; assert one winner. Fake processors that raise; assert backoff times and final failed state."
+  repo: "`queues.claim_next`, `execute_job`, `_finish` and index `idx_alan_local_jobs_status_next_run`; recovery in `reset_stale_active`. Chapters 4 and 5."
+  followups:
+    - q: "Why not SELECT … FOR UPDATE?"
+      a: "SQLite has no row locks; the guarded UPDATE gives the same exclusivity. On PostgreSQL, SKIP LOCKED is the better tool."
+    - q: "How do you make enqueue atomic with the data change that caused it?"
+      a: "Insert the job row in the same transaction (Alan's `enqueue_job(transaction=…)`), the transactional-outbox idea."
+  wrong: |
+    - SELECT then UPDATE without the status guard.
+    - Deleting rows as the claim (loses history and retry state).
+    - Ordering by created_at only, ignoring next_run_at (retries run too early).
+  takeaway: "A guarded UPDATE is a compare-and-set; with the right index and a claim token it makes a correct, simple durable queue."
+
+- id: Q08
+  short: "Isolation anomalies in a check-then-act service"
+  area: "Database engineering"
+  level: Senior
+  title: "Explain dirty reads, non-repeatable reads, phantoms and write skew. Which can occur in a SQLite WAL application that reads in one transaction and writes in another, and how do you prevent them?"
+  concepts: ["isolation levels", "snapshot isolation", "serializability", "write skew", "CAS"]
+  expects: "Precise definitions, SQLite's actual guarantees, the cross-transaction gap, and concrete prevention patterns."
+  assumptions: "SQLite WAL, autocommit-style units of work (`db_session` per step), several threads."
+  answer: |
+    - **Dirty read**: reading another transaction's uncommitted write. Impossible in SQLite.
+    - **Non-repeatable read**: the same row read twice in one transaction returns different values because another transaction committed between. A WAL read transaction sees a stable snapshot, so not within one transaction.
+    - **Phantom**: a range query returns different row sets on re-execution. Also prevented within one SQLite transaction.
+    - **Write skew**: two transactions each read overlapping data, make disjoint writes based on what they read, and together violate an invariant. Under snapshot isolation (e.g. PostgreSQL REPEATABLE READ) it can happen; SQLite serialises writers, so a single read-write transaction is serializable.
+
+    The real risk in such applications is not inside one transaction but **between** them: read in `db_session()` #1, decide, write in `db_session()` #2. Every anomaly above reappears at that gap (the read is stale by the time of the write). Prevention: put the check in the write (`UPDATE … WHERE status='waiting'`), use a version/revision compare (`WHERE revision = :base`), hold a lock across the read and write, or use a unique constraint so the database rejects the second write.
+  reasoning: |
+    1. Define each anomaly by the interleaving that causes it.
+    2. Map to SQLite: single writer + WAL snapshots ⇒ serializable per transaction.
+    3. Identify where the application splits transactions.
+    4. Choose a prevention per pattern: CAS, optimistic version, lock, constraint.
+  diagram: wal
+  code: |
+    ```python
+    # Broken: read and write in different units of work
+    with db_session() as s:
+        open_id = latest_question(s)          # read
+    if open_id == answer.turn_id:             # decide on a stale value
+        with db_session() as s:
+            advance(s)                        # write — two requests can both get here
+
+    # Fixed: compare inside the write (CAS) or hold a lock around both
+    with db_session() as s:
+        rows = s.execute(update(Doc).where(Doc.id == d, Doc.revision == base)
+                         .values(revision=base + 1, text=new)).rowcount
+        if rows == 0: raise ConflictError()
+    ```
+  complexity: "No asymptotic change; CAS adds no queries, locks add one or two."
+  example: |
+    Résumé save: two tabs at revision 4. Without a check, both writes succeed and the second silently discards the first's edit (lost update — a non-repeatable-read consequence across transactions). Alan compares `document.revision != base` under a short lease lock and raises 409 for the second.
+  alternatives: |
+    - Run each operation as one explicit transaction with `BEGIN IMMEDIATE` (take the write lock up front).
+    - Use a database with SERIALIZABLE isolation and retry on serialization failure.
+  tradeoffs: "Explicit long transactions on SQLite hold the single write lock longer (hurting concurrency); CAS keeps writes short; locks add coordination but simplify multi-step logic."
+  edge: |
+    - `expire_on_commit=False` keeps objects readable after commit — convenient, but they may be stale.
+    - SQLite busy_timeout turns lock contention into waits, then errors.
+    - Read-only transactions in WAL can pin old WAL frames and delay checkpoints if long-lived.
+  testing: "Interleaving tests with threads and barriers at the gap; assert 409/duplicate handling; run with SQLite and (if supported) PostgreSQL."
+  repo: "`db.py` (`db_session`, `expire_on_commit=False`, WAL pragmas), `queues.claim_next` (CAS), `resume/workspace.save` (revision check), `_advance_turn` (lease lock). Chapter 4."
+  followups:
+    - q: "Is SQLite's isolation 'serializable'?"
+      a: "Yes for each transaction, because writers are serialised and readers see a consistent snapshot; but your application is only as safe as its transaction boundaries."
+    - q: "What is a lost update and how does optimistic concurrency fix it?"
+      a: "Two read-modify-write cycles overlap and one overwrites the other. Versioned writes (`WHERE version = read_version`) detect the conflict and let the loser retry or report."
+  wrong: |
+    - "Serializable isolation means my request handler is safe" — only within one transaction.
+    - "WAL allows concurrent writers" — it does not.
+    - Confusing phantoms with dirty reads.
+  takeaway: "Isolation levels protect transactions, not applications; close cross-transaction gaps with CAS, versions, locks or constraints."

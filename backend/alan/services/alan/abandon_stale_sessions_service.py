@@ -1,0 +1,130 @@
+"""Port of `server/services/alan/AbandonStaleSessionsService.ts`.
+
+Hosted: run once a day by `server/services/cron/daily.ts`. Local: the API
+layer schedules `run()` on a background timer.
+"""
+from __future__ import annotations
+
+from alan.timeutil import utc_now
+
+import logging
+from datetime import datetime, timedelta
+from typing import Optional
+
+from sqlalchemy import func, select
+
+from alan.container import Container
+from alan.db import db_session
+from alan.models.alan import AlanInterviewSession, AlanInterviewTurn
+from alan.services.alan.session_service import SessionService
+from alan.services.alan.types.enums import SessionStatus
+
+logger = logging.getLogger("alan.abandon_stale_sessions_service")
+
+# VE-5042: an `in_progress` session created longer ago than this is treated as
+# abandoned by the sweeper. The candidate-UI beacon (`/leave`) handles graceful
+# exits promptly; this is the reliable backstop for the cases a beacon can
+# never cover — browser crash, laptop sleep, network loss — that would
+# otherwise leave the session `in_progress` forever.
+#
+# Set to 24h: well beyond the 25-min candidate-UI interview cap, so a session
+# created within the last day is never swept out from under an active attempt.
+STALE_IN_PROGRESS_MS = 24 * 60 * 60 * 1000
+
+
+def _iso(dt: datetime) -> str:
+    """JS `Date.prototype.toISOString()` for a naive-UTC datetime."""
+    return dt.strftime("%Y-%m-%dT%H:%M:%S.") + f"{dt.microsecond // 1000:03d}Z"
+
+
+class AbandonStaleSessionsService:
+    def __init__(self) -> None:
+        self.session_service: SessionService = Container.get(SessionService)
+
+    def run(self) -> int:
+        """Cron entry point (the hosted daily cron calls
+        `abandonStaleInProgressSessions()`)."""
+        return self.abandon_stale_in_progress_sessions()
+
+    def abandon_stale_in_progress_sessions(self, now: Optional[datetime] = None) -> int:
+        """Finds every `in_progress` session created more than 24h ago and transitions
+        it to `abandoned` (reason `timeout`, actor `system`). Scope is intentionally
+        limited to `in_progress` (VE-5042) — pre-interview states are a different
+        funnel stage and are left untouched.
+
+        Filters on `created_at` (non-nullable, backed by `idx_sessions_created_at`)
+        rather than `started_at`, per the cron rule "only sessions created before 24
+        hours ago".
+
+        Each session is handled independently in its own try/except so a single bad
+        row never aborts the batch. Returns the number of sessions abandoned.
+        """
+        now = now or utc_now()
+        cutoff = now - timedelta(milliseconds=STALE_IN_PROGRESS_MS)
+        logger.info(
+            f"[VE-5042][abandon-sweep] started cutoff={_iso(cutoff)} "
+            "(in_progress sessions created before this are abandoned)"
+        )
+
+        with db_session() as s:
+            stale = list(
+                s.scalars(
+                    select(AlanInterviewSession)
+                    .where(AlanInterviewSession.status == SessionStatus.IN_PROGRESS.value)
+                    .where(AlanInterviewSession.created_at < cutoff)
+                ).all()
+            )
+
+        logger.info(f"[VE-5042][abandon-sweep] found {len(stale)} stale in_progress session(s)")
+        if len(stale) == 0:
+            return 0
+
+        abandoned = 0
+        skipped = 0
+        failed = 0
+        for session in stale:
+            try:
+                from alan.services.alan.orchestrator_service import OrchestratorService
+
+                if OrchestratorService.reached_sign_off(session.id):
+                    # Improved mode: Alan already gave the sign-off, so the
+                    # interview is finished; complete and score it instead of
+                    # abandoning it (offline_plan row 1.9).
+                    Container.get(OrchestratorService).complete_interview(session.id, session.user_id)
+                    logger.info(f"[abandon-sweep] completed finished session_id={session.id} instead of abandoning it")
+                    skipped += 1
+                    continue
+                with db_session() as s:
+                    turn_count = int(
+                        s.scalar(
+                            select(func.count())
+                            .select_from(AlanInterviewTurn)
+                            .where(AlanInterviewTurn.session_id == session.id)
+                        )
+                        or 0
+                    )
+                logger.info(
+                    f"[VE-5042][abandon-sweep] abandoning session_id={session.id} "
+                    f"created_at={_iso(session.created_at)} turn_count={turn_count}"
+                )
+                saved = self.session_service.abandon_stale_session(session, "timeout", turn_count)
+                if saved.status == SessionStatus.ABANDONED.value:
+                    abandoned += 1
+                    logger.info(f"[VE-5042][abandon-sweep] abandoned session_id={session.id}")
+                else:
+                    # _apply_abandon's conditional update matched 0 rows — the candidate
+                    # completed the interview between the query and the write.
+                    skipped += 1
+                    logger.info(
+                        f"[VE-5042][abandon-sweep] skipped session_id={session.id} "
+                        f"status={saved.status} (changed before write)"
+                    )
+            except Exception:  # noqa: BLE001
+                failed += 1
+                logger.exception(f"[VE-5042][abandon-sweep] failed session_id={session.id}")
+
+        logger.info(
+            f"[VE-5042][abandon-sweep] done abandoned={abandoned} skipped={skipped} failed={failed} "
+            f"total={len(stale)} cutoff={_iso(cutoff)}"
+        )
+        return abandoned
