@@ -209,22 +209,20 @@ def test_a_stream_that_fails_midway_is_not_stored():
 # ── tone (expressiveness and pace) ───────────────────────────────────────────
 @pytest.fixture
 def voice_db(tmp_path, monkeypatch):
-    from sqlalchemy import create_engine
-    from sqlalchemy.orm import sessionmaker
-
-    from alan import db
+    """A fresh voice store in tmp_path with one voice, "p1"."""
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
+    from alan.services.alan import voice_store
 
-    engine = create_engine(f"sqlite:///{tmp_path / 'voice.db'}")
-    monkeypatch.setattr(db, "engine", engine)
-    monkeypatch.setattr(db, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False, autoflush=False))
-    db.init_db()
-    with db.db_session() as s:
+    monkeypatch.setenv("ALAN_VOICE_STORE_DIR", str(tmp_path / "voices"))
+    monkeypatch.setenv("ALAN_VOICE_IMPORT_LEGACY", "false")
+    voice_store.reset()
+    with voice_store.session() as s:
         s.add(AlanVoiceProfile(id="p1", name="Me", consent_text="ok", reference_path="voices/p1.wav", active=False))
+    voice_store.recording_path("p1").write_bytes(vc.to_wav(_tone(12)))
     deleted: list[str] = []
     monkeypatch.setattr(vc, "_delete_fillers", lambda pid: deleted.append(pid))
     yield deleted
-    engine.dispose()
+    voice_store.reset()
 
 
 def _capture(monkeypatch) -> list[dict]:
@@ -345,3 +343,118 @@ def test_unknown_engine_is_refused_and_a_failed_clone_keeps_the_old_engine(voice
     with pytest.raises(RuntimeError):
         vc.set_engine("p1", "voicestudio")
     assert vc.list_profiles()[0]["engine"] == "chatterbox"
+
+
+# ── the single voice store ───────────────────────────────────────────────────
+def _no_engines(monkeypatch):
+    monkeypatch.setattr(vc, "enroll", lambda pid, wav=None: True)
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"ok": True}))
+    monkeypatch.setattr(vc, "_client", lambda timeout: httpx.Client(base_url="http://voice", transport=transport))
+
+
+def test_a_deleted_voice_keeps_its_recording_and_can_be_restored(voice_db, monkeypatch):
+    from alan.services.alan import voice_store
+
+    _no_engines(monkeypatch)
+    vc.set_active("p1")
+    vc.delete_profile("p1")
+    assert [p["id"] for p in vc.list_profiles()] == []
+    assert [p["id"] for p in vc.list_deleted_profiles()] == ["p1"]
+    assert vc.active_profile() is None
+    assert voice_store.recording_path("p1").is_file()       # never erased
+    restored = vc.restore_profile("p1")
+    assert restored["id"] == "p1" and restored["deletedAt"] is None and not restored["active"]
+    assert [p["id"] for p in vc.list_profiles()] == ["p1"]
+    assert vc.list_deleted_profiles() == []
+
+
+def test_a_deleted_voice_cannot_be_made_active_or_deleted_twice(voice_db, monkeypatch):
+    from alan.errors import NotFoundError
+
+    _no_engines(monkeypatch)
+    vc.delete_profile("p1")
+    with pytest.raises(NotFoundError):
+        vc.set_active("p1")
+    with pytest.raises(NotFoundError):
+        vc.delete_profile("p1")
+
+
+def _old_database(path, rows):
+    import sqlite3
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(path)
+    con.execute("create table alan_voice_profiles (id text primary key, name text, owner_user_id int, consent_text text, "
+                "consented_at text, reference_path text, duration_s real, guide_match real, quality_notes text, "
+                "active int, created_at text, tone text)")
+    for r in rows:
+        con.execute("insert into alan_voice_profiles values (?,?,?,?,?,?,?,?,?,?,?,?)", r)
+    con.commit()
+    con.close()
+
+
+def test_voices_in_older_databases_are_imported_once(voice_db, tmp_path, monkeypatch):
+    from alan.services.alan import voice_store
+
+    old = tmp_path / "old" / "alan.db"
+    media = tmp_path / "old" / "media"
+    (media / "voices").mkdir(parents=True)
+    (media / "voices" / "v-old.wav").write_bytes(b"RIFFold")
+    _old_database(old, [
+        ("v-old", "Aman", 2, "ok", "2026-12-01 08:12:45.056816", "voices/v-old.wav", 30.0, 0.9, "", 1,
+         "2026-12-01 08:12:45.056816", '{"exaggeration": 0.7, "cfgWeight": 0.4}'),
+        ("v-lost", "No recording", 2, "ok", "2026-12-01 09:00:00", "voices/v-lost.wav", 30.0, 0.9, "", 0,
+         "2026-12-01 09:00:00", None),
+        ("p1", "Me (already in the store)", 2, "ok", "2026-12-01 09:00:00", "voices/p1.wav", 30.0, 0.9, "", 0,
+         "2026-12-01 09:00:00", None),
+    ])
+    monkeypatch.setattr(voice_store, "legacy_sources", lambda: [(str(old), [media])])
+    assert voice_store.import_legacy() == ["Aman"]
+    assert voice_store.import_legacy() == []                 # a second start imports nothing again
+    names = {p["name"]: p for p in vc.list_profiles()}
+    assert set(names) == {"Aman", "Me"}
+    assert names["Aman"]["active"]                            # the store had no voice in use
+    assert names["Aman"]["tone"] == {"exaggeration": 0.7, "cfgWeight": 0.4}
+    assert voice_store.recording_path("v-old").read_bytes() == b"RIFFold"
+
+
+def test_a_deleted_voice_is_not_imported_back(voice_db, tmp_path, monkeypatch):
+    from alan.services.alan import voice_store
+
+    _no_engines(monkeypatch)
+    old = tmp_path / "old" / "alan.db"
+    _old_database(old, [("p1", "Me", 2, "ok", "2026-12-01 09:00:00", "voices/p1.wav", 30.0, 0.9, "", 0,
+                         "2026-12-01 09:00:00", None)])
+    vc.delete_profile("p1")
+    monkeypatch.setattr(voice_store, "legacy_sources", lambda: [(str(old), [voice_store.recordings_dir()])])
+    assert voice_store.import_legacy() == []
+    assert vc.list_profiles() == []
+
+
+def test_the_store_is_backed_up_each_time_it_opens(voice_db):
+    from alan.services.alan import voice_store
+
+    voice_store.reset()
+    voice_store.engine()
+    backups = list((voice_store.store_dir() / "backups").glob("voices-*.db"))
+    assert len(backups) == 1
+    import sqlite3
+
+    con = sqlite3.connect(backups[0])
+    assert con.execute("select name from alan_voice_profiles").fetchall() == [("Me",)]
+    con.close()
+
+
+def test_a_worktree_uses_the_main_checkouts_store(tmp_path, monkeypatch):
+    from alan import config
+    from alan.services.alan import voice_store
+
+    main = tmp_path / "repo"
+    worktree = main / ".claude" / "worktrees" / "w1"
+    (main / ".git" / "worktrees" / "w1").mkdir(parents=True)
+    worktree.mkdir(parents=True)
+    (worktree / ".git").write_text(f"gitdir: {(main / '.git' / 'worktrees' / 'w1').as_posix()}\n")
+    monkeypatch.setattr(config, "PROJECT_ROOT", worktree)
+    monkeypatch.delenv("ALAN_VOICE_STORE_DIR", raising=False)
+    assert voice_store.main_repo_root() == main
+    assert voice_store.db_path() == main / "data" / "voices" / "voices.db"

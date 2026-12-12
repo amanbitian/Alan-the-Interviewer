@@ -654,6 +654,8 @@ export interface VoiceProfile {
   consentedAt: string | null;
   createdAt: string | null;
   recordingUrl: string | null;
+  /** Set on a deleted voice (it can be restored). */
+  deletedAt?: string | null;
 }
 
 export interface VoicePageData {
@@ -666,6 +668,10 @@ export interface VoicePageData {
   maxSeconds: number;
   profiles: VoiceProfile[];
   activeId: string | null;
+  /** Deleted voices: kept in the voice store and restorable. */
+  deletedProfiles?: VoiceProfile[];
+  /** Where every voice is kept (the single voice store). */
+  store?: { database: string; recordings: string; backups: string };
 }
 
 export interface VoiceSaveReport {

@@ -207,7 +207,14 @@ export const VoicePage: React.FC = () => {
   });
   const remove = useMutation((id: string) => api.deleteVoiceProfile(id), {
     onSuccess: () => {
-      message.success('Voice deleted.');
+      message.success('Voice deleted. You can restore it from Deleted voices.');
+      refresh();
+    },
+    onError: (e) => message.error(errorMessage(e)),
+  });
+  const restore = useMutation((id: string) => api.restoreVoiceProfile(id), {
+    onSuccess: () => {
+      message.success('Voice restored.');
       refresh();
     },
     onError: (e) => message.error(errorMessage(e)),
@@ -478,7 +485,7 @@ export const VoicePage: React.FC = () => {
                   ) : (
                     <Button key="use" size="small" type="primary" onClick={() => activate.mutate(p.id)}>Use for Alan</Button>
                   ),
-                  <Popconfirm key="del" title="Delete this voice?" description="The recording is removed for good."
+                  <Popconfirm key="del" title="Delete this voice?" description="It moves to Deleted voices; you can restore it."
                     okText="Delete" okButtonProps={{ danger: true }} onConfirm={() => remove.mutate(p.id)}>
                     <Button size="small" danger icon={<DeleteOutlined />} />
                   </Popconfirm>,
@@ -508,7 +515,44 @@ export const VoicePage: React.FC = () => {
           While a voice is in use, Alan speaks each question and the short “Mm-hm” in it. If the voice engine stops,
           Alan falls back to the browser voice for that turn.
         </Paragraph>
+        {d?.store && (
+          <Paragraph type="secondary" style={{ fontSize: 12, marginTop: 8, marginBottom: 0 }}>
+            Every voice is kept in one place for all launches of Alan: <Text code>{d.store.database}</Text>, recordings
+            in <Text code>{d.store.recordings}</Text>. A copy of the database is saved in{' '}
+            <Text code>{d.store.backups}</Text> each time Alan starts.
+          </Paragraph>
+        )}
       </Card>
+
+      {!!d?.deletedProfiles?.length && (
+        <Card title={`Deleted voices (${d.deletedProfiles.length})`} size="small">
+          <List
+            dataSource={d.deletedProfiles}
+            renderItem={(p) => (
+              <List.Item
+                actions={[
+                  <Button key="restore" size="small" loading={restore.isLoading && restore.variables === p.id}
+                    onClick={() => restore.mutate(p.id)}>Restore</Button>,
+                ]}
+              >
+                <List.Item.Meta
+                  title={p.name}
+                  description={
+                    <Space direction="vertical" size={2} style={{ width: '100%' }}>
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        {p.durationS} s recorded
+                        {p.createdAt && ` · recorded ${new Date(p.createdAt).toLocaleString()}`}
+                        {p.deletedAt && ` · deleted ${new Date(p.deletedAt).toLocaleString()}`}
+                      </Text>
+                      {p.recordingUrl && <audio controls src={p.recordingUrl} style={{ height: 32, maxWidth: 360 }} />}
+                    </Space>
+                  }
+                />
+              </List.Item>
+            )}
+          />
+        </Card>
+      )}
     </Space>
   );
 };

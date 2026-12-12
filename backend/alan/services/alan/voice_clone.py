@@ -3,8 +3,9 @@
 An admin records themself reading GUIDE_TEXT on the Voice page. The recording
 is checked (length, loudness, clipping, and that the guide, including its
 spoken consent sentence, was actually read: Whisper + speech_match_ratio),
-stored in the media store as `voices/<id>.wav` (24 kHz mono) with the consent
-record (`alan_voice_profiles`), and enrolled with the local voice server
+stored in the voice store (`voice_store`: data/voices/voices.db, table
+`alan_voice_profiles`, and data/voices/recordings/<id>.wav, 24 kHz mono) with
+the consent record, the same store for every launch of Alan; and enrolled with the local voice server
 (voice/server.py: Chatterbox, MIT licence, watermarked output).
 
 When a profile is ACTIVE and the TTS provider is the default `browser`, Alan's
@@ -199,7 +200,7 @@ def clean_tone(tone: Optional[dict[str, Any]]) -> dict[str, float]:
 
 def profile_tone(profile_id: str) -> dict[str, float]:
     """The saved tone of a voice (defaults when none is saved or there is no database)."""
-    from alan.db import db_session
+    from alan.services.alan.voice_store import session as db_session
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
 
     try:
@@ -213,7 +214,7 @@ def profile_tone(profile_id: str) -> dict[str, float]:
 def set_tone(profile_id: str, tone: dict[str, Any]) -> dict[str, float]:
     """Save how Alan speaks in this voice. The voice's filler clips ("Mm-hmm",
     "Let me think") were made with the old tone, so they are made again."""
-    from alan.db import db_session
+    from alan.services.alan.voice_store import session as db_session
     from alan.errors import NotFoundError
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
 
@@ -243,6 +244,23 @@ def _delete_fillers(profile_id: str) -> None:
             pass
 
 
+def _media_copy(profile_id: str) -> str:
+    """Media key of the voice's recording, copying it from the voice store into
+    this launch's media folder when it is not there (the media route serves only
+    that folder). Returns the key either way."""
+    from alan.services.alan import voice_store
+
+    key = f"voices/{profile_id}.wav"
+    try:
+        media = _media()
+        source = voice_store.recording_path(profile_id)
+        if not media.exists(key) and source.is_file():
+            media.upload_stream(key, source.read_bytes(), "audio/wav")
+    except Exception as err:  # noqa: BLE001
+        logger.warning("[VoiceClone] media copy failed %s", {"profileId": profile_id, "error": str(err)})
+    return key
+
+
 def profile_view(p: Any) -> dict[str, Any]:
     return {
         "id": p.id, "name": p.name, "ownerUserId": p.owner_user_id, "active": bool(p.active),
@@ -254,18 +272,33 @@ def profile_view(p: Any) -> dict[str, Any]:
         "consentText": p.consent_text,
         "consentedAt": p.consented_at.isoformat() + "Z" if p.consented_at else None,
         "createdAt": p.created_at.isoformat() + "Z" if p.created_at else None,
-        "recordingUrl": _media().signed(p.reference_path),
+        "recordingUrl": _media().signed(_media_copy(p.id)),
+        "deletedAt": p.deleted_at.isoformat() + "Z" if getattr(p, "deleted_at", None) else None,
     }
 
 
 def list_profiles() -> list[dict[str, Any]]:
     from sqlalchemy import select
 
-    from alan.db import db_session
+    from alan.services.alan.voice_store import session as db_session
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
 
     with db_session() as s:
-        rows = s.scalars(select(AlanVoiceProfile).order_by(AlanVoiceProfile.created_at.desc())).all()
+        rows = s.scalars(select(AlanVoiceProfile).where(AlanVoiceProfile.deleted_at.is_(None))
+                         .order_by(AlanVoiceProfile.created_at.desc())).all()
+        return [profile_view(p) for p in rows]
+
+
+def list_deleted_profiles() -> list[dict[str, Any]]:
+    """Deleted voices, newest deletion first: they can be restored."""
+    from sqlalchemy import select
+
+    from alan.services.alan.voice_store import session as db_session
+    from alan.models.alan.alan_voice_profile import AlanVoiceProfile
+
+    with db_session() as s:
+        rows = s.scalars(select(AlanVoiceProfile).where(AlanVoiceProfile.deleted_at.is_not(None))
+                         .order_by(AlanVoiceProfile.deleted_at.desc())).all()
         return [profile_view(p) for p in rows]
 
 
@@ -273,12 +306,13 @@ def active_profile() -> Optional[dict[str, Any]]:
     """{"id", "name", "referencePath"} of the voice Alan speaks with, or None."""
     from sqlalchemy import select
 
-    from alan.db import db_session
+    from alan.services.alan.voice_store import session as db_session
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
 
     try:
         with db_session() as s:
-            p = s.scalars(select(AlanVoiceProfile).where(AlanVoiceProfile.active.is_(True)).limit(1)).first()
+            p = s.scalars(select(AlanVoiceProfile).where(AlanVoiceProfile.active.is_(True),
+                                                         AlanVoiceProfile.deleted_at.is_(None)).limit(1)).first()
             return {"id": p.id, "name": p.name, "referencePath": p.reference_path,
                     "engine": p.engine or "chatterbox"} if p else None
     except Exception:  # noqa: BLE001 - no table yet (older database) → no cloned voice
@@ -296,7 +330,7 @@ class VoiceRejected(ValueError):
 
 def create_profile(*, name: str, audio_bytes: bytes, mime_type: str, owner_user_id: Optional[int],
                    consent: bool) -> dict[str, Any]:
-    from alan.db import db_session
+    from alan.services.alan.voice_store import session as db_session
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
 
     if not consent:
@@ -316,8 +350,12 @@ def create_profile(*, name: str, audio_bytes: bytes, mime_type: str, owner_user_
     if problems:
         raise VoiceRejected(problems, report)
     profile_id = str(uuid.uuid4())
+    from alan.services.alan import voice_store
+
     path = f"voices/{profile_id}.wav"
     wav = to_wav(samples)
+    voice_store.engine()                       # opens the store (and its recordings folder)
+    voice_store.recording_path(profile_id).write_bytes(wav)
     _media().upload_stream(path, wav, "audio/wav")
     with db_session() as s:
         s.add(AlanVoiceProfile(
@@ -334,7 +372,7 @@ ENGINES = ("chatterbox", "voicestudio")
 
 def _engine_of(profile_id: str) -> tuple[str, Optional[str], str]:
     """(engine, the voice's id inside that engine, name). Defaults when the row is missing."""
-    from alan.db import db_session
+    from alan.services.alan.voice_store import session as db_session
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
 
     try:
@@ -348,13 +386,19 @@ def _engine_of(profile_id: str) -> tuple[str, Optional[str], str]:
 
 
 def _recording(profile_id: str) -> bytes:
+    """The voice's recording, from the voice store (older voices: the media folder)."""
+    from alan.services.alan import voice_store
+
+    source = voice_store.recording_path(profile_id)
+    if source.is_file():
+        return source.read_bytes()
     with _media().download(f"voices/{profile_id}.wav") as fh:
         return fh.read()
 
 
 def _voicestudio_voice(profile_id: str) -> str:
     """The voice's VoiceStudio id, cloning it there from the recording the first time."""
-    from alan.db import db_session
+    from alan.services.alan.voice_store import session as db_session
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
     from alan.services.alan import voicestudio
 
@@ -382,7 +426,7 @@ def engine_health_for(profile_id: Optional[str]) -> dict[str, Any]:
 def set_engine(profile_id: str, engine: str) -> dict[str, Any]:
     """Switch the engine that makes this voice. VoiceStudio clones it from the
     same recording first; the filler clips are made again in the new engine."""
-    from alan.db import db_session
+    from alan.services.alan.voice_store import session as db_session
     from alan.errors import BadRequestError, NotFoundError
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
 
@@ -420,8 +464,7 @@ def enroll(profile_id: str, wav: Optional[bytes] = None) -> bool:
             logger.warning("[VoiceClone] VoiceStudio enrolment failed %s", {"profileId": profile_id, "error": str(err)})
             return False
     if wav is None:
-        with _media().download(f"voices/{profile_id}.wav") as fh:
-            wav = fh.read()
+        wav = _recording(profile_id)
     try:
         with _client(120) as c:
             r = c.put(f"/voices/{profile_id}", content=wav, headers={"Content-Type": "audio/wav"})
@@ -434,12 +477,12 @@ def enroll(profile_id: str, wav: Optional[bytes] = None) -> bool:
 
 def set_active(profile_id: Optional[str]) -> None:
     """Make one profile Alan's voice (None: back to the browser voice)."""
-    from alan.db import db_session
+    from alan.services.alan.voice_store import session as db_session
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
     from alan.errors import NotFoundError
 
     with db_session() as s:
-        rows = s.query(AlanVoiceProfile).all()
+        rows = s.query(AlanVoiceProfile).filter(AlanVoiceProfile.deleted_at.is_(None)).all()
         if profile_id and not any(r.id == profile_id for r in rows):
             raise NotFoundError(f"Voice {profile_id} not found")
         for r in rows:
@@ -449,16 +492,23 @@ def set_active(profile_id: Optional[str]) -> None:
 
 
 def delete_profile(profile_id: str) -> None:
-    from alan.db import db_session
+    """Delete a voice from the Voice page. It is only MARKED deleted: the record
+    and the recording in the voice store stay, and `restore_profile` brings it
+    back. The engines' copies and the media copies are removed (they are made
+    again from the recording when needed)."""
+    from alan.services.alan.voice_store import session as db_session
     from alan.models.alan.alan_voice_profile import AlanVoiceProfile
     from alan.errors import NotFoundError
+    from alan.timeutil import utc_now
 
     with db_session() as s:
         row = s.get(AlanVoiceProfile, profile_id)
-        if row is None:
+        if row is None or row.deleted_at is not None:
             raise NotFoundError(f"Voice {profile_id} not found")
         studio_voice = row.engine_voice_id
-        s.delete(row)
+        row.deleted_at = utc_now()
+        row.active = False
+        row.engine_voice_id = None      # VoiceStudio's copy goes below; a restore clones it again
     if studio_voice:   # also cloned in VoiceStudio: remove it there too (best effort)
         try:
             from alan.services.alan import voicestudio
@@ -479,6 +529,21 @@ def delete_profile(profile_id: str) -> None:
             c.delete(f"/voices/{profile_id}")
     except Exception:  # noqa: BLE001 - the server copy goes when it next restarts clean
         pass
+
+
+def restore_profile(profile_id: str) -> dict[str, Any]:
+    """Bring a deleted voice back (not made active)."""
+    from alan.services.alan.voice_store import session as db_session
+    from alan.models.alan.alan_voice_profile import AlanVoiceProfile
+    from alan.errors import NotFoundError
+
+    with db_session() as s:
+        row = s.get(AlanVoiceProfile, profile_id)
+        if row is None or row.deleted_at is None:
+            raise NotFoundError(f"Deleted voice {profile_id} not found")
+        row.deleted_at = None
+    enroll(profile_id)   # best effort, as when it was saved
+    return next(p for p in list_profiles() if p["id"] == profile_id)
 
 
 def _synth_body(profile_id: str, text: str, tone: Optional[dict[str, Any]]) -> dict[str, Any]:

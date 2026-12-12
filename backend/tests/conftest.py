@@ -11,6 +11,11 @@ os.environ.setdefault("ALAN_LLM_WARM_UP", "false")
 # Contract tests opt into AMD explicitly. The general suite uses its existing
 # fake providers even when the operator's .env enables the GPU gateway.
 os.environ.setdefault("ALAN_LLM_RUNTIME", "default")
+# Tests never touch the real voice store (data/voices) or import real voices.
+import tempfile  # noqa: E402
+
+os.environ.setdefault("ALAN_VOICE_STORE_DIR", tempfile.mkdtemp(prefix="alan-voices-test-"))
+os.environ.setdefault("ALAN_VOICE_IMPORT_LEGACY", "false")
 
 import pytest  # noqa: E402
 

@@ -24,6 +24,15 @@ def voicestudio_health() -> dict:
     from alan.services.alan import voicestudio
 
     return voicestudio.health(max_age_s=0)
+
+
+def voice_store_info() -> dict:
+    from alan.services.alan import voice_store
+
+    return {"database": str(voice_store.db_path()), "recordings": str(voice_store.recordings_dir()),
+            "backups": str(voice_store.store_dir() / "backups")}
+
+
 _DATA_URL_PREFIX = re.compile(r"^data:[^,]*,")
 
 
@@ -70,6 +79,9 @@ def get_voice_page(user: dict = Depends(require_admin)):
         "maxSeconds": voice_clone.MAX_SECONDS,
         "profiles": profiles,
         "activeId": next((p["id"] for p in profiles if p["active"]), None),
+        # Local addition: deleted voices can be restored; where every voice is kept.
+        "deletedProfiles": voice_clone.list_deleted_profiles(),
+        "store": voice_store_info(),
     })
 
 
@@ -138,3 +150,8 @@ def put_voice_engine(profileId: str, body: EngineBody = Body(...), user: dict = 
 def delete_voice_profile(profileId: str, user: dict = Depends(require_admin)):
     voice_clone.delete_profile(profileId)
     return respond_raw({"deleted": profileId})
+
+
+@router.post("/profiles/{profileId}/restore")
+def restore_voice_profile(profileId: str, user: dict = Depends(require_admin)):
+    return respond_raw({"profile": voice_clone.restore_profile(profileId)})
