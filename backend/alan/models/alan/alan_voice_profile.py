@@ -32,4 +32,8 @@ class AlanVoiceProfile(Base):
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # How Alan speaks in this voice: {"exaggeration", "cfgWeight"} (null = defaults).
     tone: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    # Which engine makes this voice: "chatterbox" (Alan's voice server, null = this)
+    # or "voicestudio" (VoiceStudio in Docker); and the voice's id inside that engine.
+    engine: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    engine_voice_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utc_now)

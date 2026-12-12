@@ -18,6 +18,12 @@ from alan.errors import BadRequestError, NotFoundError
 from alan.services.alan import voice_clone
 
 router = APIRouter(prefix="/api/local/voice")
+
+
+def voicestudio_health() -> dict:
+    from alan.services.alan import voicestudio
+
+    return voicestudio.health(max_age_s=0)
 _DATA_URL_PREFIX = re.compile(r"^data:[^,]*,")
 
 
@@ -27,6 +33,13 @@ class VoiceProfileBody(BaseModel):
     audio: str = Field(min_length=16)
     mimeType: str = Field(default="audio/webm", max_length=100)
     consent: bool = False
+    # Local addition: the cloning method — "chatterbox" (Alan's voice server, GPU) or
+    # "voicestudio" (VoiceStudio's VoxCPM2). Default: chatterbox.
+    engine: str = Field(default="chatterbox", max_length=16)
+
+
+class EngineBody(BaseModel):
+    engine: str = Field(max_length=16)
 
 
 class ActiveVoiceBody(BaseModel):
@@ -49,6 +62,8 @@ def get_voice_page(user: dict = Depends(require_admin)):
     profiles = voice_clone.list_profiles()
     return respond_raw({
         "engine": voice_clone.engine_health(max_age_s=0),
+        # Local addition: VoiceStudio, the second engine (services/alan/voicestudio.py).
+        "voicestudio": voicestudio_health(),
         "guideText": voice_clone.GUIDE_TEXT,
         "consentText": voice_clone.CONSENT_CHECKBOX_TEXT,
         "minSeconds": voice_clone.MIN_SECONDS,
@@ -71,6 +86,12 @@ def post_voice_profile(body: VoiceProfileBody = Body(...), user: dict = Depends(
         # 422 with the reasons, so the page can say what to fix.
         return JSONResponse(status_code=422, content={"success": False, "data": {
             "problems": rejected.problems, "report": rejected.report}, "message": "; ".join(rejected.problems)})
+    if body.engine != "chatterbox":
+        # The voice is saved either way; cloning it in the chosen engine is a second step.
+        try:
+            result["profile"] = voice_clone.set_engine(result["profile"]["id"], body.engine)
+        except Exception as err:  # noqa: BLE001
+            result["engineError"] = f"Saved, but VoiceStudio could not clone it yet: {err}"
     return respond_raw(result)
 
 
@@ -84,7 +105,7 @@ def put_active_voice(body: ActiveVoiceBody = Body(...), user: dict = Depends(req
 def preview_voice(profileId: str, body: PreviewBody = Body(...), user: dict = Depends(require_admin)):
     if not any(p["id"] == profileId for p in voice_clone.list_profiles()):
         raise NotFoundError(f"Voice {profileId} not found")
-    health = voice_clone.engine_health(max_age_s=0)
+    health = voice_clone.engine_health_for(profileId)
     if not health.get("ready"):
         return JSONResponse(status_code=503, content={"success": False, "message": health.get("error")
                                                       or "The voice engine is still loading."})
@@ -100,6 +121,17 @@ def preview_voice(profileId: str, body: PreviewBody = Body(...), user: dict = De
 @router.put("/profiles/{profileId}/tone")
 def put_voice_tone(profileId: str, body: ToneBody = Body(...), user: dict = Depends(require_admin)):
     return respond_raw({"tone": voice_clone.set_tone(profileId, body.model_dump())})
+
+
+@router.put("/profiles/{profileId}/engine")
+def put_voice_engine(profileId: str, body: EngineBody = Body(...), user: dict = Depends(require_admin)):
+    """Switch which engine makes this voice (VoiceStudio clones it from the same recording)."""
+    try:
+        return respond_raw({"profile": voice_clone.set_engine(profileId, body.engine)})
+    except (BadRequestError, NotFoundError):
+        raise
+    except Exception as err:  # noqa: BLE001
+        return JSONResponse(status_code=502, content={"success": False, "message": f"VoiceStudio could not clone this voice: {err}"})
 
 
 @router.delete("/profiles/{profileId}")

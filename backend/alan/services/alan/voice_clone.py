@@ -247,6 +247,8 @@ def profile_view(p: Any) -> dict[str, Any]:
     return {
         "id": p.id, "name": p.name, "ownerUserId": p.owner_user_id, "active": bool(p.active),
         "tone": clean_tone(p.tone),
+        "engine": p.engine or "chatterbox",
+        "engineReady": bool(p.engine != "voicestudio" or p.engine_voice_id),
         "durationS": p.duration_s, "guideMatch": p.guide_match,
         "qualityNotes": [n for n in (p.quality_notes or "").split("\n") if n],
         "consentText": p.consent_text,
@@ -277,7 +279,8 @@ def active_profile() -> Optional[dict[str, Any]]:
     try:
         with db_session() as s:
             p = s.scalars(select(AlanVoiceProfile).where(AlanVoiceProfile.active.is_(True)).limit(1)).first()
-            return {"id": p.id, "name": p.name, "referencePath": p.reference_path} if p else None
+            return {"id": p.id, "name": p.name, "referencePath": p.reference_path,
+                    "engine": p.engine or "chatterbox"} if p else None
     except Exception:  # noqa: BLE001 - no table yet (older database) → no cloned voice
         return None
 
@@ -326,7 +329,96 @@ def create_profile(*, name: str, audio_bytes: bytes, mime_type: str, owner_user_
     return {"profile": next(p for p in list_profiles() if p["id"] == profile_id), "report": report}
 
 
+ENGINES = ("chatterbox", "voicestudio")
+
+
+def _engine_of(profile_id: str) -> tuple[str, Optional[str], str]:
+    """(engine, the voice's id inside that engine, name). Defaults when the row is missing."""
+    from alan.db import db_session
+    from alan.models.alan.alan_voice_profile import AlanVoiceProfile
+
+    try:
+        with db_session() as s:
+            row = s.get(AlanVoiceProfile, profile_id)
+            if row is None:
+                return "chatterbox", None, "voice"
+            return row.engine or "chatterbox", row.engine_voice_id, row.name
+    except Exception:  # noqa: BLE001 - no table yet
+        return "chatterbox", None, "voice"
+
+
+def _recording(profile_id: str) -> bytes:
+    with _media().download(f"voices/{profile_id}.wav") as fh:
+        return fh.read()
+
+
+def _voicestudio_voice(profile_id: str) -> str:
+    """The voice's VoiceStudio id, cloning it there from the recording the first time."""
+    from alan.db import db_session
+    from alan.models.alan.alan_voice_profile import AlanVoiceProfile
+    from alan.services.alan import voicestudio
+
+    _engine, voice_id, name = _engine_of(profile_id)
+    if voice_id:
+        return voice_id
+    voice_id = voicestudio.add_voice(f"Alan - {name}", _recording(profile_id), transcript=GUIDE_TEXT)
+    with db_session() as s:
+        row = s.get(AlanVoiceProfile, profile_id)
+        if row is not None:
+            row.engine_voice_id = voice_id
+    return voice_id
+
+
+def engine_health_for(profile_id: Optional[str]) -> dict[str, Any]:
+    """Health of the engine a voice uses (the voice server when none is given)."""
+    engine = _engine_of(profile_id)[0] if profile_id else "chatterbox"
+    if engine == "voicestudio":
+        from alan.services.alan import voicestudio
+
+        return voicestudio.health()
+    return engine_health()
+
+
+def set_engine(profile_id: str, engine: str) -> dict[str, Any]:
+    """Switch the engine that makes this voice. VoiceStudio clones it from the
+    same recording first; the filler clips are made again in the new engine."""
+    from alan.db import db_session
+    from alan.errors import BadRequestError, NotFoundError
+    from alan.models.alan.alan_voice_profile import AlanVoiceProfile
+
+    if engine not in ENGINES:
+        raise BadRequestError(f"engine must be one of {', '.join(ENGINES)}")
+    with db_session() as s:
+        row = s.get(AlanVoiceProfile, profile_id)
+        if row is None:
+            raise NotFoundError(f"Voice {profile_id} not found")
+        before = row.engine or "chatterbox"
+        row.engine = engine
+        active = bool(row.active)
+    if engine == "voicestudio":
+        try:
+            _voicestudio_voice(profile_id)
+        except Exception:
+            with db_session() as s:
+                row = s.get(AlanVoiceProfile, profile_id)
+                if row is not None:
+                    row.engine = before
+            raise
+    if before != engine:
+        _delete_fillers(profile_id)
+        if active:
+            threading.Thread(target=ensure_filler_clips, args=(profile_id,), daemon=True).start()
+    return next(p for p in list_profiles() if p["id"] == profile_id)
+
+
 def enroll(profile_id: str, wav: Optional[bytes] = None) -> bool:
+    if _engine_of(profile_id)[0] == "voicestudio":
+        try:
+            _voicestudio_voice(profile_id)
+            return True
+        except Exception as err:  # noqa: BLE001
+            logger.warning("[VoiceClone] VoiceStudio enrolment failed %s", {"profileId": profile_id, "error": str(err)})
+            return False
     if wav is None:
         with _media().download(f"voices/{profile_id}.wav") as fh:
             wav = fh.read()
@@ -365,7 +457,15 @@ def delete_profile(profile_id: str) -> None:
         row = s.get(AlanVoiceProfile, profile_id)
         if row is None:
             raise NotFoundError(f"Voice {profile_id} not found")
+        studio_voice = row.engine_voice_id
         s.delete(row)
+    if studio_voice:   # also cloned in VoiceStudio: remove it there too (best effort)
+        try:
+            from alan.services.alan import voicestudio
+
+            voicestudio.delete_voice(studio_voice)
+        except Exception as err:  # noqa: BLE001
+            logger.warning("[VoiceClone] VoiceStudio delete failed %s", {"profileId": profile_id, "error": str(err)})
     media = _media()
     for path in [f"voices/{profile_id}.wav", *[_filler_path(profile_id, t) for t in FILLER_TEXTS]]:
         try:
@@ -389,6 +489,19 @@ def _synth_body(profile_id: str, text: str, tone: Optional[dict[str, Any]]) -> d
 def synthesize(profile_id: str, text: str, timeout: float = 120.0,
                tone: Optional[dict[str, Any]] = None) -> tuple[bytes, dict[str, Any]]:
     """WAV bytes of `text` in the profile's voice, and timing headers."""
+    if _engine_of(profile_id)[0] == "voicestudio":
+        from alan.services.alan import voicestudio
+
+        t0 = time.time()
+        audio = voicestudio.speech(_voicestudio_voice(profile_id), text,
+                                   clean_tone(tone) if tone is not None else profile_tone(profile_id), timeout)
+        audio_ms = 0
+        try:
+            with wave.open(io.BytesIO(audio)) as w:
+                audio_ms = int(w.getnframes() / (w.getframerate() or 1) * 1000)
+        except Exception:  # noqa: BLE001
+            pass
+        return audio, {"synthMs": int((time.time() - t0) * 1000), "audioMs": audio_ms}
     body = _synth_body(profile_id, text, tone)
     with _client(timeout) as c:
         r = c.post("/synthesize", json=body)
@@ -419,6 +532,10 @@ def open_stream(profile_id: str, text: str, timeout: float = 120.0):
     """Start speaking `text` in the profile's voice. Returns (sample rate, an
     iterator of raw PCM chunks as each sentence is made). Raises before any audio
     when the voice server cannot speak (the caller then falls back)."""
+    if _engine_of(profile_id)[0] == "voicestudio":
+        from alan.services.alan import voicestudio
+
+        return voicestudio.open_stream(_voicestudio_voice(profile_id), text, profile_tone(profile_id), timeout)
     body = _synth_body(profile_id, text, None)
     client = _client(timeout)
     try:

@@ -285,3 +285,63 @@ def test_live_stream_uses_the_saved_tone(voice_db, monkeypatch):
     rate, chunks = vc.open_stream("p1", "Hello there.")
     list(chunks)
     assert sent[-1]["exaggeration"] == 0.65 and sent[-1]["cfgWeight"] == 0.4
+
+
+# ── VoiceStudio as a second engine ───────────────────────────────────────────
+def _fake_voicestudio(monkeypatch, calls: list):
+    import json
+
+    from alan.services.alan import voicestudio as vs
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append((request.method, request.url.path, request.headers.get("authorization")))
+        if request.url.path == "/system/info":
+            return httpx.Response(200, json={"ok": True})
+        if request.url.path == "/profiles":
+            assert b"I'm recording my own voice" in request.content            # the guide transcript is sent
+            return httpx.Response(200, json={"id": "vs-123", "name": "Alan - Me"})
+        if request.url.path == "/v1/audio/speech":
+            body = json.loads(request.content)
+            calls.append(("body", body))
+            if body.get("stream_format") == "audio":
+                return httpx.Response(200, content=b"\x01\x00\x02\x00\x03")    # odd length: a split sample
+            return httpx.Response(200, content=vc.to_wav(_tone(0.5)))
+        return httpx.Response(204)
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setenv("ALAN_VOICESTUDIO_KEY", "secret-key")
+    monkeypatch.setattr(vs, "_client", lambda timeout: httpx.Client(
+        base_url="http://vs", transport=transport, headers={"Authorization": "Bearer secret-key"}))
+    vs._health_cache.update(at=0.0, value=None)
+    monkeypatch.setattr(vc, "_recording", lambda pid: vc.to_wav(_tone(12)))
+    return vs
+
+
+def test_switching_a_voice_to_voicestudio_clones_it_and_routes_speech(voice_db, monkeypatch):
+    calls: list = []
+    _fake_voicestudio(monkeypatch, calls)
+    view = vc.set_engine("p1", "voicestudio")
+    assert view["engine"] == "voicestudio" and view["engineReady"] is True
+    assert ("POST", "/profiles", "Bearer secret-key") in calls
+    vc.set_tone("p1", {"exaggeration": 0.5, "cfgWeight": 0.8})
+    audio, timing = vc.synthesize("p1", "Hello there.")
+    assert audio.startswith(b"RIFF") and timing["audioMs"] == 500
+    body = next(c[1] for c in calls if c[0] == "body")
+    assert body["voice"] == "vs-123" and body["model"] == "voxcpm2" and body["speed"] == 1.15
+    rate, chunks = vc.open_stream("p1", "Hello there.")
+    assert rate == 24000 and b"".join(chunks) == b"\x01\x00\x02\x00"          # whole 16-bit samples only
+    assert vc.engine_health_for("p1")["ready"] is True
+    assert sum(1 for c in calls if c[1:2] == ("/profiles",)) == 1                   # cloned once, then reused
+
+
+def test_unknown_engine_is_refused_and_a_failed_clone_keeps_the_old_engine(voice_db, monkeypatch):
+    from alan.errors import BadRequestError
+    from alan.services.alan import voicestudio as vs
+
+    with pytest.raises(BadRequestError):
+        vc.set_engine("p1", "elevenlabs")
+    monkeypatch.setattr(vc, "_recording", lambda pid: vc.to_wav(_tone(12)))
+    monkeypatch.setattr(vs, "add_voice", lambda name, wav, transcript="": (_ for _ in ()).throw(RuntimeError("down")))
+    with pytest.raises(RuntimeError):
+        vc.set_engine("p1", "voicestudio")
+    assert vc.list_profiles()[0]["engine"] == "chatterbox"

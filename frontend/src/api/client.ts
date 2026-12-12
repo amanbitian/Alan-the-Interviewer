@@ -242,10 +242,12 @@ export const api = {
     request<T.LocalAssignment>('POST', '/api/local/assignments', { body }),
   getCodingTopics: () => request<T.CodingTopic[]>('GET', '/api/local/coding-topics'),
   getVoicePage: () => request<T.VoicePageData>('GET', '/api/local/voice'),
-  createVoiceProfile: (body: { name: string; audio: string; mimeType: string; consent: boolean }) =>
+  createVoiceProfile: (body: { name: string; audio: string; mimeType: string; consent: boolean; engine?: 'chatterbox' | 'voicestudio' }) =>
     request<{ profile: T.VoiceProfile; report: T.VoiceSaveReport }>('POST', '/api/local/voice/profiles', { body }),
   setActiveVoice: (profileId: string | null) => request('PUT', '/api/local/voice/active', { body: { profileId } }),
   deleteVoiceProfile: (profileId: string) => request('DELETE', `/api/local/voice/profiles/${profileId}`),
+  setVoiceEngine: (profileId: string, engine: 'chatterbox' | 'voicestudio') =>
+    request<{ profile: T.VoiceProfile }>('PUT', `/api/local/voice/profiles/${profileId}/engine`, { body: { engine } }),
   setVoiceTone: (profileId: string, tone: T.VoiceTone) =>
     request<{ tone: T.VoiceTone }>('PUT', `/api/local/voice/profiles/${profileId}/tone`, { body: tone }),
   // ── local additions: invites, privacy, report history, expert ratings ──

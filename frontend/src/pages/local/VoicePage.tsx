@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Alert, App, Button, Card, Checkbox, Col, Descriptions, Empty, Input, List, Popconfirm, Progress, Row, Select, Slider, Space,
+  Alert, App, Button, Card, Checkbox, Col, Descriptions, Empty, Input, List, Popconfirm, Progress, Radio, Row, Select, Slider, Space,
   Tag, Tooltip,
   Typography, Upload,
 } from 'antd';
@@ -161,6 +161,7 @@ export const VoicePage: React.FC = () => {
   const page = useQuery<VoicePageData>(['voice-page'], api.getVoicePage, { refetchInterval: (d) => (d?.engine?.ready ? false : 5000) });
   const [name, setName] = useState('My voice');
   const [consent, setConsent] = useState(false);
+  const [method, setMethod] = useState<'chatterbox' | 'voicestudio'>('chatterbox');
   const [take, setTake] = useState<Take | null>(null);
   const [upload, setUpload] = useState<{ dataUrl: string; mimeType: string; name: string } | null>(null);
   const [saveError, setSaveError] = useState<{ problems: string[]; report?: VoiceSaveReport } | null>(null);
@@ -178,11 +179,13 @@ export const VoicePage: React.FC = () => {
   const save = useMutation(
     async () => {
       const audio = upload ? upload.dataUrl : await blobToDataUrl(take!.blob);
-      return api.createVoiceProfile({ name, audio, mimeType: upload ? upload.mimeType : take!.mimeType, consent });
+      return api.createVoiceProfile({ name, audio, mimeType: upload ? upload.mimeType : take!.mimeType, consent, engine: method });
     },
     {
       onSuccess: (r) => {
-        message.success('Voice saved. Preview it, then choose “Use for Alan”.');
+        const engineError = (r as { engineError?: string }).engineError;
+        if (engineError) message.warning(engineError);
+        else message.success('Voice saved. Preview it, then choose “Use for Alan”.');
         setSaveError(null);
         setLastReport(r.report);
         setTake(null);
@@ -221,6 +224,16 @@ export const VoicePage: React.FC = () => {
     },
     onError: (e) => message.error(errorMessage(e)),
   });
+
+  const switchEngine = useMutation((v: { id: string; engine: 'chatterbox' | 'voicestudio' }) => api.setVoiceEngine(v.id, v.engine), {
+    onSuccess: (_r, v) => {
+      message.success(v.engine === 'voicestudio' ? 'This voice now speaks through VoiceStudio (cloned from the same recording).'
+        : "This voice now speaks through Alan's voice server.");
+      refresh();
+    },
+    onError: (e) => message.error(errorMessage(e)),
+  });
+  const engineReady = (p: VoiceProfile) => (p.engine === 'voicestudio' ? !!d?.voicestudio?.ready : !!engine?.ready);
 
   const speak = async (p: VoiceProfile, text: string, tone?: VoiceTone) => {
     setPreviewing(p.id);
@@ -275,6 +288,15 @@ export const VoicePage: React.FC = () => {
         )
       )}
 
+      {d?.voicestudio && (
+        <Alert type={d.voicestudio.ready ? 'success' : 'info'} showIcon
+          message={d.voicestudio.ready
+            ? <>Second engine ready: VoiceStudio ({d.voicestudio.model}) · <a href="http://127.0.0.1:3900" target="_blank" rel="noreferrer">open VoiceStudio</a></>
+            : 'Second engine: VoiceStudio is not running (optional)'}
+          description={d.voicestudio.ready
+            ? 'Pick "Engine: VoiceStudio" on a voice to have it cloned there from the same recording. VoxCPM2 is Apache-2.0 (commercial use allowed); label AI voice in published videos.'
+            : d.voicestudio.error} />
+      )}
       <Card title="Record a new voice" size="small">
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Text type="secondary">
@@ -305,6 +327,22 @@ export const VoicePage: React.FC = () => {
             </Upload>
             {upload && <Tag closable onClose={() => setUpload(null)}>{upload.name}</Tag>}
           </Space>
+          <div>
+            <Text strong>Cloning method </Text>
+            <Radio.Group value={method} onChange={(e) => setMethod(e.target.value)} optionType="button" buttonStyle="solid"
+              options={[
+                { value: 'chatterbox', label: 'Alan voice server (Chatterbox, GPU)' },
+                { value: 'voicestudio', label: 'VoiceStudio (VoxCPM2)', disabled: !d?.voicestudio?.ready },
+              ]} />
+            <div>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                {method === 'voicestudio'
+                  ? 'VoxCPM2: Apache-2.0 (commercial use allowed), 48 kHz, runs on the CPU — about 3 s per second of speech. Best for previews and voiceovers.'
+                  : 'Chatterbox: MIT, runs on the R9700 — first sound in about 2 s. Best for live interviews.'}
+                {' '}You can switch a saved voice to the other method later.
+              </Text>
+            </div>
+          </div>
           <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)}>
             {d?.consentText ?? 'This is my own voice.'}
           </Checkbox>
@@ -392,7 +430,7 @@ export const VoicePage: React.FC = () => {
               </Space>
               <Space>
                 <Button type="primary" icon={<SoundOutlined />} loading={previewing === chosen.id}
-                  disabled={!engine?.ready || !previewText.trim()} onClick={() => speak(chosen, previewText.trim(), tone)}>
+                  disabled={!engineReady(chosen) || !previewText.trim()} onClick={() => speak(chosen, previewText.trim(), tone)}>
                   Speak
                 </Button>
                 {!engine?.ready && <Text type="warning">The voice engine is not running.</Text>}
@@ -424,8 +462,15 @@ export const VoicePage: React.FC = () => {
             renderItem={(p) => (
               <List.Item
                 actions={[
-                  <Tooltip key="pv" title={engine?.ready ? 'Hear Alan say the preview text in this voice' : 'The voice engine is not running'}>
-                    <Button size="small" icon={<SoundOutlined />} loading={previewing === p.id} disabled={!engine?.ready}
+                  <Select key="engine" size="small" style={{ width: 230 }} value={p.engine ?? 'chatterbox'}
+                    loading={switchEngine.isLoading && switchEngine.variables?.id === p.id}
+                    onChange={(v) => switchEngine.mutate({ id: p.id, engine: v })}
+                    options={[
+                      { value: 'chatterbox', label: 'Engine: Alan voice server (GPU)' },
+                      { value: 'voicestudio', label: `Engine: VoiceStudio (${d?.voicestudio?.model ?? 'voxcpm2'})`, disabled: !d?.voicestudio?.ready },
+                    ]} />,
+                  <Tooltip key="pv" title={engineReady(p) ? 'Hear Alan say the preview text in this voice' : "This voice's engine is not running"}>
+                    <Button size="small" icon={<SoundOutlined />} loading={previewing === p.id} disabled={!engineReady(p)}
                       onClick={() => preview(p)}>Preview</Button>
                   </Tooltip>,
                   p.active ? (
@@ -440,7 +485,8 @@ export const VoicePage: React.FC = () => {
                 ]}
               >
                 <List.Item.Meta
-                  title={<Space>{p.name}{p.active && <Tag color="green">Alan&apos;s voice</Tag>}</Space>}
+                  title={<Space>{p.name}{p.active && <Tag color="green">Alan&apos;s voice</Tag>}
+                    {p.engine === 'voicestudio' && <Tag color="purple">VoiceStudio</Tag>}</Space>}
                   description={
                     <Space direction="vertical" size={2} style={{ width: '100%' }}>
                       <Text type="secondary" style={{ fontSize: 12 }}>

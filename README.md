@@ -17,6 +17,30 @@ separate, validated role-specific assessments.
 
 ## Running it, and which model to use
 
+**One command (this Windows PC, both AMD GPUs):**
+
+```powershell
+python main.py
+```
+
+It starts the Dual GPU gateway and loads both models (Qwen3-8B on the RX 9070 XT for live judging,
+Qwen3.8-27B on the R9700 for planning and scoring), then the cloned-voice server, Docker for coding
+rounds, and Alan on http://127.0.0.1:18120 (rebuilding the interface if its source changed), and opens
+the browser. Ctrl+C stops everything it started, in order. Closing the window or killing the launcher
+also stops it all, so no GPU or port is left in use. Parts already running are reused and left running.
+
+| Command | What it does |
+|---|---|
+| `python main.py --check` | Checks that everything needed is in place; starts nothing |
+| `python main.py --status` | Shows what is running |
+| `python main.py --stop` | Stops a stack left running |
+| `python main.py --no-voice` / `--no-docker` / `--no-browser` | Leaves that part out |
+| `python main.py --no-gateway --llm-url http://127.0.0.1:11434/v1` | Uses another model server instead (e.g. Ollama) |
+| `python main.py --help` | Lists all options: ports, model files, data folder, gateway paths |
+
+The data (database and media) is in `data/my-interview/`, logs in `data/logs/`. Alan runs in strict
+offline mode on 127.0.0.1 with no login. The settings are at the top of `main.py`.
+
 [how_to_run.md](how_to_run.md) is the step-by-step guide: install, tests, Ollama mode, **AMD dual-GPU
 mode** (`./run.sh --amd-dual-gpu`, details in [docs/amd-dual-gpu.md](docs/amd-dual-gpu.md)), which model
 suits which call, and troubleshooting.

@@ -34,7 +34,8 @@ class CloneTextToSpeechService(TextToSpeechService):
     def generates_audio(self) -> bool:  # type: ignore[override]
         # Only when a voice is active and the voice server has its model loaded;
         # otherwise the turn carries no audio URL and the browser voice speaks.
-        return voice_clone.active_profile() is not None and bool(voice_clone.engine_health().get("ready"))
+        active = voice_clone.active_profile()
+        return active is not None and bool(voice_clone.engine_health_for(active["id"]).get("ready"))
 
     def synthesize_stream(self, text: str) -> TtsStreamResult:
         active = voice_clone.active_profile()
@@ -42,7 +43,7 @@ class CloneTextToSpeechService(TextToSpeechService):
             raise TtsNotAvailableError("no active cloned voice")
         audio, timing = voice_clone.synthesize(active["id"], text)
         logger.info("[AlanTts] cloned voice %s", {"voice": active["name"], "chars": len(text), **timing})
-        return {"stream": [audio], "model": "chatterbox", "voice": active["name"], "contentType": "audio/wav"}
+        return {"stream": [audio], "model": active.get("engine") or "chatterbox", "voice": active["name"], "contentType": "audio/wav"}
 
     def synthesize_stream_with_fallback(self, text: str) -> TtsSynthesisResult:
         # No hosted provider to fall back to: the caller turns a failure into the

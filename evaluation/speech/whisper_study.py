@@ -1,23 +1,25 @@
-"""Whisper model study: accuracy, technical terms, hallucination, speed, memory
-and two-interviews-at-once, for every model cached on this PC, with and
-without the interview's vocabulary hints — the way live Alan calls it
-(CPU, int8, beam 1, silence filter, no conditioning on previous text).
+"""Which Whisper model should Alan use? (follow-up to speech_check.py)
 
-    .venv-win/Scripts/python.exe evaluation/speech/whisper_study.py [--build]
+    .venv-win/Scripts/python.exe evaluation/speech/whisper_study.py
 
-Test audio (evaluation/speech/study_data/):
-* real_guide_*      your two voice-clone recordings; you read the fixed guide
-                    text, so the words are known (you may have skipped a few)
-* synth_*           technical answers spoken in your cloned voice (exact
-                    words known), each also with café-level noise (_noisy)
-* real_answer_*     the stored interview answers; no human transcript, so the
-                    largest model with hints is the reference (agreement only)
+Every cached model, run exactly as live Alan runs it (CPU, int8, greedy,
+VAD, no conditioning on earlier text), with and without the interview's
+vocabulary hint. Test set (evaluation/speech/study_data/):
 
-Runs offline from the local model cache.
+  guide     your two voice-clone recordings of the guide text (real speech,
+            known words; you may have skipped a few, so not a perfect truth)
+  tech      14 technical answers spoken in your cloned voice (known words)
+  noisy     the same 14 with background noise at 10 dB SNR
+  answers   the stored interview answers (words unknown: large-v3 with the
+            hint is the reference, so this is agreement, not error)
+  silence   3 s of room noise and an empty answer: any words are invented
+
+Measured per model: word error (or disagreement), technical-term recall,
+invented words on silence, speed on this CPU (alone and with two interviews
+at once), load time and memory. Offline: models come from the local cache.
 """
 from __future__ import annotations
 
-import argparse
 import ctypes
 import json
 import os
@@ -28,95 +30,133 @@ import threading
 import time
 from pathlib import Path
 
-os.environ.setdefault("HF_HUB_OFFLINE", "1")
-import numpy as np  # noqa: E402
-import soundfile as sf  # noqa: E402
+import numpy as np
 
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "backend"))
 DATA = ROOT / "evaluation" / "speech" / "study_data"
-OUT = ROOT / "evaluation" / "speech" / "whisper_study_results.json"
 DB = ROOT / "data" / "my-interview" / "alan.db"
 MEDIA = ROOT / "data" / "my-interview" / "media" / "media"
-VOICE_DIR = ROOT / "voice" / "voices"
-VOICE_ID = "d0c78815-531f-4f38-887d-52873db229c6"
-MODELS = ["tiny.en", "base.en", "distil-small.en", "small.en", "medium", "large-v3-turbo", "large-v3"]
+os.environ.setdefault("ALAN_DATABASE_URL", f"sqlite:///{DB.as_posix()}")
+sys.path.insert(0, str(ROOT / "backend"))
+
+MODELS = ["tiny.en", "base.en", "small.en", "distil-small.en", "medium", "large-v3-turbo", "large-v3"]
+REFERENCE = "large-v3"
 SR = 16000
+OPTIONS = {"language": "en", "vad_filter": True, "beam_size": 1, "condition_on_previous_text": False}
 
-# (id, text, key terms that must survive, the vocabulary an interview plan for that role would carry)
-SYNTH = [
-    ("ds1", "I trained a gradient boosted model with XGBoost and tuned it with Optuna, then checked calibration with a reliability curve.",
-     ["XGBoost", "Optuna", "calibration"], "XGBoost, Optuna, LightGBM, scikit-learn, calibration, AUC"),
-    ("ds2", "For the A/B test we used CUPED to reduce variance and a two-sided t-test with a five percent significance level.",
-     ["CUPED", "t-test", "variance"], "CUPED, A/B test, t-test, p-value, Bayesian, uplift"),
-    ("ml1", "We fine-tuned a LLaMA model with LoRA adapters, served it with vLLM, and tracked hallucinations with RAGAS.",
-     ["LLaMA", "LoRA", "vLLM", "RAGAS"], "LLaMA, LoRA, vLLM, RAGAS, PyTorch, Hugging Face, RAG"),
-    ("ml2", "The embedding index lived in FAISS and we re-ranked candidates with a cross-encoder before the LLM call.",
-     ["FAISS", "cross-encoder", "LLM"], "FAISS, embeddings, cross-encoder, LLM, retrieval"),
-    ("sql1", "I wrote a window function with DENSE_RANK partitioned by department to get the second highest salary.",
-     ["window function", "DENSE_RANK", "partitioned"], "SQL, window function, DENSE_RANK, ROW_NUMBER, CTE"),
-    ("sql2", "The dashboard in Looker read from a dbt model on Snowflake, refreshed every hour by Airflow.",
-     ["Looker", "dbt", "Snowflake", "Airflow"], "Looker, dbt, Snowflake, Airflow, BigQuery, Tableau"),
-    ("be1", "Our Kafka consumers wrote to PostgreSQL, and we made the handler idempotent with an outbox table.",
-     ["Kafka", "PostgreSQL", "idempotent", "outbox"], "Kafka, PostgreSQL, Redis, idempotent, outbox, gRPC"),
-    ("be2", "We moved the service to Kubernetes, added a Redis cache, and cut p99 latency from 800 to 250 milliseconds.",
-     ["Kubernetes", "Redis", "p99", "800", "250"], "Kubernetes, Redis, p99, Docker, Terraform"),
-    ("code1", "I would use a hash map from value to index, so the lookup is O of one and the whole pass is O of n.",
-     ["hash map", "index", "O of n"], "hash map, two pointers, O of n, binary search"),
-    ("code2", "Return true if the course graph has no cycle; I would run a topological sort with Kahn's algorithm.",
-     ["return true", "topological sort", "Kahn's"], "topological sort, Kahn's algorithm, DFS, BFS, graph"),
-    ("qt1", "The strategy hedged delta with futures and we measured the Sharpe ratio net of slippage on tick data.",
-     ["delta", "futures", "Sharpe", "slippage"], "delta, gamma, futures, Sharpe ratio, VWAP, slippage"),
-    ("pm1", "I prioritised with RICE, defined the north star metric as weekly active teams, and ran the launch with a PRD.",
-     ["RICE", "north star", "PRD"], "RICE, OKR, north star metric, PRD, roadmap"),
-    ("hr1", "As an HR business partner I ran the performance calibration and rolled out a new HRIS on Workday.",
-     ["HR business partner", "calibration", "HRIS", "Workday"], "HRIS, Workday, calibration, onboarding, attrition"),
-    ("cn1", "In the cost transformation project we built a zero-based budget and found twelve percent savings in procurement.",
-     ["zero-based budget", "twelve percent", "procurement"], "zero-based budgeting, procurement, EBITDA, synergies"),
+TECH = [
+    ("I fine-tuned a BERT model with LoRA on our support tickets and tracked precision, recall and F1 in MLflow.",
+     ["BERT", "LoRA", "precision", "recall", "F1", "MLflow"], "BERT, LoRA, MLflow, F1, PyTorch, XGBoost, precision, recall"),
+    ("For the churn model we used XGBoost with SHAP values, and the AUC went from 0.71 to 0.83.",
+     ["churn", "XGBoost", "SHAP", "AUC"], "XGBoost, SHAP, AUC, churn, scikit-learn, LightGBM"),
+    ("We ran an A/B test with a two-sided t-test, checked for sample ratio mismatch, and used CUPED to cut variance.",
+     ["A/B", "t-test", "sample ratio mismatch", "CUPED", "variance"], "A/B test, t-test, CUPED, p-value, sample ratio mismatch"),
+    ("I wrote a window function with ROW_NUMBER over a partition by customer ID, then joined it to the orders table.",
+     ["window function", "ROW_NUMBER", "partition by", "customer ID", "orders"], "SQL, ROW_NUMBER, PARTITION BY, LEFT JOIN, CTE"),
+    ("Our dashboards are in Looker and Power BI, built on dbt models in Snowflake.",
+     ["Looker", "Power BI", "dbt", "Snowflake"], "Looker, Power BI, dbt, Snowflake, Tableau"),
+    ("The service is written in Go behind an nginx proxy, with Postgres, Redis for caching and Kafka for events.",
+     ["Go", "nginx", "Postgres", "Redis", "Kafka"], "Go, nginx, Postgres, Redis, Kafka, Kubernetes"),
+    ("We deploy on Kubernetes with Helm charts, and p99 latency dropped from 450 to 120 milliseconds.",
+     ["Kubernetes", "Helm", "p99", "450", "120"], "Kubernetes, Helm, p99, gRPC, Terraform"),
+    ("In the function I return true if the stack is empty, otherwise I pop and compare the brackets.",
+     ["return true", "stack", "pop", "brackets"], "stack, return true, brackets, O(n)"),
+    ("I priced the options with Black-Scholes, hedged the delta daily, and the Sharpe ratio was about 1.4.",
+     ["Black-Scholes", "delta", "Sharpe ratio", "1.4"], "Black-Scholes, delta, gamma, Sharpe ratio, VWAP"),
+    ("The order book feed comes in over UDP multicast, and we keep the matching engine latency under ten microseconds.",
+     ["order book", "UDP multicast", "matching engine", "microseconds"], "order book, UDP multicast, matching engine, FPGA"),
+    ("Our north star metric was weekly active teams, and I prioritised the roadmap with RICE scoring.",
+     ["north star metric", "weekly active teams", "RICE"], "north star metric, RICE, OKRs, roadmap, PRD"),
+    ("I redesigned the onboarding process in Workday and cut time to productivity by three weeks.",
+     ["onboarding", "Workday", "time to productivity"], "Workday, onboarding, HRIS, attrition"),
+    ("For the client we built a cost model in Excel, ran a MECE issue tree, and found eleven million in savings.",
+     ["cost model", "Excel", "MECE", "issue tree", "eleven million"], "MECE, issue tree, Excel, EBITDA"),
+    ("I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+     ["four engineers", "migration", "two weeks"], ""),
 ]
+NUMBER_WORDS = {"0.71": "zero point seven one", "0.83": "zero point eight three", "450": "four hundred fifty",
+                "120": "one hundred twenty", "1.4": "one point four"}
 
 
-# ── text measures ────────────────────────────────────────────────────────────
-NUM = {"zero": "0", "one": "1", "two": "2", "five": "5", "twelve": "12", "eight hundred": "800", "two hundred fifty": "250"}
+# ── text ─────────────────────────────────────────────────────────────────────
+def norm(text: str) -> str:
+    t = text.lower().replace("_", " ").replace("-", " ").replace("/", " ")
+    t = re.sub(r"[^a-z0-9.' ]+", " ", t)
+    t = re.sub(r"(?<!\d)\.|\.(?!\d)", " ", t)
+    return " ".join(t.split())
 
 
 def words(text: str) -> list[str]:
-    t = text.lower().replace("-", " ").replace("/", " ")
-    t = re.sub(r"(\d),(\d)", r"\1\2", t)
-    return re.sub(r"[^a-z0-9' ]+", " ", t).split()
+    return norm(text).split()
 
 
-def wer_counts(ref: list[str], hyp: list[str]) -> tuple[int, int, int, int]:
-    """(substitutions, deletions, insertions, ref length) by edit distance."""
-    n, m = len(ref), len(hyp)
-    d = [[0] * (m + 1) for _ in range(n + 1)]
-    for i in range(n + 1):
-        d[i][0] = i
-    for j in range(m + 1):
-        d[0][j] = j
-    for i in range(1, n + 1):
-        for j in range(1, m + 1):
-            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]))
-    i, j, s, dl, ins = n, m, 0, 0, 0
-    while i > 0 or j > 0:
-        if i > 0 and j > 0 and d[i][j] == d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]):
-            s += ref[i - 1] != hyp[j - 1]
-            i, j = i - 1, j - 1
-        elif i > 0 and d[i][j] == d[i - 1][j] + 1:
-            dl, i = dl + 1, i - 1
-        else:
-            ins, j = ins + 1, j - 1
-    return s, dl, ins, n
+def wer(ref: list[str], hyp: list[str]) -> tuple[int, int]:
+    """(edits, reference length)"""
+    prev = list(range(len(hyp) + 1))
+    for i, r in enumerate(ref, 1):
+        cur = [i] + [0] * len(hyp)
+        for j, h in enumerate(hyp, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (r != h))
+        prev = cur
+    return prev[-1], len(ref)
 
 
-def term_hit(term: str, text: str) -> bool:
-    norm = lambda x: " ".join(words(x)).replace("'", "")  # noqa: E731
-    t, h = norm(term), norm(text)
-    variants = {t, t.replace(" ", ""), {"o of n": "o(n)", "twelve percent": "12 percent"}.get(t, t)}
-    hh = h.replace(" ", "")
-    return any(v and (v in h or v.replace(" ", "") in hh) for v in variants) or (t == "twelve percent" and "12" in h)
+def term_found(term: str, hyp: str) -> bool:
+    h = " " + norm(hyp).replace(" ", "") + " "
+    options = [term] + ([NUMBER_WORDS[term]] if term in NUMBER_WORDS else [])
+    return any(norm(o).replace(" ", "") in h for o in options)
 
 
+# ── data ─────────────────────────────────────────────────────────────────────
+def build_dataset() -> list[dict]:
+    import httpx
+
+    from alan.services.alan.voice_clone import GUIDE_TEXT, decode_to_mono, to_wav
+
+    DATA.mkdir(parents=True, exist_ok=True)
+    items: list[dict] = []
+    for wav in sorted((ROOT / "voice" / "voices").glob("*.wav")):
+        items.append({"id": f"guide-{wav.stem[:8]}", "set": "guide", "audio": decode_to_mono(wav.read_bytes(), SR),
+                      "ref": GUIDE_TEXT, "terms": [], "hint": ""})
+    voice = os.environ.get("STUDY_VOICE") or sorted((ROOT / "voice" / "voices").glob("*.wav"))[-1].stem
+    rng = np.random.default_rng(7)
+    with httpx.Client(base_url="http://127.0.0.1:18095", timeout=300) as c:
+        for i, (text, terms, hint) in enumerate(TECH):
+            path = DATA / f"tech{i:02d}.wav"
+            if not path.exists():
+                r = c.post("/synthesize", json={"voiceId": voice, "text": text})
+                r.raise_for_status()
+                path.write_bytes(r.content)
+            clean = decode_to_mono(path.read_bytes(), SR).astype(np.float32)
+            items.append({"id": f"tech{i:02d}", "set": "tech", "audio": clean, "ref": text, "terms": terms, "hint": hint})
+            # Busy room: low-passed noise at 10 dB below the speech.
+            noise = np.convolve(rng.standard_normal(len(clean)), np.ones(6) / 6, mode="same").astype(np.float32)
+            noise *= np.sqrt(np.mean(clean ** 2) / max(np.mean(noise ** 2), 1e-12)) / np.sqrt(10)
+            noisy = np.clip(clean + noise, -1, 1)
+            (DATA / f"tech{i:02d}_noisy.wav").write_bytes(to_wav(noisy, SR))
+            items.append({"id": f"tech{i:02d}-noisy", "set": "noisy", "audio": noisy, "ref": text, "terms": terms, "hint": hint})
+    from alan.services.alan.speech_vocabulary import vocabulary_for_session
+
+    con = sqlite3.connect(DB)
+    for sid, path in con.execute("select session_id, audio_gcs_path from alan_interview_turns "
+                                 "where role='candidate' and audio_gcs_path is not null order by created_at"):
+        f = MEDIA / path
+        if not f.exists():
+            continue
+        audio = decode_to_mono(f.read_bytes(), SR)
+        try:
+            hint = vocabulary_for_session(sid) or ""
+        except Exception:  # noqa: BLE001
+            hint = ""
+        kind = "answers" if len(audio) > SR * 1.5 else "silence"
+        items.append({"id": f"answer-{Path(path).stem[:13]}", "set": kind, "audio": audio, "ref": None, "terms": [], "hint": hint})
+    room = (np.convolve(rng.standard_normal(SR * 3), np.ones(6) / 6, mode="same") * 0.003).astype(np.float32)
+    items.append({"id": "room-noise-3s", "set": "silence", "audio": room, "ref": "", "terms": [], "hint": ""})
+    return items
+
+
+# ── machine ──────────────────────────────────────────────────────────────────
 def rss_mb() -> float:
     class PMC(ctypes.Structure):
         _fields_ = [("cb", ctypes.c_ulong), ("PageFaultCount", ctypes.c_ulong), ("PeakWorkingSetSize", ctypes.c_size_t),
@@ -127,170 +167,97 @@ def rss_mb() -> float:
     pmc = PMC()
     pmc.cb = ctypes.sizeof(PMC)
     ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(pmc), pmc.cb)
-    return pmc.WorkingSetSize / 2**20
+    return pmc.WorkingSetSize / 2 ** 20
 
 
-# ── data ─────────────────────────────────────────────────────────────────────
-def build() -> None:
-    import httpx
-    from alan.services.alan import voice_clone as vc
-
-    DATA.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(7)
-    for p in VOICE_DIR.glob("*.wav"):
-        x, rate = sf.read(str(p), dtype="float32", always_2d=False)
-        sf.write(str(DATA / f"real_guide_{p.stem[:8]}.wav"), x, rate)
-        (DATA / f"real_guide_{p.stem[:8]}.txt").write_text(vc.GUIDE_TEXT, encoding="utf-8")
-    c = httpx.Client(base_url="http://127.0.0.1:18095", timeout=180)
-    for sid, text, terms, hint in SYNTH:
-        r = c.post("/synthesize", json={"voiceId": VOICE_ID, "text": text})
-        r.raise_for_status()
-        (DATA / f"synth_{sid}.wav").write_bytes(r.content)
-        x, rate = sf.read(str(DATA / f"synth_{sid}.wav"), dtype="float32", always_2d=False)
-        # café-level background: pink-ish noise at 10 dB below the speech
-        white = rng.standard_normal(len(x)).astype(np.float32)
-        pink = np.convolve(white, np.ones(8, dtype=np.float32) / 8, mode="same")
-        speech_rms = float(np.sqrt(np.mean(x ** 2)) or 1e-4)
-        noise = pink / (np.sqrt(np.mean(pink ** 2)) or 1) * speech_rms * 10 ** (-10 / 20)
-        sf.write(str(DATA / f"synth_{sid}_noisy.wav"), np.clip(x + noise, -1, 1), rate)
-        for suffix in ("", "_noisy"):
-            (DATA / f"synth_{sid}{suffix}.json").write_text(json.dumps({"text": text, "terms": terms, "hint": hint}), encoding="utf-8")
-        print("built", sid, flush=True)
+def transcribe(model, audio, hint: str) -> str:
+    opts = {**OPTIONS, **({"hotwords": hint} if hint else {})}
+    segs, _ = model.transcribe(audio, **opts)
+    return " ".join(s.text.strip() for s in segs if s.text and s.text.strip()).strip()
 
 
-def items() -> list[dict]:
-    from alan.services.alan import voice_clone as vc
+def main() -> None:
+    import gc
 
-    out = []
-    for p in sorted(DATA.glob("real_guide_*.wav")):
-        out.append({"id": p.stem, "kind": "real_known", "audio": vc.decode_to_mono(p.read_bytes(), SR),
-                    "ref": p.with_suffix(".txt").read_text(encoding="utf-8"), "terms": [], "hint": None})
-    for p in sorted(DATA.glob("synth_*.wav")):
-        meta = json.loads(p.with_suffix(".json").read_text(encoding="utf-8"))
-        out.append({"id": p.stem, "kind": "synth_noisy" if p.stem.endswith("_noisy") else "synth_clean",
-                    "audio": vc.decode_to_mono(p.read_bytes(), SR), "ref": meta["text"], "terms": meta["terms"], "hint": meta["hint"]})
-    con = sqlite3.connect(DB)
-    rows = con.execute("select session_id, audio_gcs_path from alan_interview_turns where role='candidate' and audio_gcs_path is not null").fetchall()
-    hint_cache: dict[str, str | None] = {}
-    os.environ.setdefault("ALAN_DATABASE_URL", f"sqlite:///{DB.as_posix()}")
-    from alan.services.alan.speech_vocabulary import vocabulary_hint
-
-    for sid, path in rows:
-        if sid not in hint_cache:
-            plan = con.execute("select plan_json from alan_interview_plans where session_id=?", (sid,)).fetchone()
-            hint_cache[sid] = vocabulary_hint(json.loads(plan[0])) if plan else None
-        f = MEDIA / path
-        if f.exists():
-            out.append({"id": "real_answer_" + Path(path).stem[:13], "kind": "real_answer", "audio": vc.decode_to_mono(f.read_bytes(), SR),
-                        "ref": None, "terms": [], "hint": hint_cache[sid]})
-    return out
-
-
-# ── run ──────────────────────────────────────────────────────────────────────
-OPTIONS = {"language": "en", "vad_filter": True, "beam_size": 1, "condition_on_previous_text": False}
-
-
-def transcribe(model, audio, hint):
-    segs, info = model.transcribe(audio, **({**OPTIONS, "hotwords": hint} if hint else OPTIONS))
-    return " ".join(s.text.strip() for s in segs if s.text and s.text.strip()).strip(), info.duration
-
-
-def run() -> None:
     from faster_whisper import WhisperModel
 
-    data = items()
-    total_audio = sum(len(i["audio"]) for i in data) / SR
-    print(f"{len(data)} clips, {total_audio:.0f} s of audio", flush=True)
-    results = {"clips": [{k: i[k] for k in ("id", "kind", "ref", "terms", "hint")} for i in data], "models": {}}
-    longest = max(data, key=lambda i: len(i["audio"]) if i["kind"] != "real_known" else 0)
+    items = build_dataset()
+    print(f"test set: {len(items)} clips, {sum(len(i['audio']) for i in items) / SR / 60:.1f} min", flush=True)
+    results: dict[str, dict] = {}
     for name in MODELS:
+        gc.collect()
         before = rss_mb()
         t0 = time.time()
         model = WhisperModel(name, device="cpu", compute_type="int8", local_files_only=True)
         load_s = time.time() - t0
-        transcribe(model, data[0]["audio"][: SR * 2], None)                 # warm-up
+        transcribe(model, np.zeros(SR, dtype=np.float32), "")      # warm-up
         mem = rss_mb() - before
-        rec = {"loadSeconds": round(load_s, 2), "memoryMB": round(mem), "text": {}, "textHint": {}}
-        spent = {"plain": 0.0, "hint": 0.0}
-        for it in data:
-            for mode, key in (("plain", "text"), ("hint", "textHint")):
+        out: dict[str, dict] = {}
+        spent = audio_s = 0.0
+        for it in items:
+            row = {}
+            for mode in ("plain", "hint"):
                 if mode == "hint" and not it["hint"]:
-                    rec[key][it["id"]] = rec["text"][it["id"]]
+                    row[mode] = row["plain"]
                     continue
-                t1 = time.time()
-                rec[key][it["id"]], _ = transcribe(model, it["audio"], it["hint"] if mode == "hint" else None)
-                spent[mode] += time.time() - t1
-        rec["secondsPerAudioSecond"] = round(spent["plain"] / total_audio, 4)
-        # two interviews at once: the same 20-ish second answer twice in parallel
-        clip = longest["audio"][: SR * 20]
-        t1 = time.time()
-        transcribe(model, clip, None)
-        single = time.time() - t1
-        done: list[float] = []
-
-        def one():
-            t = time.time()
-            transcribe(model, clip, None)
-            done.append(time.time() - t)
-
-        threads = [threading.Thread(target=one) for _ in range(2)]
+                t = time.time()
+                row[mode] = transcribe(model, it["audio"], it["hint"] if mode == "hint" else "")
+                if mode == "plain":
+                    spent += time.time() - t
+                    audio_s += len(it["audio"]) / SR
+            out[it["id"]] = row
+        # Two interviews at once: two long clips transcribed in parallel threads.
+        pair = [i for i in items if i["set"] == "guide"][:2] or items[:2]
+        t = time.time()
+        for i in pair:
+            transcribe(model, i["audio"], "")
+        alone = time.time() - t
+        threads = [threading.Thread(target=transcribe, args=(model, i["audio"], "")) for i in pair]
+        t = time.time()
         for th in threads:
             th.start()
         for th in threads:
             th.join()
-        rec["answer20sSeconds"] = round(single, 2)
-        rec["answer20sTwoAtOnceSeconds"] = round(max(done), 2)
-        results["models"][name] = rec
-        print(f"{name:>16}: load {load_s:.1f}s, mem +{mem:.0f} MB, {rec['secondsPerAudioSecond']} s/s, "
-              f"20 s answer {single:.2f}s alone / {max(done):.2f}s two at once", flush=True)
+        together = time.time() - t
+        results[name] = {"text": out, "loadSeconds": round(load_s, 1), "memoryMb": round(mem),
+                         "secondsPerAudioSecond": round(spent / audio_s, 3),
+                         "twoAtOnceSlowdown": round(together / alone, 2) if alone else None}
+        print(f"{name:>15}: load {load_s:5.1f}s  mem {mem:6.0f} MB  {spent / audio_s:.3f} s/s  2-at-once x{together / alone:.2f}", flush=True)
         del model
-    OUT.write_text(json.dumps(results, indent=1), encoding="utf-8")
-    print("saved", OUT)
 
-
-def analyse() -> dict:
-    r = json.loads(OUT.read_text(encoding="utf-8"))
-    clips = {c["id"]: c for c in r["clips"]}
-    ref_model = "large-v3"
-    table = {}
-    for name, rec in r["models"].items():
-        row = {"memoryMB": rec["memoryMB"], "loadSeconds": rec["loadSeconds"], "speed": rec["secondsPerAudioSecond"],
-               "answer20s": rec["answer20sSeconds"], "answer20sTwo": rec["answer20sTwoAtOnceSeconds"]}
-        for mode, key in (("plain", "text"), ("hint", "textHint")):
-            agg: dict[str, list] = {}
-            terms_hit = terms_total = 0
-            for cid, c in clips.items():
-                hyp = words(rec[key][cid])
-                if c["ref"] is not None:
-                    s, d, ins, n = wer_counts(words(c["ref"]), hyp)
-                    agg.setdefault(c["kind"], []).append((s + d + ins, n, ins))
-                    for t in c["terms"]:
-                        terms_total += 1
-                        terms_hit += term_hit(t, rec[key][cid])
-                else:
-                    ref = words(r["models"][ref_model]["textHint"][cid])
-                    s, d, ins, n = wer_counts(ref, hyp)
-                    agg.setdefault("real_answer", []).append((s + d + ins, max(n, 1), ins))
-            for kind, vals in agg.items():
-                row[f"{mode}:{kind}"] = round(sum(v[0] for v in vals) / max(1, sum(v[1] for v in vals)), 3)
-            row[f"{mode}:terms"] = round(terms_hit / terms_total, 3) if terms_total else None
-        table[name] = row
-    return table
-
-
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--build", action="store_true")
-    ap.add_argument("--analyse-only", action="store_true")
-    args = ap.parse_args()
-    if args.build:
-        build()
-    if not args.analyse_only:
-        run()
-    table = analyse()
-    (OUT.with_name("whisper_study_table.json")).write_text(json.dumps(table, indent=1), encoding="utf-8")
-    for name, row in table.items():
-        print(name, json.dumps(row))
+    # ── scoring ─────────────────────────────────────────────────────────────
+    ref_answers = {it["id"]: results[REFERENCE]["text"][it["id"]]["hint"] for it in items if it["set"] == "answers"}
+    summary: dict[str, dict] = {}
+    for name in MODELS:
+        s: dict[str, dict] = {}
+        for mode in ("plain", "hint"):
+            m: dict[str, float] = {}
+            for subset in ("guide", "tech", "noisy", "answers"):
+                e = n = 0
+                for it in items:
+                    if it["set"] != subset:
+                        continue
+                    ref = it["ref"] if it["ref"] is not None else ref_answers[it["id"]]
+                    d, k = wer(words(ref), words(results[name]["text"][it["id"]][mode]))
+                    e, n = e + d, n + k
+                m[subset] = round(e / n, 3) if n else None
+            for subset in ("tech", "noisy"):
+                hits = total = 0
+                for it in items:
+                    if it["set"] == subset:
+                        txt = results[name]["text"][it["id"]][mode]
+                        hits += sum(term_found(t, txt) for t in it["terms"])
+                        total += len(it["terms"])
+                m[f"{subset}Terms"] = round(hits / total, 3)
+            m["inventedWords"] = sum(len(words(results[name]["text"][it["id"]][mode])) for it in items if it["set"] == "silence")
+            s[mode] = m
+        summary[name] = {**s, **{k: results[name][k] for k in ("loadSeconds", "memoryMb", "secondsPerAudioSecond", "twoAtOnceSlowdown")}}
+    out = ROOT / "evaluation" / "speech" / "whisper_study_results.json"
+    out.write_text(json.dumps({"summary": summary, "models": {k: v["text"] for k, v in results.items()},
+                               "items": [{k: v for k, v in it.items() if k != "audio"} for it in items]}, indent=1),
+                   encoding="utf-8")
+    print("\n" + json.dumps(summary, indent=1))
+    print("saved", out)
 
 
 if __name__ == "__main__":

@@ -644,6 +644,9 @@ export interface VoiceProfile {
   name: string;
   active: boolean;
   tone: VoiceTone;
+  /** Which engine makes this voice. */
+  engine?: 'chatterbox' | 'voicestudio';
+  engineReady?: boolean;
   durationS: number;
   guideMatch: number | null;
   qualityNotes: string[];
@@ -655,6 +658,8 @@ export interface VoiceProfile {
 
 export interface VoicePageData {
   engine: VoiceEngineHealth;
+  /** VoiceStudio, the second voice engine (Docker, 127.0.0.1:3900). */
+  voicestudio?: { reachable: boolean; ready: boolean; model: string; url: string; keySet: boolean; error?: string };
   guideText: string;
   consentText: string;
   minSeconds: number;
