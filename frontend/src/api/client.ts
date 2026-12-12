@@ -246,6 +246,9 @@ export const api = {
     request<{ profile: T.VoiceProfile; report: T.VoiceSaveReport }>('POST', '/api/local/voice/profiles', { body }),
   setActiveVoice: (profileId: string | null) => request('PUT', '/api/local/voice/active', { body: { profileId } }),
   deleteVoiceProfile: (profileId: string) => request('DELETE', `/api/local/voice/profiles/${profileId}`),
+  keepVoiceClip: (profileId: string, body: { text: string; audio: string; tone?: T.VoiceTone; audioMs?: number }) =>
+    request<{ clip: T.VoiceClip }>('POST', `/api/local/voice/profiles/${profileId}/clips`, { body }),
+  deleteVoiceClip: (clipId: string) => request('DELETE', `/api/local/voice/clips/${clipId}`),
   restoreVoiceProfile: (profileId: string) =>
     request<{ profile: T.VoiceProfile }>('POST', `/api/local/voice/profiles/${profileId}/restore`),
   setVoiceEngine: (profileId: string, engine: 'chatterbox' | 'voicestudio') =>

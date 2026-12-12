@@ -494,3 +494,9 @@ Not done yet:
 - Delete marks the voice deleted (`deleted_at`): record and recording stay; the Voice page lists "Deleted voices" with Restore (`POST /api/local/voice/profiles/{id}/restore`). The page shows where the store is.
 - At start: voices.db is copied to `data/voices/backups/` (newest 50 kept), then voices found in older databases (the app's own, `data/alan.db`, `data/*/alan.db`) are imported once, with their recordings.
 - Verified on the real data: all six voices imported with recordings, Laddu still in use. 6 new tests; 67 voice tests pass. The 30 failures in `test_tech_e2e.py` / `test_tech_units.py` fail the same way without this change.
+
+## Round 21: originals and kept clips in the voice store
+- New voices keep the recording exactly as uploaded: `data/voices/originals/<id>.<ext>` (column `original_path`), next to the cleaned 24 kHz copy used for cloning. Voices saved earlier have no original (it was not kept then).
+- "Keep this clip" on each preview saves the exact audio heard to `data/voices/clips/<clip id>.wav` with its text, tone, engine and length (table `alan_voice_clips`). Each voice lists its kept clips; removing one only hides it (`deleted_at`), the file stays.
+- API: `POST /api/local/voice/profiles/{id}/clips`, `DELETE /api/local/voice/clips/{clipId}`; voices now carry `originalUrl` and `clips`.
+- 4 new tests.

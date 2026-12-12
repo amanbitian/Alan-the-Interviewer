@@ -66,6 +66,15 @@ class PreviewBody(BaseModel):
     tone: Optional[ToneBody] = None
 
 
+class ClipBody(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    # The preview's WAV as a data URL or bare base64: exactly what was heard.
+    audio: str = Field(min_length=16)
+    # The tone the preview was made with (None: the voice's saved tone).
+    tone: Optional[ToneBody] = None
+    audioMs: Optional[int] = None
+
+
 @router.get("")
 def get_voice_page(user: dict = Depends(require_admin)):
     profiles = voice_clone.list_profiles()
@@ -155,3 +164,21 @@ def delete_voice_profile(profileId: str, user: dict = Depends(require_admin)):
 @router.post("/profiles/{profileId}/restore")
 def restore_voice_profile(profileId: str, user: dict = Depends(require_admin)):
     return respond_raw({"profile": voice_clone.restore_profile(profileId)})
+
+
+@router.post("/profiles/{profileId}/clips")
+def keep_voice_clip(profileId: str, body: ClipBody = Body(...), user: dict = Depends(require_admin)):
+    """Keep a preview the admin liked (the voice store's alan_voice_clips)."""
+    try:
+        audio = base64.b64decode(_DATA_URL_PREFIX.sub("", body.audio, count=1), validate=False)
+    except (binascii.Error, ValueError) as err:
+        raise BadRequestError("audio must be base64") from err
+    return respond_raw({"clip": voice_clone.keep_clip(profileId, text=body.text, audio_bytes=audio,
+                                                      tone=body.tone.model_dump() if body.tone else None,
+                                                      audio_ms=body.audioMs)})
+
+
+@router.delete("/clips/{clipId}")
+def delete_voice_clip(clipId: str, user: dict = Depends(require_admin)):
+    voice_clone.delete_clip(clipId)
+    return respond_raw({"deleted": clipId})

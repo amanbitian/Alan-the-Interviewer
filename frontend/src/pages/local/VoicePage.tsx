@@ -25,7 +25,7 @@ const EXAMPLES = [
 ];
 
 /** Fetch an audio response with the admin token and return a playable URL. */
-async function fetchAudio(url: string, body: unknown): Promise<{ src: string; synthMs: number; audioMs: number }> {
+async function fetchAudio(url: string, body: unknown): Promise<{ src: string; blob: Blob; synthMs: number; audioMs: number }> {
   const token = getToken('admin');
   const res = await fetch(url, {
     method: 'POST',
@@ -41,8 +41,10 @@ async function fetchAudio(url: string, body: unknown): Promise<{ src: string; sy
     }
     throw new Error(message);
   }
+  const blob = await res.blob();
   return {
-    src: URL.createObjectURL(await res.blob()),
+    src: URL.createObjectURL(blob),
+    blob,
     synthMs: Number(res.headers.get('X-Synth-Ms') || 0),
     audioMs: Number(res.headers.get('X-Audio-Ms') || 0),
   };
@@ -170,7 +172,8 @@ export const VoicePage: React.FC = () => {
   const [previewing, setPreviewing] = useState<string | null>(null);
   const [previewInfo, setPreviewInfo] = useState<Record<string, string>>({});
   const [tryVoiceId, setTryVoiceId] = useState<string | undefined>();
-  const [clips, setClips] = useState<{ id: string; voice: string; text: string; src: string; info: string }[]>([]);
+  const [clips, setClips] = useState<{ id: string; voice: string; profileId: string; text: string; src: string; info: string;
+    blob: Blob; tone: VoiceTone; audioMs: number; kept?: boolean }[]>([]);
   // Unsaved slider positions per voice (absent: the voice's saved tone).
   const [toneDraft, setToneDraft] = useState<Record<string, VoiceTone>>({});
 
@@ -248,8 +251,8 @@ export const VoicePage: React.FC = () => {
       const r = await fetchAudio(`/api/local/voice/profiles/${p.id}/preview`, tone ? { text, tone } : { text });
       const used = tone ?? p.tone;
       setPreviewInfo((m) => ({ ...m, [p.id]: `${seconds(r.audioMs)} of speech made in ${seconds(r.synthMs)}` }));
-      setClips((list) => [{ id: `${Date.now()}`, voice: p.name, text, src: r.src,
-        info: `${toneLabel(used)} · ${seconds(r.audioMs)} of speech · made in ${seconds(r.synthMs)}` },
+      setClips((list) => [{ id: `${Date.now()}`, voice: p.name, profileId: p.id, text, src: r.src, blob: r.blob, tone: used,
+        audioMs: r.audioMs, info: `${toneLabel(used)} · ${seconds(r.audioMs)} of speech · made in ${seconds(r.synthMs)}` },
         ...list].slice(0, 5));
     } catch (e) {
       message.error((e as Error).message);
@@ -258,6 +261,30 @@ export const VoicePage: React.FC = () => {
     }
   };
   const preview = (p: VoiceProfile) => speak(p, previewText);
+
+  const keepClip = useMutation(async (c: (typeof clips)[number]) => {
+    const audio = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(c.blob);
+    });
+    return api.keepVoiceClip(c.profileId, { text: c.text, audio, tone: c.tone, audioMs: c.audioMs });
+  }, {
+    onSuccess: (_r, c) => {
+      setClips((list) => list.map((x) => (x.id === c.id ? { ...x, kept: true } : x)));
+      message.success(`Kept with ${c.voice}, in the voice store.`);
+      refresh();
+    },
+    onError: (e) => message.error(errorMessage(e)),
+  });
+  const hideClip = useMutation((id: string) => api.deleteVoiceClip(id), {
+    onSuccess: () => {
+      message.success('Clip removed from the list (its file stays in the voice store).');
+      refresh();
+    },
+    onError: (e) => message.error(errorMessage(e)),
+  });
 
   const d = page.data;
   const engine = d?.engine;
@@ -451,6 +478,10 @@ export const VoicePage: React.FC = () => {
                       <audio controls autoPlay={c.id === clips[0]?.id} src={c.src} style={{ height: 32 }} />
                       <Text type="secondary" style={{ fontSize: 12 }}>{c.voice} · {c.info}</Text>
                       <a href={c.src} download={`alan-voice-${c.id}.wav`}>Download</a>
+                      <Button size="small" type={c.kept ? 'default' : 'primary'} ghost={!c.kept} disabled={c.kept}
+                        loading={keepClip.isLoading && keepClip.variables?.id === c.id} onClick={() => keepClip.mutate(c)}>
+                        {c.kept ? 'Kept' : 'Keep this clip'}
+                      </Button>
                     </Space>
                   </Space>
                 </Card>
@@ -504,6 +535,27 @@ export const VoicePage: React.FC = () => {
                       </Text>
                       {p.qualityNotes.map((n) => <Text key={n} type="warning" style={{ fontSize: 12 }}>{n}</Text>)}
                       {p.recordingUrl && <audio controls src={p.recordingUrl} style={{ height: 32, maxWidth: 360 }} />}
+                      {p.originalUrl && (
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                          <a href={p.originalUrl} download>Original recording</a> (exactly as recorded, before trimming)
+                        </Text>
+                      )}
+                      {!!p.clips?.length && (
+                        <Space direction="vertical" size={2} style={{ width: '100%', marginTop: 4 }}>
+                          <Text strong style={{ fontSize: 12 }}>Kept clips ({p.clips.length})</Text>
+                          {p.clips.map((c) => (
+                            <Space key={c.id} wrap size={6}>
+                              {c.url && <audio controls src={c.url} style={{ height: 28, maxWidth: 300 }} />}
+                              <Text style={{ fontSize: 12 }}>“{c.text.length > 70 ? `${c.text.slice(0, 68)}…` : c.text}”</Text>
+                              <Text type="secondary" style={{ fontSize: 12 }}>{toneLabel(c.tone)}</Text>
+                              <Popconfirm title="Remove this clip from the list?" description="Its file stays in the voice store."
+                                okText="Remove" onConfirm={() => hideClip.mutate(c.id)}>
+                                <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+                              </Popconfirm>
+                            </Space>
+                          ))}
+                        </Space>
+                      )}
                     </Space>
                   }
                 />

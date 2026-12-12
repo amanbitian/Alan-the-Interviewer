@@ -45,7 +45,7 @@ from alan.models.alan.alan_turn_state_snapshot import AlanTurnStateSnapshot
 from alan.models.alan.alan_local_job import AlanLocalJob
 from alan.models.alan.alan_lock import AlanLock
 from alan.models.alan.alan_assignment_difficulty import AlanAssignmentDifficulty
-from alan.models.alan.alan_voice_profile import AlanVoiceProfile
+from alan.models.alan.alan_voice_profile import AlanVoiceClip, AlanVoiceProfile
 from alan.models.alan.alan_report_version import AlanReportVersion
 from alan.models.alan.alan_deletion_log import AlanDeletionLog
 from alan.models.alan.alan_invite import AlanInvite
@@ -108,6 +108,7 @@ __all__ = [
     "AlanLocalJob",
     "AlanLock",
     "AlanAssignmentDifficulty",
+    "AlanVoiceClip",
     "AlanVoiceProfile",
     "AlanReportVersion",
     "AlanDeletionLog",

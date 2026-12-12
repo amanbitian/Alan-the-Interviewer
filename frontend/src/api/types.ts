@@ -656,6 +656,21 @@ export interface VoiceProfile {
   recordingUrl: string | null;
   /** Set on a deleted voice (it can be restored). */
   deletedAt?: string | null;
+  /** The recording exactly as uploaded (null for voices saved before originals were kept). */
+  originalUrl?: string | null;
+  /** Previews kept with "Keep this clip". */
+  clips?: VoiceClip[];
+}
+
+export interface VoiceClip {
+  id: string;
+  profileId: string;
+  text: string;
+  tone: VoiceTone;
+  engine: 'chatterbox' | 'voicestudio';
+  audioMs: number | null;
+  createdAt: string | null;
+  url: string | null;
 }
 
 export interface VoicePageData {

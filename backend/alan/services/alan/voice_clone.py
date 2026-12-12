@@ -261,7 +261,49 @@ def _media_copy(profile_id: str) -> str:
     return key
 
 
+def _store_media_url(relative: Optional[str], key: str) -> Optional[str]:
+    """Signed URL for a file of the voice store, served through a copy in this
+    launch's media folder (made when missing). None when the file is not there."""
+    from alan.services.alan import voice_store
+
+    if not relative:
+        return None
+    try:
+        source = voice_store.path_in_store(relative)
+        if not source.is_file():
+            return None
+        media = _media()
+        if not media.exists(key):
+            media.upload_stream(key, source.read_bytes(), "audio/wav" if key.endswith(".wav") else "application/octet-stream")
+        return media.signed(key)
+    except Exception as err:  # noqa: BLE001
+        logger.warning("[VoiceClone] media copy failed %s", {"path": relative, "error": str(err)})
+        return None
+
+
+def clip_view(c: Any) -> dict[str, Any]:
+    return {
+        "id": c.id, "profileId": c.profile_id, "text": c.text, "tone": clean_tone(c.tone), "engine": c.engine or "chatterbox",
+        "audioMs": c.audio_ms, "createdAt": c.created_at.isoformat() + "Z" if c.created_at else None,
+        "url": _store_media_url(c.path, f"voices/{c.profile_id}/clips/{c.id}.wav"),
+    }
+
+
+def list_clips(profile_id: str) -> list[dict[str, Any]]:
+    """Clips kept for a voice, newest first (hidden ones left out)."""
+    from sqlalchemy import select
+
+    from alan.models.alan.alan_voice_profile import AlanVoiceClip
+    from alan.services.alan.voice_store import session as db_session
+
+    with db_session() as s:
+        rows = s.scalars(select(AlanVoiceClip).where(AlanVoiceClip.profile_id == profile_id, AlanVoiceClip.deleted_at.is_(None))
+                         .order_by(AlanVoiceClip.created_at.desc())).all()
+        return [clip_view(c) for c in rows]
+
+
 def profile_view(p: Any) -> dict[str, Any]:
+    original = getattr(p, "original_path", None)
     return {
         "id": p.id, "name": p.name, "ownerUserId": p.owner_user_id, "active": bool(p.active),
         "tone": clean_tone(p.tone),
@@ -274,6 +316,8 @@ def profile_view(p: Any) -> dict[str, Any]:
         "createdAt": p.created_at.isoformat() + "Z" if p.created_at else None,
         "recordingUrl": _media().signed(_media_copy(p.id)),
         "deletedAt": p.deleted_at.isoformat() + "Z" if getattr(p, "deleted_at", None) else None,
+        "originalUrl": _store_media_url(original, f"voices/{p.id}/original{os.path.splitext(original)[1]}") if original else None,
+        "clips": list_clips(p.id),
     }
 
 
@@ -354,15 +398,17 @@ def create_profile(*, name: str, audio_bytes: bytes, mime_type: str, owner_user_
 
     path = f"voices/{profile_id}.wav"
     wav = to_wav(samples)
-    voice_store.engine()                       # opens the store (and its recordings folder)
+    voice_store.engine()                       # opens the store (and its folders)
     voice_store.recording_path(profile_id).write_bytes(wav)
+    original = f"originals/{profile_id}.{_extension(mime_type)}"
+    voice_store.path_in_store(original).write_bytes(audio_bytes)   # exactly as uploaded / recorded
     _media().upload_stream(path, wav, "audio/wav")
     with db_session() as s:
         s.add(AlanVoiceProfile(
             id=profile_id, name=(name or "My voice").strip()[:120], owner_user_id=owner_user_id,
             consent_text=CONSENT_CHECKBOX_TEXT + " Spoken: " + CONSENT_SENTENCE, reference_path=path,
             duration_s=report["seconds"], guide_match=match, quality_notes="\n".join(report["warnings"]),
-            active=False))
+            active=False, original_path=original))
     enroll(profile_id, wav)   # best effort: synthesis enrols again if the server was down
     return {"profile": next(p for p in list_profiles() if p["id"] == profile_id), "report": report}
 
@@ -529,6 +575,55 @@ def delete_profile(profile_id: str) -> None:
             c.delete(f"/voices/{profile_id}")
     except Exception:  # noqa: BLE001 - the server copy goes when it next restarts clean
         pass
+
+
+_EXTENSIONS = {"webm": "webm", "ogg": "ogg", "wav": "wav", "wave": "wav", "x-wav": "wav", "mpeg": "mp3", "mp3": "mp3",
+               "mp4": "m4a", "m4a": "m4a", "x-m4a": "m4a", "aac": "aac", "flac": "flac"}
+
+
+def _extension(mime_type: str) -> str:
+    sub = (mime_type or "").split(";")[0].strip().lower().rsplit("/", 1)[-1]
+    return _EXTENSIONS.get(sub, "bin")
+
+
+def keep_clip(profile_id: str, *, text: str, audio_bytes: bytes, tone: Optional[dict[str, Any]] = None,
+              audio_ms: Optional[int] = None) -> dict[str, Any]:
+    """Keep a preview the admin liked: the exact audio, with the text, tone and
+    engine that made it (`tone` None: the voice's saved tone)."""
+    from alan.errors import BadRequestError, NotFoundError
+    from alan.models.alan.alan_voice_profile import AlanVoiceClip, AlanVoiceProfile
+    from alan.services.alan import voice_store
+    from alan.services.alan.voice_store import session as db_session
+
+    if not audio_bytes.startswith(b"RIFF"):
+        raise BadRequestError("The clip must be WAV audio from a preview.")
+    with db_session() as s:
+        row = s.get(AlanVoiceProfile, profile_id)
+        if row is None or row.deleted_at is not None:
+            raise NotFoundError(f"Voice {profile_id} not found")
+        used = clean_tone(tone) if tone is not None else clean_tone(row.tone)
+        engine = row.engine or "chatterbox"
+    clip_id = str(uuid.uuid4())
+    path = f"clips/{clip_id}.wav"
+    voice_store.path_in_store(path).write_bytes(audio_bytes)
+    with db_session() as s:
+        s.add(AlanVoiceClip(id=clip_id, profile_id=profile_id, text=text.strip()[:2000], tone=used, engine=engine,
+                            path=path, audio_ms=audio_ms))
+    return next(c for c in list_clips(profile_id) if c["id"] == clip_id)
+
+
+def delete_clip(clip_id: str) -> None:
+    """Hide a kept clip. The record and the file stay in the voice store."""
+    from alan.errors import NotFoundError
+    from alan.models.alan.alan_voice_profile import AlanVoiceClip
+    from alan.services.alan.voice_store import session as db_session
+    from alan.timeutil import utc_now
+
+    with db_session() as s:
+        row = s.get(AlanVoiceClip, clip_id)
+        if row is None or row.deleted_at is not None:
+            raise NotFoundError(f"Clip {clip_id} not found")
+        row.deleted_at = utc_now()
 
 
 def restore_profile(profile_id: str) -> dict[str, Any]:

@@ -458,3 +458,52 @@ def test_a_worktree_uses_the_main_checkouts_store(tmp_path, monkeypatch):
     monkeypatch.delenv("ALAN_VOICE_STORE_DIR", raising=False)
     assert voice_store.main_repo_root() == main
     assert voice_store.db_path() == main / "data" / "voices" / "voices.db"
+
+
+# ── originals and kept clips ─────────────────────────────────────────────────
+def test_the_original_upload_is_kept_exactly(voice_db, monkeypatch):
+    from alan.models.alan.alan_voice_profile import AlanVoiceProfile
+    from alan.services.alan import voice_store
+
+    monkeypatch.setattr(vc, "guide_match", lambda *_: (0.95, "ok"))
+    monkeypatch.setattr(vc, "enroll", lambda pid, wav=None: True)
+    upload = vc.to_wav(np.concatenate([np.zeros(RATE, np.float32), _tone(20)]))   # leading silence gets trimmed
+    pid = vc.create_profile(name="New", audio_bytes=upload, mime_type="audio/wav", owner_user_id=1, consent=True)["profile"]["id"]
+    with voice_store.session() as s:
+        row = s.get(AlanVoiceProfile, pid)
+    assert row.original_path == f"originals/{pid}.wav"
+    assert voice_store.path_in_store(row.original_path).read_bytes() == upload
+    assert voice_store.recording_path(pid).read_bytes() != upload                   # the cleaned copy differs
+    assert vc._extension("audio/webm;codecs=opus") == "webm" and vc._extension("audio/mpeg") == "mp3"
+
+
+def test_a_kept_clip_stores_the_audio_text_and_tone(voice_db):
+    from alan.services.alan import voice_store
+
+    vc.set_tone("p1", {"exaggeration": 0.5, "cfgWeight": 0.45})
+    saved = vc.keep_clip("p1", text="Tell me about a project.", audio_bytes=b"RIFFclip", audio_ms=1400)
+    tried = vc.keep_clip("p1", text="Faster", audio_bytes=b"RIFFfast", tone={"exaggeration": 0.8, "cfgWeight": 0.6})
+    assert saved["tone"] == {"exaggeration": 0.5, "cfgWeight": 0.45}     # none given: the voice's saved tone
+    assert tried["tone"] == {"exaggeration": 0.8, "cfgWeight": 0.6}
+    assert saved["audioMs"] == 1400 and saved["engine"] == "chatterbox"
+    assert voice_store.path_in_store(f"clips/{saved['id']}.wav").read_bytes() == b"RIFFclip"
+    assert [c["id"] for c in vc.list_profiles()[0]["clips"]] == [tried["id"], saved["id"]]
+
+
+def test_a_removed_clip_is_hidden_but_its_file_stays(voice_db):
+    from alan.errors import BadRequestError
+    from alan.services.alan import voice_store
+
+    clip = vc.keep_clip("p1", text="hi", audio_bytes=b"RIFFx")
+    vc.delete_clip(clip["id"])
+    assert vc.list_clips("p1") == []
+    assert voice_store.path_in_store(f"clips/{clip['id']}.wav").is_file()
+    with pytest.raises(BadRequestError):
+        vc.keep_clip("p1", text="hi", audio_bytes=b"not a wav")
+
+
+def test_paths_cannot_leave_the_store(voice_db):
+    from alan.services.alan import voice_store
+
+    with pytest.raises(ValueError):
+        voice_store.path_in_store("../outside.wav")

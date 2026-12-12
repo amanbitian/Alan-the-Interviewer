@@ -45,3 +45,26 @@ class AlanVoiceProfile(VoiceStoreBase):
     # Set when the voice is deleted on the Voice page. The record and recording
     # stay, so it can be restored; nothing removes them for good.
     deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    # The recording exactly as uploaded or recorded (before trimming and
+    # converting), relative to the voice store: originals/<id>.<ext>. Null for
+    # voices saved before originals were kept.
+    original_path: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+
+
+class AlanVoiceClip(VoiceStoreBase):
+    """A preview the admin liked and kept ("Keep this clip" on the Voice page):
+    the exact audio heard, with the text, tone and engine that made it. The
+    file is clips/<id>.wav in the voice store; deleting only hides it."""
+
+    __tablename__ = "alan_voice_clips"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    profile_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    # {"exaggeration", "cfgWeight"} the clip was made with.
+    tone: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    engine: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    path: Mapped[str] = mapped_column(String(255), nullable=False)
+    audio_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utc_now)
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)

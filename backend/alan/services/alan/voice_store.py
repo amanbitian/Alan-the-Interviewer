@@ -6,7 +6,9 @@ launch (e.g. data/my-interview/start_alan.sh) was invisible under another. Now
 every launch uses the same store:
 
     <repo>/data/voices/voices.db             the voice records (table alan_voice_profiles)
-    <repo>/data/voices/recordings/<id>.wav   the recordings; never deleted
+    <repo>/data/voices/recordings/<id>.wav   the recordings used for cloning; never deleted
+    <repo>/data/voices/originals/<id>.<ext>  each recording exactly as uploaded
+    <repo>/data/voices/clips/<clip id>.wav   previews kept on the Voice page (table alan_voice_clips)
     <repo>/data/voices/backups/              a copy of voices.db made at every start
 
 <repo> is the main checkout even when Alan runs from a git worktree, so a
@@ -83,6 +85,16 @@ def recording_path(profile_id: str) -> Path:
     return recordings_dir() / f"{profile_id}.wav"
 
 
+def path_in_store(relative: str) -> Path:
+    """A store-relative path (e.g. `originals/<id>.webm`) → absolute, refusing
+    anything that leaves the store."""
+    root = store_dir().resolve()
+    target = (root / relative.lstrip("/\\")).resolve()
+    if root not in target.parents:
+        raise ValueError(f"path leaves the voice store: {relative}")
+    return target
+
+
 # ── database ─────────────────────────────────────────────────────────────────
 def engine() -> Engine:
     """The voice store's engine, opened (and backed up, then filled from older
@@ -93,7 +105,8 @@ def engine() -> Engine:
             return _engine
         from alan.models.alan.alan_voice_profile import VoiceStoreBase
 
-        recordings_dir().mkdir(parents=True, exist_ok=True)
+        for folder in (recordings_dir(), store_dir() / "originals", store_dir() / "clips"):
+            folder.mkdir(parents=True, exist_ok=True)
         backup()
         eng = create_engine(f"sqlite:///{db_path().as_posix()}", future=True,
                             connect_args={"check_same_thread": False, "timeout": 30})
