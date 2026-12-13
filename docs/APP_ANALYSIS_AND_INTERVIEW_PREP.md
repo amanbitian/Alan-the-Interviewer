@@ -500,9 +500,8 @@ Bugs found and fixed:
 | 2 | High | "Go live" could never work under `main.py`: strict offline mode blocks every non-local socket in the process | the strict-offline guard lets through only the research run's own thread while its live window is open; interviews and scoring stay blocked (tested) |
 | 3 | Medium (tests) | 30 code-runner tests always failed on Windows: they used the local runner, which Windows refuses by design | tests default to `ALAN_TECH_SANDBOX=docker` on Windows, as `main.py` does; suite: 1725 passed, 0 failed |
 
-Seen, not changed: in the "your questions" part Alan answers "That's a good question…" even to
-a statement; after a repeated answer it says "This one is about something different" and then
-re-asks the same question (both cosmetic). Not covered: microphone/camera/voice in a real browser
+| 4 | Low | In the "your questions" part Alan answered "That's a good question…" to statements too | a statement now gets "Thanks for sharing that." (improved mode) |
+| 5 | Low | After a repeated answer Alan said "let me be more specific" / "This one is about something different" and then re-asked the identical question | lines reworded to say what happens; both checked in a second live run | Not covered: microphone/camera/voice in a real browser
 (the room needs real devices), and the cloned voice (run with `--no-voice`).
 
 ### 7.10 Suggested order of work

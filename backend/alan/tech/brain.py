@@ -40,7 +40,7 @@ from alan.services.alan.brain.conversation_guard import (
     strip_leading_ack,
 )
 from alan.tech import policy, problem_bank
-from alan.tech.clarify import covered_points, detect_intent, edge_case_mention, find_all_clarifications, heuristic_signals, tokens
+from alan.tech.clarify import covered_points, detect_intent, edge_case_mention, find_all_clarifications, heuristic_signals, is_question, tokens
 from alan.tech.config import tech_config
 from alan.tech.constants import (
     ACTIONS,
@@ -971,6 +971,10 @@ class TechBrain:
         if out is not None and out["action"] == "wrap_up":
             return self._next_section(session_id, plan, ts, lead="", action="wrap_up")
         answer = out["utterance"] if out is not None and out["action"] == "answer_candidate_question" and out["utterance"] else TEMPLATES["faq_unknown"]
+        if answer == TEMPLATES["faq_unknown"] and get_properties().improved and intent != "question" and not is_question(text):
+            # Local fix (QA 13 Dec 2026): "That's a good question" was said to
+            # statements too ("we used Grafana for monitoring").
+            answer = TEMPLATES["faq_statement"]
         return {"action": "answer_candidate_question", "speech": _join(answer, "Anything else you'd like to ask?"), "via": "llm" if out else "fallback"}
 
     # ── sections ──────────────────────────────────────────────────────────

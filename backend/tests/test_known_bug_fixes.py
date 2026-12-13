@@ -159,3 +159,26 @@ def test_orchestrator_scenarios_run_without_errors_in_python():
     assert errors == []
     oc = runs[[s["name"] for s in SCENARIOS].index("opening_city")]
     assert oc[1]["result"]["branchFired"] == "meta"
+
+
+# ── QA 13 Dec 2026: wording ─────────────────────────────────────────────────
+def test_candidate_statement_is_not_called_a_good_question(improved_mode, monkeypatch):
+    brain = _patch_brain(monkeypatch)
+    from alan.tech.clarify import detect_intent
+    from alan.tech.policy import TEMPLATES
+
+    def reply(text):
+        ss = {"turns": 0}
+        return brain.TechBrain()._on_questions("sess", {}, {}, {"sectionId": "q"}, ss, text, detect_intent(text))["speech"]
+
+    said = reply("Monitoring was a Grafana board with error rates per merchant.")
+    assert said.startswith(TEMPLATES["faq_statement"]) and "good question" not in said
+    asked = reply("What does the team work on day to day?")
+    assert asked.startswith(TEMPLATES["faq_unknown"])
+
+
+def test_repeat_redirect_does_not_promise_a_different_question():
+    from alan.services.alan.brain.conversation_guard import REPEAT_REDIRECTS
+
+    for lead in REPEAT_REDIRECTS:
+        assert "let me be more specific" not in lead and "This one is about something different" not in lead

@@ -858,7 +858,11 @@ CANDIDATE_QUESTION_REPLY = (
     "follow up with you. Is there anything else you'd like to ask?"
 )
 
+# Said before re-asking the current question when the answer repeats an earlier
+# one. The question that follows is the same one, so these say so (QA 13 Dec
+# 2026: "let me be more specific" / "something different" followed by the
+# identical question read as a mistake).
 REPEAT_REDIRECTS = (
-    "That's close to what you told me earlier, so let me be more specific.",
-    "You covered that a little earlier. This one is about something different.",
+    "That sounds close to what you told me earlier. I'm after something more specific for this one.",
+    "You covered that a little earlier, but this question is asking about something else.",
 )

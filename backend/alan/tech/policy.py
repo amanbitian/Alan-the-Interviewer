@@ -63,6 +63,8 @@ TEMPLATES: dict[str, str] = {
     "no_more_hints": "I've shared what I can on that one. Talk me through where you are and we'll go from there.",
     "candidate_questions": "We have a few minutes left for your questions. What would you like to know?",
     "faq_unknown": "That's a good question. I don't have the details on that, but I'll make sure the recruiting team follows up with you.",
+    # Local addition: the candidate said something that is not a question.
+    "faq_statement": "Thanks for sharing that.",
     "repeat_prefix": "Sure. ",
     "ack": "Okay.",
     "your_choice": "Whatever you think fits best works — just tell me which one you picked.",
