@@ -65,9 +65,37 @@ def init_db() -> None:
     import alan.models  # noqa: F401  (registers all mappers on Base.metadata)
     import alan.models.resume  # noqa: F401  (private resume workspace)
     import alan.tech.models  # noqa: F401  (Alan Tech tables)
+    import alan.research.models  # noqa: F401  (live question research)
 
     Base.metadata.create_all(engine)
     _add_missing_columns()
+    _add_missing_unique_indexes()
+
+
+def _add_missing_unique_indexes() -> None:
+    """Create a UNIQUE index a later build declared on an existing table.
+    If rows already break it, the index is skipped with a warning (the data is
+    never changed); the code paths that write those rows still serialise."""
+    import logging
+
+    from sqlalchemy import inspect
+    from sqlalchemy.exc import DBAPIError
+
+    log = logging.getLogger("alan.db")
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+    for table in Base.metadata.sorted_tables:
+        if table.name not in existing_tables:
+            continue
+        have = {ix["name"] for ix in inspector.get_indexes(table.name)}
+        for index in table.indexes:
+            if not index.unique or index.name in have:
+                continue
+            try:
+                index.create(engine)
+                log.info("[db] added unique index %s", index.name)
+            except DBAPIError as exc:
+                log.warning("[db] could not add unique index %s (existing duplicates?): %s", index.name, exc)
 
 
 def _add_missing_columns() -> None:

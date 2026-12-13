@@ -105,6 +105,8 @@ export const techApi = {
   run: (sessionId: string, body: { sectionId: string; language: TechLanguage; code: string }) =>
     request<TechRunResult>('POST', `/api/alan/sessions/${sessionId}/tech/run`, { body, role: 'candidate' }),
   hint: (sessionId: string) => request<TechTickResponse>('POST', `/api/alan/sessions/${sessionId}/tech/hint`, { role: 'candidate' }),
+  /** "I'm finished" while coding (same as saying it). */
+  done: (sessionId: string) => request<TechTickResponse>('POST', `/api/alan/sessions/${sessionId}/tech/done`, { role: 'candidate' }),
 
   // reviewer / admin
   review: (sessionId: string) => request<TechReview>('GET', `/api/alan/review/sessions/${sessionId}/tech`, { role: 'admin' }),

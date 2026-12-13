@@ -744,6 +744,11 @@ class ReviewerService:
             return url
         return self.media.signed(url)
 
+    def _playback_url(self, path: Optional[str]) -> Optional[str]:
+        if not path or not get_properties().improved:
+            return path
+        return self._recording_url(path)
+
     def get_recording(self, session_id: str) -> dict[str, Any]:
         """Returns the interview recording for an Alan session (locally: the
         browser MediaRecorder upload). The `vetting_video_recording` row is keyed
@@ -926,11 +931,12 @@ class ReviewerService:
                     "responseStartLatencyMs": t.response_start_latency_ms,
                     "episodeLabel": t.episode_label,
                     "episodeVideoOffsetMs": offset_ms(t),
-                    # Raw media path (as in the TS: "MediaService (T016) will sign
-                    # these for reviewer playback before the pilot").
-                    "audioPlaybackUrl": t.audio_gcs_path
-                    if t.role == "candidate"
-                    else t.tts_audio_gcs_path,
+                    # The TS returned the raw media path ("MediaService (T016)
+                    # will sign these"), which <audio> cannot play. Improved
+                    # mode signs it (offline_plan 1.15).
+                    "audioPlaybackUrl": self._playback_url(
+                        t.audio_gcs_path if t.role == "candidate" else t.tts_audio_gcs_path
+                    ),
                 }
                 for t in turns
             ],

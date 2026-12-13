@@ -129,6 +129,13 @@ def tech_hint(sessionId: SessionId, user: dict = Depends(get_current_user)):
     return respond_raw(_brain().request_hint(sessionId, user_id))
 
 
+@router.post("/alan/sessions/{sessionId}/tech/done")
+def tech_done(sessionId: SessionId, user: dict = Depends(get_current_user)):
+    user_id = require_user_id(user)
+    _assert_tech(sessionId, user_id)
+    return respond_raw(_brain().request_done(sessionId, user_id))
+
+
 # ── reviewer ─────────────────────────────────────────────────────────────────
 @router.get("/alan/review/sessions/{sessionId}/tech")
 def review_tech(sessionId: SessionId, user: dict = Depends(require_admin)):

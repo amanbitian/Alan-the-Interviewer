@@ -20,6 +20,8 @@ whisper = ["faster-whisper>=1.0"]
 resume = ["python-docx>=1.1,<2", "reportlab>=4.2,<5", "pypdfium2>=4,<6", "pillow>=10"]
 # Tier 4 face verification (brain/tier4/face): SCRFD + AdaFace through ONNX Runtime.
 face = ["onnxruntime>=1.17", "numpy>=1.26", "pillow>=10.0"]
+# Live question research backup search (DuckDuckGo, no API key). SearXNG runs in Docker.
+research = ["ddgs>=9"]
 dev = ["pytest>=8.0"]
 
 [tool.pytest.ini_options]

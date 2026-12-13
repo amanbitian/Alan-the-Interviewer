@@ -261,7 +261,7 @@ class SubmitProctoringEventBody(RequestModel):
     # `stt_outage` — live-transcription outage seen by the browser: the
     # candidate gets the "technical issues, retrying" popup. `detail` carries
     # the stage: attempt_1 | attempt_2 | terminal; `reason` the failure class.
-    eventType: joi_string(valid=('tab_switch', 'fullscreen_exit', 'external_screen', 'connection_lost', 'camera_disabled', 'mic_disabled', 'screen_share_disabled', 'camera_device_changed', 'mic_device_changed', 'stt_outage'))
+    eventType: joi_string(valid=('tab_switch', 'fullscreen_exit', 'external_screen', 'connection_lost', 'camera_disabled', 'mic_disabled', 'screen_share_disabled', 'camera_device_changed', 'mic_device_changed', 'stt_outage', 'window_blur', 'copy', 'paste', 'cut'))
     # Optional free-form metadata — e.g. new device label after a switch.
     detail: Optional[JStrE] = None
     # `stt_outage` only: the failure class the browser observed (closed set,

@@ -27,6 +27,7 @@ const MockInterview = lazy(() => import('./pages/interview/MockInterview'));
 const LoginPage = lazy(() => import('./pages/local/LoginPage').then(m => ({ default: m.LoginPage })));
 const InvitePage = lazy(() => import('./pages/interview/InvitePage'));
 const CalibrationPage = lazy(() => import('./pages/local/CalibrationPage'));
+const QuestionResearchPage = lazy(() => import('./pages/local/QuestionResearchPage').then(m => ({ default: m.QuestionResearchPage })));
 const InterviewFlow = lazy(() => import('./pages/interview/InterviewFlow').then(m => ({ default: m.InterviewFlow })));
 
 const SessionDetailRoute: React.FC = () => {
@@ -80,6 +81,7 @@ export const App: React.FC = () => {
           <Route path="/admin/tech/problems" element={<ProblemBankPage />} />
           <Route path="/admin/assignments" element={<AssignmentsPage />} />
           <Route path="/admin/calibration" element={<CalibrationPage />} />
+          <Route path="/admin/research" element={<QuestionResearchPage />} />
           <Route path="/admin/resumes/:resumeId?" element={<ResumeScorer />} />
           <Route path="/admin/voice" element={<VoicePage />} />
           <Route path="/admin/health" element={<HealthPage />} />

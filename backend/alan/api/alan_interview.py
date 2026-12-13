@@ -78,6 +78,17 @@ def get_alan_interview_test_status(
     return respond(GetRlhfTestStatusResponse, result, request=request)
 
 
+# ── GET /alan_interview/:trackChallengeId/mode (local addition) ──────────────
+@router.get("/alan_interview/{trackChallengeId}/mode")
+def get_alan_interview_mode(trackChallengeId: TrackChallengeId, user: dict = Depends(get_current_user)):
+    """`mockInterview`: practice mode (no fullscreen; tab switches and copy /
+    paste are allowed and recorded). See alan.mock_mode."""
+    from alan.api.common import respond_raw
+    from alan.mock_mode import is_mock_challenge
+
+    return respond_raw({"mockInterview": is_mock_challenge(int(trackChallengeId))})
+
+
 # ── GET /challenges/alan_interview/active (admin) ────────────────────────────
 @router.get("/challenges/alan_interview/active")
 def get_all_active_alan_interview_challenges(request: Request, user: dict = Depends(require_admin)):

@@ -51,7 +51,9 @@ export const IntroScreen: React.FC<{
   busy: boolean;
   warning?: string | null;
   onContinue: () => void;
-}> = ({ testStatus, busy, warning, onContinue }) => {
+  /** Practice interview: fullscreen not required; switching and copy/paste allowed but recorded. */
+  mock?: boolean;
+}> = ({ testStatus, busy, warning, onContinue, mock }) => {
   const [agreed, setAgreed] = useState(false);
   const total = testStatus?.currentState?.durationInSec?.total;
   return (
@@ -72,7 +74,14 @@ export const IntroScreen: React.FC<{
           </Paragraph>
           <ul style={{ marginTop: 0 }}>
             <li>Use a quiet room, a working camera and microphone, and Chrome or Edge.</li>
-            <li>Stay in this tab and in fullscreen — leaving it is recorded.</li>
+            {mock ? (
+              <li>
+                This is a practice interview: you don&apos;t need fullscreen, and you may switch tabs or windows and
+                copy and paste. Those actions are noted in your session so you can review them afterwards.
+              </li>
+            ) : (
+              <li>Stay in this tab and in fullscreen — leaving it is recorded.</li>
+            )}
             <li>Your camera, microphone and the conversation are recorded for review.</li>
           </ul>
           {warning && <Alert type="warning" showIcon message={warning} />}
@@ -251,7 +260,9 @@ export const DeviceCheckScreen: React.FC<{
    * — a working microphone level alone does not prove Alan can hear words.
    */
   onSpeechCheck?: (body: CheckAlanSpeechBody) => Promise<CheckAlanSpeechResponse>;
-}> = ({ busy, error, missing, onSubmit, onScreenShare, onSpeechCheck }) => {
+  /** Practice interview: a window or tab share is accepted too. */
+  anySurface?: boolean;
+}> = ({ busy, error, missing, onSubmit, onScreenShare, onSpeechCheck, anySurface }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [screen, setScreen] = useState<MediaStream | null>(null);
@@ -376,7 +387,7 @@ export const DeviceCheckScreen: React.FC<{
         audio: false,
       });
       const surface = (s.getVideoTracks()[0]?.getSettings() as any)?.displaySurface;
-      if (surface && surface !== 'monitor') {
+      if (surface && surface !== 'monitor' && !anySurface) {
         setScreenNote('Please share your entire screen (not a window or tab).');
         s.getTracks().forEach((t) => t.stop());
         return;

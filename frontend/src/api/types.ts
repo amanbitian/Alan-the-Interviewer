@@ -350,7 +350,14 @@ export type ProctoringEventType =
   // `reason` the failure class. Accepted by the API; the local UI has no
   // outage/retry path (browser SpeechRecognition restarts itself), so nothing
   // here sends it.
-  | 'stt_outage';
+  | 'stt_outage'
+  // Local addition: switching to another window or app (not a tab), and
+  // copy / cut / paste anywhere on the page. `detail` carries a character count,
+  // never the text itself.
+  | 'window_blur'
+  | 'copy'
+  | 'cut'
+  | 'paste';
 
 /** `stt_outage` stages / reasons — server/services/alan/SttOutage.ts. */
 export type SttOutageStage = 'attempt_1' | 'attempt_2' | 'terminal';

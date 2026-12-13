@@ -58,6 +58,8 @@ const WAIT_NO_SPEECH_TIMEOUT_MS = 300_000;
 // can be sent again. Two more tries before the interview is stopped: a short one for a blip, and one
 // past the LLM client's 30-second circuit-breaker window.
 const UNAVAILABLE_RETRY_DELAYS_MS = [5_000, 30_000];
+/** Shortest voice that counts as the candidate continuing their answer. */
+const CONTINUATION_MIN_SPEECH_MS = 600;
 const TECH_TICK_MS = 5_000;
 // Alan Tech: a reply slower than this gets a short neutral filler first.
 const FILLER_AFTER_MS = 900;
@@ -139,6 +141,7 @@ export const InterviewRoom: React.FC<{
   const [tdCfg, setTdCfg] = useState<TurnDetectionConfig>(DEFAULT_TURN_DETECTION);
   const [tech, setTech] = useState<TechState | null>(null);
   const [hintBusy, setHintBusy] = useState(false);
+  const [doneBusy, setDoneBusy] = useState(false);
   const tracker = useFaceTrackerStatus();
 
   const td = useRef<TurnDetectionConfig>(DEFAULT_TURN_DETECTION);
@@ -171,6 +174,9 @@ export const InterviewRoom: React.FC<{
   phaseRef.current = phase;
 
   const micStream = useRef(new MediaStream(cameraStream.getAudioTracks()));
+  // offline_plan 1.8: the microphone was unplugged or revoked mid-interview.
+  const micLost = useRef(false);
+  const [micGen, setMicGen] = useState(0);
   // Latest parent callbacks / own handlers, so long-lived async closures never
   // call a stale version.
   const cbs = useRef({ onComplete, onLeave, onUnavailable, onEnded });
@@ -221,8 +227,16 @@ export const InterviewRoom: React.FC<{
   const handleApiError = useCallback(
     (e: unknown, payload: PendingSubmit | null) => {
       if (isInterviewerUnavailable(e)) {
-        stopAll();
-        cbs.current.onUnavailable();
+        // offline_plan 1.4: the model being down for a moment must not end the
+        // interview. Keep the answer (it is re-sent with its question id, so a
+        // retry never advances twice) and offer Retry here in the room.
+        capture.current?.cancel();
+        capture.current = null;
+        retryPayload.current = payload;
+        setError(
+          'Alan could not reply just now. Your answer has been kept. Wait a moment, then press Retry.'
+        );
+        setPhase('error');
         return;
       }
       if (isSessionNotInProgress(e)) {
@@ -518,13 +532,20 @@ export const InterviewRoom: React.FC<{
         if (!cont) return;
         const r2 = await cont.stop();
         setContinuingNote(null);
-        await submitPayload({
-          result: r2,
-          answeredTurn: p.answeredTurn,
-          tts: {},
-          supersedes: p.answeredTurn.turnId,
-        });
-        return;
+        // offline_plan 1.13: a cough, a keyboard or a chair is not "kept
+        // talking". Only real speech (words heard, or over ~0.6 s of voice)
+        // replaces Alan's finished reply; otherwise the reply is played.
+        const voicedFor = r2.speechStartedAt && r2.lastSpeechAt
+          ? r2.lastSpeechAt.getTime() - r2.speechStartedAt.getTime() : 0;
+        if (r2.transcript.trim() || voicedFor >= CONTINUATION_MIN_SPEECH_MS) {
+          await submitPayload({
+            result: r2,
+            answeredTurn: p.answeredTurn,
+            tts: {},
+            supersedes: p.answeredTurn.turnId,
+          });
+          return;
+        }
       }
       contCapture.current?.cancel();
       contCapture.current = null;
@@ -674,7 +695,19 @@ export const InterviewRoom: React.FC<{
     void presentTurn(t);
   }, [phase, presentTurn]);
 
-  const retry = useCallback(() => {
+  const retry = useCallback(async () => {
+    if (micLost.current) {
+      try {
+        const fresh = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micStream.current = new MediaStream(fresh.getAudioTracks());
+        micLost.current = false;
+        setMicGen((g) => g + 1);
+        setError(null);
+      } catch (e) {
+        setError(`The microphone is still not available: ${errorMessage(e)}. Plug it in or allow access, then press Retry.`);
+        return;
+      }
+    }
     const p = retryPayload.current;
     retryPayload.current = null;
     if (p) {
@@ -684,6 +717,20 @@ export const InterviewRoom: React.FC<{
       startListening();
     }
   }, [startListening, submitPayload]);
+
+  useEffect(() => {
+    const tracks = micStream.current.getAudioTracks();
+    const onEnded = () => {
+      if (unmounted.current || micLost.current) return;
+      micLost.current = true;
+      capture.current?.cancel();
+      capture.current = null;
+      setError('Your microphone was disconnected. Reconnect it (or allow access again), then press Retry to carry on from the current question.');
+      setPhase('error');
+    };
+    tracks.forEach((t) => t.addEventListener('ended', onEnded));
+    return () => tracks.forEach((t) => t.removeEventListener('ended', onEnded));
+  }, [micGen]);
 
   /** A turn the server produced without an answer (policy tick / hint button). */
   const interjectTurn = useCallback(
@@ -708,6 +755,21 @@ export const InterviewRoom: React.FC<{
       handleApiError(e, null);
     } finally {
       setHintBusy(false);
+    }
+  }, [handleApiError, interjectTurn, sessionId]);
+
+  const finishProblem = useCallback(async () => {
+    if (submitting.current || phaseRef.current === 'speaking') return;
+    setDoneBusy(true);
+    try {
+      const r = await techApi.done(sessionId);
+      techRef.current = r.state;
+      setTech(r.state);
+      if (r.turn) interjectTurn(r.turn);
+    } catch (e) {
+      handleApiError(e, null);
+    } finally {
+      setDoneBusy(false);
     }
   }, [handleApiError, interjectTurn, sessionId]);
 
@@ -787,12 +849,25 @@ export const InterviewRoom: React.FC<{
       } catch {
         /* keep defaults */
       }
-      if (!practice) try {
-        const st = await techApi.state(sessionId);
-        techRef.current = st;
-        setTech(st);
-      } catch {
-        /* not a technical interview */
+      // offline_plan 5.4: a 4xx means "not a technical interview"; anything else
+      // (network blip, 5xx, server busy) is retried, or a coding interview
+      // would run with no editor at all.
+      if (!practice) for (let attempt = 0; attempt < 4; attempt += 1) {
+        try {
+          const st = await techApi.state(sessionId);
+          techRef.current = st;
+          setTech(st);
+          break;
+        } catch (e) {
+          const status = e instanceof ApiError ? e.status : 0;
+          if (status >= 400 && status < 500) break;
+          if (attempt === 3) {
+            setError('Could not load the code editor. Check the connection and reload the page.');
+            setPhase('error');
+            return;
+          }
+          await new Promise((r) => window.setTimeout(r, 500 * 2 ** attempt));
+        }
       }
       if (firstTurn) {
         void presentTurn(firstTurn);
@@ -990,6 +1065,8 @@ export const InterviewRoom: React.FC<{
               onTyping={(at) => (lastTypingAt.current = at)}
               onHint={askHint}
               hintBusy={hintBusy}
+              onDone={['approach', 'code', 'test'].includes(tech.current.phase) ? finishProblem : undefined}
+              doneBusy={doneBusy}
               hintDisabled={phase !== 'listening'}
             />
             <Card size="small" title="Conversation" style={{ marginTop: 16 }}>

@@ -60,6 +60,7 @@ type Step =
   | 'thanks'
   | 'ended'
   | 'unavailable'
+  | 'planFailed'
   | 'error';
 
 const POLL_MS = 2500;
@@ -98,7 +99,25 @@ export const InterviewFlow: React.FC = () => {
   const auth = getAuth('candidate');
   const planReady = Boolean(status?.planReady && !status.planFailed);
 
+  // Practice mode (alan_configuration.mock_interview): no fullscreen, and
+  // switching away or copy / paste is allowed — still recorded.
+  const [mock, setMock] = useState(false);
+  const mockRef = useRef(false);
+  mockRef.current = mock;
+  const enterFullscreen = useCallback(() => {
+    if (!mockRef.current) document.documentElement.requestFullscreen?.().catch(() => undefined);
+  }, []);
+
   const onProctorEvent = useCallback((t: ProctoringEventType) => {
+    if (mockRef.current) {
+      const practice: Partial<Record<ProctoringEventType, string>> = {
+        tab_switch: 'Practice mode: switching tabs is allowed and noted in your session.',
+        window_blur: 'Practice mode: switching windows is allowed and noted in your session.',
+        paste: 'Practice mode: pasting is allowed and noted in your session.',
+      };
+      if (practice[t]) setProctorNote(practice[t] as string);
+      return;
+    }
     const labels: Partial<Record<ProctoringEventType, string>> = {
       tab_switch: 'Leaving the interview tab was recorded.',
       fullscreen_exit: 'Exiting fullscreen was recorded.',
@@ -157,6 +176,7 @@ export const InterviewFlow: React.FC = () => {
       return;
     }
     (async () => {
+      api.alanInterviewMode(trackChallengeId).then((m) => setMock(Boolean(m?.mockInterview))).catch(() => undefined);
       try {
         const current = await api.alanInterviewTestStatus(trackChallengeId);
         setTestStatus(current);
@@ -202,6 +222,25 @@ export const InterviewFlow: React.FC = () => {
       window.removeEventListener('pagehide', onPageHide);
     };
   }, [step, sessionId]);
+
+  // offline_plan 1.11: a failed plan offers "Try again" instead of a dead end.
+  const planFailedFrom = useRef<Step>('consent');
+  const [retryingPlan, setRetryingPlan] = useState(false);
+  const retryPlan = useCallback(async () => {
+    if (!sessionId) return;
+    setRetryingPlan(true);
+    setError(null);
+    try {
+      const s = await api.retryPlan(sessionId);
+      setStatus(s);
+      if (s.planFailed) setError('Preparing the interview failed again. Please try once more in a minute.');
+      else setStep(planFailedFrom.current);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setRetryingPlan(false);
+    }
+  }, [sessionId]);
 
   const routeByStatus = useCallback((s: SessionStatus) => {
     if (TERMINAL_STATUSES.includes(s)) {
@@ -286,7 +325,8 @@ export const InterviewFlow: React.FC = () => {
         setStatus(s);
         setPollError(null);
         if (s.planFailed) {
-          setStep('unavailable');
+          planFailedFrom.current = step as Step;
+          setStep('planFailed');
           return;
         }
         if (routeByStatus(s.status)) return;
@@ -332,7 +372,7 @@ export const InterviewFlow: React.FC = () => {
       void submitLivenessWithSnapshot(sessionId, r.videoEl, 'identity_check_face');
       if (resuming.current) {
         setFirstTurn(null);
-        document.documentElement.requestFullscreen?.().catch(() => undefined);
+        enterFullscreen();
         setStep((current) => current === 'device' ? 'room' : current);
       } else {
         setStep((current) => current === 'device' ? 'ready' : current);
@@ -358,7 +398,7 @@ export const InterviewFlow: React.FC = () => {
     if (!sessionId || !planReady) return;
     setBusy(true);
     setError(null);
-    document.documentElement.requestFullscreen?.().catch(() => undefined);
+    enterFullscreen();
     try {
       const res = await api.start(sessionId);
       setFirstTurn(res.turn);
@@ -486,7 +526,7 @@ export const InterviewFlow: React.FC = () => {
               }
             />
           )}
-          <IntroScreen testStatus={testStatus} busy={busy} warning={warning} onContinue={createSession} />
+          <IntroScreen testStatus={testStatus} busy={busy} warning={warning} onContinue={createSession} mock={mock} />
         </>
       );
       break;
@@ -516,6 +556,7 @@ export const InterviewFlow: React.FC = () => {
           missing={missing}
           onSubmit={submitDeviceCheck}
           onScreenShare={onScreenShare}
+          anySurface={mock}
           onSpeechCheck={sessionId ? (b) => api.speechCheck(sessionId, b) : undefined}
         />
       );
@@ -589,6 +630,16 @@ export const InterviewFlow: React.FC = () => {
       break;
     case 'ended':
       body = <MessageScreen status="info" title={endedTitle} subTitle={error ?? undefined} />;
+      break;
+    case 'planFailed':
+      body = (
+        <MessageScreen
+          status="warning"
+          title="Your interview could not be prepared"
+          subTitle={error ?? 'Something went wrong while Alan was preparing your questions. This is not caused by anything you did.'}
+          extra={<Button type="primary" loading={retryingPlan} onClick={retryPlan}>Try again</Button>}
+        />
+      );
       break;
     case 'unavailable':
       body = <MessageScreen status="warning" title="Interviewer unavailable" subTitle={ALAN_INTERVIEWER_UNAVAILABLE_MESSAGE} />;

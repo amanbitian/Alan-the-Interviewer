@@ -17,6 +17,7 @@ import {
   MenuOutlined,
   RocketOutlined,
   ConsoleSqlOutlined,
+  RiseOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useThemeMode } from '@/theme';
@@ -48,6 +49,7 @@ const items = [
       { key: '/admin/candidates', icon: <TeamOutlined />, label: 'Candidates' },
       { key: '/admin/challenges', icon: <TrophyOutlined />, label: 'Challenges' },
       { key: '/admin/tech/problems', icon: <CodeOutlined />, label: 'Problem bank' },
+      { key: '/admin/research', icon: <RiseOutlined />, label: 'Trending questions' },
       { key: '/admin/assignments', icon: <LinkOutlined />, label: 'Assignments' },
       { key: '/admin/calibration', icon: <CheckSquareOutlined />, label: 'Expert ratings' },
       { key: '/admin/resumes', icon: <FileSearchOutlined />, label: 'Resume Scorer' },
@@ -86,8 +88,17 @@ export const AppLayout: React.FC = () => {
       handlingAuth.current = true;
       try {
         const disabled = await fetchAuthDisabled();
-        if (disabled === true) return;
         const hadToken = !!getAuth('admin');
+        if (disabled === true) {
+          // offline_plan 1.12: with login off, a stored admin token still
+          // expires after 24 h and every admin call then answers 401. Without a
+          // token the backend uses the local admin, so drop it and reload once.
+          if (hadToken) {
+            setAuth(null, 'admin');
+            window.location.reload();
+          }
+          return;
+        }
         if (hadToken) setAuth(null, 'admin');
         const loc = locationRef.current;
         const next = encodeURIComponent(`${loc.pathname}${loc.search}`);

@@ -634,6 +634,14 @@ class BrainOrchestrator:
         # in-memory only, for the off-topic/protected-topic counter detection
         # below; never persisted.
         fast_eval_reasoning = ""
+        # Set by the silence branch; the meta-request path passes it on (and
+        # recounts it itself), so it must exist on every path. Without these two,
+        # every meta reply ("can you repeat that?", "one moment", no city named
+        # at the opening) crashed the turn with a 500.
+        opening_reasks = 0
+        # Same for the persist payload: the meta-request path takes it and hands it
+        # back unchanged when it falls through; every later path builds its own.
+        persist = None
         # M4 v13 bookkeeping for this turn (None on the legacy and domain paths):
         # the directives sent to the prompt, the post-processed ack, and the
         # hydrated per-session ack state the §3-ack prepend promotes into.

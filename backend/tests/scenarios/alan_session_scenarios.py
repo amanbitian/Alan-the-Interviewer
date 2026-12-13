@@ -431,6 +431,35 @@ def scenario_record_consent():
 
 
 @scenario
+def scenario_mock_interview_records_but_does_not_count():
+    # Mock interview: leaving the tab, fullscreen, switching windows and copy /
+    # paste are allowed — recorded in the audit log, never counted.
+    import alan.mock_mode as mock_mode
+
+    u = new_user()
+    sid = make_session(u)
+    real = mock_mode.is_mock_challenge
+    mock_mode.is_mock_challenge = lambda tc: True
+    try:
+        SVC.record_proctoring_event(sid, u, "tab_switch")
+        SVC.record_proctoring_event(sid, u, "fullscreen_exit")
+        SVC.record_proctoring_event(sid, u, "paste", "120 characters")
+        SVC.record_proctoring_event(sid, u, "window_blur", "window lost focus")
+        SVC.record_proctoring_event(sid, u, "camera_disabled")
+    finally:
+        mock_mode.is_mock_challenge = real
+    s = load(sid)
+    assert (s.tab_switch_count, s.fullscreen_exit_count) == (None, None)
+    assert audits(sid) == [
+        ("session.tab_switch", {"mockInterview": True}, "candidate", str(u)),
+        ("session.fullscreen_exit", {"mockInterview": True}, "candidate", str(u)),
+        ("session.paste", {"mockInterview": True, "detail": "120 characters"}, "candidate", str(u)),
+        ("session.window_blur", {"mockInterview": True, "detail": "window lost focus"}, "candidate", str(u)),
+        ("session.camera_disabled", {}, "candidate", str(u)),
+    ], audits(sid)
+
+
+@scenario
 def scenario_proctoring_counters():
     u = new_user()
     sid = make_session(u)
@@ -1025,6 +1054,33 @@ def scenario_abandon_stale_sessions():
     assert ("session.abandoned", {"reason": "timeout", "turn_count": 1}, "system", None) in audits(old)
     assert load(edge).status == "in_progress" and load(fresh).status == "in_progress" and load(old_ready).status == "ready"
     assert svc.abandon_stale_in_progress_sessions(now) == 0
+
+
+@scenario
+def scenario_stale_sweep_measures_from_last_turn_in_improved_mode():
+    # offline_plan 1.3: a session created long ago but answered recently is
+    # not stale; one with no turn for 24 h still is.
+    import os
+    from alan import config
+
+    os.environ["ALAN_FIDELITY_MODE"] = "improved"
+    config.get_properties.cache_clear()
+    try:
+        u = new_user()
+        now = datetime.utcnow()
+        active = make_session(u, "in_progress", created_at=now - timedelta(hours=30))
+        idle = make_session(u, "in_progress", created_at=now - timedelta(hours=30))
+        with db_session() as s:
+            s.add(AlanInterviewTurn(id=str(uuid.uuid4()), session_id=active, sequence_num=1, role="interviewer",
+                                    content_text="q", created_at=now - timedelta(hours=1)))
+            s.add(AlanInterviewTurn(id=str(uuid.uuid4()), session_id=idle, sequence_num=1, role="interviewer",
+                                    content_text="q", created_at=now - timedelta(hours=26)))
+        AbandonStaleSessionsService().abandon_stale_in_progress_sessions(now)
+        assert load(active).status == "in_progress"
+        assert load(idle).status == "abandoned"
+    finally:
+        os.environ["ALAN_FIDELITY_MODE"] = "production"
+        config.get_properties.cache_clear()
 
 
 # ═══════════════════════════ Liveness / snapshots / telemetry ═════════════════

@@ -36,6 +36,7 @@ from sqlalchemy import func, select, update
 
 from alan.container import Container
 from alan.db import db_session
+from alan.config import get_properties
 from alan.errors import BadRequestError, ForbiddenError, NotFoundError, UnprocessableEntityError
 from alan.metrics import record_stt_outage
 from alan.models.alan import (
@@ -320,6 +321,8 @@ class SessionService:
 
         tech_context = Container.get(TechTrackResolver).resolve(track_challenge.track_challenge_id)
         domain_context = None if tech_context else self.domain_track.resolve(track_challenge.track_challenge_id)
+        if get_properties().improved and not tech_context and not domain_context:
+            self._refuse_unready_track(track_challenge.track_challenge_id)
         if tech_context:
             interview_type = ALAN_TECH_INTERVIEW_TYPE
         else:
@@ -400,6 +403,39 @@ class SessionService:
         )
 
         return saved
+
+    def _refuse_unready_track(self, track_challenge_id: Optional[int]) -> None:
+        """Preflight (improved mode): a challenge set up for a technical or
+        domain interview whose prompts are not all active used to fall back to
+        the general screen without telling anyone, so the candidate sat the
+        wrong assessment. Refuse to start it instead, naming what is missing."""
+        from alan.services.alan.brain.prompt_store import PromptStore
+        from alan.tech.constants import REQUIRED_TECH_PROMPT_KEYS
+        from alan.services.alan.domain_track_resolver import REQUIRED_DOMAIN_PROMPT_KEYS
+
+        if track_challenge_id is None:
+            return
+        store = Container.get(PromptStore)
+        try:
+            config = store.get_challenge_alan_configuration(track_challenge_id) or {}
+        except Exception:  # noqa: BLE001 - lookup failure keeps the old behaviour
+            return
+        if not isinstance(config, dict):
+            return
+        tech = config.get("technical_interview")
+        domain = config.get("domain_interview")
+        if isinstance(tech, dict) and tech.get("enabled") is not False:
+            kind, keys = "technical", list(REQUIRED_TECH_PROMPT_KEYS)
+        elif isinstance(domain, dict) and str(domain.get("domain") or "").strip():
+            kind, keys = "domain expertise", list(REQUIRED_DOMAIN_PROMPT_KEYS)
+        else:
+            return
+        missing = [k for k in keys if not store.has_active_system_prompts([k], track_challenge_id)]
+        detail = f"inactive prompts: {', '.join(missing)}" if missing else "its configuration is incomplete"
+        logger.error("[SessionService] refusing %s interview for challenge %s: %s", kind, track_challenge_id, detail)
+        raise UnprocessableEntityError(
+            f"This {kind} interview is not ready to start ({detail}). Please tell the organiser."
+        )
 
     def get_status(self, session_id: str, user_id: int) -> dict[str, Any]:
         """Returns session status in a shape suitable for candidate polling
@@ -558,10 +594,16 @@ class SessionService:
         device switches) is captured in the audit log only — visible in the
         reviewer Audit Log tab.
         """
-        self.load_for_candidate(session_id, user_id)
+        session = self.load_for_candidate(session_id, user_id)
         audit_payload: dict[str, Any] = {}
 
-        counter_field_by_event = {
+        from alan.mock_mode import MOCK_RECORD_ONLY, is_mock_challenge
+
+        mock = event_type in MOCK_RECORD_ONLY and is_mock_challenge(getattr(session, "track_challenge_id", None))
+        if mock:
+            # Mock interview: allowed, so recorded but not counted against them.
+            audit_payload["mockInterview"] = True
+        counter_field_by_event = {} if mock else {
             "tab_switch": "tabSwitchCount",
             "fullscreen_exit": "fullscreenExitCount",
             "external_screen": "externalScreenCount",

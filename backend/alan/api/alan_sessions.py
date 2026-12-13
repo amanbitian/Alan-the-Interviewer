@@ -730,6 +730,23 @@ def get_alan_session_status(request: Request, sessionId: SessionId, user: dict =
     return respond(GetAlanSessionStatusResponse, result, request=request)
 
 
+# ── POST /alan/sessions/:sessionId/retry-plan ────────────────────────────────
+# offline_plan 1.11: a failed plan used to leave the candidate on a screen with
+# no way forward. "Try again" re-queues preparation. It runs in the request (not
+# a background thread), so the status the next poll sees is already "queued".
+@router.post("/alan/sessions/{sessionId}/retry-plan")
+def retry_alan_session_plan(request: Request, sessionId: SessionId, user: dict = Depends(get_current_user)):
+    user_id = require_user_id(user)
+    session = service("SessionService").load_for_candidate(sessionId, user_id)
+    terminal = {"completed", "failed", "abandoned", "processing"}
+    if session.status in terminal:
+        raise BadRequestError("This interview can no longer be prepared again.")
+    if session.plan_generation_status == "failed":
+        service("ClaimExtractionService").enqueue(sessionId)
+    result = service("SessionService").get_status(sessionId, user_id)
+    return respond(GetAlanSessionStatusResponse, result, request=request)
+
+
 # ── POST /alan/sessions/:sessionId/turns ─────────────────────────────────────
 @router.post("/alan/sessions/{sessionId}/turns")
 def submit_alan_turn(

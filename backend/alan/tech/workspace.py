@@ -13,6 +13,7 @@ import time
 from typing import Any, Optional
 
 from sqlalchemy import desc, func, select
+from sqlalchemy.exc import IntegrityError
 
 from alan.container import Container
 from alan.db import db_session
@@ -50,6 +51,10 @@ class TechWorkspace:
         self._run_lock = threading.Lock()
         self._observer_busy: set[str] = set()
         self._observer_lock = threading.Lock()
+        # Snapshot numbering is `latest + 1`; one writer per section at a time
+        # (the unique index on (session, section, seq) backs this up).
+        self._snapshot_locks: dict[str, threading.Lock] = {}
+        self._snapshot_locks_guard = threading.Lock()
 
     # ── guards ────────────────────────────────────────────────────────────
     def _current_code_section(self, session_id: str, user_id: int, section_id: Optional[str]) -> tuple[Any, dict, dict]:
@@ -92,6 +97,22 @@ class TechWorkspace:
         return self._insert_snapshot(session_id, section, language, code, paste_chars, keystrokes, reason)
 
     def _insert_snapshot(
+        self, session_id: str, section: dict, language: str, code: str, paste_chars: int, keystrokes: int, reason: str
+    ) -> dict[str, Any]:
+        sid = section["sectionId"]
+        with self._snapshot_locks_guard:
+            lock = self._snapshot_locks.setdefault(f"{session_id}:{sid}", threading.Lock())
+        with lock:
+            for attempt in range(3):
+                try:
+                    return self._insert_snapshot_once(session_id, section, language, code, paste_chars, keystrokes, reason)
+                except IntegrityError:
+                    # Another process took this number first; read the latest again.
+                    if attempt == 2:
+                        raise
+        raise AssertionError("unreachable")
+
+    def _insert_snapshot_once(
         self, session_id: str, section: dict, language: str, code: str, paste_chars: int, keystrokes: int, reason: str
     ) -> dict[str, Any]:
         sid = section["sectionId"]

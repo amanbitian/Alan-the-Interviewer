@@ -157,6 +157,17 @@ def guard_status() -> dict[str, Any]:
             "lastBlocked": _guard["last"]}
 
 
+def _live_research_thread() -> bool:
+    """The one exception to strict offline: the thread of a research run the
+    operator started with "Go live", while its window is open (alan.research.live)."""
+    try:
+        from alan.research.live import thread_may_go_online
+
+        return thread_may_go_online()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _refuse(host: Any, what: str) -> None:
     _guard["blocked"] += 1
     _guard["last"] = str(host)
@@ -176,17 +187,19 @@ def install_offline_guard() -> bool:
         return address[0] if isinstance(address, tuple) and address else None
 
     def connect(self, address):  # noqa: ANN001
-        if self.family in (socket.AF_INET, socket.AF_INET6) and not is_local_host(_host(address)):
+        if self.family in (socket.AF_INET, socket.AF_INET6) and not is_local_host(_host(address)) \
+                and not _live_research_thread():
             _refuse(_host(address), "connection")
         return real_connect(self, address)
 
     def connect_ex(self, address):  # noqa: ANN001
-        if self.family in (socket.AF_INET, socket.AF_INET6) and not is_local_host(_host(address)):
+        if self.family in (socket.AF_INET, socket.AF_INET6) and not is_local_host(_host(address)) \
+                and not _live_research_thread():
             _refuse(_host(address), "connection")
         return real_connect_ex(self, address)
 
     def getaddrinfo(host, *args, **kwargs):  # noqa: ANN001
-        if not is_local_host(host):
+        if not is_local_host(host) and not _live_research_thread():
             _refuse(host, "name lookup")
         return real_getaddrinfo(host, *args, **kwargs)
 

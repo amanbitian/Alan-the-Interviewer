@@ -333,6 +333,10 @@ from alan.api import sql_practice as sql_practice_api  # noqa: E402 - local addi
 
 app.include_router(sql_practice_api.router)
 
+from alan.api import research as research_api  # noqa: E402 - local addition (live question research)
+
+app.include_router(research_api.router)
+
 
 # ── SPA (frontend/dist) with fallback for non-/api paths ─────────────────────
 @app.get("/{full_path:path}", include_in_schema=False)

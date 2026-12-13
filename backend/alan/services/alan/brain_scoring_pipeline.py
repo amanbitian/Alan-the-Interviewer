@@ -2749,6 +2749,9 @@ def resolve_integrity_dimension(
     }
 
 
+TRACKER_UNAVAILABLE = "tracker_unavailable"
+
+
 def build_identity_signals(session: Any, samples: Sequence[Any]) -> dict[str, Any]:
     """Aggregate Track A (Identity) signals from the per-check rows. Reads the
     denormalised multiple_faces_seen / virtual_background_active columns +
@@ -2774,6 +2777,15 @@ def build_identity_signals(session: Any, samples: Sequence[Any]) -> dict[str, An
     confidence_count = 0
     multiple_faces_instances = 0
     virtual_background_instances = 0
+
+    if get_properties().improved:
+        # Local fix (offline_plan 1.10): a check the browser sent as
+        # `tracker_unavailable` means the face tracker never loaded, so it says
+        # nothing about the face. Counting it as "not visible" scored a
+        # consenting candidate with a working camera as an absent face (and the
+        # session FAKE). It is "no data": left out, so too few real checks
+        # falls to the scorer's 3 / unclear gate instead.
+        samples = [s for s in samples if _nn(getattr(s, "challenge_type", None), "") != TRACKER_UNAVAILABLE]
 
     for s in samples:
         if s.multiple_faces_seen == 1:

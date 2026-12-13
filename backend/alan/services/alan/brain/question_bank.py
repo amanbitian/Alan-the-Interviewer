@@ -90,6 +90,12 @@ def question_bank(alan_config: Any) -> list[dict[str, str]]:
     if not get_properties().improved or not isinstance(alan_config, dict):
         return []
     raw = alan_config.get("question_bank") or alan_config.get("questionBank")
+    if raw == "trending":
+        # Local addition: questions stored by live research (alan.research),
+        # chosen with `trending: {company, role, count, round_types}`.
+        from alan.research.service import bank_from_spec
+
+        raw = bank_from_spec(alan_config.get("trending"))
     if not isinstance(raw, list):
         return []
     out: list[dict[str, str]] = []

@@ -292,6 +292,9 @@ export const api = {
     ),
 
   // ── alan_interview launcher ───────────────────────────────────────────────
+  /** Practice mode for this interview (no fullscreen; switching and copy/paste allowed but recorded). */
+  alanInterviewMode: (trackChallengeId: number) =>
+    request<{ mockInterview: boolean }>('GET', `/api/alan_interview/${trackChallengeId}/mode`),
   alanInterviewTestStatus: (trackChallengeId: number) =>
     request<T.AlanInterviewTestStatusResponse>(
       'GET',
@@ -317,6 +320,9 @@ export const api = {
     request<T.CreateAlanSessionResponse>('POST', '/api/alan/sessions', { body }),
   sessionStatus: (sessionId: string) =>
     request<T.GetAlanSessionStatusResponse>('GET', `/api/alan/sessions/${enc(sessionId)}/status`),
+  /** Re-queue a failed interview plan (offline_plan 1.11). */
+  retryPlan: (sessionId: string) =>
+    request<T.GetAlanSessionStatusResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/retry-plan`),
   consent: (sessionId: string, body: T.SubmitAlanConsentBody) =>
     request<T.SubmitAlanConsentResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/consent`, { body }),
   deviceCheck: (sessionId: string, body: T.SubmitAlanDeviceCheckBody) =>

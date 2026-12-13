@@ -105,6 +105,20 @@ _LEADING_RE = re.compile(
 # "Sure, let me look" after the offer to fix failing tests: they are fixing it.
 _WILL_FIX_RE = re.compile(r"\b(?:yes|yeah|sure|ok(?:ay)?|let me|i'?ll (?:look|fix|check|try)|looking|fixing|one sec)\b", re.I)
 
+_TEST_WORDS_RE = re.compile(
+    r"\b(?:tests?|testing|cases?|examples?|inputs?|empty|edge|null|none|zero|negative|duplicates?|large|assert|expect(?:ed)?|boundary)\b",
+    re.I,
+)
+
+
+def _is_test_answer(text: str) -> bool:
+    """A spoken description of how they would test, not "let me run it"."""
+    words = text.split()
+    if len(words) < 8:
+        return False
+    return bool(_TEST_WORDS_RE.search(text))
+
+
 # Sentences that are themselves the ask ("Walk me through…", "Tell me how…").
 _PROMPT_START_RE = re.compile(r"(?:walk me|tell me|describe|explain|talk me|pick|imagine|suppose|say)\b", re.I)
 
@@ -393,6 +407,48 @@ class TechBrain:
             self._done_at[session_id] = time.time()
             lock.release()
 
+    def request_done(self, session_id: str, user_id: int) -> dict[str, Any]:
+        """The candidate pressed "I'm finished" in the editor (offline_plan 5.4):
+        the same as saying "I'm done" while coding, without relying on speech."""
+        from alan.services.alan.orchestrator_service import OrchestratorService
+        from alan.services.alan.types.enums import SessionStatus
+
+        orch = Container.get(OrchestratorService)
+        session = orch.session.load_for_candidate(session_id, user_id)
+        if session.status != SessionStatus.IN_PROGRESS.value:
+            return {"turn": None, "state": self.public_state(session_id)}
+        lock = self._lock(session_id)
+        if not lock.acquire(timeout=20):
+            return {"turn": None, "state": self.public_state(session_id)}
+        try:
+            plan = load_tech_plan(session_id)
+            row = self._state_row(session_id)
+            ts = dict(row.tech_state) if isinstance(row.tech_state, dict) and row.tech_state.get("v") else None
+            if ts is None or ts.get("done"):
+                return {"turn": None, "state": self.public_state(session_id)}
+            sec = plan["sections"][ts["sectionIdx"]]
+            if sec["type"] not in CODE_SECTIONS or ts.get("phase") not in (PHASE_APPROACH, PHASE_CODE, PHASE_TEST):
+                return {"turn": None, "state": self.public_state(session_id, plan=plan, ts=ts)}
+            ss = section_state(ts, sec["sectionId"], sec.get("problemId"))
+            problem = problem_bank.section_problem(sec) or {}
+            out = self._after_done(session_id, plan, ts, sec, ss, problem)
+            speech = out.get("speech") or ""
+            if speech:
+                ts["lastAlanAt"], ts["lastAlanText"] = now_ms(), speech
+            self._write_tech_state(session_id, ts)
+            self._audit(session_id, "tech.done_button", {"sectionId": sec["sectionId"], "action": out.get("action")})
+            turn = None
+            if speech:
+                cur = plan["sections"][min(ts["sectionIdx"], len(plan["sections"]) - 1)]
+                turn = orch.emit_interviewer_turn(
+                    session, f"brain_{cur['sectionId']}_{out.get('action')}", cur["sectionId"], _gate(speech),
+                    complete=bool(out.get("complete")),
+                )
+            return {"turn": turn, "state": self.public_state(session_id, plan=plan, ts=ts)}
+        finally:
+            self._done_at[session_id] = time.time()
+            lock.release()
+
     # ── candidate turn ────────────────────────────────────────────────────
     def _on_candidate(self, session_id: str, session: Any, plan: dict, ts: dict, text: str) -> dict[str, Any]:
         sec = plan["sections"][ts["sectionIdx"]]
@@ -494,6 +550,25 @@ class TechBrain:
             if phase == PHASE_CLARIFY:
                 set_phase(ts, sec["sectionId"], PHASE_APPROACH)
             return self._approach_next(ts, sec, ss, problem, "", None)
+        if (
+            get_properties().improved
+            and phase == PHASE_TEST
+            and "test" in ss["asked"]
+            and "test_answered" not in ss["asked"]
+            and "fix_tests" not in ss["asked"]
+            and intent != "question"
+            and _is_test_answer(text)
+        ):
+            # Local fix (offline_plan 5.1): Alan asked "how would you test
+            # this?" and the candidate answered out loud. The test phase is a
+            # quiet phase, so that answer used to get silence; take it as the
+            # answer and move on.
+            ss["asked"].append("test_answered")
+            ss["verbalTestPlan"] = clean_text(text, 60)
+            edge = edge_case_mention(text)
+            if edge and edge not in ss["edgeCasesRaised"]:
+                ss["edgeCasesRaised"].append(edge)
+            return self._after_done(session_id, plan, ts, sec, ss, problem)
         if phase in QUIET_PHASES and intent != "question":
             # Thinking aloud while coding: Alan stays quiet, and that decision
             # needs no model. Questions, hints and "I'm done" were handled

@@ -117,7 +117,12 @@ class AlanTechSection(Base):
 
 class AlanCodeSnapshot(Base):
     __tablename__ = "alan_code_snapshots"
-    __table_args__ = (Index("idx_code_snapshots_session", "session_id", "section_id", "seq"),)
+    __table_args__ = (
+        Index("idx_code_snapshots_session", "session_id", "section_id", "seq"),
+        # Two concurrent saves used to read the same `max + 1`; the database now
+        # refuses the duplicate (added to existing databases by init_db).
+        Index("uq_code_snapshots_seq", "session_id", "section_id", "seq", unique=True),
+    )
 
     id: Mapped[str] = uuid_pk()
     session_id: Mapped[str] = mapped_column(

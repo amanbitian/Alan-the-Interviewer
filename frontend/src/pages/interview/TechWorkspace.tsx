@@ -10,7 +10,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Collapse, Empty, Select, Space, Tag, Tooltip, Typography } from 'antd';
-import { BulbOutlined, CaretRightOutlined, CheckCircleTwoTone, CloseCircleTwoTone } from '@ant-design/icons';
+import { BulbOutlined, CaretRightOutlined, CheckCircleTwoTone, CheckOutlined, CloseCircleTwoTone } from '@ant-design/icons';
 import CodeMirror, { EditorView } from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
 import { javascript } from '@codemirror/lang-javascript';
@@ -22,6 +22,7 @@ import { useThemeMode } from '@/theme';
 const { Text, Title, Paragraph } = Typography;
 
 const SNAPSHOT_DEBOUNCE_MS = 3000;
+const SNAPSHOT_DEBOUNCE_NEAR_LIMIT_MS = 500;
 const LANG_LABEL: Record<TechLanguage, string> = { python: 'Python', javascript: 'JavaScript', sql: 'SQL' };
 
 const fmt = (v: unknown) => {
@@ -80,9 +81,12 @@ export const TechEditor: React.FC<{
   onTyping: (at: number) => void;
   onHint: () => void;
   hintBusy?: boolean;
+  /** "I'm finished" with this problem (saves the code first). */
+  onDone?: () => void;
+  doneBusy?: boolean;
   /** Alan is speaking or thinking: a hint request would be dropped. */
   hintDisabled?: boolean;
-}> = ({ sessionId, state, disabled, onTyping, onHint, hintBusy, hintDisabled }) => {
+}> = ({ sessionId, state, disabled, onTyping, onHint, hintBusy, hintDisabled, onDone, doneBusy }) => {
   const { mode } = useThemeMode();
   const cur = state.current;
   const problem = cur.problem;
@@ -158,9 +162,12 @@ export const TechEditor: React.FC<{
       keystrokes.current += 1;
       onTyping(Date.now());
       if (pending.current) window.clearTimeout(pending.current);
-      pending.current = window.setTimeout(() => void flush('debounce', value), SNAPSHOT_DEBOUNCE_MS);
+      // offline_plan 5.4: in the last minute save almost at once, so the code
+      // stored when the section's time runs out is what was on screen.
+      const wait = cur.minutesLeft <= 1 ? SNAPSHOT_DEBOUNCE_NEAR_LIMIT_MS : SNAPSHOT_DEBOUNCE_MS;
+      pending.current = window.setTimeout(() => void flush('debounce', value), wait);
     },
-    [flush, language, onTyping]
+    [cur.minutesLeft, flush, language, onTyping]
   );
 
   const switchLanguage = useCallback(
@@ -189,6 +196,11 @@ export const TechEditor: React.FC<{
       setRunning(false);
     }
   }, [code, flush, language, sessionId]);
+
+  const finish = useCallback(async () => {
+    await flush('final');
+    onDone?.();
+  }, [flush, onDone]);
 
   const extensions = useMemo(
     () => [
@@ -233,6 +245,13 @@ export const TechEditor: React.FC<{
           <Button type="primary" size="small" icon={<CaretRightOutlined />} onClick={runTests} loading={running} disabled={disabled}>
             Run tests
           </Button>
+          {onDone && (
+            <Tooltip title="Tell Alan you have finished this problem.">
+              <Button size="small" icon={<CheckOutlined />} onClick={finish} loading={doneBusy} disabled={disabled || hintDisabled}>
+                I&apos;m finished
+              </Button>
+            </Tooltip>
+          )}
         </Space>
       }
     >

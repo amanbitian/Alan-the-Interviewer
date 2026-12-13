@@ -16,6 +16,11 @@ import tempfile  # noqa: E402
 
 os.environ.setdefault("ALAN_VOICE_STORE_DIR", tempfile.mkdtemp(prefix="alan-voices-test-"))
 os.environ.setdefault("ALAN_VOICE_IMPORT_LEGACY", "false")
+# Candidate code runs only in Docker on Windows (the app refuses to run it
+# unjailed there), so test the runner the way main.py runs it. These tests
+# still need Docker Desktop to be running.
+if os.name == "nt":
+    os.environ.setdefault("ALAN_TECH_SANDBOX", "docker")
 
 import pytest  # noqa: E402
 

@@ -64,6 +64,41 @@ Resume evaluation uses Alan's configured model only when it is served on loopbac
 
 Market snapshots are manually imported JSON arrays of job postings with `title`, `description`, and optional `employer` fields. Alan deduplicates postings and reports the sample date, size, and employer count. The resulting frequencies describe the sample. If you replace the model behind a stable endpoint alias, update `ALAN_RESUME_MODEL_REVISION` to invalidate cached semantic judgments.
 
+## Trending questions and mock interviews
+
+Alan stays offline. **Admin → Trending questions** is the only place it goes online, and only
+when you press **Go live**: that one search starts a local SearXNG container (DuckDuckGo through
+`ddgs` if Docker or SearXNG is not available; neither needs an API key), reads up to 8 public pages
+about the company and role, has the local model list the questions those pages report (each one is
+checked against the page text, so invented questions are dropped), saves them with their source
+links, then stops the container and goes offline again. Nothing runs on a timer. Sites behind a
+login or that forbid automated reading (Glassdoor, LinkedIn, Blind, LeetCode) are skipped, and so
+are sites that refuse automated readers. `ALAN_LIVE_RESEARCH=false` removes the option.
+
+Install the backup search with `python -m pip install -e ".[research]"`. The first live search
+downloads the `searxng/searxng` image. To use a SearXNG you already run, set `ALAN_SEARXNG_URL`.
+
+Use the saved questions offline in a challenge's configuration:
+
+```json
+{
+  "mock_interview": true,
+  "question_bank": "trending",
+  "trending": {"company": "Google", "role": "Backend Engineer", "count": 10}
+}
+```
+
+`question_bank: "trending"` applies on the domain track. On the technical track, give a
+`tech_discussion` section `"questions": "trending"` (optionally `round_types`, e.g.
+`["system_design"]`). Questions switched off on the Trending questions page are not used.
+
+`mock_interview: true` makes it a practice interview: no fullscreen, any screen-share surface,
+and switching tabs or windows and copy/cut/paste are allowed. They are still recorded (Audit Log on
+the session page, with `mockInterview: true`; only character counts, never clipboard text), but
+they do not raise the integrity counters that feed the proctoring score. Copy/cut/paste and window
+switches are now recorded in normal interviews too, where tab switches and fullscreen exits still
+count as before.
+
 ## Run locally
 
 Requires Python 3.11+, Node/npm and a compatible LLM service. The macOS local runner uses

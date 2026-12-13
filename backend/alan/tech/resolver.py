@@ -67,6 +67,12 @@ def normalize_tech_config(raw: dict[str, Any]) -> dict[str, Any]:
         for key in ("problem_ids", "topics"):
             if isinstance(sec.get(key), list):
                 entry[key] = [str(v) for v in sec[key] if v]
+        if sec["type"] == "tech_discussion" and sec.get("questions") == "trending":
+            # Local addition: questions found by live research and stored in the
+            # database (alan.research), most-mentioned first. Read offline.
+            from alan.research.service import bank_from_spec
+
+            sec = {**sec, "questions": bank_from_spec(sec.get("trending") or raw.get("trending"))}
         if sec["type"] == "tech_discussion" and isinstance(sec.get("questions"), list):
             # Local addition: a recruiter question bank for the verbal technical
             # screen; each question becomes its own discussion section (plan.py).

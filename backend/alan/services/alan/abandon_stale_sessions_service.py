@@ -13,6 +13,7 @@ from typing import Optional
 
 from sqlalchemy import func, select
 
+from alan.config import get_properties
 from alan.container import Container
 from alan.db import db_session
 from alan.models.alan import AlanInterviewSession, AlanInterviewTurn
@@ -108,6 +109,11 @@ class AbandonStaleSessionsService:
             try:
                 from alan.services.alan.orchestrator_service import OrchestratorService
 
+                if get_properties().improved and _active_since(session.id, cutoff):
+                    # offline_plan 1.3: reloading no longer abandons a session,
+                    # so "stale" is measured from the last turn, not creation.
+                    skipped += 1
+                    continue
                 if OrchestratorService.reached_sign_off(session.id):
                     # Improved mode: Alan already gave the sign-off, so the
                     # interview is finished; complete and score it instead of
@@ -150,3 +156,18 @@ class AbandonStaleSessionsService:
             f"total={len(stale)} cutoff={_iso(cutoff)}"
         )
         return abandoned
+
+
+def _active_since(session_id: str, cutoff: datetime) -> bool:
+    """True when the session has a turn newer than `cutoff`."""
+    with db_session() as s:
+        last = s.scalar(
+            select(func.max(AlanInterviewTurn.created_at)).where(AlanInterviewTurn.session_id == session_id)
+        )
+    if last is None:
+        return False
+    if last.tzinfo is None and cutoff.tzinfo is not None:
+        last = last.replace(tzinfo=cutoff.tzinfo)
+    elif last.tzinfo is not None and cutoff.tzinfo is None:
+        cutoff = cutoff.replace(tzinfo=last.tzinfo)
+    return last >= cutoff

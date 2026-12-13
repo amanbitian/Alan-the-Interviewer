@@ -211,6 +211,27 @@ export function useIntegrity(opts: {
     document.addEventListener('visibilitychange', onVis);
     cleanups.push(() => document.removeEventListener('visibilitychange', onVis));
 
+    // Another window or app took focus while this tab stayed visible (a tab
+    // switch is reported above as tab_switch, so it is not counted twice).
+    const onBlur = () => {
+      window.setTimeout(() => {
+        if (document.visibilityState === 'visible' && !document.hasFocus()) report('window_blur', 'window lost focus');
+      }, 200);
+    };
+    window.addEventListener('blur', onBlur);
+    cleanups.push(() => window.removeEventListener('blur', onBlur));
+
+    // Copy / cut / paste: only the size is recorded, never the text.
+    const onClip = (kind: 'copy' | 'cut' | 'paste') => (e: ClipboardEvent) => {
+      const n = kind === 'paste'
+        ? e.clipboardData?.getData('text')?.length ?? 0
+        : window.getSelection()?.toString().length ?? 0;
+      report(kind, `${n} characters`);
+    };
+    const clipHandlers = (['copy', 'cut', 'paste'] as const).map((k) => [k, onClip(k)] as const);
+    clipHandlers.forEach(([k, h]) => document.addEventListener(k, h, true));
+    cleanups.push(() => clipHandlers.forEach(([k, h]) => document.removeEventListener(k, h, true)));
+
     // Fullscreen exits
     const onFs = () => {
       if (!document.fullscreenElement) report('fullscreen_exit');
