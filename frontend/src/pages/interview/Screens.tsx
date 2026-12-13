@@ -247,35 +247,35 @@ type SpeechTest =
 
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
-export const DeviceCheckScreen: React.FC<{
+export interface SpeechCheckStatus {
+  /** The sentence was understood. */
+  ok: boolean;
+  /** A test is recording or being checked. */
   busy: boolean;
-  error?: string | null;
-  missing?: string[];
-  onSubmit: (r: DeviceCheckResult) => void;
-  /** Fired the moment an entire-screen share starts (screen snapshots begin here). */
-  onScreenShare?: (stream: MediaStream) => void;
-  /**
-   * Sends one spoken sentence through the recognition the interview will use.
-   * When given, the candidate cannot continue until the sentence was understood
-   * — a working microphone level alone does not prove Alan can hear words.
-   */
-  onSpeechCheck?: (body: CheckAlanSpeechBody) => Promise<CheckAlanSpeechResponse>;
-  /** Practice interview: a window or tab share is accepted too. */
-  anySurface?: boolean;
-}> = ({ busy, error, missing, onSubmit, onScreenShare, onSpeechCheck, anySurface }) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [stream, setStream] = useState<MediaStream | null>(null);
-  const [screen, setScreen] = useState<MediaStream | null>(null);
-  const [screenNote, setScreenNote] = useState<string | null>(null);
-  const [mediaError, setMediaError] = useState<string | null>(null);
-  const [level, setLevel] = useState(0);
-  const [peak, setPeak] = useState(0);
-  const [speakerOk, setSpeakerOk] = useState<boolean | null>(null);
-  const [resolution, setResolution] = useState<string | undefined>();
+  /** Two attempts failed: the candidate may go on, with a warning. */
+  skippable: boolean;
+}
+
+/**
+ * The spoken-sentence test: the candidate reads one sentence and it goes
+ * through the recognition the interview will use. A working microphone level
+ * alone does not prove Alan can hear words. Shared by the assigned interview's
+ * device check and the mock interview.
+ */
+export const SpeechCheck: React.FC<{
+  stream: MediaStream | null;
+  onSpeechCheck: (body: CheckAlanSpeechBody) => Promise<CheckAlanSpeechResponse>;
+  onChange?: (status: SpeechCheckStatus) => void;
+}> = ({ stream, onSpeechCheck, onChange }) => {
   const [speech, setSpeech] = useState<SpeechTest>({ state: 'idle' });
   const [speechFails, setSpeechFails] = useState(0);
   const speechCap = useRef<AnswerCapture | null>(null);
-  const ni = networkInfo();
+  const micOk = Boolean(stream?.getAudioTracks().some((t) => t.readyState === 'live'));
+  const speechOk = speech.state === 'done' && speech.result.usable;
+  const speechBusy = speech.state === 'listening' || speech.state === 'checking';
+  // The test must not be a dead end: after two failed attempts the candidate may
+  // go on, with a plain warning that Alan may not understand them.
+  const speechSkippable = !speechOk && speechFails >= 2;
 
   useEffect(
     () => () => {
@@ -285,8 +285,12 @@ export const DeviceCheckScreen: React.FC<{
     []
   );
 
+  useEffect(() => {
+    onChange?.({ ok: speechOk, busy: speechBusy, skippable: speechSkippable });
+  }, [onChange, speechOk, speechBusy, speechSkippable]);
+
   const runSpeechTest = () => {
-    if (!stream || !onSpeechCheck || speechCap.current) return;
+    if (!stream || speechCap.current) return;
     setSpeech({ state: 'listening', heard: '' });
     let finished = false;
     let hardStop = 0;
@@ -332,6 +336,99 @@ export const DeviceCheckScreen: React.FC<{
     hardStop = window.setTimeout(() => void finishTest(), 15000);
     cap.start();
   };
+
+  return (
+    <div>
+      <Check
+        ok={speech.state === 'done' ? speech.result.usable : speech.state === 'error' ? false : null}
+        label={
+          <span>
+            <MessageOutlined /> Speech test
+          </span>
+        }
+        extra={
+          <Button
+            size="small"
+            onClick={runSpeechTest}
+            disabled={!micOk || speechBusy}
+            loading={speech.state === 'checking'}
+          >
+            {speech.state === 'idle' ? 'Start' : speech.state === 'listening' ? 'Listening…' : 'Try again'}
+          </Button>
+        }
+      />
+      <Text type="secondary" style={{ fontSize: 12 }}>
+        Press Start and say: “{SPEECH_TEST_SENTENCE}”.
+      </Text>
+      {speech.state === 'listening' && speech.heard && (
+        <div>
+          <Text type="secondary">{speech.heard}</Text>
+        </div>
+      )}
+      {speech.state === 'error' && <Alert style={{ marginTop: 8 }} type="error" showIcon message={speech.message} />}
+      {speech.state === 'done' && speech.result.usable && (
+        <div style={{ marginTop: 4 }}>
+          <Text>Heard: “{speech.result.heardText}”</Text>
+          <br />
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            {speech.result.heardBy === 'whisper'
+              ? `Recognised on this server${
+                  speech.result.sttLatencyMs != null ? ` in ${seconds(speech.result.sttLatencyMs)}` : ''
+                }; answer back in ${seconds(speech.roundTripMs)}.`
+              : "Recognised by your browser's online service — this needs internet for the whole interview."}
+          </Text>
+        </div>
+      )}
+      {speech.state === 'done' && !speech.result.usable && (
+        <Alert
+          style={{ marginTop: 8 }}
+          type="error"
+          showIcon
+          message={
+            speech.result.problem === 'not_understood'
+              ? `Heard “${speech.result.heardText}”, which is not the sentence. Try again, a little slower.`
+              : 'Alan could not make out any words.'
+          }
+          description={
+            speech.result.problem === 'not_understood'
+              ? undefined
+              : speech.result.provider !== 'whisper' && !speechRecognitionSupported()
+                ? 'This browser cannot transcribe speech and this server is not set up to. Use Chrome or Edge, or install local speech recognition on the server.'
+                : 'Check that the right microphone is selected, move closer to it and try again.'
+          }
+        />
+      )}
+    </div>
+  );
+};
+
+export const DeviceCheckScreen: React.FC<{
+  busy: boolean;
+  error?: string | null;
+  missing?: string[];
+  onSubmit: (r: DeviceCheckResult) => void;
+  /** Fired the moment an entire-screen share starts (screen snapshots begin here). */
+  onScreenShare?: (stream: MediaStream) => void;
+  /**
+   * Sends one spoken sentence through the recognition the interview will use.
+   * When given, the candidate cannot continue until the sentence was understood
+   * — a working microphone level alone does not prove Alan can hear words.
+   */
+  onSpeechCheck?: (body: CheckAlanSpeechBody) => Promise<CheckAlanSpeechResponse>;
+  /** Practice interview: a window or tab share is accepted too. */
+  anySurface?: boolean;
+}> = ({ busy, error, missing, onSubmit, onScreenShare, onSpeechCheck, anySurface }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [screen, setScreen] = useState<MediaStream | null>(null);
+  const [screenNote, setScreenNote] = useState<string | null>(null);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const [level, setLevel] = useState(0);
+  const [peak, setPeak] = useState(0);
+  const [speakerOk, setSpeakerOk] = useState<boolean | null>(null);
+  const [resolution, setResolution] = useState<string | undefined>();
+  const [speechStatus, setSpeechStatus] = useState<SpeechCheckStatus>({ ok: false, busy: false, skippable: false });
+  const ni = networkInfo();
 
   const requestMedia = async () => {
     setMediaError(null);
@@ -410,11 +507,7 @@ export const DeviceCheckScreen: React.FC<{
   const micOk = Boolean(stream?.getAudioTracks().some((t) => t.readyState === 'live'));
   const screenOk = Boolean(screen?.getVideoTracks().some((t) => t.readyState === 'live'));
   const micHeard = peak > 0.08;
-  const speechOk = speech.state === 'done' && speech.result.usable;
-  const speechBusy = speech.state === 'listening' || speech.state === 'checking';
-  // The test must not be a dead end: after two failed attempts the candidate may
-  // go on, with a plain warning that Alan may not understand them.
-  const speechSkippable = !speechOk && speechFails >= 2;
+  const { ok: speechOk, busy: speechBusy, skippable: speechSkippable } = speechStatus;
   const voice = currentVoice();
 
   return (
@@ -486,67 +579,7 @@ export const DeviceCheckScreen: React.FC<{
                 </Text>
               )}
               {onSpeechCheck && (
-                <div>
-                  <Check
-                    ok={speech.state === 'done' ? speech.result.usable : speech.state === 'error' ? false : null}
-                    label={
-                      <span>
-                        <MessageOutlined /> Speech test
-                      </span>
-                    }
-                    extra={
-                      <Button
-                        size="small"
-                        onClick={runSpeechTest}
-                        disabled={!micOk || speechBusy}
-                        loading={speech.state === 'checking'}
-                      >
-                        {speech.state === 'idle' ? 'Start' : speech.state === 'listening' ? 'Listening…' : 'Try again'}
-                      </Button>
-                    }
-                  />
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    Press Start and say: “{SPEECH_TEST_SENTENCE}”.
-                  </Text>
-                  {speech.state === 'listening' && speech.heard && (
-                    <div>
-                      <Text type="secondary">{speech.heard}</Text>
-                    </div>
-                  )}
-                  {speech.state === 'error' && <Alert style={{ marginTop: 8 }} type="error" showIcon message={speech.message} />}
-                  {speech.state === 'done' && speech.result.usable && (
-                    <div style={{ marginTop: 4 }}>
-                      <Text>Heard: “{speech.result.heardText}”</Text>
-                      <br />
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        {speech.result.heardBy === 'whisper'
-                          ? `Recognised on this server${
-                              speech.result.sttLatencyMs != null ? ` in ${seconds(speech.result.sttLatencyMs)}` : ''
-                            }; answer back in ${seconds(speech.roundTripMs)}.`
-                          : "Recognised by your browser's online service — this needs internet for the whole interview."}
-                      </Text>
-                    </div>
-                  )}
-                  {speech.state === 'done' && !speech.result.usable && (
-                    <Alert
-                      style={{ marginTop: 8 }}
-                      type="error"
-                      showIcon
-                      message={
-                        speech.result.problem === 'not_understood'
-                          ? `Heard “${speech.result.heardText}”, which is not the sentence. Try again, a little slower.`
-                          : 'Alan could not make out any words.'
-                      }
-                      description={
-                        speech.result.problem === 'not_understood'
-                          ? undefined
-                          : speech.result.provider !== 'whisper' && !speechRecognitionSupported()
-                            ? 'This browser cannot transcribe speech and this server is not set up to. Use Chrome or Edge, or install local speech recognition on the server.'
-                            : 'Check that the right microphone is selected, move closer to it and try again.'
-                      }
-                    />
-                  )}
-                </div>
+                <SpeechCheck stream={stream} onSpeechCheck={onSpeechCheck} onChange={setSpeechStatus} />
               )}
               <Check
                 ok={screen ? screenOk : null}

@@ -307,6 +307,11 @@ class StartAlanSessionTurn(ResponseModel):
     isWait: JBool = None
 
 
+class EarlierTurn(ResponseModel):
+    role: JStr
+    text: JStr
+
+
 class StartAlanSessionResponse(ResponseModel):
     sessionId: JStr
     status: JStr
@@ -314,6 +319,9 @@ class StartAlanSessionResponse(ResponseModel):
     dyteAuthToken: Optional[JStr] = None
     turn: StartAlanSessionTurn
     remainingMs: Optional[JInt] = None
+    # Mock interviews: the conversation before `turn`, so a resumed session
+    # shows what was already said.
+    earlierTurns: Optional[list[EarlierTurn]] = None
 
 
 class GetAlanSessionStatusResponse(ResponseModel):

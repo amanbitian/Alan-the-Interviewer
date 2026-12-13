@@ -316,6 +316,8 @@ export const api = {
     request<T.MockInterviewStatus>('GET', `/api/alan/mock-interviews/${enc(sessionId)}`, { role: 'candidate' }),
   retryMockFeedback: (sessionId: string) =>
     request<{ sessionId: string }>('POST', `/api/alan/mock-interviews/${enc(sessionId)}/retry-feedback`, { role: 'candidate' }),
+  retryMockPlan: (sessionId: string) =>
+    request<{ sessionId: string }>('POST', `/api/alan/mock-interviews/${enc(sessionId)}/retry-plan`, { role: 'candidate' }),
   createSession: (body: T.CreateAlanSessionBody) =>
     request<T.CreateAlanSessionResponse>('POST', '/api/alan/sessions', { body }),
   sessionStatus: (sessionId: string) =>

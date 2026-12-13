@@ -505,7 +505,7 @@ class SessionService:
             self.assert_transition(session.status, SessionStatus.CONSENT_PENDING)
 
         consent_text_version = payload.get("consentTextVersion")
-        expected_version = "mock-1" if session.interview_type == MOCK_INTERVIEW_TYPE else ALAN_CONSENT_VERSION
+        expected_version = "mock-1" if getattr(session, "interview_type", None) == MOCK_INTERVIEW_TYPE else ALAN_CONSENT_VERSION
         if consent_text_version and consent_text_version != expected_version:
             logger.warning(
                 "[Alan] Consent version mismatch — candidate may be using outdated frontend %s",
@@ -693,7 +693,7 @@ class SessionService:
         if not is_re_run:
             self.assert_transition(session.status, SessionStatus.DEVICE_CHECK)
 
-        is_mock = session.interview_type == MOCK_INTERVIEW_TYPE
+        is_mock = getattr(session, "interview_type", None) == MOCK_INTERVIEW_TYPE
         missing: list[str] = []
         if not is_mock and not payload.get("cameraAvailable"):
             missing.append("camera")

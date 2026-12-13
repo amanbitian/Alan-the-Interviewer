@@ -66,7 +66,9 @@ from alan.services.alan.answer_continuation import (
 )
 from alan.services.alan.brain.scoring.m5_aggregator import js_round, js_trim
 from alan.services.alan.brain.brain_errors import BrainUnavailableError, is_interviewer_unavailable_error
-from alan.services.alan.mock_interview import MOCK_INTERVIEW_TYPE, MockBrain, deadline, enqueue_feedback, remaining_ms
+from alan.services.alan.mock_interview import (
+    MOCK_INTERVIEW_TYPE, MockBrain, deadline, earlier_turns, enqueue_feedback, remaining_ms,
+)
 from alan.services.alan.speech_vocabulary import vocabulary_for_session
 from alan.services.alan import reconnect
 from alan.services.alan.early_transcript import early_transcript_enabled, early_transcripts
@@ -128,6 +130,7 @@ class StartInterviewResult(TypedDict):
     dyteAuthToken: Optional[str]
     turn: InterviewTurnView
     remainingMs: NotRequired[int | None]
+    earlierTurns: NotRequired[list[dict[str, str]]]
 
 
 def _now_ms() -> int:
@@ -438,6 +441,7 @@ class OrchestratorService:
                 session = self.session.load_for_candidate(session_id, user_id)
                 result = self._start_interview(session, user_id)
                 result["remainingMs"] = remaining_ms(session)
+                result["earlierTurns"] = earlier_turns(session_id, result["turn"]["sequenceNum"])
                 return result
         return self._start_interview(session, user_id)
 

@@ -83,6 +83,12 @@ export interface MockFeedbackPoint {
   answer: string;
 }
 
+/** One line of a mock interview's conversation so far. */
+export interface MockTranscriptTurn {
+  role: 'alan' | 'you';
+  text: string;
+}
+
 export interface MockInterviewStatus extends GetAlanSessionStatusResponse {
   setup: MockSetup;
   remainingMs: number | null;
@@ -153,6 +159,8 @@ export interface StartAlanSessionResponse {
   dyteAuthToken: string | null;
   turn: AlanTurn;
   remainingMs?: number | null;
+  /** Mock interviews: the conversation before `turn`, for a resumed session. */
+  earlierTurns?: MockTranscriptTurn[] | null;
 }
 
 export interface GetAlanCurrentTurnResponse {

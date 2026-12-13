@@ -83,7 +83,7 @@ from alan.db import db_session
 from alan.errors import BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError
 from alan.services.alan import reconnect
 from alan.services.alan.mock_interview import (
-    MOCK_INTERVIEW_TYPE, MockSetup, create_mock, remaining_ms, retry_mock_feedback, retry_pending,
+    MOCK_INTERVIEW_TYPE, MockSetup, create_mock, remaining_ms, retry_mock_feedback, retry_mock_plan, retry_pending,
 )
 
 logger = logging.getLogger("alan.api.alan_sessions")
@@ -222,6 +222,15 @@ def retry_mock_interview_feedback(sessionId: SessionId, user: dict = Depends(get
     if session.interview_type != MOCK_INTERVIEW_TYPE:
         raise NotFoundError("Mock interview not found.")
     retry_mock_feedback(session.id)
+    return respond_raw({"sessionId": session.id})
+
+
+@router.post("/alan/mock-interviews/{sessionId}/retry-plan")
+def retry_mock_interview_plan(sessionId: SessionId, user: dict = Depends(get_current_user)):
+    session = service("SessionService").load_for_candidate(sessionId, require_user_id(user))
+    if session.interview_type != MOCK_INTERVIEW_TYPE:
+        raise NotFoundError("Mock interview not found.")
+    retry_mock_plan(session.id)
     return respond_raw({"sessionId": session.id})
 
 

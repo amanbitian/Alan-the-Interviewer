@@ -85,6 +85,24 @@ class FeedbackDraft(BaseModel):
     nextStep: ShortText
 
 
+# Question preparation gets this many automatic attempts, then the candidate
+# may ask for another round from the session page.
+PLAN_ATTEMPTS = 3
+PLAN_BACKOFF_MS = 5_000
+# A session that has not started yet: preparing its questions again is safe.
+_NOT_STARTED = {
+    SessionStatus.CREATED.value, SessionStatus.PREPARING.value, SessionStatus.CONSENT_PENDING.value,
+    SessionStatus.DEVICE_CHECK.value, SessionStatus.READY.value,
+}
+
+
+def enqueue_plan(transaction, session_id: str) -> None:
+    enqueue_job(
+        ALAN_CLAIM_EXTRACTION_JOB_QUEUE, None, session_id,
+        job_id=session_id, attempts=PLAN_ATTEMPTS, backoff_ms=PLAN_BACKOFF_MS, transaction=transaction,
+    )
+
+
 def create_mock(user_id: int, session_id: str, setup: MockSetup) -> AlanInterviewSession:
     """Retrying the same launch returns the same session."""
     data = setup.model_dump()
@@ -107,10 +125,7 @@ def create_mock(user_id: int, session_id: str, setup: MockSetup) -> AlanIntervie
                 )
                 s.add(existing)
                 s.flush()
-                enqueue_job(
-                    ALAN_CLAIM_EXTRACTION_JOB_QUEUE, None, session_id,
-                    job_id=session_id, attempts=3, backoff_ms=5_000, transaction=s,
-                )
+                enqueue_plan(s, session_id)
     except IntegrityError:
         with db_session() as s:
             existing = s.get(AlanInterviewSession, session_id)
@@ -166,6 +181,42 @@ def retry_mock_feedback(session_id: str) -> None:
             return
         session.status = SessionStatus.PROCESSING.value
         enqueue_feedback(s, session_id)
+
+
+def retry_mock_plan(session_id: str) -> None:
+    """Prepare the questions again once every automatic attempt has failed,
+    so the candidate keeps the same session instead of starting a new one."""
+    with held(f"session-advance:{session_id}", wait_s=120, lease_s=300), db_session() as s:
+        session = s.get(AlanInterviewSession, session_id)
+        if session.plan_generation_status != PlanGenerationStatus.FAILED.value:
+            if session.plan_generation_status in (
+                PlanGenerationStatus.QUEUED.value, PlanGenerationStatus.RUNNING.value, PlanGenerationStatus.READY.value,
+            ):
+                return  # already preparing, or already prepared
+            raise UnprocessableEntityError("Question preparation can be retried after it has failed.")
+        if session.status not in _NOT_STARTED:
+            raise UnprocessableEntityError("This practice session has ended.")
+        if retry_pending(session):
+            return
+        session.plan_generation_status = PlanGenerationStatus.QUEUED.value
+        session.plan_generation_error = None
+        enqueue_plan(s, session_id)
+
+
+def earlier_turns(session_id: str, before_sequence: int) -> list[dict[str, str]]:
+    """What Alan and the candidate said before `before_sequence`, oldest first,
+    so a resumed practice session shows the conversation so far."""
+    roles = {TurnRole.INTERVIEWER.value: "alan", TurnRole.CANDIDATE.value: "you"}
+    with db_session() as s:
+        rows = s.execute(
+            select(AlanInterviewTurn.role, AlanInterviewTurn.content_text)
+            .where(AlanInterviewTurn.session_id == session_id, AlanInterviewTurn.sequence_num < before_sequence)
+            .order_by(AlanInterviewTurn.sequence_num)
+        ).all()
+    return [
+        {"role": roles[role], "text": text.strip()}
+        for role, text in rows if role in roles and (text or "").strip()
+    ]
 
 
 OutputModel = TypeVar("OutputModel", bound=BaseModel)

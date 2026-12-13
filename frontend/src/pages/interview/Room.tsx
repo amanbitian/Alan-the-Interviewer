@@ -101,6 +101,8 @@ interface PendingSubmit {
 export const InterviewRoom: React.FC<{
   sessionId: string;
   firstTurn: AlanTurn | null;
+  /** The conversation before `firstTurn`, when coming back to a session. */
+  earlierTurns?: { role: 'alan' | 'you'; text: string }[];
   cameraStream: MediaStream;
   videoRef: React.RefObject<HTMLVideoElement>;
   durationSec?: number;
@@ -115,6 +117,7 @@ export const InterviewRoom: React.FC<{
 }> = ({
   sessionId,
   firstTurn,
+  earlierTurns,
   cameraStream,
   videoRef,
   durationSec,
@@ -133,7 +136,7 @@ export const InterviewRoom: React.FC<{
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [continuingNote, setContinuingNote] = useState<string | null>(null);
-  const [history, setHistory] = useState<{ role: 'alan' | 'you'; text: string }[]>([]);
+  const [history, setHistory] = useState<{ role: 'alan' | 'you'; text: string }[]>(() => earlierTurns ?? []);
   const [startedAt] = useState(() => Date.now() - elapsedSec * 1000);
   const [now, setNow] = useState(Date.now());
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
@@ -977,7 +980,8 @@ export const InterviewRoom: React.FC<{
           )}
         </Space>
       </Space>
-      {!fullscreen && (
+      {/* Practice has no fullscreen requirement (and no button to enter it). */}
+      {!practice && !fullscreen && (
         <Alert
           type="warning"
           showIcon

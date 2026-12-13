@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Space, Spin, Tag, Typography } from 'antd';
 import { AudioOutlined } from '@ant-design/icons';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, errorMessage } from '@/api/client';
-import type { AlanTurn, MockFeedbackPoint, MockInterviewStatus } from '@/api/types';
+import type { AlanTurn, MockFeedbackPoint, MockInterviewStatus, MockTranscriptTurn } from '@/api/types';
 import { setBrowserRecognitionAllowed } from '@/lib/answerCapture';
 import { InterviewRoom } from './Room';
+import { SpeechCheck, type SpeechCheckStatus } from './Screens';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -33,12 +34,19 @@ export default function MockInterview() {
 
 function MockSession({ sessionId }: { sessionId: string }) {
   const [view, setView] = useState<MockInterviewStatus>();
-  const [room, setRoom] = useState<{ stream: MediaStream; turn: AlanTurn; endsAt: number }>();
+  const [room, setRoom] = useState<{
+    stream: MediaStream; turn: AlanTurn; earlierTurns: MockTranscriptTurn[]; endsAt: number;
+  }>();
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string>();
   const [pollError, setPollError] = useState<string>();
   const [refresh, setRefresh] = useState(0);
+  // A first start reads one sentence aloud before Alan begins: the microphone
+  // being live does not prove Alan can understand it.
+  const [checking, setChecking] = useState<MediaStream>();
+  const [speech, setSpeech] = useState<SpeechCheckStatus>({ ok: false, busy: false, skippable: false });
+  const onSpeechChange = useCallback((status: SpeechCheckStatus) => setSpeech(status), []);
   const streamRef = useRef<MediaStream>();
   const resumeDeadline = useRef<number>();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -47,6 +55,7 @@ function MockSession({ sessionId }: { sessionId: string }) {
   function stopMic() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = undefined;
+    setChecking(undefined);
   }
 
   useEffect(() => {
@@ -94,6 +103,17 @@ function MockSession({ sessionId }: { sessionId: string }) {
     return () => track?.removeEventListener('ended', disconnected);
   }, [room]);
 
+  useEffect(() => {
+    if (!checking) return;
+    const track = checking.getAudioTracks()[0];
+    const disconnected = () => {
+      stopMic();
+      setError('Your microphone disconnected. Reconnect it, then try again.');
+    };
+    track?.addEventListener('ended', disconnected);
+    return () => track?.removeEventListener('ended', disconnected);
+  }, [checking]);
+
   const complete = async () => {
     setFinishing(true);
     setError(undefined);
@@ -133,6 +153,26 @@ function MockSession({ sessionId }: { sessionId: string }) {
         return;
       }
       streamRef.current = stream;
+      if (view.status === 'in_progress') {
+        // Coming back to a running session: the timer is already counting, so
+        // go straight back in rather than repeating the speech test.
+        await begin(stream);
+      } else {
+        setChecking(stream);
+      }
+    } catch (e) {
+      stopMic();
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const begin = async (stream: MediaStream) => {
+    if (!view) return;
+    setBusy(true);
+    setError(undefined);
+    try {
       if (view.status !== 'in_progress') {
         await api.consent(sessionId, { recordingConsent: true, biometricConsent: false, consentTextVersion: 'mock-1' });
         const check = await api.deviceCheck(sessionId, {
@@ -145,7 +185,8 @@ function MockSession({ sessionId }: { sessionId: string }) {
       if (!mounted.current) return;
       const remainingMs = started.remainingMs;
       if (remainingMs === null || remainingMs === undefined) throw new Error('The interview timer could not be loaded.');
-      setRoom({ stream, turn: started.turn, endsAt: performance.now() + remainingMs });
+      setChecking(undefined);
+      setRoom({ stream, turn: started.turn, earlierTurns: started.earlierTurns ?? [], endsAt: performance.now() + remainingMs });
     } catch (e) {
       stopMic();
       setError(errorMessage(e));
@@ -168,6 +209,19 @@ function MockSession({ sessionId }: { sessionId: string }) {
     }
   };
 
+  const retryPlan = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.retryMockPlan(sessionId);
+      setRefresh((value) => value + 1);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const recover = (message: string) => {
     stopMic();
     setRoom(undefined);
@@ -177,7 +231,7 @@ function MockSession({ sessionId }: { sessionId: string }) {
   if (room && view) {
     return (
       <InterviewRoom sessionId={sessionId} cameraStream={room.stream} videoRef={videoRef}
-        firstTurn={room.turn} practice={{ ...view.setup, endsAt: room.endsAt }}
+        firstTurn={room.turn} earlierTurns={room.earlierTurns} practice={{ ...view.setup, endsAt: room.endsAt }}
         onComplete={complete} onLeave={complete}
         onUnavailable={() => recover('Alan is temporarily unavailable. You can reconnect to this session.')}
         onEnded={recover}
@@ -214,7 +268,8 @@ function MockSession({ sessionId }: { sessionId: string }) {
         {!view && !pollError && <Spin />}
         {view?.planFailed && <Alert type="warning" showIcon message={view.retryPending
           ? 'Alan is retrying question preparation…'
-          : 'Alan couldn’t prepare the questions. Start a new session from Mock Interview.'} />}
+          : 'Alan couldn’t prepare the questions.'}
+          action={!view.retryPending && <Button loading={busy} onClick={retryPlan}>Try again</Button>} />}
         {view && !view.planReady && !view.planFailed && (
           <Space><Spin size="small" /><Text>Alan is preparing your questions…</Text></Space>
         )}
@@ -226,7 +281,29 @@ function MockSession({ sessionId }: { sessionId: string }) {
         {(view?.status === 'processing' || (finishing && !error && view?.status === 'in_progress')) && (
           <Space><Spin size="small" /><Text>Alan is preparing your feedback…</Text></Space>
         )}
-        {canStart && !finishing && (
+        {checking && !finishing && (
+          <Card title="Check that Alan can hear you">
+            <Space direction="vertical" style={{ width: '100%' }}>
+              <SpeechCheck stream={checking} onSpeechCheck={(body) => api.speechCheck(sessionId, body)}
+                onChange={onSpeechChange} />
+              {speech.skippable && (
+                <Alert type="warning" showIcon message="The speech test has not passed"
+                  description="You can continue, but Alan may not understand your answers. Trying again with a different microphone or browser is safer." />
+              )}
+              <Space>
+                <Button type="primary" loading={busy} disabled={speech.busy || (!speech.ok && !speech.skippable)}
+                  onClick={() => void begin(checking)}>
+                  Start interview
+                </Button>
+                <Button disabled={busy} onClick={stopMic}>Cancel</Button>
+              </Space>
+              {!speech.ok && !speech.skippable && (
+                <Text type="secondary" style={{ fontSize: 12 }}>Pass the speech test to start.</Text>
+              )}
+            </Space>
+          </Card>
+        )}
+        {canStart && !finishing && !checking && (
           <Card>
             <Paragraph type="secondary">Use your microphone to speak with Alan. Headphones help keep his voice out of your recording.</Paragraph>
             <Button type="primary" icon={<AudioOutlined />} loading={busy} onClick={start}>

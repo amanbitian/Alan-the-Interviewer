@@ -110,6 +110,7 @@ def test_mock_voice_interview_resumes_and_coaches_from_saved_answers(tmp_path, m
     opening = start["turn"]
     assert topic in opening["contentText"]
     assert 0 < start["remainingMs"] <= 300_000
+    assert start["earlierTurns"] == []
     first_status = ok(client.get(f"{path}/{sid}", headers=candidate))
     assert 0 < first_status["remainingMs"] <= start["remainingMs"]
 
@@ -131,6 +132,10 @@ def test_mock_voice_interview_resumes_and_coaches_from_saved_answers(tmp_path, m
     resumed = resumed_start["turn"]
     assert resumed["turnId"] == followup["turnId"]
     assert 0 < resumed_start["remainingMs"] <= first_status["remainingMs"]
+    # A resumed session shows the conversation so far, without the current question twice.
+    assert resumed_start["earlierTurns"] == [
+        {"role": "alan", "text": opening["contentText"]}, {"role": "you", "text": spoken},
+    ]
     duplicate = ok(client.post(f"{session}/utterance", json=utterance, headers=candidate))["nextTurn"]
     assert duplicate["turnId"] == resumed["turnId"]
 
@@ -177,3 +182,55 @@ def test_mock_voice_interview_resumes_and_coaches_from_saved_answers(tmp_path, m
     assert feedback["notAssessed"] == ["Practical judgment"]
     assert Container.get(ReviewerService).list_sessions({"userId": 501})["total"] == 0
     assert Container.get(PostSessionPipelineService).enqueue_rescore_for_targets({"submitIds": [0]})["enqueued"] == 0
+
+
+def test_mock_question_preparation_can_be_retried_in_the_same_session(tmp_path, monkeypatch):
+    engine = create_engine(f"sqlite:///{tmp_path / 'mock.db'}")
+    monkeypatch.setattr(db, "engine", engine)
+    monkeypatch.setattr(db, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False, autoflush=False))
+    db.init_db()
+    model_up = False
+
+    def model_call(args):
+        assert args.callType == "m1_plan"
+        if not model_up:
+            raise RuntimeError("Practice model temporarily unavailable")
+        return SimpleNamespace(text=json.dumps({"objectives": [
+            {"label": "Basics", "question": "How would you explain an index?", "evidence": "A clear model"},
+            {"label": "Judgment", "question": "When would you drop one?", "evidence": "Trade-offs"},
+        ]}))
+
+    monkeypatch.setitem(Container._instances, BrainLlmClient, SimpleNamespace(call=model_call))
+    client = TestClient(app)
+    candidate = {"Authorization": f"Bearer {generate_token(601)}"}
+    stranger = {"Authorization": f"Bearer {generate_token(602)}"}
+
+    def ok(response):
+        assert response.is_success, response.text
+        return response.json()["data"]
+
+    path = "/api/alan/mock-interviews"
+    sid = ok(client.post(path, json={
+        "launchId": str(uuid4()), "consentSigned": True, "topic": "PostgreSQL indexing",
+        "focus": "", "difficulty": "beginner", "durationMinutes": 5,
+    }, headers=candidate))["sessionId"]
+    retry = f"{path}/{sid}/retry-plan"
+
+    # Not failed yet: nothing to retry.
+    ok(client.post(retry, headers=candidate))
+    assert run_pending([ALAN_CLAIM_EXTRACTION_JOB_QUEUE], include_delayed=True) == 3
+    failed = ok(client.get(f"{path}/{sid}", headers=candidate))
+    assert failed["planFailed"] and not failed["planReady"] and not failed["retryPending"]
+
+    assert client.post(retry, headers=stranger).status_code == 403
+    model_up = True
+    ok(client.post(retry, headers=candidate))
+    ok(client.post(retry, headers=candidate))  # a double click queues one retry
+    retrying = ok(client.get(f"{path}/{sid}", headers=candidate))
+    assert not retrying["planFailed"] and not retrying["planReady"]
+
+    assert run_pending([ALAN_CLAIM_EXTRACTION_JOB_QUEUE]) == 1
+    ready = ok(client.get(f"{path}/{sid}", headers=candidate))
+    assert ready["planReady"] and not ready["planFailed"]
+    ok(client.post(retry, headers=candidate))  # already prepared: a no-op
+    assert run_pending([ALAN_CLAIM_EXTRACTION_JOB_QUEUE]) == 0
