@@ -28,7 +28,10 @@ const items = [
     type: 'group' as const,
     label: 'Candidate',
     key: 'g-candidate',
-    children: [{ key: '/start', icon: <AudioOutlined />, label: 'Start interview' }],
+    children: [
+      { key: '/start', icon: <AudioOutlined />, label: 'Start interview' },
+      { key: '/mock-interview', icon: <MessageOutlined />, label: 'Mock Interview' },
+    ],
   },
   {
     type: 'group' as const,

@@ -93,6 +93,7 @@ interface PendingSubmit {
   instantAck?: boolean;
   /** The candidate typed this answer (no audio; no continuation listening). */
   typed?: boolean;
+  finishAfterSubmit?: boolean;
 }
 
 export const InterviewRoom: React.FC<{
@@ -101,6 +102,7 @@ export const InterviewRoom: React.FC<{
   cameraStream: MediaStream;
   videoRef: React.RefObject<HTMLVideoElement>;
   durationSec?: number;
+  practice?: { topic: string; endsAt: number; durationMinutes: number };
   proctorNote?: string | null;
   onComplete: () => void;
   onLeave: () => void;
@@ -112,6 +114,7 @@ export const InterviewRoom: React.FC<{
   cameraStream,
   videoRef,
   durationSec,
+  practice,
   proctorNote,
   onComplete,
   onLeave,
@@ -188,6 +191,7 @@ export const InterviewRoom: React.FC<{
 
   const stopAll = useCallback(() => {
     playback.current?.stop();
+    playback.current = null;
     fillerPlayback.current?.stop();
     fillerPlayback.current = null;
     capture.current?.cancel();
@@ -199,10 +203,16 @@ export const InterviewRoom: React.FC<{
   // ── turn loop ───────────────────────────────────────────────────────────
 
   const finish = useCallback(() => {
+    if (phaseRef.current === 'done') return;
+    phaseRef.current = 'done';
     setPhase('done');
     stopAll();
     cbs.current.onComplete();
   }, [stopAll]);
+
+  useEffect(() => {
+    if (practice && performance.now() >= practice.endsAt && phase !== 'thinking') finish();
+  }, [practice, now, phase, finish]);
 
   const handleApiError = useCallback(
     (e: unknown, payload: PendingSubmit | null) => {
@@ -405,7 +415,7 @@ export const InterviewRoom: React.FC<{
         setInterim('');
         cont.start();
       };
-      if (continuationEnabled.current && !p.typed) startCont();
+      if (continuationEnabled.current && !p.typed && !p.finishAfterSubmit) startCont();
 
       // Alan Tech: if the reply is slow (a model turn), say a short neutral
       // filler so the candidate isn't left in silence. The "wasn't finished"
@@ -482,6 +492,10 @@ export const InterviewRoom: React.FC<{
       stopFiller();
       submitting.current = false;
       if (unmounted.current) return;
+      if (p.finishAfterSubmit) {
+        finish();
+        return;
+      }
 
       if (resumed && contCapture.current) {
         // The candidate kept talking: discard this response's question and
@@ -542,19 +556,23 @@ export const InterviewRoom: React.FC<{
     [finish, handleApiError, presentTurn, refreshTech, send, startListening]
   );
 
-  const submitAnswer = useCallback(async () => {
+  const submitAnswer = useCallback(async (finishAfterSubmit = false) => {
     const cap = capture.current;
     const t = currentTurn.current;
     if (!cap || !t || submitting.current) return;
     capture.current = null;
+    if (finishAfterSubmit) {
+      phaseRef.current = 'thinking';
+      setPhase('thinking');
+    }
     const result = await cap.stop();
     const target = supersedeTarget.current;
     supersedeTarget.current = null;
     if (!target) setCanContinuePrev(false);
     await submitPayload(
       target
-        ? { result, answeredTurn: target.turn, tts: {}, supersedes: target.turn.turnId }
-        : { result, answeredTurn: t, tts: { ...ttsTimes.current } }
+        ? { result, answeredTurn: target.turn, tts: {}, supersedes: target.turn.turnId, finishAfterSubmit }
+        : { result, answeredTurn: t, tts: { ...ttsTimes.current }, finishAfterSubmit }
     );
   }, [submitPayload]);
   submitAnswerRef.current = submitAnswer;
@@ -746,7 +764,7 @@ export const InterviewRoom: React.FC<{
       } catch {
         /* keep defaults */
       }
-      try {
+      if (!practice) try {
         const st = await techApi.state(sessionId);
         techRef.current = st;
         setTech(st);
@@ -793,8 +811,11 @@ export const InterviewRoom: React.FC<{
 
   // ── UI ──────────────────────────────────────────────────────────────────
 
-  const elapsed = now - startedAt;
-  const remaining = tech
+  const practiceRemaining = practice ? practice.endsAt - performance.now() : null;
+  const elapsed = practice && practiceRemaining !== null
+    ? Math.max(0, practice.durationMinutes * 60_000 - practiceRemaining)
+    : now - startedAt;
+  const remaining = practice ? practiceRemaining : tech
     ? Math.max(0, tech.interviewMinutesLeft * 60_000)
     : durationSec
       ? durationSec * 1000 - elapsed
@@ -825,8 +846,9 @@ export const InterviewRoom: React.FC<{
         <Space>
           <div className="alan-brand-mark">A</div>
           <Title level={5} style={{ margin: 0 }}>
-            Interview with Alan
+            {practice ? 'Mock Interview with Alan' : 'Interview with Alan'}
           </Title>
+          {practice && <Tag>{practice.topic}</Tag>}
           {statusTag}
         </Space>
         <Space wrap>
@@ -836,7 +858,7 @@ export const InterviewRoom: React.FC<{
               {remaining > 0 ? `${formatDuration(remaining)} left` : 'time is up'}
             </Tag>
           )}
-          {!fullscreen && (
+          {!practice && !fullscreen && (
             <Button
               size="small"
               icon={<ExpandOutlined />}
@@ -845,9 +867,16 @@ export const InterviewRoom: React.FC<{
               Fullscreen
             </Button>
           )}
-          <Button size="small" danger icon={<LogoutOutlined />} onClick={() => setLeaveOpen(true)}>
-            Leave
-          </Button>
+          {practice ? (
+            <Button size="small" disabled={phase === 'thinking' || phase === 'done'}
+              onClick={() => setLeaveOpen(true)}>
+              Finish practice
+            </Button>
+          ) : (
+            <Button size="small" danger icon={<LogoutOutlined />} onClick={() => setLeaveOpen(true)}>
+              Leave
+            </Button>
+          )}
         </Space>
       </Space>
       {!fullscreen && (
@@ -1016,7 +1045,7 @@ export const InterviewRoom: React.FC<{
                     Repeat question
                   </Button>
                 )}
-                {phase === 'listening' && !typing && !supersedeTarget.current && (
+                {!practice && phase === 'listening' && !typing && !supersedeTarget.current && (
                   <Tooltip title="Can't speak right now? Type your answer instead.">
                     <Button icon={<EditOutlined />} onClick={startTyping}>
                       Type instead
@@ -1059,9 +1088,11 @@ export const InterviewRoom: React.FC<{
           </Card>
         </Col>
         <Col xs={24} lg={9}>
-          <Card size="small" title="You">
-            <video ref={videoRef} autoPlay muted playsInline className="alan-video" />
-          </Card>
+          {!practice && (
+            <Card size="small" title="You">
+              <video ref={videoRef} autoPlay muted playsInline className="alan-video" />
+            </Card>
+          )}
           <Card size="small" title="Conversation" style={{ marginTop: 16 }}>
             <div style={{ maxHeight: 340, overflow: 'auto' }}>
               {history.length === 0 ? (
@@ -1081,17 +1112,26 @@ export const InterviewRoom: React.FC<{
       )}
       <Modal
         open={leaveOpen}
-        title="Leave the interview?"
-        okText="Leave interview"
-        okButtonProps={{ danger: true }}
+        title={practice ? 'Finish this practice interview?' : 'Leave the interview?'}
+        okText={practice ? 'Get feedback' : 'Leave interview'}
+        okButtonProps={{ danger: !practice }}
         onCancel={() => setLeaveOpen(false)}
         onOk={() => {
           setLeaveOpen(false);
-          stopAll();
-          cbs.current.onLeave();
+          if (practice) {
+            if (phaseRef.current === 'thinking') return;
+            if (capture.current?.hasSpeech || capture.current?.transcript) void submitAnswer(true);
+            else finish();
+          }
+          else {
+            stopAll();
+            cbs.current.onLeave();
+          }
         }}
       >
-        If you leave now the interview ends and cannot be resumed.
+        {practice
+          ? 'Alan will save any answer in progress, then prepare your feedback.'
+          : 'If you leave now the interview ends and cannot be resumed.'}
       </Modal>
     </div>
   );

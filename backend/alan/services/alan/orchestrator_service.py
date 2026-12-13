@@ -43,7 +43,7 @@ import threading
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Literal, Optional, TypedDict, TypeVar
+from typing import Any, Callable, Literal, NotRequired, Optional, TypedDict, TypeVar
 
 from sqlalchemy import desc, func, select
 from sqlalchemy.exc import IntegrityError
@@ -66,6 +66,7 @@ from alan.services.alan.answer_continuation import (
 )
 from alan.services.alan.brain.scoring.m5_aggregator import js_round, js_trim
 from alan.services.alan.brain.brain_errors import BrainUnavailableError, is_interviewer_unavailable_error
+from alan.services.alan.mock_interview import MOCK_INTERVIEW_TYPE, MockBrain, deadline, enqueue_feedback, remaining_ms
 from alan.services.alan.speech_vocabulary import vocabulary_for_session
 from alan.services.alan.start_interview_mode import resolve_start_interview_mode, started_at_for_mode
 from alan.services.alan.types.enums import PlanGenerationStatus, SessionStatus, TurnRole
@@ -124,6 +125,7 @@ class StartInterviewResult(TypedDict):
     # the token could not be re-issued at /start (graceful degrade).
     dyteAuthToken: Optional[str]
     turn: InterviewTurnView
+    remainingMs: NotRequired[int | None]
 
 
 def _now_ms() -> int:
@@ -249,6 +251,8 @@ class OrchestratorService:
         advance with the same contract."""
         from alan.tech.constants import ALAN_TECH_INTERVIEW_TYPE
 
+        if session.interview_type == MOCK_INTERVIEW_TYPE:
+            return Container.get(MockBrain)
         if session.interview_type == ALAN_TECH_INTERVIEW_TYPE:
             from alan.tech.brain import TechBrain
 
@@ -408,13 +412,26 @@ class OrchestratorService:
         return ready
 
     def start_interview(self, session_id: str, user_id: int) -> StartInterviewResult:
+        session = self.session.load_for_candidate(session_id, user_id)
+        if session.interview_type == MOCK_INTERVIEW_TYPE:
+            from alan.locks import held
+
+            with held(f"session-advance:{session_id}", wait_s=120, lease_s=300):
+                session = self.session.load_for_candidate(session_id, user_id)
+                result = self._start_interview(session, user_id)
+                result["remainingMs"] = remaining_ms(session)
+                return result
+        return self._start_interview(session, user_id)
+
+    def _start_interview(self, session: AlanInterviewSession, user_id: int) -> StartInterviewResult:
         from alan.services.alan.brain.domain_interview import ALAN_DOMAIN_INTERVIEW_TYPE
         from alan.services.alan.constants import (
             ALAN_INTERVIEWER_UNAVAILABLE_MESSAGE,
             ALAN_INTERVIEWER_UNAVAILABLE_REASON,
         )
 
-        session = self.session.load_for_candidate(session_id, user_id)
+        session_id = session.id
+        is_mock = session.interview_type == MOCK_INTERVIEW_TYPE
         self.session.assert_transition(session.status, SessionStatus.IN_PROGRESS)
 
         # ── Plan-readiness gate ──────────────────────────────────────────────
@@ -495,7 +512,8 @@ class OrchestratorService:
         # answer (and the first one after a resume) is not evaluated cold.
         from alan.services.alan.brain.evaluator_warm_up import warm_up_evaluator
 
-        warm_up_evaluator(session.interview_type, session.track_challenge_id)
+        if not is_mock:
+            warm_up_evaluator(session.interview_type, session.track_challenge_id)
 
         # ── First question, BEFORE any side effect ───────────────────────────
         # Resolve the opening turn from the persisted M1 plan before the
@@ -522,13 +540,14 @@ class OrchestratorService:
                 raise self._to_candidate_facing_error(err, session.id, "start")
 
         # ── Recording: meeting was created at device-check time. Re-issue token.
-        if not session.dyte_meeting_id:
-            raise Exception("Dyte meeting not initialized — device check must complete first")
-        dyte_auth_token = self._reissue_candidate_dyte_token(session, user_id)
-
-        # Prefer the READY-screen warm-up; if the FE skipped it (or it timed
-        # out), start + wait here so the first TTS is not lost to recorder-join lag.
-        recording_ready = self._ensure_recording_active(session)
+        dyte_auth_token = None
+        recording_ready = False
+        if not is_mock:
+            if not session.dyte_meeting_id:
+                raise Exception("Dyte meeting not initialized — device check must complete first")
+            dyte_auth_token = self._reissue_candidate_dyte_token(session, user_id)
+            # Prefer the READY-screen warm-up so the recorder captures the first TTS.
+            recording_ready = self._ensure_recording_active(session)
         recording_started = recording_ready or dyte_auth_token is not None
 
         if mode == "resume" and latest_interviewer_turn is not None:
@@ -570,7 +589,7 @@ class OrchestratorService:
                 "status": session.status,
                 "recordingStarted": recording_started,
                 "dyteAuthToken": dyte_auth_token,
-                "turn": self._to_turn_view(latest_interviewer_turn, False),
+                "turn": self._to_turn_view(latest_interviewer_turn, is_mock and self._mock_closed(latest_interviewer_turn)),
             }
 
         if mode == "repair":
@@ -589,7 +608,8 @@ class OrchestratorService:
         # Local addition: record what this interview runs with (kept from the first start).
         from alan.assessment.manifest import record_start
 
-        record_start(session.id)
+        if not is_mock:
+            record_start(session.id)
 
         # The opening stage's form-(b) question is the single first turn
         # (greeting + location ask in one); no separate opening_message
@@ -679,8 +699,14 @@ class OrchestratorService:
         turn = self._find_latest_interviewer_turn(session.id)
         if turn is None:
             return None
-        complete = session.status == SessionStatus.COMPLETED.value
+        complete = session.status == SessionStatus.COMPLETED.value or (
+            session.interview_type == MOCK_INTERVIEW_TYPE and self._mock_closed(turn)
+        )
         return self._to_turn_view(turn, complete)
+
+    @staticmethod
+    def _mock_closed(turn: AlanInterviewTurn) -> bool:
+        return turn.prompt_id == "brain_closing_primary"
 
     def submit_utterance(
         self,
@@ -738,6 +764,11 @@ class OrchestratorService:
             raise UnprocessableEntityError(f"Cannot submit a turn while session is {session.status}")
         if len(buffer) == 0:
             raise BadRequestError("Audio payload is empty")
+        if session.interview_type == MOCK_INTERVIEW_TYPE:
+            ends_at = deadline(session)
+            if ends_at is not None and utterance_start >= ends_at:
+                self.complete_interview(session_id, user_id)
+                return {"transcript": "", "nextTurn": None, "supersededPreviousAnswer": False}
 
         # Hot path: the browser already has a finalised transcript (hosted:
         # the Cartesia turn.end event; locally: browser SpeechRecognition).
@@ -786,8 +817,10 @@ class OrchestratorService:
         # possible (nothing to roll back, the interview moved on, no snapshot).
         candidate_started_at_from_previous: Optional[datetime] = None
         superseded_previous_answer = False
-        if continuation and continuation.get("supersedesAnswerToTurnId"):
-            rolled_back = self._supersede_previous_answer(session, user_id, continuation["supersedesAnswerToTurnId"])
+        supersedes_turn_id = (continuation or {}).get("supersedesAnswerToTurnId")
+        is_mock = session.interview_type == MOCK_INTERVIEW_TYPE
+        if supersedes_turn_id and not is_mock:
+            rolled_back = self._supersede_previous_answer(session, user_id, supersedes_turn_id)
             if rolled_back:
                 transcript = merge_continuation_transcript(rolled_back["previousTranscript"], transcript)
                 candidate_started_at_from_previous = rolled_back["previousCandidateStartedAt"]
@@ -818,8 +851,11 @@ class OrchestratorService:
                 "answersTurnId": timing.get("answersTurnId"),
                 "clientAcknowledged": bool(timing.get("clientAcknowledged")),
                 "continuation": superseded_previous_answer,
+                **({"mockSupersedesTurnId": supersedes_turn_id} if is_mock and supersedes_turn_id else {}),
             },
         )
+        transcript = result.get("transcript", transcript)
+        superseded_previous_answer = result.get("supersededPreviousAnswer", superseded_previous_answer)
         mark("submitUtterance.advanceTurnTotal", {"nextTurnPresent": result["nextTurn"] is not None})
         if result.get("duplicate"):
             # A resubmitted answer: nothing was recorded, so no audio or timing either.
@@ -1067,18 +1103,51 @@ class OrchestratorService:
             raise UnprocessableEntityError("Another answer for this session is still being processed") from err
         try:
             answers_turn_id = input.get("answersTurnId")
+            recent_turns = None
+            if session.interview_type == MOCK_INTERVIEW_TYPE:
+                session = self.session.load_for_candidate(session.id, session.user_id)
+                if session.status != SessionStatus.IN_PROGRESS.value:
+                    raise UnprocessableEntityError(f"Cannot submit a turn while session is {session.status}")
+                ends_at = deadline(session)
+                if ends_at is not None and input["utteranceStart"] >= ends_at:
+                    self._complete_interview(session, session.user_id)
+                    return {"nextTurn": None, "candidateTurnId": None, "duplicate": True}
+                # Finish and timeout use this same lock. Keep both the rollback
+                # and the merged answer under it so feedback sees a complete turn.
+                supersedes = input.get("mockSupersedesTurnId")
+                if supersedes:
+                    rolled_back = self._supersede_previous_answer(session, session.user_id, supersedes)
+                    if rolled_back:
+                        transcript = merge_continuation_transcript(
+                            rolled_back["previousTranscript"], input["transcriptText"],
+                        )
+                        result = self._advance_turn_once(session, {
+                            **input, "transcriptText": transcript,
+                            "candidateStartedAt": rolled_back["previousCandidateStartedAt"] or input["candidateStartedAt"],
+                            "continuation": True,
+                        })
+                        return {**result, "transcript": transcript, "supersededPreviousAnswer": True}
+                recent_turns = self._find_recent_turns(session.id, 6)
+                latest = next((turn for turn in recent_turns if turn.role == TurnRole.INTERVIEWER.value), None)
+                if latest is not None and self._mock_closed(latest):
+                    return {"nextTurn": self._to_turn_view(latest, True), "candidateTurnId": None, "duplicate": True}
             if answers_turn_id and not input.get("continuation"):
-                latest = next((t for t in self._find_recent_turns(session.id, 4)
-                               if t.role == TurnRole.INTERVIEWER.value), None)
+                if recent_turns is None:
+                    latest = next((t for t in self._find_recent_turns(session.id, 4)
+                                   if t.role == TurnRole.INTERVIEWER.value), None)
                 if latest is not None and latest.id != answers_turn_id:
                     _log(logging.WARNING, "[AlanOrchestrator] answer to a question already answered; not advancing",
                          {"sessionId": session.id, "answersTurnId": answers_turn_id, "openTurnId": latest.id})
                     return {"nextTurn": self._to_turn_view(latest, False), "candidateTurnId": None, "duplicate": True}
+            if recent_turns is not None:
+                return self._advance_turn_once(session, input, recent_turns)
             return self._advance_turn_once(session, input)
         finally:
             lock.__exit__(None, None, None)
 
-    def _advance_turn_once(self, session: AlanInterviewSession, input: dict) -> dict:
+    def _advance_turn_once(
+        self, session: AlanInterviewSession, input: dict, recent_turns: list[AlanInterviewTurn] | None = None,
+    ) -> dict:
         """Core turn-advancement. Writes TTS playback timing onto the preceding
         interviewer turn and response timing onto the new candidate turn — per
         the `alan_interview_turns` schema contract (design §4.4).
@@ -1102,7 +1171,7 @@ class OrchestratorService:
         # turn for TTS-timing merge) + brain plan + brain state.
         try:
             brain = self._brain_for(session)
-            recent_turns_desc = self._find_recent_turns(session.id, 6)
+            recent_turns_desc = recent_turns if recent_turns is not None else self._find_recent_turns(session.id, 6)
             brain_preloaded = brain.preload(session.id)
         except Exception as err:  # noqa: BLE001
             # A session without a usable plan cannot take a turn; nothing has
@@ -1438,6 +1507,18 @@ class OrchestratorService:
     def complete_interview(self, session_id: str, user_id: int) -> dict:
         """Returns `{sessionId, status}`."""
         session = self.session.load_for_candidate(session_id, user_id)
+        if session.interview_type == MOCK_INTERVIEW_TYPE:
+            from alan.locks import held
+
+            with held(f"session-advance:{session_id}", wait_s=120, lease_s=300):
+                session = self.session.load_for_candidate(session_id, user_id)
+                if session.status in (SessionStatus.PROCESSING.value, SessionStatus.COMPLETED.value):
+                    return {"sessionId": session_id, "status": session.status}
+                return self._complete_interview(session, user_id)
+        return self._complete_interview(session, user_id)
+
+    def _complete_interview(self, session: AlanInterviewSession, user_id: int) -> dict:
+        session_id = session.id
         self.session.assert_transition(session.status, SessionStatus.PROCESSING)
 
         def _stop() -> None:
@@ -1448,9 +1529,12 @@ class OrchestratorService:
 
         completed_at = _js_now()
         if session.started_at:
+            effective_end = completed_at
+            if session.interview_type == MOCK_INTERVIEW_TYPE:
+                effective_end = min(completed_at, deadline(session) or completed_at)
             # Math.round semantics (half toward +inf), not Python's banker's rounding.
             duration_seconds: Optional[int] = max(
-                0, js_round((_ms(completed_at) - _ms(session.started_at)) / 1000)
+                0, js_round((_ms(effective_end) - _ms(session.started_at)) / 1000)
             )
         else:
             duration_seconds = session.duration_seconds
@@ -1458,7 +1542,13 @@ class OrchestratorService:
         values: dict[str, Any] = {"status": SessionStatus.PROCESSING.value, "completed_at": completed_at}
         if duration_seconds is not None:
             values["duration_seconds"] = duration_seconds
-        self._update_session(session_id, values)
+        is_mock = session.interview_type == MOCK_INTERVIEW_TYPE
+        if is_mock:
+            with db_session() as s:
+                s.query(AlanInterviewSession).filter_by(id=session_id).update(values)
+                enqueue_feedback(s, session_id)
+        else:
+            self._update_session(session_id, values)
         session.status = SessionStatus.PROCESSING.value
         session.completed_at = completed_at
         if duration_seconds is not None:
@@ -1472,7 +1562,8 @@ class OrchestratorService:
         )
         # T034 — kick off the post-session pipeline. Non-blocking; locally the
         # in-process queue (`alan.queues`) consumes `alan-post-session-job-queue`.
-        self.post_session.enqueue(session.id)
+        if not is_mock:
+            self.post_session.enqueue(session.id)
         return {"sessionId": session.id, "status": session.status}
 
     def leave_interview(self, session_id: str, user_id: int, reason: str = "candidate_left") -> dict:

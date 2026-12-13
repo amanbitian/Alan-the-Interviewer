@@ -25,6 +25,7 @@ import logging
 import os
 import sys
 import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -56,18 +57,24 @@ _stop_event = threading.Event()
 
 
 def _abandon_sweeper() -> None:
-    """VE-5042 backstop: sessions stuck `in_progress` > 24h → `abandoned`."""
+    """Close expired practice sessions and run the existing daily hiring sweep."""
+    next_abandon = 0.0
     while not _stop_event.is_set():
         try:
             from alan.services.alan.abandon_stale_sessions_service import AbandonStaleSessionsService
 
             from alan.container import Container
 
-            count = Container.get(AbandonStaleSessionsService).run()
-            logger.info("[abandon-sweep] abandoned %s stale session(s)", count)
+            sweeper = Container.get(AbandonStaleSessionsService)
+            sweeper.complete_expired_mock_interviews()
+            now = time.monotonic()
+            if now >= next_abandon:
+                count = sweeper.abandon_stale_in_progress_sessions()
+                logger.info("[abandon-sweep] abandoned %s stale session(s)", count)
+                next_abandon = now + ABANDON_SWEEP_INTERVAL_SECONDS
         except Exception:  # noqa: BLE001 - keep the sweeper alive
             logger.exception("[abandon-sweep] run failed")
-        _stop_event.wait(ABANDON_SWEEP_INTERVAL_SECONDS)
+        _stop_event.wait(max(1, min(60, ABANDON_SWEEP_INTERVAL_SECONDS)))
 
 
 def _seed() -> None:

@@ -204,6 +204,11 @@ class ClaimExtractionService:
         # from the problem bank (plus an optional m1_tech polish). Skipping M0
         # saves a full LLM call before the candidate can start.
         from alan.tech.constants import ALAN_TECH_INTERVIEW_TYPE
+        from alan.services.alan.mock_interview import MOCK_INTERVIEW_TYPE, prepare_mock
+
+        if session.interview_type == MOCK_INTERVIEW_TYPE:
+            prepare_mock(session)
+            return
 
         if session.interview_type == ALAN_TECH_INTERVIEW_TYPE:
             from alan.tech.plan import TechPlanGenerator

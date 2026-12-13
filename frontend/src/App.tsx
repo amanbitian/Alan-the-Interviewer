@@ -15,6 +15,8 @@ const VoicePage = lazy(() => import('./pages/local/VoicePage').then(m => ({ defa
 const ResumeScorer = lazy(() => import('./pages/local/resume/ResumeScorerPage'));
 const HealthPage = lazy(() => import('./pages/local/HealthPage').then(m => ({ default: m.HealthPage })));
 const StartInterviewPage = lazy(() => import('./pages/local/StartInterviewPage').then(m => ({ default: m.StartInterviewPage })));
+const MockSetupPage = lazy(() => import('./pages/local/MockSetupPage'));
+const MockInterview = lazy(() => import('./pages/interview/MockInterview'));
 const LoginPage = lazy(() => import('./pages/local/LoginPage').then(m => ({ default: m.LoginPage })));
 const InvitePage = lazy(() => import('./pages/interview/InvitePage'));
 const CalibrationPage = lazy(() => import('./pages/local/CalibrationPage'));
@@ -48,11 +50,13 @@ export const App: React.FC = () => {
     <Suspense fallback={<div role="status" style={{ padding: 24 }}>Loading…</div>}>
       <Routes>
         <Route path="/interview/invite/:token" element={<InvitePage />} />
+        <Route path="/interview/mock/:sessionId" element={<MockInterview />} />
         <Route path="/interview/:trackChallengeId" element={<InterviewFlow />} />
         <Route path="/login" element={<LoginPage />} />
         <Route element={<AppLayout />}>
           <Route path="/" element={<Navigate to="/admin/alan/sessions" replace />} />
           <Route path="/start" element={<StartInterviewPage />} />
+          <Route path="/mock-interview" element={<MockSetupPage />} />
           <Route path="/admin/alan/sessions" element={<AlanReviewerSessionList />} />
           <Route path="/admin/alan/sessions/:sessionId" element={<SessionDetailRoute />} />
           <Route path="/admin/alan/monitoring" element={<AlanMonitoring />} />

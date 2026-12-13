@@ -1,0 +1,1668 @@
+{
+ "summary": {
+  "tiny.en": {
+   "plain": {
+    "guide": 0.189,
+    "tech": 0.176,
+    "noisy": 0.192,
+    "answers": 0.473,
+    "techTerms": 0.683,
+    "noisyTerms": 0.667,
+    "inventedWords": 0
+   },
+   "hint": {
+    "guide": 0.189,
+    "tech": 0.094,
+    "noisy": 0.141,
+    "answers": 0.512,
+    "techTerms": 0.883,
+    "noisyTerms": 0.867,
+    "inventedWords": 0
+   },
+   "loadSeconds": 0.3,
+   "memoryMb": 0,
+   "secondsPerAudioSecond": 0.014,
+   "twoAtOnceSlowdown": 0.93
+  },
+  "base.en": {
+   "plain": {
+    "guide": 0.176,
+    "tech": 0.133,
+    "noisy": 0.176,
+    "answers": 0.438,
+    "techTerms": 0.7,
+    "noisyTerms": 0.667,
+    "inventedWords": 0
+   },
+   "hint": {
+    "guide": 0.176,
+    "tech": 0.086,
+    "noisy": 0.086,
+    "answers": 0.496,
+    "techTerms": 0.867,
+    "noisyTerms": 0.933,
+    "inventedWords": 0
+   },
+   "loadSeconds": 0.2,
+   "memoryMb": 0,
+   "secondsPerAudioSecond": 0.03,
+   "twoAtOnceSlowdown": 1.0
+  },
+  "small.en": {
+   "plain": {
+    "guide": 0.171,
+    "tech": 0.098,
+    "noisy": 0.141,
+    "answers": 0.236,
+    "techTerms": 0.817,
+    "noisyTerms": 0.75,
+    "inventedWords": 0
+   },
+   "hint": {
+    "guide": 0.171,
+    "tech": 0.059,
+    "noisy": 0.086,
+    "answers": 0.252,
+    "techTerms": 0.933,
+    "noisyTerms": 0.933,
+    "inventedWords": 0
+   },
+   "loadSeconds": 0.7,
+   "memoryMb": 0,
+   "secondsPerAudioSecond": 0.079,
+   "twoAtOnceSlowdown": 0.95
+  },
+  "distil-small.en": {
+   "plain": {
+    "guide": 0.212,
+    "tech": 0.149,
+    "noisy": 0.188,
+    "answers": 0.349,
+    "techTerms": 0.65,
+    "noisyTerms": 0.733,
+    "inventedWords": 0
+   },
+   "hint": {
+    "guide": 0.212,
+    "tech": 0.149,
+    "noisy": 0.173,
+    "answers": 0.337,
+    "techTerms": 0.683,
+    "noisyTerms": 0.7,
+    "inventedWords": 0
+   },
+   "loadSeconds": 0.6,
+   "memoryMb": 0,
+   "secondsPerAudioSecond": 0.064,
+   "twoAtOnceSlowdown": 1.0
+  },
+  "medium": {
+   "plain": {
+    "guide": 0.156,
+    "tech": 0.071,
+    "noisy": 0.082,
+    "answers": 0.217,
+    "techTerms": 0.817,
+    "noisyTerms": 0.817,
+    "inventedWords": 0
+   },
+   "hint": {
+    "guide": 0.156,
+    "tech": 0.051,
+    "noisy": 0.059,
+    "answers": 0.194,
+    "techTerms": 0.933,
+    "noisyTerms": 0.95,
+    "inventedWords": 0
+   },
+   "loadSeconds": 2.3,
+   "memoryMb": 0,
+   "secondsPerAudioSecond": 0.205,
+   "twoAtOnceSlowdown": 0.98
+  },
+  "large-v3-turbo": {
+   "plain": {
+    "guide": 0.166,
+    "tech": 0.09,
+    "noisy": 0.102,
+    "answers": 0.159,
+    "techTerms": 0.8,
+    "noisyTerms": 0.767,
+    "inventedWords": 0
+   },
+   "hint": {
+    "guide": 0.166,
+    "tech": 0.051,
+    "noisy": 0.071,
+    "answers": 0.205,
+    "techTerms": 0.917,
+    "noisyTerms": 0.867,
+    "inventedWords": 0
+   },
+   "loadSeconds": 1.8,
+   "memoryMb": 0,
+   "secondsPerAudioSecond": 0.242,
+   "twoAtOnceSlowdown": 0.99
+  },
+  "large-v3": {
+   "plain": {
+    "guide": 0.143,
+    "tech": 0.078,
+    "noisy": 0.106,
+    "answers": 0.12,
+    "techTerms": 0.8,
+    "noisyTerms": 0.817,
+    "inventedWords": 0
+   },
+   "hint": {
+    "guide": 0.143,
+    "tech": 0.051,
+    "noisy": 0.067,
+    "answers": 0.0,
+    "techTerms": 0.9,
+    "noisyTerms": 0.917,
+    "inventedWords": 0
+   },
+   "loadSeconds": 3.6,
+   "memoryMb": 0,
+   "secondsPerAudioSecond": 0.385,
+   "twoAtOnceSlowdown": 1.0
+  }
+ },
+ "models": {
+  "tiny.en": {
+   "guide-034eb095": {
+    "plain": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it, there is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. tell me about a project you are proud of and what you built yourself I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it, there is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. tell me about a project you are proud of and what you built yourself I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-5a2356da": {
+    "plain": "Hi, I am Ellen and okay. Hi, I am Ellen and I will be your interviewer today. So thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Ellen and okay. Hi, I am Ellen and I will be your interviewer today. So thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-c2050d12": {
+    "plain": "Hi, I am Alan and I will be your interviewer today Thanks for taking the time to speak with me before we begin. Let me explain how this work I will ask you a few questions about your experience and you can answer in your own words Take a moment to think if you need it There's no rush if anything is unclear just ask me to repeat the question Let's start with something simple. Tell me about a project you are proud of and what do you build yourself? I am recording my own voice and agree to Alan speaking with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today Thanks for taking the time to speak with me before we begin. Let me explain how this work I will ask you a few questions about your experience and you can answer in your own words Take a moment to think if you need it There's no rush if anything is unclear just ask me to repeat the question Let's start with something simple. Tell me about a project you are proud of and what do you build yourself? I am recording my own voice and agree to Alan speaking with it."
+   },
+   "guide-d0c78815": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. Thanks for taking your time, taking the time to speak with me. Before we begin, let's me explain how this work. I will ask you few questions about your experience and you can't sit in your work. Take a moment to think if you need it, there's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about your project, your product and what you produce. I'm recording my own voice and I agree to Alan speak with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. Thanks for taking your time, taking the time to speak with me. Before we begin, let's me explain how this work. I will ask you few questions about your experience and you can't sit in your work. Take a moment to think if you need it, there's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about your project, your product and what you produce. I'm recording my own voice and I agree to Alan speak with it."
+   },
+   "tech00": {
+    "plain": "I find Jun de Burte model with Laura on our support tickets and track precision, recall an F1 in MLflow.",
+    "hint": "I find June the BERT model with LoRA on our support tickets and track precision, recall an F1 in MLflow."
+   },
+   "tech00-noisy": {
+    "plain": "I find tune the work model with Laura on our support tickets and flag precision. Recall an F1 in MLflow.",
+    "hint": "I find tune the BERT model with LoRA on our support tickets and flag precision, recall an F1 in MLflow."
+   },
+   "tech01": {
+    "plain": "For the churn model, we used XG Boost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83."
+   },
+   "tech01-noisy": {
+    "plain": "For the churn model, we used XGBoost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83."
+   },
+   "tech02": {
+    "plain": "We ran an HB test with a two-sided T test, checked for sample ratio mismatch and used QP to cut variance.",
+    "hint": "We ran an A-B test with a two-sided t-test, checked for sample ratio mismatch and used QP to cut variance."
+   },
+   "tech02-noisy": {
+    "plain": "We ran a mhb test with a two sided t test, checked for sample ratio mismatch and used you paid to cut variance.",
+    "hint": "We ran a MhB test with a two sided t-test, checked for sample ratio mismatch and used QPED to cut variance"
+   },
+   "tech03": {
+    "plain": "I wrote a window function with Olu Montgomery over a partition by CustomerID then joined it to the order stable.",
+    "hint": "I wrote a window function with OLLO MON number over a partition by customer ID, then joined it to the order stable."
+   },
+   "tech03-noisy": {
+    "plain": "I wrote a window function with Olu one number over a partition like customer ID then joined it to the order stable",
+    "hint": "I wrote a window function with OLLO MONBABOR, OVER A PARTITION BY, CTE, then joined it to the orders table."
+   },
+   "tech04": {
+    "plain": "Our dashboards are in Looker and Power BI built on TBT models in Snowflake.",
+    "hint": "Our dashboards are in Looker and Power BI, built on dbt models in Snowflake."
+   },
+   "tech04-noisy": {
+    "plain": "Our dashboards are in local and power BI built on dbt models in snowflake.",
+    "hint": "Our dashboards are in Looker and Power BI built on dbt models in Snowflake."
+   },
+   "tech05": {
+    "plain": "The service is returned in Go, behind an engine X proxy, with Postgres, ready for caching and Kafka for events.",
+    "hint": "The service is returned in Go, behind nginx proxy, with Postgres, Redis for caching and Kafka for events."
+   },
+   "tech05-noisy": {
+    "plain": "The service is returned in goal behind an engine x-proxy with postgres, ready for caching and Kafka for events.",
+    "hint": "The service is returned in Go, behind nginx proxy, with Postgres, Redis for caching and Kafka for events."
+   },
+   "tech06": {
+    "plain": "We deploy on Kubernetes with Helm charts and benign line latency dropped from 450 to 120 milliseconds.",
+    "hint": "We deploy on Kubernetes with Helm charts and p99 latency dropped from 450 to 120 milliseconds"
+   },
+   "tech06-noisy": {
+    "plain": "We deploy on Kubernetes with Helm Jux and P9 9 latency drop from 450 to 120ms.",
+    "hint": "We deploy on Kubernetes with Helm, Jux and p99 latency drop from 450 to 120ms."
+   },
+   "tech07": {
+    "plain": "In the function, I return true. If the stack is empty, otherwise I pop and compare the brackets.",
+    "hint": "in the function, I return true, if the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech07-noisy": {
+    "plain": "In the function, I return 2. If the stack is empty, otherwise I pop and compare the brackets.",
+    "hint": "in the function, I return true, if the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech08": {
+    "plain": "I priced the options with black shows, hhed the Deja daily and the sharp ratio was about 1-4-4.",
+    "hint": "I priced the options with Black-Scholes, H. The delta daily and the Sharpe ratio was about 144."
+   },
+   "tech08-noisy": {
+    "plain": "I priced the options with black shows, hashed the Deja de l\u00ed and the sharp ratio was above 1.4.",
+    "hint": "I priced the options with Black-Scholes, heched the delta daily and the Sharpe ratio was above 1.4.4"
+   },
+   "tech09": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds."
+   },
+   "tech09-noisy": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds."
+   },
+   "tech10": {
+    "plain": "How North Star Metric was weekly active teams and I prioritized the roadmap with rice coring.",
+    "hint": "how north star metric was weekly active teams and I prioritized the roadmap with RICE scoring."
+   },
+   "tech10-noisy": {
+    "plain": "Our not-star metric was weekly activities and I prioritized the roadmap with rice cori.",
+    "hint": "our north star metric was weekly activities and I prioritized the roadmap with RICE Thanks for being here."
+   },
+   "tech11": {
+    "plain": "I redesigned the onboarding process in workday and cut time to productivity by 3 weeks.",
+    "hint": "I redesigned the onboarding process in Workday and cut time to productivity by 3 weeks."
+   },
+   "tech11-noisy": {
+    "plain": "I redesigned the onboarding process in workday and cut time to productivity by 3 weeks.",
+    "hint": "I redesign the onboarding process in Workday and cut time to productivity by three weeks."
+   },
+   "tech12": {
+    "plain": "For the client we build a cost model in Excel, ran a messy shoot tree and found 11 million in savings.",
+    "hint": "For the client we build a cost model in Excel, ran a MECE, shoot tree and found 11 million in savings."
+   },
+   "tech12-noisy": {
+    "plain": "For the client we built a cost model in Excel, ran a messy shoot tree and found 11 million in savings.",
+    "hint": "For the client we built a cost model in Excel, ran a MECE, should read and found 11 million savings."
+   },
+   "tech13": {
+    "plain": "I led a team of 4 engineers and we shipped the migration 2 weeks ahead of schedule.",
+    "hint": "I led a team of 4 engineers and we shipped the migration 2 weeks ahead of schedule."
+   },
+   "tech13-noisy": {
+    "plain": "I led a team of 4 engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of 4 engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "answer-1796081195149": {
+    "plain": "Sure. So I'm having an experience of data science for last. Five years and I've worked on a little bit of transformers classical. I'm a long-wept, deep learning and I'll be working for various companies including We have a program where our time was the year is an up-gen. We will put our part on fifth note. So there we work mostly on RC-M and all. And currently I'm working at during for last three years. Here we are finally at our models. Creating optimizing search for candidates who are in front of you. we created Tensor talent which is an asset model with 365 parameters and we are currently building fraud models for our aim is to catch fraud, where it's possible make for that we have a no-manor's first is that first model is basically checking the credibility which which is submitted by the candidate, including the ZM-A, car formula and all those things. In second part, which is an N-M, in which we have created an algorithm driven car from where we mostly check for product activities apart along with and then taking the rules, which includes taking the interval and all. So this all along me, so under.",
+    "hint": "Sure. So I'm having an experience of data science for last. My peers and I've worked on a lot of and my name is Transformer's classical IAM and along with the planning and I'll be a work team for various companies including collaboration with our time was years and after. Then we'll put our work on fifth note so there we work mostly on RCMA-0 and currently I'm working at during for last three years here we are and API, we are finally having models, creating optimizing search for candidates who are in front of you, we created them in the talent which is at a similar model with 365 parameters and we are currently building fraud models, our aim is to catch fraud, where it's possible P95, where it's possible to make further air that a new model is the first model is basically checking the credibility which is submitted by the candidate including the resume, car formula and all the things. In second part which is an NN in which we have created an LMM-driven car from where we mostly check for product activities apart along with. and then take interviews which includes technical interview now, so this is all about me and I'm done."
+   },
+   "answer-1796081217258": {
+    "plain": "",
+    "hint": ""
+   },
+   "answer-1796081267917": {
+    "plain": "There are M co-authors, labels, z0 to N minus 1 plus power. Play because at pairs AB, we must take B before A, they don't throw different positive points of the position because all other ones. So I think Hors shall find the thing. So I can proceed with the solution. Give me some copper paint. Let me write the solution here.",
+    "hint": "There are Mcoresas, Jb, Z02 and minus one less power player because that pairs, AB, we must take B before A, data control, it puts positive advantage of the course, all other ways. So I think Hors shall find it pink. So I can proceed with the solution. Give me some copper paint, let me write the solution here."
+   },
+   "answer-1796081340015": {
+    "plain": "should I proceed with the solution.",
+    "hint": "Should I proceed with the solution?"
+   },
+   "answer-1796081362190": {
+    "plain": "Cool, so we are having this distance. All right.",
+    "hint": "Cool, so we are having this distance, all the way to the video."
+   },
+   "room-noise-3s": {
+    "plain": "",
+    "hint": ""
+   }
+  },
+  "base.en": {
+   "guide-034eb095": {
+    "plain": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it, there is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it, there is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-5a2356da": {
+    "plain": "Hi, I am Ellen and okay, hi, I am Ellen and I will be your interviewer today. So thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Ellen and okay, hi, I am Ellen and I will be your interviewer today. So thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-c2050d12": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you build yourself. I am recording my own voice and agree to Alan speaking with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you build yourself. I am recording my own voice and agree to Alan speaking with it."
+   },
+   "guide-d0c78815": {
+    "plain": "Hi, I am Alan and I will be your interview today. Thanks for taking your time, taking the time to speak with me. Before we begin, let's me explain how this work. I will ask you a few questions about your experience and you can answer in your work. Take a moment to think if you need it, there's no rush. If anything is unclear, Just ask me to repeat the question. Let's start with something simple. Tell me about your project. You are proud of and what you build yourself. I am recording my own voice and I agree to Alan speak with it.",
+    "hint": "Hi, I am Alan and I will be your interview today. Thanks for taking your time, taking the time to speak with me. Before we begin, let's me explain how this work. I will ask you a few questions about your experience and you can answer in your work. Take a moment to think if you need it, there's no rush. If anything is unclear, Just ask me to repeat the question. Let's start with something simple. Tell me about your project. You are proud of and what you build yourself. I am recording my own voice and I agree to Alan speak with it."
+   },
+   "tech00": {
+    "plain": "I fine-tune the BERT model with Laura on our support tickets and track precision, recall an F1 in MLflow.",
+    "hint": "I fine-tune the BERT model with LoRA on our support tickets and track precision, recall an F1 in MLflow."
+   },
+   "tech00-noisy": {
+    "plain": "I find Juniper model with Laura on our support tickets and track precision, recall an F1 in MLflow.",
+    "hint": "I find Juniper BERT model with LoRA on our support tickets and track precision, recall an F1 in MLflow."
+   },
+   "tech01": {
+    "plain": "For the churn model, we used XGBoost with sharp values and the AUC went from 7.71 to .83.",
+    "hint": "For the churn model, we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83."
+   },
+   "tech01-noisy": {
+    "plain": "For the churn model, we used XGBoost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83."
+   },
+   "tech02": {
+    "plain": "We ran an HB test with a two-sided T test, checked for sample ratio mismatch and used cubit to cut variance.",
+    "hint": "We ran an Hb test with a two-sided t-test, checked for sample ratio mismatch and used QP to cut variance."
+   },
+   "tech02-noisy": {
+    "plain": "We ran an HB test with a two sided deep test, checked for sample ratio mismatch and used Q-B to cut variants.",
+    "hint": "We ran an Hb test with a two-sided t-test, checked for sample ratio mismatch and used QB to cut variance"
+   },
+   "tech03": {
+    "plain": "I wrote a window function with ORO number over a partition by customer ID, then joined it to the orders table.",
+    "hint": "I wrote a window function with ORO-MUN-NUMBER over a partition by customer ID, then joined it to the orders table."
+   },
+   "tech03-noisy": {
+    "plain": "I wrote a window function with ORO-mon-numbered over a partition by customer ID, then joined it to the orders table.",
+    "hint": "I wrote a window function with ORO MON NUMBER over a partition by Customer ID, then joined it to the orders table."
+   },
+   "tech04": {
+    "plain": "Our dashboards are in Luka and Power BI, built on DBT models in Snowflake.",
+    "hint": "Our dashboards are in Looker and Power BI, built on dbt models in Snowflake."
+   },
+   "tech04-noisy": {
+    "plain": "Our dashboards are in LUCO and Power BI, built on DBT models in Snowflake.",
+    "hint": "Our dashboards are in Looker and Power BI built on dbt models in Snowflake."
+   },
+   "tech05": {
+    "plain": "The service is returned in Go behind an engine x proxy, with Postgres, Redis for caching, and Kafka for events.",
+    "hint": "The service is returned in Go, behind an nginx proxy, with Postgres, Redis for caching and Kafka for events."
+   },
+   "tech05-noisy": {
+    "plain": "The service is written in gold behind an engine X proxy with postgres, ready for caching and kakka for events.",
+    "hint": "The service is written in Go, behind an nginx proxy, with Postgres, Redis for caching and Kafka for events."
+   },
+   "tech06": {
+    "plain": "We deploy on Kubernetes with Helm charts and P99 latency dropped from 450 to 120ms.",
+    "hint": "We deploy on Kubernetes with Helm charts and p99 latency dropped from 450 to 120ms."
+   },
+   "tech06-noisy": {
+    "plain": "We deploy on Kubernetes with Helmchaks and P99 latency drops from 450 to 120 milliseconds.",
+    "hint": "We deploy on Kubernetes with Helm Chugs and p99 latency drops from 450 to 120 milliseconds."
+   },
+   "tech07": {
+    "plain": "In the function, I return true. If the stack is empty, otherwise I pop and compare the brackets.",
+    "hint": "In the function, I return true, if the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech07-noisy": {
+    "plain": "In the function, I return 2. If the stack is empty, otherwise I pop and compare the brackets.",
+    "hint": "In the function, I return true, if the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech08": {
+    "plain": "I priced the options with black shows, hedged the Deja daily and the sharp ratio was about 144.",
+    "hint": "I priced the options with Black-Scholes, hedged the delta daily and the Sharpe ratio was about 144."
+   },
+   "tech08-noisy": {
+    "plain": "I priced the options with black shoes, hedged the Deja Dehli and the sharp ratio was above 1.4.",
+    "hint": "I priced the options with Black-Scholes, hedged the delta daily and the Sharpe ratio was above 1.4."
+   },
+   "tech09": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds."
+   },
+   "tech09-noisy": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds."
+   },
+   "tech10": {
+    "plain": "How not Star metric was weekly active things and I prioritized the roadmap with rice scoring.",
+    "hint": "How north star metric was weekly active things and I prioritized the roadmap with RICE scoring."
+   },
+   "tech10-noisy": {
+    "plain": "How a not-star metric was weekly active teams and I prioritized the roadmap with thrice pouring.",
+    "hint": "How north star metric was weekly active teams and I prioritized the roadmap with thrice pouring."
+   },
+   "tech11": {
+    "plain": "I redesigned the onboarding process in Workday and cut time to productivity by 3 weeks.",
+    "hint": "I redesigned the onboarding process in Workday and cut time to productivity by 3 weeks."
+   },
+   "tech11-noisy": {
+    "plain": "I redesigned the onboarding process in workday and cut time to productivity by 3 weeks.",
+    "hint": "I redesigned the onboarding process in Workday and cut time to productivity by 3 weeks."
+   },
+   "tech12": {
+    "plain": "For the client we built a cost model in Excel, ran a messy chutri and found 11 million in savings.",
+    "hint": "For the client we built a cost model in Excel, ran a MECE issue tree and found 11 million in savings."
+   },
+   "tech12-noisy": {
+    "plain": "For the client we built a cost model in Excel, ran a messy sheet tree and found 11 million savings.",
+    "hint": "For the client we built a cost model in Excel, ran a MECE issue tree and found 11 million savings."
+   },
+   "tech13": {
+    "plain": "I led a team of 4 engineers and we shipped the migration 2 weeks ahead of schedule.",
+    "hint": "I led a team of 4 engineers and we shipped the migration 2 weeks ahead of schedule."
+   },
+   "tech13-noisy": {
+    "plain": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "answer-1796081195149": {
+    "plain": "Sure. So I'm having an experience of data science for last five years and I've worked on Alleluen's transformers, classical M&U along with the planning and LPE, I've worked in four various components including Corabera where our time was years and MGL. Then we'll forward but not so there we worked mostly on RCM and all and currently I'm working at Turing for the last three years here we are mind-willing and element models creating optimising search for candidates who are up in point of view we created in Sir Talent which is a S&M model with 365 parameters and we are currently building broad models or our aim is to catch broad. Where they are very responsible for that we have a little more of the first is that first model is basically checking the credibility which is something we get by the candidate including the resume platform data and all those things. And second part which is the anem in which we have really with anem in the platform where we mostly check for productivities along with helping anem tech interviews which includes tech ministry, interview and all. So this is all about me. So under.",
+    "hint": "and I'm having an experience of data science for last five years and I've worked on a lot of transformers, classical M and along with the learning and LPE, I've worked in various components including and I'm here. I'm currently working at Turing for the last three years here. We are finding an element models, creating optimising search for candidates who are up in front of you. We and Python. We are currently building broad models, creating optimising search for candidates who are up in front of you. We created them as a talent which is a talent model with 365 parameters and we are currently building broad models. Our aim is to catch broad, whether it's possible to make, for that, we have to do models. first is that first model is basically checking the credibility, which is something that by the candidate, including the resume platform data and all those things. And second part, which is the anem, in which we have created an anem-driven platform where we mostly check for product activities along with helping anem-tech interviews, which includes and I can get an infirmary interview when I... So this is all about me. So I'm done."
+   },
+   "answer-1796081217258": {
+    "plain": "",
+    "hint": ""
+   },
+   "answer-1796081267917": {
+    "plain": "there are m courses labeled 0 to n minus 1 less of pre-requisite pairs a, b, meaning you must take b before a return flow if it is possible to finish every course. Also otherwise I think crucial is finding thing. So I can proceed with the solution give me some couple of times let me write the solution here. You",
+    "hint": "there are m courses labeled 0 to n minus 1 less of pre-requisite pairs, AB, VNEM must take B before A, return, flow if it's possible to finish every course, false otherwise. I think crucial is fine with me, so I can proceed with the solution. Give me some couple of Let me write the solution here."
+   },
+   "answer-1796081340015": {
+    "plain": "Should I proceed with the solution?",
+    "hint": "should I proceed with the solution?"
+   },
+   "answer-1796081362190": {
+    "plain": "Cool, so we are helping this test test and all the way to the other one, so we can get it here.",
+    "hint": "Cool, so we are helping this test test and all the way. So we're going to start with the video."
+   },
+   "room-noise-3s": {
+    "plain": "",
+    "hint": ""
+   }
+  },
+  "small.en": {
+   "guide-034eb095": {
+    "plain": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it, there is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple, tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it, there is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple, tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-5a2356da": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. So thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. So thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-c2050d12": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what do you build yourself. I am recording my own voice and agree to Alan speaking with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what do you build yourself. I am recording my own voice and agree to Alan speaking with it."
+   },
+   "guide-d0c78815": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. Thanks for taking your time, taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer them in your word. Take a moment to think if you need it. There's no rush. If If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about your, tell me about a project you are proud of and what you've built yourself. I'm recording my own voice and agree to Alan's pick with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. Thanks for taking your time, taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer them in your word. Take a moment to think if you need it. There's no rush. If If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about your, tell me about a project you are proud of and what you've built yourself. I'm recording my own voice and agree to Alan's pick with it."
+   },
+   "tech00": {
+    "plain": "I fine-tuned a BERT model with LoRa on our support tickets and track precision. Recall an F1 in MLflow.",
+    "hint": "I fine-tuned a BERT model with LoRA on our support tickets and track precision, recall an F1 in MLflow."
+   },
+   "tech00-noisy": {
+    "plain": "HiFi tuned a bird model with LoRa on our support tickets and clack precision. Recall an F1 in MLflow.",
+    "hint": "HiFi tuned a BERT model with LoRA on our support tickets and clack precision, recall an F1 in MLflow"
+   },
+   "tech01": {
+    "plain": "For the churn model, we used xgboost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83."
+   },
+   "tech01-noisy": {
+    "plain": "For the churn model, we used xgboost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83."
+   },
+   "tech02": {
+    "plain": "We ran an Hb test with a two-sided t-test, checked for sample ratio mismatch and used QPED to cut variants.",
+    "hint": "We ran an Hb test with a two-sided t-test, checked for sample ratio mismatch and used CUPED to cut variance."
+   },
+   "tech02-noisy": {
+    "plain": "We ran an HB test with a two-sided T test, checked for sample ratio mismatch and used QPED to cut variants.",
+    "hint": "We ran an H-B test with a two-sided t-test, checked for sample ratio mismatch and used CUPED to cut variants."
+   },
+   "tech03": {
+    "plain": "I wrote a window function with OLLO monthumber over a partition by customer ID, then joined it to the orders table.",
+    "hint": "I wrote a window function with OLLO-MUNDUMBER over a partition by customer ID, then joined it to the orders table."
+   },
+   "tech03-noisy": {
+    "plain": "I wrote a window function with OLLO MUNG number over a partition the customer ID then joined it to the orders table.",
+    "hint": "I wrote a window function with OLLO-MUNNUMBER over a partition by customer ID, then joined it to the orders table."
+   },
+   "tech04": {
+    "plain": "Our dashboards are in Looker and Power BI, built on dbt models in Snowflake.",
+    "hint": "Our dashboards are in Looker and Power BI, built on dbt models in Snowflake."
+   },
+   "tech04-noisy": {
+    "plain": "Our dashboards are in Looko and Power BI, built on dbt models in Snowflake.",
+    "hint": "Our dashboards are in Looker and Power BI, built on dbt models in Snowflake"
+   },
+   "tech05": {
+    "plain": "The service is written in Go behind an NGINX proxy with Postgres, Redis for caching and Kafka for events.",
+    "hint": "The service is written in Go behind an nginx proxy with Postgres, Redis for caching and Kafka for events."
+   },
+   "tech05-noisy": {
+    "plain": "The service is returned in gold behind an NGINX proxy with Postgres, Redis for caching and Kafka for events.",
+    "hint": "The service is returned in Go behind an nginx proxy with Postgres, Redis for caching and Kafka for events"
+   },
+   "tech06": {
+    "plain": "We deploy on Kubernetes with Helm Charts and P99 latency dropped from 450 to 120ms.",
+    "hint": "We deploy on Kubernetes with Helm Charts and p99 latency dropped from 450 to 120ms"
+   },
+   "tech06-noisy": {
+    "plain": "We deploy on Kubernetes with Helm Chacks and P99 latency drop from 450 to 120ms.",
+    "hint": "We deploy on Kubernetes with Helm Chaks and p99 latency drop from 450 to 120ms"
+   },
+   "tech07": {
+    "plain": "In the function, I return true if the stack is empty, otherwise I pop and compare the brackets.",
+    "hint": "In the function, I return true if the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech07-noisy": {
+    "plain": "In the function I return true if the stack is empty otherwise I pop and compare the brackets.",
+    "hint": "In the function, I return true, if the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech08": {
+    "plain": "I priced the options with black shows, hedged the Dejda daily and the Sharpe ratio was about 144.",
+    "hint": "I priced the options with Black-Scholes, hedged the delta daily and the Sharpe ratio was about 144."
+   },
+   "tech08-noisy": {
+    "plain": "I priced the options with black shoes, hedged the Dejda daily and the shop ratio was about 144.",
+    "hint": "I priced the options with Black-Scholes, hedged the delta daily and the Sharpe ratio was about 1.44."
+   },
+   "tech09": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds."
+   },
+   "tech09-noisy": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds"
+   },
+   "tech10": {
+    "plain": "How North Star metric was weekly active teams and I prioritized the road map with triscoring.",
+    "hint": "How north star metric was weekly active teams and I prioritized the roadmap with RICE scoring."
+   },
+   "tech10-noisy": {
+    "plain": "How not Star metric was weekly active teams and I prioritized the road map with thrice pouring.",
+    "hint": "How North Star metric was weekly active teams and I prioritized the roadmap with thrice pouring."
+   },
+   "tech11": {
+    "plain": "I redesigned the onboarding process in workday and cut time to productivity by 3 weeks.",
+    "hint": "I redesigned the onboarding process in Workday and cut time to productivity by 3 weeks."
+   },
+   "tech11-noisy": {
+    "plain": "I redesigned the onboarding process in workday and cut time to productivity by 3 weeks.",
+    "hint": "I redesigned the onboarding process in Workday and cut time to productivity by 3 weeks."
+   },
+   "tech12": {
+    "plain": "For the client, we built a cost model in Excel, ran a messy issue tree and found 11 million in savings.",
+    "hint": "For the client we built a cost model in Excel, ran a MECE issue tree and found 11 million in savings"
+   },
+   "tech12-noisy": {
+    "plain": "For the client we built a cost model in Excel, ran a messy issue tree and found 11 million in savings.",
+    "hint": "For the client we built a cost model in Excel, ran a MECE issue tree and found 11 million in savings"
+   },
+   "tech13": {
+    "plain": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "tech13-noisy": {
+    "plain": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "answer-1796081195149": {
+    "plain": "Sure. So I'm having an experience of data science for the last five years and I've worked on LLMs, Transformers, classical ML, along with deep learning and LP. I've worked in various various companies including, uh, uh, where our time was years and I'm here. Then for what I've worked on, the note, so there we work mostly on RCM and all. And, uh, currently I'm working at Turing for last three years. Here we are, my engineering and other models, uh, creating, optimizing search for candidates who are up in front of you. We created Tensor Talent, which is a SLM model with 365 parameters, and we are currently building fraud models, so our aim is to catch fraud. Where is possible, like for that we have the two models. So first is that, first model is basically checking the credibility, which is submitted by the candidate, including their resume, platform data, and all those things. And second part, which is Allen, in which we have created an Allen driven platform where we mostly check for productivities apart along with helping Allen tech interviews, which includes tech interviews and all. So this is all about me. So I'm done.",
+    "hint": "Sure. So I'm having an experience of data science for the last five years and I've worked on LLMs, Transformers, classical ML, along with deep learning and LP. I've worked in various companies including and then we worked mostly on RCM and all. Currently I'm working at Turing for the last three years. Here we are finding the models, optimizing search for candidates who are up in for interview. we created Tensor Talent which is a SLM model with 365 parameters and we are currently building fraud models. So our aim is to catch fraud. Where is possible? For that we have the two models. The first is that, first model is basically checking the credibility which is submitted by the candidate including their resume, platform data and all those things. In second part which is Allen, in which we have created an allen driven platform where we mostly check for productivities apart along with helping allen tech interviews which includes technical interviews and all. So this is all about me. So I am done."
+   },
+   "answer-1796081217258": {
+    "plain": "",
+    "hint": ""
+   },
+   "answer-1796081267917": {
+    "plain": "There are n courses labeled 0 to n-1, just for prerequisite pairs AB meaning you must take B before A, return true if it is possible to finish every course, false otherwise. I think Hoshan is fine with me, so I can proceed with the solution. Give me some couple of times. Let me write the solution here.",
+    "hint": "There are n courses labeled 0 to n-1, just for prerequisite pairs AB meaning you must take B before A, return true if it's possible to finish every course false otherwise. I think Hoshan is fine with me so I can proceed with the solution. Give me some couple of times. Let me write the solution here."
+   },
+   "answer-1796081340015": {
+    "plain": "Should I proceed with the solution?",
+    "hint": "Should I proceed with the solution?"
+   },
+   "answer-1796081362190": {
+    "plain": "Cool, so we are having this this this",
+    "hint": "Cool, so we are having this, this, this"
+   },
+   "room-noise-3s": {
+    "plain": "",
+    "hint": ""
+   }
+  },
+  "distil-small.en": {
+   "guide-034eb095": {
+    "plain": "Hi, I am Kanchin and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it, there is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of. And What you built yourself, I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Kanchin and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it, there is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of. And What you built yourself, I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-5a2356da": {
+    "plain": "Hi, I am Alan and I will be, okay, hi, I am Alan and I will be your interviewer today. So thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. there is no rush. ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Allen speaking with me.",
+    "hint": "Hi, I am Alan and I will be, okay, hi, I am Alan and I will be your interviewer today. So thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. there is no rush. ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Allen speaking with me."
+   },
+   "guide-c2050d12": {
+    "plain": "Hi, I am Alan, and I will be your interview today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There's no rush. If anything is unclear, just ask me to repeat the question. something simple. Tell me about a project you are proud of and what you build yourself. I am recording my own voice and agree to Alan speaking with it.",
+    "hint": "Hi, I am Alan, and I will be your interview today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There's no rush. If anything is unclear, just ask me to repeat the question. something simple. Tell me about a project you are proud of and what you build yourself. I am recording my own voice and agree to Alan speaking with it."
+   },
+   "guide-d0c78815": {
+    "plain": "Hi, I am Alan and I will be your interview today. Thanks for taking your time, taking the time to speak with me. Before we begin, let's me explain how this works. I will ask you few questions about your experience and you can answer it in your word. Take a moment to think if you need it. There's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about you. Tell me about a project. You are proud of and what you built yourself. I'm recording my own voice and Agree to Alan speak with it.",
+    "hint": "Hi, I am Alan and I will be your interview today. Thanks for taking your time, taking the time to speak with me. Before we begin, let's me explain how this works. I will ask you few questions about your experience and you can answer it in your word. Take a moment to think if you need it. There's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about you. Tell me about a project. You are proud of and what you built yourself. I'm recording my own voice and Agree to Alan speak with it."
+   },
+   "tech00": {
+    "plain": "I find tuned a bird model with Laura on our support tickets and track precision. Recall an F1 in ML flow.",
+    "hint": "I find tuned a bird model with Laura on our support tickets and track precision, recall an F1 in ML flow."
+   },
+   "tech00-noisy": {
+    "plain": "High-fined Tune Doberberth model with Laura on our support tickets and flagged precision, recall an F1 in ML flow.",
+    "hint": "I find tuned-a-bird model with Laura, on our support tickets and clacked precision, recall an F-1 in ML flow."
+   },
+   "tech01": {
+    "plain": "For the churn model we used XG Boost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XG Boost with sharp values, and the AUC went from 7.71 to 0.83."
+   },
+   "tech01-noisy": {
+    "plain": "For the churn model we used XG Boost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XG Boost with sharp values, and the AUC went from 7.71 to 0.83."
+   },
+   "tech02": {
+    "plain": "We ran an H-B test with a two-sided T test, checked for sample ratio mismatch, and used Q-P to cut variants.",
+    "hint": "We ran an H.B. test with a two-sided T test, checked for sample ratio mismatch, and used QP to cut variants."
+   },
+   "tech02-noisy": {
+    "plain": "We ran an H-B test with a two-sided T test, checked for sample ratio mismatch, and used Q-P to cut variants.",
+    "hint": "We ran an H.B. test with a two-sided T test, checked for sample ratio mismatch, and used Q-P to cut variants."
+   },
+   "tech03": {
+    "plain": "I wrote a window function with Ollom on number over a partition by customer ID, then joined it to the orders table.",
+    "hint": "I wrote a window function with Ollum on number over a partition by customer ID, then joined it to the orders table."
+   },
+   "tech03-noisy": {
+    "plain": "High wrote a window function with Ollomundamber over a partition by customer ID, then joined it to the orders table.",
+    "hint": "I wrote a window function with Ollomundamber over a partition, the customer ID, then joined it to the orders table."
+   },
+   "tech04": {
+    "plain": "Our dashboards are in Looker and Power BI, built on DBT models in Snowflake.",
+    "hint": "Our dashboards are in Looker and PowerBI, built on DBT models in Snowflake."
+   },
+   "tech04-noisy": {
+    "plain": "Our dashboards are in Luko and PowerBI, built on DBT models in Snowflake.",
+    "hint": "Our Dashboards are in Luko and PowerBI, built on devotee models in Snowflake."
+   },
+   "tech05": {
+    "plain": "The service is written in Go behind an engine X proxy with postcrests, readies for cashing and Kafka for events.",
+    "hint": "The Service is written in Go, behind an engine X proxy, with post-crests, ready for cashing, and Kafka for events."
+   },
+   "tech05-noisy": {
+    "plain": "The service is written in Go behind an Enginex proxy with post-press, ready for cashing and Kafka for events.",
+    "hint": "The Service is written in Go, behind an Enginex proxy, with post-press, ready for cashing, and Kafka for events."
+   },
+   "tech06": {
+    "plain": "We deploy on Kubernetes with helen charts and P9 latency dropped from 450 to 20 milliseconds.",
+    "hint": "We deploy on Kubernetes with helen charts and P9 latency dropped from 450 to 120 milliseconds."
+   },
+   "tech06-noisy": {
+    "plain": "We deploy on Kubernetes with health checks and P99 latency drop from 450 to 120 milliseconds.",
+    "hint": "We deploy on Kubernetes with helmschaks and P99 latency drop from 450 to 120 milliseconds."
+   },
+   "tech07": {
+    "plain": "In the function, I return true. If the stack is empty, otherwise I pop and compare the brackets.",
+    "hint": "In the function, I return true. If the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech07-noisy": {
+    "plain": "In the function, I return true if the stack is empty, otherwise I pop and compare the brackets.",
+    "hint": "In the function, I return true. If the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech08": {
+    "plain": "I priced the options with black shows, hedged the Deja daily and the sharp ratio was about 144.",
+    "hint": "I priced the options with black shows, hedged the Dejah daily, and the sharp ratio was about 144."
+   },
+   "tech08-noisy": {
+    "plain": "I priced the options with black shows, hedged the Deja daily and the sharp ratio was about 1.4.",
+    "hint": "I priced the options with black shows, hedged the Dezda daily, and the sharp ratio was about 1.4."
+   },
+   "tech09": {
+    "plain": "The order book feed comes in over UDB multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The Order Book Feed comes in over UDP Multicast and we keep the matching engine latency under 10 microseconds."
+   },
+   "tech09-noisy": {
+    "plain": "The order book feed comes in over UDP multi-cast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The Order Book Feed comes in over UDP Multicast and we keep the matching engine latency under 10 microseconds."
+   },
+   "tech10": {
+    "plain": "How North Star metric was weekly active teams and I prioritized the road map with try scoring.",
+    "hint": "How North Star metric was weekly active teams and I prioritized the road map with try scoring."
+   },
+   "tech10-noisy": {
+    "plain": "How North Star metric was weekly active teams and I prioritized the road map with thrice pouring.",
+    "hint": "How North Star metric was weekly active teams, and I prioritized the road map with thrice pouring."
+   },
+   "tech11": {
+    "plain": "I redesigned the onboarding process in workday and cut time to productivity by three weeks.",
+    "hint": "I redesigned the onboarding process in workday and cut time to productivity by three weeks."
+   },
+   "tech11-noisy": {
+    "plain": "I redesigned the onboarding process in work day and cut time to productivity by three weeks.",
+    "hint": "I redesigned the onboarding process in workday and cut time to productivity by three weeks."
+   },
+   "tech12": {
+    "plain": "For the client we built a cost model in Excel, ran a messy issue tree and found 11 million in savings.",
+    "hint": "For the client, we built a cost model in Excel, ran a messy issue tree, and found 11 million in savings."
+   },
+   "tech12-noisy": {
+    "plain": "For the client we built a cost model in Excel, ran a messy issue tree and found 11 million in savings.",
+    "hint": "For the client, we built a cost model in Excel, ran a messy issue tree, and found 11 million in savings."
+   },
+   "tech13": {
+    "plain": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "tech13-noisy": {
+    "plain": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "answer-1796081195149": {
+    "plain": "Sure. So I'm having an experience of data science for last five years and I've worked on elements Transformers Classical IMM along with deep running and LP. I've worked in various companies including Collabora where our time was years and Amgen. note so there we've worked mostly on RCM and all and currently I'm working at Turing for last three years here we are fine during Alabama models creating optimizing search for candidates who are up in front of you we created themselves a talent which is a as a model with 365 parameters and we are currently with and we are currently building fraud models. So our aim is to catch fraud, whether it's possible, like for that we have the two models. The first is that first model is basically checking the credibility which is submitted by the candidate, including the resume, platform data, and all those things. In second part, which is Anna, in which we have created an Alan in which we have created an elementary platform where we mostly check for product activities apart along with helping all in tech interviews which includes technical interviews and all. So this is all about me. So I'm done.",
+    "hint": "Sure. So I'm having an experience of data science for last five years and I've worked on elements Transformers Classical, I'm a woman along with deep running and LP, I've worked in various companies including Colabara, where our time was years and Amgen. note, so there we've worked mostly on RCM and all. And currently I'm working at Turing for last three years. Here we are fine-tilling alum models, creating optimizing search for candidates who are a pen for interview. We created them as a talent, which is a asylum model with 365 parameters, and we are currently a bit. link fraud models. So our aim is to catch fraud, where it's possible, like, for that we have the two models. So first is that first model is basically checking the credibility, which is submitted by the candidate, including where they may be platform data and all those things. In the second part, which is ANAN, in which we have created an element-driven platform where we mostly check. for productivities, apart along with, helping, tech interviews, and all. So this is all about me. So I'm done."
+   },
+   "answer-1796081217258": {
+    "plain": "",
+    "hint": ""
+   },
+   "answer-1796081267917": {
+    "plain": "There are M courses label 0 to N minus 1, less for prerequisite pairs, A B meaning you must take B before A, return to if it's possible to finish every course, also otherwise. I think Koshion is fine with me, so I can present with the solution. Give me some couple of times. Let me write the solution here.",
+    "hint": "There are M courses labeled zero to N minus one, less for prerequisite pairs, A, B, meaning you must take B before A, return to if it's possible to finish every course, false, otherwise. I think Hooshion is fine with me, so I can proceed with the solution. give you some couple of times. Let me write the solution here."
+   },
+   "answer-1796081340015": {
+    "plain": "Should I proceed with the solution?",
+    "hint": "Should I proceed with the solution?"
+   },
+   "answer-1796081362190": {
+    "plain": "Cool, so we are having this this this all right so we are going on finishing it here",
+    "hint": "Cool, so we are having this, this, this, this, this, this, this, all right, this, this, all right, this,"
+   },
+   "room-noise-3s": {
+    "plain": "",
+    "hint": ""
+   }
+  },
+  "medium": {
+   "guide-034eb095": {
+    "plain": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me Before we begin, let me explain how this works I will ask you a few questions about your experience and you can answer in your own words Take a moment to think if you need it. There is no rush If anything is unclear, just ask me to repeat the question. Let's start with something simple tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me Before we begin, let me explain how this works I will ask you a few questions about your experience and you can answer in your own words Take a moment to think if you need it. There is no rush If anything is unclear, just ask me to repeat the question. Let's start with something simple tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-5a2356da": {
+    "plain": "Hi, I am Ellen and I will be your interviewer today. So thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Ellen and I will be your interviewer today. So thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-c2050d12": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There's no rush, if anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and agree to Alan speaking with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There's no rush, if anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and agree to Alan speaking with it."
+   },
+   "guide-d0c78815": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer them in your word. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you build yourself. I am recording my own voice and agree to and then speak with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer them in your word. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you build yourself. I am recording my own voice and agree to and then speak with it."
+   },
+   "tech00": {
+    "plain": "I fine-tuned a BERT model with LoRa on our support tickets and tracked precision. Recall an F1 in MLflow.",
+    "hint": "I fine tuned a BERT model with LoRA on our support tickets and tracked precision. Recall an F1 in MLflow."
+   },
+   "tech00-noisy": {
+    "plain": "I fine tuned a BERT model with Laura on our support tickets and tracked precision. Recall an F1 in MLflow.",
+    "hint": "I fine tuned a BERT model with LoRA on our support tickets and tracked precision. Recall an F1 in MLflow."
+   },
+   "tech01": {
+    "plain": "For the churn model, we used XGBoost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XGBoost with SHAP values and AUC went from 7.71 to 0.83."
+   },
+   "tech01-noisy": {
+    "plain": "For the churn model, we used XGBoost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83."
+   },
+   "tech02": {
+    "plain": "We ran an HB test with a two-sided T test, checked for sample ratio mismatch and used QPID to cut variance.",
+    "hint": "We ran an A-B test with a two-sided t-test, checked for sample ratio mismatch, and used CUPED to cut variance."
+   },
+   "tech02-noisy": {
+    "plain": "We ran an HB test with a two-sided T-test, checked for sample ratio mismatch, and used QBID to cut variance.",
+    "hint": "We ran an HB test with a two sided T-test, checked for sample ratio mismatch, and used CUPED to cut variance."
+   },
+   "tech03": {
+    "plain": "I wrote a window function with olum1 number over a partition by customer id, then joined it to the orders table.",
+    "hint": "I wrote a window function with OLLUM1NUMBER over a partition by customer id, then joined it to the orders table."
+   },
+   "tech03-noisy": {
+    "plain": "I wrote a window function with olum1 number over a partition like customer id, then joined it to the orders table.",
+    "hint": "I wrote a window function with OLLUM1NUMBER over a partition by customer id, then joined it to the orders table."
+   },
+   "tech04": {
+    "plain": "Our dashboards are in Looker and Power BI, built on dbt models in Snowflake.",
+    "hint": "Our dashboards are in Looker and Power BI, built on dbt models in Snowflake"
+   },
+   "tech04-noisy": {
+    "plain": "Our dashboards are in Looker and Power BI built on dbt models in Snowflake.",
+    "hint": "Our dashboards are in Looker and Power BI built on dbt models in Snowflake"
+   },
+   "tech05": {
+    "plain": "The service is written in Go behind an Nginx proxy with Postgres, Redis for caching and Kafka for events.",
+    "hint": "The service is written in Go behind an nginx proxy with Postgres, Redis for caching and Kafka for events."
+   },
+   "tech05-noisy": {
+    "plain": "The service is written in Go behind an Nginx proxy with Postgres, Redis for caching and Kafka for events.",
+    "hint": "The service is written in Go behind an nginx proxy with Postgres, Redis for caching and Kafka for events."
+   },
+   "tech06": {
+    "plain": "We deploy on Kubernetes with Helm charts and P99 latency dropped from 450 to 120 milliseconds.",
+    "hint": "We deploy on Kubernetes with Helm charts and p99 latency drops from 450 to 120 milliseconds."
+   },
+   "tech06-noisy": {
+    "plain": "We deploy on Kubernetes with Helm Chucks and P99 latency drops from 450 to 120 milliseconds.",
+    "hint": "We deploy on Kubernetes with Helm Chucks and p99 latency drops from 450 to 120 ms"
+   },
+   "tech07": {
+    "plain": "In the function, I return true if the stack is empty, otherwise I pop and compare the brackets.",
+    "hint": "In the function, I return true if the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech07-noisy": {
+    "plain": "In the function, I return true if the stack is empty, otherwise I pop and compare the brackets.",
+    "hint": "In the function, I return true if the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech08": {
+    "plain": "I priced the options with black shows, hedged the Dejda Delhi and the sharp ratio was about 144.",
+    "hint": "I priced the options with Black-Scholes, hedged the Delta daily and the Sharpe ratio was about 144."
+   },
+   "tech08-noisy": {
+    "plain": "I priced the options with black shoes, hedged the Dejda Delhi and the sharp ratio was about 1.44.",
+    "hint": "I priced the options with Black-Scholes, Hedged the Delta Delhi, and the Sharpe ratio was about 1.44."
+   },
+   "tech09": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "Order Book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds"
+   },
+   "tech09-noisy": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds"
+   },
+   "tech10": {
+    "plain": "Our North Star metric was weekly active teams and I prioritized the roadmap with dry scoring.",
+    "hint": "Our north star metric was weekly active things and I prioritized the roadmap with RICE scoring."
+   },
+   "tech10-noisy": {
+    "plain": "Our North Star metric was weekly active teams and I prioritized the roadmap with thrice scoring.",
+    "hint": "Our north star metric was weekly active teams and I prioritized the roadmap with RICE scoring."
+   },
+   "tech11": {
+    "plain": "I redesigned the onboarding process in Workday and cut time to productivity by 3 weeks.",
+    "hint": "I redesigned the onboarding process in Workday and cut time to productivity by 3 weeks."
+   },
+   "tech11-noisy": {
+    "plain": "I redesigned the onboarding process in workday and cut time to productivity by three weeks.",
+    "hint": "I redesigned the onboarding process in Workday and cut time to productivity by 3 weeks."
+   },
+   "tech12": {
+    "plain": "For the client we built a cost model in Excel, ran a messy issue tree and found 11 million in savings.",
+    "hint": "For the client, we built a cost model in Excel, ran a MECE, issue tree and found 11 million in savings."
+   },
+   "tech12-noisy": {
+    "plain": "For the client we built a cost model in Excel, ran a messy issue tree and found 11 million in savings.",
+    "hint": "For the client we built a cost model in Excel, ran a MECE, issue tree and found 11 million in savings."
+   },
+   "tech13": {
+    "plain": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "tech13-noisy": {
+    "plain": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "answer-1796081195149": {
+    "plain": "Sure So I'm having an experience of data science for last five years and I've worked on LLM's transformers classical ML along with Deep learning and LP I've worked in various companies including Kolavera where our client was DS and MGM and then for whatever on the note. So there we work mostly on RSCM and all. And currently I'm working at Turing for last three years. Here we are finding LLM models, creating optimizing search for candidates who are up in front of you. We created Telsa Talent, which is an SLM model with 365 parameters. and we are currently building fraud models. Our aim is to catch fraud wherever it's possible. For that we have developed two models. The first is that the first model is basically checking the credibility which is submitted by the candidate including their resume, platform data and all those things. And the second part which is Allen, in which have created an LLM driven platform where we mostly check for fraud activities along with helping LLM tech interviews which includes technical interview and all. So this is all about me.",
+    "hint": "Sure So I'm having an experience of data science for last five years and I've worked on LLM's, Transformers, Classical ML along with Deep Learning, NLP, I've worked in various companies including Kolavera where our client was DS and MGM and then for whatever on the node. So there we work mostly on RSCM and all. And currently I'm working at Turing for last three years. Here we are finding LLM models, creating optimizing search for candidates who are up in for interview. We created Telsa Talent, which is SLM model with 365 parameters and we are currently building fraud models. Our aim is to catch fraud wherever it's possible. Like for that we have developed two models. The first is that first model is basically checking the credibility which is submitted by the candidate including their resume, platform data and all those things. and second part which is Allen in which we have created an Allen driven platform where we mostly check for fraud activities along with helping Allen tech interviews which includes technical interviews and all. So this is all about me. So, I'm done."
+   },
+   "answer-1796081217258": {
+    "plain": "",
+    "hint": ""
+   },
+   "answer-1796081267917": {
+    "plain": "There are m courses labeled 0 to n minus 1 list of prerequisite pairs a b meaning you must take b before a return true if it is possible to finish every course false otherwise. I think Koshal is fine with me so I can proceed with the solution. Give me some couple of times let me write the solution here.",
+    "hint": "There are m courses labeled 0 to n-1 list of prerequisite pairs A, B meaning you must take B before A, return true if it is possible to finish every course, false otherwise. I think Koshal is fine with me, so I can proceed with the solution. Give me some couple of times, let me write the solution here."
+   },
+   "answer-1796081340015": {
+    "plain": "Should I proceed with the solution?",
+    "hint": "should I proceed with the solution?"
+   },
+   "answer-1796081362190": {
+    "plain": "Cool, so we are having this this this",
+    "hint": "Cool, so we are having this, this, this"
+   },
+   "room-noise-3s": {
+    "plain": "",
+    "hint": ""
+   }
+  },
+  "large-v3-turbo": {
+   "guide-034eb095": {
+    "plain": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it, there is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. me about a project you are proud of and what you built yourself i am recording my own voice and i agree to alan speaking with me",
+    "hint": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it, there is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. me about a project you are proud of and what you built yourself i am recording my own voice and i agree to alan speaking with me"
+   },
+   "guide-5a2356da": {
+    "plain": "hi i am alan and okay hi i am alan and i will be your interviewer today so thanks for taking the time to speak with me uh before we begin let me explain how this works i will explain you a few questions about your experience and you can answer in your own words take a moment to think if you need it there is no rush if anything is unclear just ask me to repeat the question let's start with something simple tell me about a project you are proud of and what you built yourself i am recording my own voice and i agree to alan speaking with me",
+    "hint": "hi i am alan and okay hi i am alan and i will be your interviewer today so thanks for taking the time to speak with me uh before we begin let me explain how this works i will explain you a few questions about your experience and you can answer in your own words take a moment to think if you need it there is no rush if anything is unclear just ask me to repeat the question let's start with something simple tell me about a project you are proud of and what you built yourself i am recording my own voice and i agree to alan speaking with me"
+   },
+   "guide-c2050d12": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and agree to Alan speaking with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and agree to Alan speaking with it."
+   },
+   "guide-d0c78815": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and agree to Alan speak with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and agree to Alan speak with it."
+   },
+   "tech00": {
+    "plain": "I fine-tuned abort model with Laura on our support tickets and track precision, recall and F1 in MLflow.",
+    "hint": "I fine-tuned a BERT model with LoRA on our support tickets and track precision, recall and F1 in MLflow."
+   },
+   "tech00-noisy": {
+    "plain": "I fine-tuned a work model with Laura on our support tickets and clacked precision, recall an F1 in MLflow.",
+    "hint": "I fine-tuned a BERT model with LoRa on our support tickets and clacked precision, recall an F1 in MLflow."
+   },
+   "tech01": {
+    "plain": "For the churn model we used XGBoost with shape values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83"
+   },
+   "tech01-noisy": {
+    "plain": "For the churn model we used XGBoost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83."
+   },
+   "tech02": {
+    "plain": "We ran an HB test with a two-sided T test, checked for sample ratio mismatch and used QPID to cut variance.",
+    "hint": "We ran an A-B test with a two-sided t-test, checked for sample ratio mismatch and used CUPED to cut variance"
+   },
+   "tech02-noisy": {
+    "plain": "We ran an HB test with a two-sided T test, checked for sample ratio mismatch and used Qubit to cut variance.",
+    "hint": "We ran an A-B test with a two-sided t-test, checked for sample ratio mismatch and used QPED to cut variance"
+   },
+   "tech03": {
+    "plain": "I wrote a window function with all of one number over a partition by customer ID, then joined it to the orders table.",
+    "hint": "I wrote a window function with all of one number over a partition by customer ID, then joined it to the orders table."
+   },
+   "tech03-noisy": {
+    "plain": "I wrote a window function with Olo mondambad over a partition like customer id then joined it to the orders table.",
+    "hint": "I wrote a window function with Olo mondambad over a partition like customer id then joined it to the orders table"
+   },
+   "tech04": {
+    "plain": "our dashboards are in looker and power bi built on dbt models in snowflake",
+    "hint": "Our dashboards are in Looker and Power BI built on dbt models in Snowflake"
+   },
+   "tech04-noisy": {
+    "plain": "our dashboards are in looker and power bi built on dbt models in snowflake",
+    "hint": "Our dashboards are in Looker and Power BI built on dbt models in Snowflake"
+   },
+   "tech05": {
+    "plain": "The service is written in Go behind an Nginx proxy with Postgres, Redis for caching and Kafka for events.",
+    "hint": "The service is written in Go behind an nginx proxy with Postgres, Redis for caching and Kafka for events."
+   },
+   "tech05-noisy": {
+    "plain": "The service is written in Go behind an Nginx proxy with Postgres, Redis for caching and Kafka for events.",
+    "hint": "The service is written in Go behind an nginx proxy with Postgres, Redis for caching and Kafka for events"
+   },
+   "tech06": {
+    "plain": "We deploy on Kubernetes with Helm charts and P99 latency dropped from 450 to 120 milliseconds.",
+    "hint": "We deploy on Kubernetes with Helm charts and p99 latency dropped from 450 to 120 milliseconds."
+   },
+   "tech06-noisy": {
+    "plain": "We deploy on Kubernetes with Helm Chucks and P99 latency drop from 450 to 120 milliseconds.",
+    "hint": "We deploy on Kubernetes with Helm charts and p99 latency drop from 450 to 120 ms"
+   },
+   "tech07": {
+    "plain": "In the function, I return true if the stack is empty. Otherwise, I pop and compare the brackets.",
+    "hint": "in the function i return true if the stack is empty otherwise i pop and compare the brackets"
+   },
+   "tech07-noisy": {
+    "plain": "In the function, I return true if the stack is empty. Otherwise, I pop and compare the brackets.",
+    "hint": "in the function, I return true if the stack is empty, otherwise I pop and compare the brackets"
+   },
+   "tech08": {
+    "plain": "I priced the options with black shows, hedged the Delta daily and the short ratio was about 144.",
+    "hint": "I priced the options with Black-Scholes, hedged the Delta daily and the Sharpe ratio was about 144"
+   },
+   "tech08-noisy": {
+    "plain": "I priced the options with black shows, hedged the Desda daily and the sharp ratio was about 144.",
+    "hint": "I priced the options with Black-Scholes, hedged the Desda daily and the Sharpe ratio was about 144."
+   },
+   "tech09": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds"
+   },
+   "tech09-noisy": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds"
+   },
+   "tech10": {
+    "plain": "Hello North Star metric was weekly active things and I prioritized the roadmap with dry scoring.",
+    "hint": "Hello North Star metric was weekly active things and I prioritized the roadmap with RICE scoring."
+   },
+   "tech10-noisy": {
+    "plain": "hello north star metric was weakly active teams and i prioritized the roadmap with thrice scoring",
+    "hint": "Hello North star metric was weakly active teams and I prioritized the roadmap with RICE scoring."
+   },
+   "tech11": {
+    "plain": "I redesigned the onboarding process in workday and cut time to productivity by 3 weeks.",
+    "hint": "I redesigned the onboarding process in workday and cut time to productivity by 3 weeks."
+   },
+   "tech11-noisy": {
+    "plain": "I redesigned the onboarding process in workday and cut time to productivity by 3 weeks.",
+    "hint": "I redesigned the onboarding process in workday and cut time to productivity by 3 weeks."
+   },
+   "tech12": {
+    "plain": "For the client, we built a cost model in Excel, ran a messy issue tree, and found $11 million in savings.",
+    "hint": "For the client, we built a cost model in Excel, ran a messy issue tree, and found 11 million in savings."
+   },
+   "tech12-noisy": {
+    "plain": "For the client we built a cost model in Excel, ran a messy issue tree and found 11 million in savings.",
+    "hint": "For the client we built a cost model in excel, ran a messy issue tree and found 11 million in savings."
+   },
+   "tech13": {
+    "plain": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "tech13-noisy": {
+    "plain": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "answer-1796081195149": {
+    "plain": "Sure. So I'm having an experience of data science for last five years and I've worked on LLMs, Transformers, Classical ML, along with Deep Learning and LTE. I've worked in various companies including where our time was DS and AppGem. Then I worked on 5th note, so there we worked mostly on RCM and all. And currently I'm working at Turing for the last 3 years. Here we are fine-turing LLM models, creating and optimizing search for candidates who are up in front of you. We created Temsa Talent which is an SLM model with 365 parameters and we are currently building fraud models. Our aim is to cache fraud wherever it's possible. For that we have developed two models. The first model is basically checking the credibility which is submitted by the candidate including their resume, platform data and all those things. And second part which is Allen in which we have created a LLM driven platform where we mostly check for fraud activities along with helping Allen take interviews which includes technical interviews and all. So this is all about me. So I'm done.",
+    "hint": "Sure. So I'm having an experience of data science for last five years and I've worked on LLMs, Transformers, classical ML, along with deep learning and LTE. I've worked in various companies including Colabera, where our time was DS and AppGym. Then for what I worked on, Clicknode. So there we worked mostly on RCM and all. And currently I'm working at Turing for last three years. Here we are fine-tuning LLM models, creating optimizing search for candidates who are up in point of view. We created Timsertalent, which is a SLM model with 365 parameters. We are currently building fraud models. Our aim is to cache fraud. Where is possible, we have two models. The first model is basically checking the credibility which is submitted by the candidate including their resume, platform data and all those things. and second part which is Allen in which we have created an Allen driven platform where we mostly check for fraud activities along with helping Allen take interviews which includes technical interviews and all. So this is all about me. So I'm done."
+   },
+   "answer-1796081217258": {
+    "plain": "",
+    "hint": ""
+   },
+   "answer-1796081267917": {
+    "plain": "There are m courses labeled 0 to n-1 list of prerequisite pairs AB meaning you must take B before A return true if it's possible to finish every course. False otherwise. I think the question is fine with me so I can proceed with the solution. Give me some couple of times. Let me write the solution here.",
+    "hint": "There are m courses labeled 0 to n-1 list of prerequisite pairs AB meaning you must take B before A, return true if it's possible to finish every course, false otherwise. I think the question is fine with me so I can proceed with the solution. Give me some couple of times. Let me write the solution here."
+   },
+   "answer-1796081340015": {
+    "plain": "Should I proceed with the solution?",
+    "hint": "Should I proceed with the solution?"
+   },
+   "answer-1796081362190": {
+    "plain": "Cool, so we are having this, this, this.",
+    "hint": "Cool, so we are having this, this, this, this, all right, so we have my solution up here."
+   },
+   "room-noise-3s": {
+    "plain": "",
+    "hint": ""
+   }
+  },
+  "large-v3": {
+   "guide-034eb095": {
+    "plain": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Kanchan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-5a2356da": {
+    "plain": "Hi, I am Ellen and I will be your interviewer today. So, thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me.",
+    "hint": "Hi, I am Ellen and I will be your interviewer today. So, thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will explain you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and I agree to Alan speaking with me."
+   },
+   "guide-c2050d12": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and agree to Alan speaking with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your own words. Take a moment to think if you need it. There's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and agree to Alan speaking with it."
+   },
+   "guide-d0c78815": {
+    "plain": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and agree to Alan speak with it.",
+    "hint": "Hi, I am Alan and I will be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I will ask you a few questions about your experience and you can answer in your words. Take a moment to think if you need it. There is no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple. Tell me about a project you are proud of and what you built yourself. I am recording my own voice and agree to Alan speak with it."
+   },
+   "tech00": {
+    "plain": "I fine tuned the BERT model with LoRa on our support tickets and tracked precision, recall and F1 in MLflow.",
+    "hint": "I fine tuned the BERT model with LoRa on our support tickets and tracked precision, recall and F1 in MLflow"
+   },
+   "tech00-noisy": {
+    "plain": "I fine tuned the BERT model with LoRa on our support tickets and clacked precision. Recall an F1 in MLflow.",
+    "hint": "I fine tuned a BERT model with LoRa on our support tickets and clacked precision, recall and F1 in MLflow."
+   },
+   "tech01": {
+    "plain": "For the churn model, we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83."
+   },
+   "tech01-noisy": {
+    "plain": "For the churn model we used XGBoost with sharp values and the AUC went from 7.71 to 0.83.",
+    "hint": "For the churn model, we used XGBoost with SHAP values and the AUC went from 7.71 to 0.83."
+   },
+   "tech02": {
+    "plain": "We ran an HB test with a two-sided T test, checked for sample ratio mismatch and used and Qubit to cut variants.",
+    "hint": "We ran an HB test with a two-sided t-test, checked for sample ratio mismatch and used CUPED to cut variance."
+   },
+   "tech02-noisy": {
+    "plain": "We ran an HB test with a two sided T test, checked for sample ratio mismatch and used Q-Feed to cut variance.",
+    "hint": "We ran an HB test with a two-sided t-test, checked for sample ratio mismatch and used CUPED to cut variance."
+   },
+   "tech03": {
+    "plain": "I wrote a window function with olum one number over a partition by customer ID then joined it to the orders table.",
+    "hint": "I wrote a window function with ROW NUMBER over a partition by customer ID, then joined it to the orders table."
+   },
+   "tech03-noisy": {
+    "plain": "I wrote a window function with olo mon number over a partition like customer id then joined it to the orders table.",
+    "hint": "I wrote a window function with ROW NUMBER over a partition like customer ID, then joined it to the orders table."
+   },
+   "tech04": {
+    "plain": "Our dashboards are in Looker and Power BI built on dbt models in Snowflake.",
+    "hint": "Our dashboards are in Looker and Power BI built on dbt models in Snowflake."
+   },
+   "tech04-noisy": {
+    "plain": "Our dashboards are in Looker and Power BI, built on dbt models in Snowflake.",
+    "hint": "Our dashboards are in Looker and Power BI built on dbt models in Snowflake."
+   },
+   "tech05": {
+    "plain": "The service is written in Go behind an Nginx proxy with Postgres, Redis for caching and Kafka for events.",
+    "hint": "The service is written in Go behind an nginx proxy with Postgres, Redis for caching, and Kafka for events."
+   },
+   "tech05-noisy": {
+    "plain": "The service is written in Go behind an Nginx proxy, with Postgres, Redis for caching and Kafka for events.",
+    "hint": "The service is written in Go behind an nginx proxy with Postgres, Redis for caching and Kafka for events."
+   },
+   "tech06": {
+    "plain": "We deploy on Kubernetes with Helm Charts and P99 latency dropped from 450 to 120 milliseconds.",
+    "hint": "We deploy on Kubernetes with Helm Charts and p99 latency dropped from 450 to 120 milliseconds."
+   },
+   "tech06-noisy": {
+    "plain": "We deploy on Kubernetes with Helm Chak and P99 latency drop from 450 to 120ms.",
+    "hint": "We deploy on Kubernetes with Helm Chucks and p99 latency drops from 450 to 120ms."
+   },
+   "tech07": {
+    "plain": "In the function I return true if the stack is empty, otherwise I pop and compare the brackets.",
+    "hint": "In the function, I return true if the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech07-noisy": {
+    "plain": "In the function I return true if the stack is empty otherwise I pop and compare the brackets.",
+    "hint": "In the function, I return true if the stack is empty, otherwise I pop and compare the brackets."
+   },
+   "tech08": {
+    "plain": "I priced the options with black shows, hedged the delta daily and the sharp ratio was about 144.",
+    "hint": "I priced the options with Black Scholes, hedged the delta daily and the Sharpe ratio was about 144."
+   },
+   "tech08-noisy": {
+    "plain": "I priced the options with black shows, hedged the delta daily and the sharp ratio was about 144.",
+    "hint": "I priced the options with Black Scholes, Hedged the Delta daily and the Sharpe ratio was about 144."
+   },
+   "tech09": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds."
+   },
+   "tech09-noisy": {
+    "plain": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds.",
+    "hint": "The order book feed comes in over UDP multicast and we keep the matching engine latency under 10 microseconds."
+   },
+   "tech10": {
+    "plain": "Our North Star metric was weekly active things and I prioritized the roadmap with dry scoring.",
+    "hint": "Our North Star metric was weekly active things and I prioritized the roadmap with RICE scoring."
+   },
+   "tech10-noisy": {
+    "plain": "Our North Star metric was weekly active teams and I prioritized the roadmap with 3 scoring.",
+    "hint": "our North Star metric was weekly active teams and I prioritized the roadmap with RICE scoring."
+   },
+   "tech11": {
+    "plain": "I redesigned the onboarding process in Webday and cut time to productivity by 3 weeks.",
+    "hint": "I redesigned the onboarding process in WAP day and cut time to productivity by 3 weeks."
+   },
+   "tech11-noisy": {
+    "plain": "I redesigned the onboarding process in Workday and cut time to productivity by 3 weeks.",
+    "hint": "I redesigned the onboarding process in workday and cut time to productivity by 3 weeks."
+   },
+   "tech12": {
+    "plain": "For the client, we built a cost model in Excel, ran a messy issue tree, and found 11 million in savings.",
+    "hint": "For the client, we built a cost model in Excel, ran a messy issue tree, and found 11 million in savings."
+   },
+   "tech12-noisy": {
+    "plain": "For the client we built a cost model in excel, ran a messy issue tree and found 11 million in savings.",
+    "hint": "For the client we built a cost model in Excel, ran a messy issue tree and found 11 million in savings."
+   },
+   "tech13": {
+    "plain": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule."
+   },
+   "tech13-noisy": {
+    "plain": "I led a team of four engineers and reshipped the migration two weeks ahead of schedule.",
+    "hint": "I led a team of four engineers and reshipped the migration two weeks ahead of schedule."
+   },
+   "answer-1796081195149": {
+    "plain": "Sure. So I'm having an experience of data science for last five years and I've worked on LLMs, Transformers, classical ML along with deep learning and LTE. I have worked in various companies including Colabera where our time was there and AppGem. Then for what I have worked on, Fifth Note. So there we worked mostly on RCM and all. And currently I am working at Turing for last 3 years. Here we are fine tuning LLM models, uh creating optimizing search for candidates who are up in front of you we created them as a talent which is a slm model with 365 parameters and we are currently building broad models so our aim is to catch fraud wherever it's possible like uh for that we have two models so first is that first model is basically checking the credibility which is submitted by the candidate including their resume platform data and all those things and second part which is allen in which we have created a llm driven platform where we mostly check for fraud activities apart along with helping Allen tech interviews which includes technical interview and all. So this is all about me. I'm done.",
+    "hint": "Sure, so I'm having an experience of data science for last five years and I've worked on LLMs, Transformers, classical ML along with deep learning and LTE. I have worked in various companies including Colabera, where our time was the years, and AppGem Then for what I have worked on, Fifth Note, so there we worked mostly on RCM and all And currently I am working at Turing for last 3 years Here we are fine tuning LLM models, creating, optimizing search for candidates who are appearing for interview We created Temsatalent which is a SLM model with 365 parameters and we are currently building fraud models. Our aim is to catch fraud wherever it's possible. For that we have developed two models. First is that, first model is basically checking the credibility which is submitted by the candidate and other things. And second part which is Allen, in which we have three LLM driven platforms where we mostly check for fraud activities along with helping Allen take interviews which includes technical interviews and all. So this is all about me. I'm done."
+   },
+   "answer-1796081217258": {
+    "plain": "",
+    "hint": ""
+   },
+   "answer-1796081267917": {
+    "plain": "There are n courses labeled 0 to n-1 list of prerequisite pairs a, b meaning you must take b before a, return true if it's possible to finish every course, false otherwise. So I think the question is fine with me. So I can proceed with the solution. Give me some couple of times. Let me write the solution here.",
+    "hint": "There are n courses labeled 0 to n-1 list of prerequisite pairs, a, b, meaning you must take b before a, return true if it's possible to finish every course, false otherwise. So I think the question is fine with me, so I can proceed with the solution. Give me some couple of times, let me write the solution here."
+   },
+   "answer-1796081340015": {
+    "plain": "should I proceed with the solution",
+    "hint": "Should I proceed with the solution?"
+   },
+   "answer-1796081362190": {
+    "plain": "Cool, so we are having this this this",
+    "hint": "Cool, so we are having this, this, this"
+   },
+   "room-noise-3s": {
+    "plain": "",
+    "hint": ""
+   }
+  }
+ },
+ "items": [
+  {
+   "id": "guide-034eb095",
+   "set": "guide",
+   "ref": "Hi, I'm Alan, and I'll be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I'll ask you a few questions about your experience, and you can answer in your own words. Take a moment to think if you need it; there's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple: tell me about a project you're proud of, and what you built yourself. I'm recording my own voice, and I agree to Alan speaking with it.",
+   "terms": [],
+   "hint": ""
+  },
+  {
+   "id": "guide-5a2356da",
+   "set": "guide",
+   "ref": "Hi, I'm Alan, and I'll be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I'll ask you a few questions about your experience, and you can answer in your own words. Take a moment to think if you need it; there's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple: tell me about a project you're proud of, and what you built yourself. I'm recording my own voice, and I agree to Alan speaking with it.",
+   "terms": [],
+   "hint": ""
+  },
+  {
+   "id": "guide-c2050d12",
+   "set": "guide",
+   "ref": "Hi, I'm Alan, and I'll be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I'll ask you a few questions about your experience, and you can answer in your own words. Take a moment to think if you need it; there's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple: tell me about a project you're proud of, and what you built yourself. I'm recording my own voice, and I agree to Alan speaking with it.",
+   "terms": [],
+   "hint": ""
+  },
+  {
+   "id": "guide-d0c78815",
+   "set": "guide",
+   "ref": "Hi, I'm Alan, and I'll be your interviewer today. Thanks for taking the time to speak with me. Before we begin, let me explain how this works. I'll ask you a few questions about your experience, and you can answer in your own words. Take a moment to think if you need it; there's no rush. If anything is unclear, just ask me to repeat the question. Let's start with something simple: tell me about a project you're proud of, and what you built yourself. I'm recording my own voice, and I agree to Alan speaking with it.",
+   "terms": [],
+   "hint": ""
+  },
+  {
+   "id": "tech00",
+   "set": "tech",
+   "ref": "I fine-tuned a BERT model with LoRA on our support tickets and tracked precision, recall and F1 in MLflow.",
+   "terms": [
+    "BERT",
+    "LoRA",
+    "precision",
+    "recall",
+    "F1",
+    "MLflow"
+   ],
+   "hint": "BERT, LoRA, MLflow, F1, PyTorch, XGBoost, precision, recall"
+  },
+  {
+   "id": "tech00-noisy",
+   "set": "noisy",
+   "ref": "I fine-tuned a BERT model with LoRA on our support tickets and tracked precision, recall and F1 in MLflow.",
+   "terms": [
+    "BERT",
+    "LoRA",
+    "precision",
+    "recall",
+    "F1",
+    "MLflow"
+   ],
+   "hint": "BERT, LoRA, MLflow, F1, PyTorch, XGBoost, precision, recall"
+  },
+  {
+   "id": "tech01",
+   "set": "tech",
+   "ref": "For the churn model we used XGBoost with SHAP values, and the AUC went from 0.71 to 0.83.",
+   "terms": [
+    "churn",
+    "XGBoost",
+    "SHAP",
+    "AUC"
+   ],
+   "hint": "XGBoost, SHAP, AUC, churn, scikit-learn, LightGBM"
+  },
+  {
+   "id": "tech01-noisy",
+   "set": "noisy",
+   "ref": "For the churn model we used XGBoost with SHAP values, and the AUC went from 0.71 to 0.83.",
+   "terms": [
+    "churn",
+    "XGBoost",
+    "SHAP",
+    "AUC"
+   ],
+   "hint": "XGBoost, SHAP, AUC, churn, scikit-learn, LightGBM"
+  },
+  {
+   "id": "tech02",
+   "set": "tech",
+   "ref": "We ran an A/B test with a two-sided t-test, checked for sample ratio mismatch, and used CUPED to cut variance.",
+   "terms": [
+    "A/B",
+    "t-test",
+    "sample ratio mismatch",
+    "CUPED",
+    "variance"
+   ],
+   "hint": "A/B test, t-test, CUPED, p-value, sample ratio mismatch"
+  },
+  {
+   "id": "tech02-noisy",
+   "set": "noisy",
+   "ref": "We ran an A/B test with a two-sided t-test, checked for sample ratio mismatch, and used CUPED to cut variance.",
+   "terms": [
+    "A/B",
+    "t-test",
+    "sample ratio mismatch",
+    "CUPED",
+    "variance"
+   ],
+   "hint": "A/B test, t-test, CUPED, p-value, sample ratio mismatch"
+  },
+  {
+   "id": "tech03",
+   "set": "tech",
+   "ref": "I wrote a window function with ROW_NUMBER over a partition by customer ID, then joined it to the orders table.",
+   "terms": [
+    "window function",
+    "ROW_NUMBER",
+    "partition by",
+    "customer ID",
+    "orders"
+   ],
+   "hint": "SQL, ROW_NUMBER, PARTITION BY, LEFT JOIN, CTE"
+  },
+  {
+   "id": "tech03-noisy",
+   "set": "noisy",
+   "ref": "I wrote a window function with ROW_NUMBER over a partition by customer ID, then joined it to the orders table.",
+   "terms": [
+    "window function",
+    "ROW_NUMBER",
+    "partition by",
+    "customer ID",
+    "orders"
+   ],
+   "hint": "SQL, ROW_NUMBER, PARTITION BY, LEFT JOIN, CTE"
+  },
+  {
+   "id": "tech04",
+   "set": "tech",
+   "ref": "Our dashboards are in Looker and Power BI, built on dbt models in Snowflake.",
+   "terms": [
+    "Looker",
+    "Power BI",
+    "dbt",
+    "Snowflake"
+   ],
+   "hint": "Looker, Power BI, dbt, Snowflake, Tableau"
+  },
+  {
+   "id": "tech04-noisy",
+   "set": "noisy",
+   "ref": "Our dashboards are in Looker and Power BI, built on dbt models in Snowflake.",
+   "terms": [
+    "Looker",
+    "Power BI",
+    "dbt",
+    "Snowflake"
+   ],
+   "hint": "Looker, Power BI, dbt, Snowflake, Tableau"
+  },
+  {
+   "id": "tech05",
+   "set": "tech",
+   "ref": "The service is written in Go behind an nginx proxy, with Postgres, Redis for caching and Kafka for events.",
+   "terms": [
+    "Go",
+    "nginx",
+    "Postgres",
+    "Redis",
+    "Kafka"
+   ],
+   "hint": "Go, nginx, Postgres, Redis, Kafka, Kubernetes"
+  },
+  {
+   "id": "tech05-noisy",
+   "set": "noisy",
+   "ref": "The service is written in Go behind an nginx proxy, with Postgres, Redis for caching and Kafka for events.",
+   "terms": [
+    "Go",
+    "nginx",
+    "Postgres",
+    "Redis",
+    "Kafka"
+   ],
+   "hint": "Go, nginx, Postgres, Redis, Kafka, Kubernetes"
+  },
+  {
+   "id": "tech06",
+   "set": "tech",
+   "ref": "We deploy on Kubernetes with Helm charts, and p99 latency dropped from 450 to 120 milliseconds.",
+   "terms": [
+    "Kubernetes",
+    "Helm",
+    "p99",
+    "450",
+    "120"
+   ],
+   "hint": "Kubernetes, Helm, p99, gRPC, Terraform"
+  },
+  {
+   "id": "tech06-noisy",
+   "set": "noisy",
+   "ref": "We deploy on Kubernetes with Helm charts, and p99 latency dropped from 450 to 120 milliseconds.",
+   "terms": [
+    "Kubernetes",
+    "Helm",
+    "p99",
+    "450",
+    "120"
+   ],
+   "hint": "Kubernetes, Helm, p99, gRPC, Terraform"
+  },
+  {
+   "id": "tech07",
+   "set": "tech",
+   "ref": "In the function I return true if the stack is empty, otherwise I pop and compare the brackets.",
+   "terms": [
+    "return true",
+    "stack",
+    "pop",
+    "brackets"
+   ],
+   "hint": "stack, return true, brackets, O(n)"
+  },
+  {
+   "id": "tech07-noisy",
+   "set": "noisy",
+   "ref": "In the function I return true if the stack is empty, otherwise I pop and compare the brackets.",
+   "terms": [
+    "return true",
+    "stack",
+    "pop",
+    "brackets"
+   ],
+   "hint": "stack, return true, brackets, O(n)"
+  },
+  {
+   "id": "tech08",
+   "set": "tech",
+   "ref": "I priced the options with Black-Scholes, hedged the delta daily, and the Sharpe ratio was about 1.4.",
+   "terms": [
+    "Black-Scholes",
+    "delta",
+    "Sharpe ratio",
+    "1.4"
+   ],
+   "hint": "Black-Scholes, delta, gamma, Sharpe ratio, VWAP"
+  },
+  {
+   "id": "tech08-noisy",
+   "set": "noisy",
+   "ref": "I priced the options with Black-Scholes, hedged the delta daily, and the Sharpe ratio was about 1.4.",
+   "terms": [
+    "Black-Scholes",
+    "delta",
+    "Sharpe ratio",
+    "1.4"
+   ],
+   "hint": "Black-Scholes, delta, gamma, Sharpe ratio, VWAP"
+  },
+  {
+   "id": "tech09",
+   "set": "tech",
+   "ref": "The order book feed comes in over UDP multicast, and we keep the matching engine latency under ten microseconds.",
+   "terms": [
+    "order book",
+    "UDP multicast",
+    "matching engine",
+    "microseconds"
+   ],
+   "hint": "order book, UDP multicast, matching engine, FPGA"
+  },
+  {
+   "id": "tech09-noisy",
+   "set": "noisy",
+   "ref": "The order book feed comes in over UDP multicast, and we keep the matching engine latency under ten microseconds.",
+   "terms": [
+    "order book",
+    "UDP multicast",
+    "matching engine",
+    "microseconds"
+   ],
+   "hint": "order book, UDP multicast, matching engine, FPGA"
+  },
+  {
+   "id": "tech10",
+   "set": "tech",
+   "ref": "Our north star metric was weekly active teams, and I prioritised the roadmap with RICE scoring.",
+   "terms": [
+    "north star metric",
+    "weekly active teams",
+    "RICE"
+   ],
+   "hint": "north star metric, RICE, OKRs, roadmap, PRD"
+  },
+  {
+   "id": "tech10-noisy",
+   "set": "noisy",
+   "ref": "Our north star metric was weekly active teams, and I prioritised the roadmap with RICE scoring.",
+   "terms": [
+    "north star metric",
+    "weekly active teams",
+    "RICE"
+   ],
+   "hint": "north star metric, RICE, OKRs, roadmap, PRD"
+  },
+  {
+   "id": "tech11",
+   "set": "tech",
+   "ref": "I redesigned the onboarding process in Workday and cut time to productivity by three weeks.",
+   "terms": [
+    "onboarding",
+    "Workday",
+    "time to productivity"
+   ],
+   "hint": "Workday, onboarding, HRIS, attrition"
+  },
+  {
+   "id": "tech11-noisy",
+   "set": "noisy",
+   "ref": "I redesigned the onboarding process in Workday and cut time to productivity by three weeks.",
+   "terms": [
+    "onboarding",
+    "Workday",
+    "time to productivity"
+   ],
+   "hint": "Workday, onboarding, HRIS, attrition"
+  },
+  {
+   "id": "tech12",
+   "set": "tech",
+   "ref": "For the client we built a cost model in Excel, ran a MECE issue tree, and found eleven million in savings.",
+   "terms": [
+    "cost model",
+    "Excel",
+    "MECE",
+    "issue tree",
+    "eleven million"
+   ],
+   "hint": "MECE, issue tree, Excel, EBITDA"
+  },
+  {
+   "id": "tech12-noisy",
+   "set": "noisy",
+   "ref": "For the client we built a cost model in Excel, ran a MECE issue tree, and found eleven million in savings.",
+   "terms": [
+    "cost model",
+    "Excel",
+    "MECE",
+    "issue tree",
+    "eleven million"
+   ],
+   "hint": "MECE, issue tree, Excel, EBITDA"
+  },
+  {
+   "id": "tech13",
+   "set": "tech",
+   "ref": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+   "terms": [
+    "four engineers",
+    "migration",
+    "two weeks"
+   ],
+   "hint": ""
+  },
+  {
+   "id": "tech13-noisy",
+   "set": "noisy",
+   "ref": "I led a team of four engineers and we shipped the migration two weeks ahead of schedule.",
+   "terms": [
+    "four engineers",
+    "migration",
+    "two weeks"
+   ],
+   "hint": ""
+  },
+  {
+   "id": "answer-1796081195149",
+   "set": "answers",
+   "ref": null,
+   "terms": [],
+   "hint": "Python, JavaScript, API, p99, p95, BFS, NP, Razorpay, Kahn"
+  },
+  {
+   "id": "answer-1796081217258",
+   "set": "answers",
+   "ref": null,
+   "terms": [],
+   "hint": "Python, JavaScript, API, p99, p95, BFS, NP, Razorpay, Kahn"
+  },
+  {
+   "id": "answer-1796081267917",
+   "set": "answers",
+   "ref": null,
+   "terms": [],
+   "hint": "Python, JavaScript, API, p99, p95, BFS, NP, Razorpay, Kahn"
+  },
+  {
+   "id": "answer-1796081340015",
+   "set": "answers",
+   "ref": null,
+   "terms": [],
+   "hint": "Python, JavaScript, API, p99, p95, BFS, NP, Razorpay, Kahn"
+  },
+  {
+   "id": "answer-1796081362190",
+   "set": "answers",
+   "ref": null,
+   "terms": [],
+   "hint": "Python, JavaScript, API, p99, p95, BFS, NP, Razorpay, Kahn"
+  },
+  {
+   "id": "room-noise-3s",
+   "set": "silence",
+   "ref": "",
+   "terms": [],
+   "hint": ""
+  }
+ ]
+}

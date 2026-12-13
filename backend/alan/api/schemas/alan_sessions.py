@@ -307,6 +307,7 @@ class StartAlanSessionResponse(ResponseModel):
     recordingStarted: JBool
     dyteAuthToken: Optional[JStr] = None
     turn: StartAlanSessionTurn
+    remainingMs: Optional[JInt] = None
 
 
 class GetAlanSessionStatusResponse(ResponseModel):

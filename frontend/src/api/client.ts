@@ -305,6 +305,12 @@ export const api = {
     request<{ challenges: unknown[] }>('GET', '/api/challenges/alan_interview/active'),
 
   // ── candidate session flow ────────────────────────────────────────────────
+  createMockInterview: (body: T.MockSetup & { launchId: string; consentSigned: boolean }) =>
+    request<{ sessionId: string }>('POST', '/api/alan/mock-interviews', { body, role: 'candidate' }),
+  mockInterview: (sessionId: string) =>
+    request<T.MockInterviewStatus>('GET', `/api/alan/mock-interviews/${enc(sessionId)}`, { role: 'candidate' }),
+  retryMockFeedback: (sessionId: string) =>
+    request<{ sessionId: string }>('POST', `/api/alan/mock-interviews/${enc(sessionId)}/retry-feedback`, { role: 'candidate' }),
   createSession: (body: T.CreateAlanSessionBody) =>
     request<T.CreateAlanSessionResponse>('POST', '/api/alan/sessions', { body }),
   sessionStatus: (sessionId: string) =>

@@ -51,6 +51,7 @@ from alan.services.alan.brain.scoring.m5_aggregator import js_json_dumps
 from alan.services.alan.brain.prompts.version import PROMPT_VERSION, SCORER_PROMPT_VERSION
 from alan.services.alan.constants import ALAN_CURRENT_INTERVIEW_TYPE
 from alan.services.alan.domain_track_resolver import DomainTrackResolver
+from alan.services.alan.mock_interview import MOCK_INTERVIEW_TYPE
 from alan.services.alan.stt_outage import (
     normalize_stt_outage_reason,
     normalize_stt_outage_stage,
@@ -399,7 +400,9 @@ class SessionService:
     def get_status(self, session_id: str, user_id: int) -> dict[str, Any]:
         """Returns session status in a shape suitable for candidate polling
         (SessionStatusView)."""
-        session = self.load_for_candidate(session_id, user_id)
+        return self.status_view(self.load_for_candidate(session_id, user_id))
+
+    def status_view(self, session: AlanInterviewSession) -> dict[str, Any]:
         # `planReady` unlocks the candidate's Start button:
         #   - QUEUED / RUNNING → show "preparing your interview…" loader
         #   - READY            → real LLM plan, proceed
@@ -459,10 +462,11 @@ class SessionService:
             self.assert_transition(session.status, SessionStatus.CONSENT_PENDING)
 
         consent_text_version = payload.get("consentTextVersion")
-        if consent_text_version and consent_text_version != ALAN_CONSENT_VERSION:
+        expected_version = "mock-1" if session.interview_type == MOCK_INTERVIEW_TYPE else ALAN_CONSENT_VERSION
+        if consent_text_version and consent_text_version != expected_version:
             logger.warning(
                 "[Alan] Consent version mismatch — candidate may be using outdated frontend %s",
-                {"received": consent_text_version, "expected": ALAN_CONSENT_VERSION, "sessionId": session_id},
+                {"received": consent_text_version, "expected": expected_version, "sessionId": session_id},
             )
 
         session.recording_consent = 1
@@ -470,7 +474,7 @@ class SessionService:
         session.consent_recorded_at = utc_now()
         # Always store what the candidate actually accepted
         session.consent_text_version = (
-            consent_text_version if consent_text_version is not None else ALAN_CONSENT_VERSION
+            consent_text_version if consent_text_version is not None else expected_version
         )
 
         # VE-5061 — capture the connecting IP alongside the consent timestamp.
@@ -640,12 +644,13 @@ class SessionService:
         if not is_re_run:
             self.assert_transition(session.status, SessionStatus.DEVICE_CHECK)
 
+        is_mock = session.interview_type == MOCK_INTERVIEW_TYPE
         missing: list[str] = []
-        if not payload.get("cameraAvailable"):
+        if not is_mock and not payload.get("cameraAvailable"):
             missing.append("camera")
         if not payload.get("microphoneAvailable"):
             missing.append("microphone")
-        if not payload.get("screenShareAvailable"):
+        if not is_mock and not payload.get("screenShareAvailable"):
             missing.append("screen_share")
 
         # JSON.stringify drops `undefined`: the fields copied without `?? null`
@@ -675,6 +680,15 @@ class SessionService:
                 {"user_id": user_id, "missing_permissions": missing},
             )
             return {"session": saved, "ready": False, "missing": missing, "dyteAuthToken": None}
+
+        if is_mock:
+            values = {"device_metadata": session.device_metadata}
+            if session.status != SessionStatus.IN_PROGRESS.value:
+                values["status"] = SessionStatus.READY.value
+            self._update_session({"id": session_id}, values)
+            saved = self._find_by_id(session_id) or session
+            self.audit_log.append(saved.id, "candidate", user_id, "session.device_check_passed")
+            return {"session": saved, "ready": True, "missing": [], "dyteAuthToken": None}
 
         # B20 (fidelity-gated): a device check re-run after a mid-interview
         # reload must not roll an in-progress interview back to `ready` —

@@ -97,6 +97,10 @@ class AlanInterviewSession(Base):
         server_default="non_technical_authenticity_screen",
     )
     role_applied: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    # Mock sessions use 0 for the two legacy, non-null platform identifiers.
+    # Their topic and practice report are owned by this session.
+    mock_setup: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    mock_feedback: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)
 
     # Whether the candidate ticked the mandatory AI-interview consent checkbox on
     # the "Meet Alan" screen. Nullable so legacy sessions read NULL, not 0.

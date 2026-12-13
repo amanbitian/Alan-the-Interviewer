@@ -68,6 +68,32 @@ export interface GetAlanSessionStatusResponse {
   browserRecognition?: boolean;
 }
 
+export interface MockSetup {
+  topic: string;
+  focus: string;
+  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  durationMinutes: 5 | 10 | 15 | 20;
+}
+
+export interface MockFeedbackPoint {
+  feedback: string;
+  question: string;
+  answer: string;
+}
+
+export interface MockInterviewStatus extends GetAlanSessionStatusResponse {
+  setup: MockSetup;
+  remainingMs: number | null;
+  retryPending: boolean;
+  feedback: {
+    answerCount: number;
+    strengths: MockFeedbackPoint[];
+    improvements: MockFeedbackPoint[];
+    notAssessed: string[];
+    nextStep: string;
+  } | null;
+}
+
 export interface SubmitAlanConsentBody {
   recordingConsent: boolean;
   biometricConsent?: boolean;
@@ -124,6 +150,7 @@ export interface StartAlanSessionResponse {
   recordingStarted: boolean;
   dyteAuthToken: string | null;
   turn: AlanTurn;
+  remainingMs?: number | null;
 }
 
 export interface GetAlanCurrentTurnResponse {

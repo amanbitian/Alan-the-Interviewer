@@ -202,6 +202,8 @@ class PostSessionPipelineService:
         `params` keeps the TS keys: `{challengeId?: int, submitIds?: int[]}`.
         Returns `{enqueued: int, sessionIds: str[]}`.
         """
+        from alan.services.alan.mock_interview import MOCK_INTERVIEW_TYPE
+
         submit_id_set: list[int] = []
 
         def add(i: int) -> None:
@@ -226,7 +228,10 @@ class PostSessionPipelineService:
         with db_session() as s:
             sessions = list(
                 s.scalars(
-                    select(AlanInterviewSession).where(AlanInterviewSession.submit_id.in_(submit_ids))
+                    select(AlanInterviewSession).where(
+                        AlanInterviewSession.submit_id.in_(submit_ids),
+                        AlanInterviewSession.interview_type != MOCK_INTERVIEW_TYPE,
+                    )
                 ).all()
             )
         targets = [
@@ -360,6 +365,7 @@ class PostSessionPipelineService:
         """Worker entry point. `opts` keeps the TS shape `{rescore?: bool}`."""
         from alan.services.alan.alan_mixpanel_service import ALAN_EVENTS
         from alan.services.alan.brain.domain_interview import ALAN_DOMAIN_INTERVIEW_TYPE
+        from alan.services.alan.mock_interview import MOCK_INTERVIEW_TYPE, generate_mock_feedback
 
         opts = opts or {}
         with db_session() as s:
@@ -379,6 +385,14 @@ class PostSessionPipelineService:
         step = "reset"
 
         try:
+            if session.interview_type == MOCK_INTERVIEW_TYPE:
+                step = "mock_feedback"
+                if not session.mock_feedback or opts.get("rescore"):
+                    generate_mock_feedback(session)
+                self.audit_log.append(session_id, "system", None, "session.processing_complete")
+                record_post_session_pipeline(outcome="success", durationMs=int(time.time() * 1000) - started_at)
+                return
+
             # Rescore path — delete the derived scoring artifacts (transactional) so
             # the guarded steps below recompute them. Done inside the job, not at
             # enqueue time, so the delete + re-run are atomic per job.

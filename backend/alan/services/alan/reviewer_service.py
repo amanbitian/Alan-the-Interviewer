@@ -397,6 +397,7 @@ class ReviewerService:
 
     def list_sessions(self, params: ListReviewerSessionsParams) -> ListReviewerSessionsResult:
         from alan.models.platform import Dv2ChallengeSubmit, UserListV4
+        from alan.services.alan.mock_interview import MOCK_INTERVIEW_TYPE
 
         page = max(params.get("page") or 1, 1)
         page_size = min(max(params.get("pageSize") or 20, 1), 100)
@@ -406,7 +407,7 @@ class ReviewerService:
         sort_by = params.get("sortBy") or "createdAt"
         sort_dir = params.get("sortDir") or "DESC"
 
-        conditions: list[Any] = []
+        conditions: list[Any] = [AlanInterviewSession.interview_type != MOCK_INTERVIEW_TYPE]
         if params.get("status"):
             conditions.append(AlanInterviewSession.status == params["status"])
         if params.get("recommendedAction"):

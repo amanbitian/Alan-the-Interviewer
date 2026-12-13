@@ -17,6 +17,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Annotated, Any, Iterator, Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, File, Form, Path, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -31,6 +32,7 @@ from alan.api.common import (
     request_ip_candidates,
     require_user_id,
     respond,
+    respond_raw,
 )
 from alan.api.schemas._types import UUID_PATTERN
 from alan.api.schemas.alan_sessions import (
@@ -76,6 +78,9 @@ from alan.api.schemas.alan_sessions import (
 )
 from alan.db import db_session
 from alan.errors import BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError
+from alan.services.alan.mock_interview import (
+    MOCK_INTERVIEW_TYPE, MockSetup, create_mock, remaining_ms, retry_mock_feedback, retry_pending,
+)
 
 logger = logging.getLogger("alan.api.alan_sessions")
 
@@ -172,6 +177,48 @@ def alan_self_check(request: Request, user: dict = Depends(require_admin)):
     probes = [chat_r, tts_r, redis_r, gcs_r, dyte_r]
     ok = all(p["status"] != "fail" for p in probes)
     return respond(AlanSelfCheckResponse, {"ok": ok, "probes": probes}, request=request)
+
+
+# ── topic-based mock interviews ─────────────────────────────────────────────
+class CreateMockInterviewBody(MockSetup):
+    launchId: UUID
+    consentSigned: bool
+
+
+@router.post("/alan/mock-interviews")
+def create_mock_interview(body: CreateMockInterviewBody, user: dict = Depends(get_current_user)):
+    if not body.consentSigned:
+        raise BadRequestError("Consent is required to start the mock interview.")
+    setup = MockSetup.model_validate(body.model_dump())
+    session = create_mock(require_user_id(user), str(body.launchId), setup)
+    return respond_raw({"sessionId": session.id})
+
+
+@router.get("/alan/mock-interviews/{sessionId}")
+def get_mock_interview(sessionId: SessionId, user: dict = Depends(get_current_user)):
+    user_id = require_user_id(user)
+    sessions = service("SessionService")
+    session = sessions.load_for_candidate(sessionId, user_id)
+    if session.interview_type != MOCK_INTERVIEW_TYPE:
+        raise NotFoundError("Mock interview not found.")
+    # Send a duration relative to the current server time, avoiding clock skew
+    # between the browser and the interview server on resume.
+    return respond_raw({
+        **sessions.status_view(session),
+        "setup": session.mock_setup,
+        "remainingMs": remaining_ms(session),
+        "feedback": session.mock_feedback,
+        "retryPending": retry_pending(session),
+    })
+
+
+@router.post("/alan/mock-interviews/{sessionId}/retry-feedback")
+def retry_mock_interview_feedback(sessionId: SessionId, user: dict = Depends(get_current_user)):
+    session = service("SessionService").load_for_candidate(sessionId, require_user_id(user))
+    if session.interview_type != MOCK_INTERVIEW_TYPE:
+        raise NotFoundError("Mock interview not found.")
+    retry_mock_feedback(session.id)
+    return respond_raw({"sessionId": session.id})
 
 
 # ── POST /alan/sessions ──────────────────────────────────────────────────────

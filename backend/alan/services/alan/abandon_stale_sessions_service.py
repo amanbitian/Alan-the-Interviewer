@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 from alan.container import Container
 from alan.db import db_session
 from alan.models.alan import AlanInterviewSession, AlanInterviewTurn
+from alan.services.alan.mock_interview import MOCK_INTERVIEW_TYPE, deadline
 from alan.services.alan.session_service import SessionService
 from alan.services.alan.types.enums import SessionStatus
 
@@ -44,7 +45,27 @@ class AbandonStaleSessionsService:
     def run(self) -> int:
         """Cron entry point (the hosted daily cron calls
         `abandonStaleInProgressSessions()`)."""
+        self.complete_expired_mock_interviews()
         return self.abandon_stale_in_progress_sessions()
+
+    def complete_expired_mock_interviews(self, now: Optional[datetime] = None) -> None:
+        from alan.services.alan.orchestrator_service import OrchestratorService
+
+        # Leave time for a recording submitted before the deadline to transcribe.
+        cutoff = (now or utc_now()) - timedelta(minutes=1)
+        with db_session() as s:
+            candidates = list(s.scalars(select(AlanInterviewSession).where(
+                AlanInterviewSession.interview_type == MOCK_INTERVIEW_TYPE,
+                AlanInterviewSession.status == SessionStatus.IN_PROGRESS.value,
+                AlanInterviewSession.started_at <= cutoff,
+            )))
+        for session in candidates:
+            ends_at = deadline(session)
+            if ends_at is not None and ends_at <= cutoff:
+                try:
+                    Container.get(OrchestratorService).complete_interview(session.id, session.user_id)
+                except Exception:
+                    logger.exception("Could not complete expired mock interview %s", session.id)
 
     def abandon_stale_in_progress_sessions(self, now: Optional[datetime] = None) -> int:
         """Finds every `in_progress` session created more than 24h ago and transitions
@@ -71,6 +92,7 @@ class AbandonStaleSessionsService:
                 s.scalars(
                     select(AlanInterviewSession)
                     .where(AlanInterviewSession.status == SessionStatus.IN_PROGRESS.value)
+                    .where(AlanInterviewSession.interview_type != MOCK_INTERVIEW_TYPE)
                     .where(AlanInterviewSession.created_at < cutoff)
                 ).all()
             )
