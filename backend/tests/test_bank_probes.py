@@ -126,6 +126,81 @@ def test_pick_skips_what_was_asked_and_falls_back(improved, monkeypatch):
     assert bp.pick_probe(Brain(), question=Q, answer="58.") is None
 
 
+WHAT_IF = "What if the numbers had to go to the board within an hour?"
+CHECKED = {"different": True, "answerable": True, "realistic": True, "hints": False}
+
+
+def test_what_if_is_written_checked_stored_and_picked(improved, monkeypatch):
+    from alan.services.alan.brain import what_if as wi
+
+    wi._memory.clear()
+    drafts = [{"question": "What if your plan failed within the first week?"},  # assumes what they said
+              {"question": "What if the report had one more column in it?", "changes": "Nothing."},
+              {"question": WHAT_IF, "changes": "Say what is known and what is not."}]
+    brain = Brain(RuntimeError("down"), {"items": drafts}, {"items": [{**CHECKED, "different": False}, CHECKED]})
+    assert wi.prepare(brain, [Q]) == 0 and wi.for_question(Q) is None
+    assert wi.prepare(brain, [Q]) == 1 and wi.prepare(brain, [Q]) == 0 and not brain.replies
+    wi._memory.clear()
+    assert wi.for_question(Q) == WHAT_IF and bp.points_for(Q) is None
+    assert wi.write(Brain(), "On the project you listed, what did you personally do?") == ""
+
+    assert wi.pick(Q, "58 and 68, then I would compare the mix.") == WHAT_IF
+    assert wi.pick(Q, "I would compare the mix.", asked=[f"Right. {WHAT_IF}"]) is None
+    assert wi.pick(Q, "If the board needs it within the hour, I would say what we know.") is None  # already said
+    own = lambda text: {"question_bank": [{"question": Q, "whatIf": text}]}  # noqa: E731
+    assert wi.pick(Q, "The mix.", alan_config=own("What if it was one customer?")) == "What if it was one customer?"
+    assert wi.pick(Q, "The mix.", alan_config=own("")) is None  # the recruiter wants none here
+    monkeypatch.setenv("ALAN_STRONG_FOLLOWUPS", "false")
+    assert wi.pick(Q, "The mix.") is None
+
+
+def test_what_ifs_are_few_and_spread_out():
+    from alan.services.alan.brain.what_if import due
+
+    def asked_at(total, good):
+        out = []
+        for i in range(total):
+            if i in good and due(i, total, len(out)):
+                out.append(i)
+        return out
+
+    assert asked_at(15, range(15)) == [0, 5, 10]
+    assert asked_at(15, [12, 13, 14]) == [12, 13, 14]  # a late run of good answers is still tested
+    assert asked_at(8, range(8)) == [0, 4] and asked_at(3, range(3)) == [0] and asked_at(5, []) == []
+
+
+def test_what_if_answers_are_reported_but_never_scored():
+    from alan.services.alan.brain.question_bank import stage_scores
+    from alan.services.alan.domain_scoring_pipeline import DomainScoringPipeline
+
+    plan = {"stages": [{"stageId": "bank0", "primaryQuestion": Q}, {"stageId": "bank1", "primaryQuestion": "Next case?"}]}
+    turns, evals = [], []
+
+    def say(n, question, stage, score, fired):
+        turns.append(NS(id=f"i{n}", role="interviewer", sequence_num=2 * n, content_text=question))
+        turns.append(NS(id=f"c{n}", role="candidate", sequence_num=2 * n + 1, content_text="An answer.",
+                        classification_payload={"assessment": {"answerScore": score}}))
+        evals.append(NS(turn_id=f"c{n}", stage_id=stage, branch_fired=fired))
+
+    say(1, Q, "bank0", 4, "what_if")
+    say(2, WHAT_IF, "bank0", 1, None)
+    say(3, "Next case?", "bank1", 4, "what_if")
+    say(4, "What if it was one customer?", "bank1", 5, None)
+    answers = DomainScoringPipeline._bank_answers(None, plan, turns, evals)
+    assert [a["whatIf"] for a in answers] == [False, True, False, True]
+    from alan.services.alan.brain.what_if import results
+
+    brain = Brain({"handled": "no"}, {"handled": "yes"})
+    assert [(w["question"], w["handled"]) for w in results(brain, answers)] == [
+        (WHAT_IF, "no"), ("What if it was one customer?", "yes")]
+    assert "First answer: An answer." in brain.calls[0].user
+    assert [w["handled"] for w in results(Brain(RuntimeError("down"), "junk"), answers)] == [None, None]
+    silent = [{**a, "nonAnswer": a["whatIf"]} for a in answers]
+    assert [w["handled"] for w in results(Brain(), silent)] == ["no", "no"]  # nothing said: no model call
+    scored = stage_scores(plan, [(a["stageId"], a["score"], a["direct"]) for a in answers if not a["whatIf"]])
+    assert [s["score"] for s in scored] == [4, 4]
+
+
 E2E = textwrap.dedent(
     r'''
     import json, os, time
@@ -139,6 +214,8 @@ E2E = textwrap.dedent(
     Q1 = "A report shows sales up but refunds doubled. What would you tell the sales lead?"
     Q2 = "Two warehouses disagree on stock for one item. What would you do before the next order?"
     PROBE = "What would change your advice if this continued for a quarter?"
+    WHAT_IF = "What if head office refused to let anyone count the shelves this week?"
+    GOOD = os.environ.get("TEST_GOOD")
     calls = []
 
     def fake_call(self, args):
@@ -148,12 +225,21 @@ E2E = textwrap.dedent(
                     {"points": [{"point": "Net revenue matters, not gross.", "probe": PROBE}]})
         elif args.callType == "bank_probe_pick":
             text = {"1": "no"}
+        elif args.callType == "bank_what_if":
+            text = ({"items": [{"different": True, "answerable": True, "realistic": True, "hints": False}]}
+                    if "Follow-up:" in args.user else {"items": [{"question": WHAT_IF, "changes": "Act with less."}]})
         elif args.callType == "m4_domain":
-            weak = "activeStageId: bank0" in args.user and "depthRemaining: 1" in args.user
+            weak = not GOOD and "activeStageId: bank0" in args.user and "depthRemaining: 1" in args.user
             text = {"nextQuestionCategory": "yes", "responseIfNo": None, "isWait": False,
                     "classification": "insufficient" if weak else "specific", "confidence": 0.8, "needsFollowup": weak,
                     "followupHint": "more", "chosenShape": "connector", "ackReasoning": "x",
                     "ack": "Got it.", "reasoning": "t", "toolStatuses": []}
+            if GOOD and "activeStageId: bank0" in args.user:
+                tested = "counted the shelves" in args.user  # the answer to the what-if, a weak one
+                text["dims"] = {"intent": "answer", "relevance": "yes", "specificity": "concrete", "evidence": "own_work",
+                                "correctness": "sound", "completeness": "missing" if tested else "complete",
+                                "contradiction": "none", "verification": "no"}
+                text.update({"classification": "insufficient", "needsFollowup": True} if tested else {})
         else:
             raise RuntimeError("unexpected LLM call: " + args.callType)
         return blc.BrainCallResult(text=json.dumps(text), usage=blc.TokenUsage(inputTokens=1, outputTokens=1),
@@ -195,10 +281,13 @@ E2E = textwrap.dedent(
             time.sleep(0.1)
         r = client.post(f"{base}/start", headers=H)
         said, bodies = [r.json()["data"]["turn"]["contentText"]], [r.text]
-        for a in ["I have spent five years as an analyst at a retailer, mostly on weekly sales reports.",
+        answers = ["I have spent five years as an analyst at a retailer, mostly on weekly sales reports.",
                   "I would say that sales are up and the campaign is clearly working for the team.",
                   "I would move the conversation to revenue after refunds and ask which products come back.",
-                  ]:
+                   ]
+        if GOOD:
+            answers[2] = "Then I would wait until somebody has counted the shelves for me."
+        for a in answers:
             r = client.post(f"{base}/turns", json={"transcriptText": a}, headers=H)
             assert r.status_code == 200, r.text
             said.append((r.json()["data"]["nextTurn"] or {}).get("contentText")); bodies.append(r.text)
@@ -209,6 +298,7 @@ E2E = textwrap.dedent(
 
 
 def _interview(tmp_path, **extra):
+    tmp_path.mkdir(exist_ok=True)
     env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{(tmp_path / 'e2e.db').as_posix()}", "ALAN_DATA_DIR": str(tmp_path),
            "ALAN_FIDELITY_MODE": "improved", "ALAN_LLM_RUNTIME": "default", "ALAN_LLM_WARM_UP": "false",
            "ALAN_VOICE_STORE_DIR": str(tmp_path / "voices"), "ALAN_VOICE_IMPORT_LEGACY": "false", "PYTHONUTF8": "1", **extra}
@@ -234,6 +324,15 @@ def test_a_recruiters_follow_up_is_asked_word_for_word(tmp_path):
     result = _interview(tmp_path, TEST_OWN_PROBE=own)
     assert own in result["said"][2] and "dynamic_followup" not in result["calls"]
     assert result["saved"] == 2  # only the other question was prepared
+
+
+def test_a_good_answer_is_tested_once_with_the_what_if(tmp_path):
+    result = _interview(tmp_path, TEST_GOOD="1")
+    assert "head office refused" in result["said"][2]
+    assert "Two warehouses" in result["said"][3]  # a weak answer to it gets no further follow-up
+    assert not {"dynamic_followup", "bank_probe_pick"} & set(result["calls"]) and not result["leak"]
+    off = _interview(tmp_path / "off", TEST_GOOD="1", ALAN_STRONG_FOLLOWUPS="false")
+    assert "Two warehouses" in off["said"][2] and "bank_what_if" not in off["calls"]
 
 
 # ── the role form's review panel (question_review.py) ────────────────────────
@@ -273,6 +372,8 @@ def test_review_writes_the_questions_and_points_then_reads_them(improved, monkey
             if args.callType == "m1_domain_compact":
                 body = {"questions": [{"competency": f"Skill {i}", "question": f"A metric moved {i} points overnight. What would you do first?"}
                                       for i in range(6)]}
+            elif args.callType == "bank_what_if":
+                body = {"items": [CHECKED]} if "Follow-up:" in args.user else {"items": [{"question": WHAT_IF}]}
             elif "Follow-up:" in args.user:
                 body = {"items": [OK]}
             else:
@@ -287,13 +388,14 @@ def test_review_writes_the_questions_and_points_then_reads_them(improved, monkey
     assert question_review.review(*args, start=True)["status"] == "writing"
     out = _until_done(question_review.review, *args)
     assert out["status"] == "ready" and len(out["questions"]) == 6 and out["questions"][0]["points"][0]["probe"]
+    assert {q["whatIf"] for q in out["questions"]} == {WHAT_IF}
     n = len(calls)
     question_review._jobs.clear()  # another server, or a restart: read back, nothing rewritten
     assert question_review.review(*args, start=True)["status"] == "ready" and len(calls) == n
     # a role's own list: its edited points win, and only the missing ones are written
-    own = {**cfg, "question_bank": [{"question": "A new case?", "points": [{"point": "Mine", "probe": ""}]}]}
+    own = {**cfg, "question_bank": [{"question": "A new case?", "points": [{"point": "Mine", "probe": ""}], "whatIf": ""}]}
     assert question_review.review(own, None, start=True) == {"status": "ready", "questions": [
-        {"question": "A new case?", "competency": "", "points": [{"point": "Mine", "probe": ""}]}]}
+        {"question": "A new case?", "competency": "", "points": [{"point": "Mine", "probe": ""}], "whatIf": ""}]}
     assert len(calls) == n
 
 

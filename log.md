@@ -543,3 +543,13 @@ Not done yet:
 - The one evaluator call also names the first missing point, so there is no second model call (tried: a second call, also in parallel, took 0.9 s because the model server runs one request at a time). If a live follow-up uses an expected point's own words, that point's prepared follow-up is asked instead.
 - Measured on 20 weak answers written by the model, 5 topics, real models: 16 used a prepared follow-up; 0.65 s against 0.53 s for a live one. Live mock follow-ups were not generic to begin with, so the gain is smaller than in real interviews. A live follow-up can still hint at the answer.
 - Needs improved mode; off with `ALAN_PREPARED_FOLLOWUPS=false`.
+
+## Round 27: good answers are tested with a "what if"
+
+- Gap: an answer Alan judged good ended the question (932 of 1,465 answers in the 72 recorded bank interviews), so a rehearsed one was never tested.
+- `brain/what_if.py`: per bank question the background model writes a follow-up that changes one condition; a second call and code checks drop weak ones. Stored in `bank-probes/`, about 10 s per question, written after the expected points. Nothing for questions about the candidate's own project.
+- Live: after a good first answer (score 4+), one per 4 questions, at most 3, spread over the interview, only with follow-ups and time to spare. No model call. After the reply Alan always moves on.
+- The reply never changes the score. The report says on how many the candidate adapted (`questionBank.whatIfs` and a verdict bullet).
+- The normal 1-5 score could not judge the reply: on 22 recorded answers "held up" was 18 for replies that repeated the first answer and 13 for replies that adapted. A separate check ("did it deal with the new condition?") got 45 of 45 pairs right. Both replies were written by the same model and are clear-cut, so real ones will be harder.
+- Role form: the "what if" is shown, editable, and can be left empty for none.
+- Off with `ALAN_STRONG_FOLLOWUPS=false`. Not in Mock Interview, the general track or the coding interview.

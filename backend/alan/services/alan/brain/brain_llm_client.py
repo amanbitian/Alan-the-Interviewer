@@ -101,6 +101,7 @@ BrainCallType = Literal[
     # Prepared follow-ups for question-bank questions (bank_probes.py): written
     # ahead on the background model, chosen live on the fast one.
     "bank_probes",
+    "bank_what_if",
     "bank_probe_pick",
     "classification",
     "tone_check",
@@ -161,6 +162,7 @@ CALL_TIMEOUTS_MS: dict[str, int] = {
     "interview_summary": 60_000,
     "dynamic_followup": 15_000,
     "bank_probes": 60_000,
+    "bank_what_if": 60_000,
     "bank_probe_pick": 4_000,
     "classification": 5_000,
     "tone_check": 15_000,

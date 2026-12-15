@@ -57,6 +57,7 @@ from alan.models.alan.alan_interview_state import AlanInterviewState, BrainStage
 from alan.models.alan.alan_interview_turn import AlanInterviewTurn
 from alan.models.alan.alan_turn_evaluation import AlanTurnEvaluation
 from alan.services.alan.brain.bank_probes import edited_points, pick_probe
+from alan.services.alan.brain import what_if
 from alan.services.alan.brain.brain_errors import PlanUnavailableError
 from alan.services.alan.brain.brain_llm_client import BrainLlmClient
 from alan.services.alan.brain.conversation_guard import (
@@ -339,6 +340,7 @@ _WEAK_ANSWERS_KEY = "_weakAnswers"
 _META_REASK_KEY = "_metaReask:"
 _ROLE_SUMMARY_KEY = "_roleSummaryGiven"
 _OFF_TARGET_KEY = "_offTargetReask:"
+_WHAT_IF_KEY = "_whatIf:"  # per stage: its what-if was asked (what_if.py)
 _EVIDENCE_KEY = "_evidence:"  # per-stage evidence ledger (list of established parts)
 # After this many "I don't know" answers in a row the optional stages go.
 DONT_KNOW_SHORTEN_AFTER = 3
@@ -1243,8 +1245,13 @@ class BrainOrchestrator:
             if len(found) > 0:
                 state.prior_candidate_mentions = merge_mentions(state.prior_candidate_mentions, found)
 
+        # Local addition: the question's what-if was asked, so this answers it.
+        # Whatever the answer, the interview moves on after it, and it does not
+        # count as a weak answer (the question itself was answered well).
+        after_what_if = bool((state.followup_per_stage or {}).get(f"{_WHAT_IF_KEY}{current_stage_id}"))
+
         # Local addition: count weak answers for the sign-off (see the closing).
-        if improved and evaluation and evaluation.get("nextQuestionCategory") == "yes" and (
+        if improved and not after_what_if and evaluation and evaluation.get("nextQuestionCategory") == "yes" and (
             current_stage_type == "substantive" and current_stage_id not in CANDIDATE_QUESTION_STAGE_IDS
         ) and evaluation.get("classification") not in GOOD_CLASSIFICATIONS:
             state.followup_per_stage[_WEAK_ANSWERS_KEY] = int(state.followup_per_stage.get(_WEAK_ANSWERS_KEY) or 0) + 1
@@ -1265,7 +1272,8 @@ class BrainOrchestrator:
             self._log_persistent_deflection_if_needed(state, current_stage_id)
 
         # ── 2. DECIDE NEXT QUESTION ──────────────────────────────────────────────
-        decision = self._decide_next(plan, state, current_stage, evaluation, deep_mode, opening_override)
+        decision = ({"kind": "advance"} if after_what_if else
+                    self._decide_next(plan, state, current_stage, evaluation, deep_mode, opening_override))
         recent_questions: list[str] = []
         if history is not None:
             # Local addition: every question asked this session, on both tracks,
@@ -1409,6 +1417,20 @@ class BrainOrchestrator:
                 dynamic = True
                 state.stage_state = BrainStageState.DYNAMIC.value
                 self._bump_stage_depth(state, current_stage_id)
+        if decision["kind"] == "advance" and history is not None and not after_what_if and not repeated_answer:
+            # Local addition: a good first answer to a bank question is tested
+            # with the question's prepared what-if, a few times per interview.
+            condition = self._what_if(session_id, plan, state, current_stage, evaluation, candidate_answer,
+                                      recent_questions, track_challenge_id, deep_mode)
+            if condition:
+                decision = {"kind": what_if.BRANCH}
+                next_question = condition
+                next_stage_id = current_stage_id
+                branch_fired = what_if.BRANCH
+                state.stage_state = BrainStageState.DYNAMIC.value
+                state.followup_per_stage[f"{_WHAT_IF_KEY}{current_stage_id}"] = 1
+                self._bump_stage_depth(state, current_stage_id)
+                mark("brain.advance.whatIf", {"stageId": current_stage_id})
         if decision["kind"] == "advance":
             # pv2.6 — leaving the current stage (next-stage advance, ladder skip,
             # or interview completion): record its topic as covered so M4 avoids
@@ -2064,6 +2086,32 @@ class BrainOrchestrator:
                 continue
             return idx
         return None
+
+    def _what_if(self, session_id: str, plan: dict, state: AlanInterviewState, stage: dict, evaluation: Optional[dict],
+                 answer: str, asked: list[str], track_challenge_id: Optional[int], deep_mode: bool) -> Optional[str]:
+        """Local addition: the what-if to ask after this answer, or None. Only
+        after a good first answer to a bank question whose follow-ups are on,
+        with follow-ups and time to spare. Code only; never raises."""
+        try:
+            stage_id = stage.get("stageId") or ""
+            used = state.followup_per_stage or {}
+            if (not _BANK_STAGE_ID.match(stage_id) or not evaluation or evaluation.get("isWait")
+                    or (evaluation.get("answerScore") or 0) < 4 or evaluation.get("answeredQuestion") == "no"
+                    or used.get(stage_id) or self._stage_depth_budget(stage, deep_mode) < 1
+                    or self._global_followup_cap(plan, deep_mode) - (state.global_followup_count or 0) < 2
+                    or self._out_of_time(session_id, plan)):
+                return None
+            bank = [s["stageId"] for s in plan["stages"] if _BANK_STAGE_ID.match(s.get("stageId") or "")]
+            if not what_if.due(bank.index(stage_id), len(bank), sum(1 for k in used if k.startswith(_WHAT_IF_KEY))):
+                return None
+            from alan.services.alan.brain.prompt_store import PromptStore
+
+            return what_if.pick(
+                _primary(stage), answer, domain=(plan.get("sessionMeta") or {}).get("domain") or "", asked=asked,
+                alan_config=Container.get(PromptStore).get_challenge_alan_configuration(track_challenge_id))
+        except Exception as err:  # noqa: BLE001 - never block a turn on this
+            logger.warning("[BrainOrchestrator] what-if skipped %s", {"error": type(err).__name__})
+            return None
 
     def _recruiter_points(self, track_challenge_id: Optional[int], question: str) -> list[dict[str, str]]:
         """Local addition: the expected points a recruiter set for this question

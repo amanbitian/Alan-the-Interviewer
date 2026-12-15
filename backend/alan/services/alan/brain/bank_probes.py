@@ -30,7 +30,7 @@ logger = logging.getLogger("alan.bank_probes")
 VERSION = "bank-probes-1"
 MAX_POINTS = 4
 MAX_PROBE_WORDS = 24
-MAX_STORED = 2000
+MAX_STORED = 4000  # files: the points and the what-if (what_if.py) of each question
 MAX_EDITED_POINTS = 6
 
 WRITE_SYSTEM = (
@@ -263,12 +263,12 @@ def _file(key: str) -> Path:
     return Path(get_properties().data_dir) / "bank-probes" / f"{key}.json"
 
 
-def _store(key: str, points: list[dict[str, str]]) -> None:
-    """Keep the points on disk, for the other server processes and the next run."""
+def _write(key: str, content: dict[str, Any]) -> None:
+    """Keep it on disk, for the other server processes and the next run."""
     path = _file(key)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(f".{os.getpid()}.tmp")
-    tmp.write_text(json.dumps({"points": points}, ensure_ascii=False), encoding="utf-8")
+    tmp.write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
     tmp.replace(path)
     files = sorted(path.parent.glob("*.json"), key=lambda f: f.stat().st_mtime)
     for old in files[:-MAX_STORED]:
@@ -342,7 +342,7 @@ def prepare(brain: Any, questions: Iterable[str], domain: str = "", session_id: 
                 if len(_memory) > MAX_STORED:
                     _memory.clear()
                 _memory[key] = points
-            _store(key, points)
+            _write(key, {"points": points})
             written += 1
         except Exception as err:  # noqa: BLE001 - the live writer is the fallback
             logger.warning("[bank_probes] follow-ups not prepared %s",
@@ -353,16 +353,6 @@ def prepare(brain: Any, questions: Iterable[str], domain: str = "", session_id: 
     if written:
         logger.info("[bank_probes] follow-ups prepared %s", {"sessionId": session_id, "questions": written})
     return written
-
-
-def prepare_in_background(brain: Any, questions: Iterable[str], domain: str = "",
-                          session_id: Optional[str] = None) -> None:
-    """`prepare` on its own thread, so neither a save nor a session start waits."""
-    if not enabled():
-        return
-    todo = [q for q in questions if points_for(q, domain) is None]
-    if todo:
-        threading.Thread(target=prepare, args=(brain, todo, domain, session_id), daemon=True).start()
 
 
 def choose(points: list[dict[str, str]], covered: Any, question: str, answer: str) -> Optional[dict[str, str]]:

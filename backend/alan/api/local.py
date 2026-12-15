@@ -671,7 +671,7 @@ def _warm_auto_question_bank(challenge_id: Any) -> None:
             domain = (cfg or {}).get("domain_interview") if isinstance(cfg, dict) else None
             if not (isinstance(cfg, dict) and isinstance(domain, dict)):
                 return
-            from alan.services.alan.brain import bank_probes
+            from alan.services.alan.brain import bank_probes, what_if
             from alan.services.alan.brain.question_bank import question_bank
 
             planner, label = PlanGenerator(), f"challenge-{challenge_id}"
@@ -679,8 +679,7 @@ def _warm_auto_question_bank(challenge_id: Any) -> None:
             if cfg.get("question_bank") == "auto" and isinstance(details, str) and details.strip():
                 bank = planner._auto_question_bank({"jobDescription": details.strip(), "claims": {}}, domain, cfg, label)
             if bank and bank_probes.enabled():
-                bank_probes.prepare(planner.brain, [q["question"] for q in bank
-                                                    if not bank_probes.edited_points(cfg, q["question"])], domain.get("domain") or "", label)
+                what_if.prepare_role(planner.brain, [q["question"] for q in bank], cfg, domain.get("domain") or "", label)
         except Exception:  # noqa: BLE001 - the interview writes it on demand instead
             logger.warning("[local] auto question bank warm-up skipped", exc_info=True)
 

@@ -326,6 +326,7 @@ class DomainScoringPipeline:
         # persisted report and the decision cannot tell different stories.
         decision = recompute_domain_decision(m5, hiring_policy, counters)
         bank_summary = None
+        from alan.services.alan.brain import what_if
         from alan.services.alan.brain.question_bank import bank_decision, dropped_stages, is_bank_plan, stage_scores
 
         if is_bank_plan(plan_json):
@@ -333,11 +334,11 @@ class DomainScoringPipeline:
             # so the verdict is the mean of Alan's own 1-5 answer scores per question.
             answers = self._bank_answers(plan_json, turns, evaluations)
             rescored = self._rescore_bank_answers(session_id, plan_json, answers)
-            live_stages = stage_scores(plan_json, [(a["stageId"], a["live"], a["direct"]) for a in answers])
-            per_stage = stage_scores(plan_json, [(a["stageId"], a["score"], a["direct"]) for a in answers])
+            live_stages = stage_scores(plan_json, [(a["stageId"], a["live"], a["direct"]) for a in answers if not a["whatIf"]])
+            per_stage = stage_scores(plan_json, [(a["stageId"], a["score"], a["direct"]) for a in answers if not a["whatIf"]])
             for stage, live in zip(per_stage, live_stages):
                 stage["liveScore"] = live.get("score")
-                stage["answers"] = [{k: a[k] for k in ("turn", "direct", "live", "background", "score")}
+                stage["answers"] = [{k: a[k] for k in ("turn", "direct", "whatIf", "live", "background", "score")}
                                     for a in answers if a["stageId"] == stage["stageId"]]
             dropped = dropped_stages(plan_json, state.process_log if state is not None else None)
             for stage in per_stage:
@@ -346,6 +347,10 @@ class DomainScoringPipeline:
             decision = bank_decision(per_stage, dropped)
             bank_summary = {"score": decision.get("score"), "questions": per_stage,
                             "scoredBy": "live judge + background model" if rescored else "live judge"}
+            if any(a["whatIf"] for a in answers):
+                from alan.services.alan.brain.brain_llm_client import BrainLlmClient
+
+                bank_summary["whatIfs"] = what_if.results(Container.get(BrainLlmClient), answers, session_id)
             # How far the live judge (which hears the whole conversation) sat above
             # the background model (question and answer only) in this interview.
             # Eval workbook: median +0.43, top tenth above +0.8.
@@ -388,6 +393,16 @@ class DomainScoringPipeline:
             strong = [f"{q['competency']} ({q['score']:g})" for q in sorted(qs, key=lambda q: -q["score"])[:3] if q["score"] >= 4]
             report["finalVerdictReasonBullets"] = [decision["reason"]] + (
                 [f"Weakest: {', '.join(weak)}"] if weak else []) + ([f"Strongest: {', '.join(strong)}"] if strong else [])
+            # How the good answers held up when one condition changed. Reported,
+            # never scored: the recruiter weighs it.
+            what_ifs = [w for w in bank_summary.get("whatIfs") or [] if w["handled"]]
+            if what_ifs:
+                names = {q["stageId"]: q.get("competency") or q.get("question") for q in bank_summary["questions"]}
+                weak_on = [f"{names.get(w['stageId'])} ({'partly' if w['handled'] == 'partly' else 'did not adapt'})"
+                           for w in what_ifs if w["handled"] != "yes"]
+                report["finalVerdictReasonBullets"].append(
+                    f"Good answers tested with a changed condition: adapted on {len(what_ifs) - len(weak_on)} of "
+                    f"{len(what_ifs)}" + (f"; {', '.join(weak_on)}" if weak_on else "") + " (not part of the score)")
             if skip_m5:
                 # Per-competency cards from the question scores replace the
                 # tool-proficiency dimensions, which this interview did not test.
@@ -554,6 +569,7 @@ class DomainScoringPipeline:
         and whether it answered the bank question itself (the first answer, or
         the same question asked again) rather than a follow-up probe."""
         from alan.services.alan.brain.conversation_guard import question_similarity, strip_leading_ack
+        from alan.services.alan.brain import what_if
         from alan.services.alan.brain.question_bank import is_bank_stage
 
         primary = {s.get("stageId"): js_trim(_nn(s.get("primaryQuestion"), "")) for s in plan_json.get("stages") or []}
@@ -565,7 +581,7 @@ class DomainScoringPipeline:
                 last_question = strip_leading_ack(js_trim(_nn(t.content_text, "")))
             else:
                 question_for[t.id] = last_question
-        out, seen = [], set()
+        out, seen, tested = [], set(), set()
         for e in sorted(evaluations, key=lambda ev: seq_of.get(ev.turn_id, 0)):
             if not is_bank_stage(e.stage_id) or e.turn_id not in by_id:
                 continue
@@ -577,7 +593,10 @@ class DomainScoringPipeline:
             direct = e.stage_id not in seen or bool(bank_q) and (
                 bank_q.lower() in question.lower() or question_similarity(question, bank_q) >= 0.6)
             seen.add(e.stage_id)
-            out.append({"stageId": e.stage_id, "turn": turn.sequence_num, "direct": direct, "question": question,
+            after_what_if = e.stage_id in tested  # it answers the what-if (what_if.py), not the question
+            if e.branch_fired == what_if.BRANCH:
+                tested.add(e.stage_id)
+            out.append({"stageId": e.stage_id, "whatIf": after_what_if, "bankQuestion": bank_q, "turn": turn.sequence_num, "direct": direct and not after_what_if, "question": question,
                         "answer": js_trim(_nn(turn.content_text, "")), "dims": a.get("dims"),
                         "live": a.get("answerScore"), "background": None, "score": a.get("answerScore"),
                         "nonAnswer": bool(a.get("dontKnow") or e.branch_fired == "repeat_redirect")})
@@ -601,7 +620,7 @@ class DomainScoringPipeline:
 
             brain = Container.get(BrainLlmClient)
             role = js_trim(_nn(plan_json.get("role"), ""))
-            jobs = [a for a in answers if not a["nonAnswer"] and a["live"] is not None]
+            jobs = [a for a in answers if not a["nonAnswer"] and not a["whatIf"] and a["live"] is not None]
 
             def one(a):
                 res = answer_rescorer.rescore(brain, question=a["question"], answer=a["answer"], role=role,

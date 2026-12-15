@@ -15,7 +15,7 @@ import logging
 import threading
 from typing import Any, Optional
 
-from alan.services.alan.brain import bank_probes
+from alan.services.alan.brain import bank_probes, what_if
 from alan.services.alan.brain.question_bank import question_bank
 
 logger = logging.getLogger("alan.question_review")
@@ -30,7 +30,7 @@ def _unavailable(reason: str) -> dict[str, Any]:
 
 def review(alan_config: dict[str, Any], job_description: Optional[str], *, start: bool) -> dict[str, Any]:
     """{"status": "idle" | "writing" | "ready" | "failed" | "unavailable",
-    "questions": [{"question", "competency", "points": [...] | null}]}."""
+    "questions": [{"question", "competency", "points": [...] | null, "whatIf": str | null}]}."""
     from alan.config import get_properties
     from alan.services.alan.brain.plan_generator import PlanGenerator
 
@@ -59,11 +59,17 @@ def review(alan_config: dict[str, Any], job_description: Optional[str], *, start
     def points(question: str) -> Optional[list[dict[str, str]]]:
         return bank_probes.edited_points(alan_config, question) or bank_probes.points_for(question, field)
 
-    questions = [{"question": q["question"], "competency": q.get("competency") or "", "points": points(q["question"])}
-                 for q in bank]
-    complete = bool(bank) and (not bank_probes.enabled() or all(q["points"] is not None for q in questions))
+    def condition(question: str) -> Optional[str]:
+        own_text = what_if.edited(alan_config, question)
+        return own_text if own_text is not None else what_if.for_question(question, field)
+
+    questions = [{"question": q["question"], "competency": q.get("competency") or "", "points": points(q["question"]),
+                  "whatIf": condition(q["question"])} for q in bank]
+    complete = bool(bank) and (not bank_probes.enabled() or all(q["points"] is not None for q in questions)
+                                   and (not what_if.enabled() or all(q["whatIf"] is not None for q in questions)))
     # A save of this role may be writing the same points on its own thread.
-    busy = job.get("running") or any(bank_probes.being_written(q["question"], field) for q in bank)
+    busy = job.get("running") or any(
+        bank_probes.being_written(q["question"], field) or what_if.being_written(q["question"], field) for q in bank)
     status = "ready" if complete and not job.get("running") else "writing" if busy else "failed" if job else "idle"
 
     if start and status in ("idle", "failed"):
@@ -90,9 +96,8 @@ def _write(job_id: str, planner: Any, alan_config: dict, domain: dict, job_descr
             with _lock:
                 _jobs[job_id]["bank"] = bank
         if bank and bank_probes.enabled():
-            bank_probes.prepare(planner.brain, [q["question"] for q in bank
-                                                if not bank_probes.edited_points(alan_config, q["question"])],
-                                str(domain.get("domain")), "question-review")
+            what_if.prepare_role(planner.brain, [q["question"] for q in bank], alan_config,
+                                 str(domain.get("domain")), "question-review")
     except Exception as err:  # noqa: BLE001 - reported to the form as "failed"
         logger.warning("[question_review] writing failed %s", {"error": type(err).__name__})
     finally:

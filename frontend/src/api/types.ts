@@ -678,6 +678,8 @@ export interface ReviewQuestion {
   competency: string;
   /** null = not written yet */
   points: ReviewPoint[] | null;
+  /** The follow-up after a good answer. null = not written yet, '' = none */
+  whatIf?: string | null;
   [k: string]: unknown;
 }
 

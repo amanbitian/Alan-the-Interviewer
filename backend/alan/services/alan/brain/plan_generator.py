@@ -474,12 +474,12 @@ class PlanGenerator:
                                    standard_followup_cap=EVAL_CONFIG["interview_limits"]["max_global_followups_domain"])
         # The follow-ups for these questions, if the role's save did not already
         # prepare them. The interview starts without waiting for them.
-        from alan.services.alan.brain.bank_probes import edited_points, prepare_in_background
         from alan.services.alan.brain.question_bank import is_bank_stage
+        from alan.services.alan.brain.what_if import prepare_role_in_background
 
-        prepare_in_background(self.brain, [s["primaryQuestion"] for s in validated["stages"]
-                                           if is_bank_stage(s.get("stageId"))
-                                           and not edited_points(alan_config, s["primaryQuestion"])], domain.get("domain") or "", session_id)
+        prepare_role_in_background(
+            self.brain, [s["primaryQuestion"] for s in validated["stages"] if is_bank_stage(s.get("stageId"))],
+            alan_config, domain.get("domain") or "", session_id)
         logger.info("[brain/PlanGenerator] question-bank plan built %s",
                     {"sessionId": session_id, "questions": len(bank)})
         return {"plan": validated, "inputTokens": 0, "outputTokens": 0, "latencyMs": 0, "repaired": False}

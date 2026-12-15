@@ -23,18 +23,24 @@ export function readOwnQuestions(raw: unknown): ReviewQuestion[] | null {
           points: Array.isArray(item?.points)
             ? item.points.map((p: any) => ({ point: String(p?.point ?? ''), probe: String(p?.probe ?? '') }))
             : null,
+          whatIf: typeof item?.whatIf === 'string' ? item.whatIf : null,
         }
   );
 }
 
 /** Back to the saved shape: no empty questions or points, and no `points` key
- * when there are none (Alan then prepares them when the role is saved). */
+ * when there are none (Alan then prepares them when the role is saved). An
+ * empty "what if" is kept: it means none for this question. */
 export function cleanOwnQuestions(list: ReviewQuestion[]): Record<string, unknown>[] {
   return list
     .filter((q) => q.question.trim())
-    .map(({ points, ...q }) => {
+    .map(({ points, whatIf, ...q }) => {
       const kept = (points ?? []).filter((p) => p.point.trim());
-      return kept.length ? { ...q, points: kept } : { ...q };
+      return {
+        ...q,
+        ...(kept.length ? { points: kept } : {}),
+        ...(typeof whatIf === 'string' ? { whatIf: whatIf.trim() } : {}),
+      };
     });
 }
 
@@ -123,7 +129,7 @@ export const QuestionReview: React.FC<{
         // The question may have been edited or moved while Alan was writing.
         const at = (ownRef.current ?? []).findIndex((q) => q.question.trim() === question);
         if (r.status === 'ready' && points?.length) {
-          if (at >= 0) patch(at, { points });
+          if (at >= 0) patch(at, { points, whatIf: r.questions[0].whatIf ?? null });
           stop();
         } else if (r.status === 'ready') {
           stop('Alan has no points for this question. Questions about the candidate’s own work get live follow-ups; you can still add points yourself.');
@@ -201,6 +207,18 @@ export const QuestionReview: React.FC<{
                   );
                 })}
                 {!q.points?.length && <Text type="secondary">No points set here, so Alan uses the ones it prepares when the role is saved. Write them now to see or edit them.</Text>}
+                <Text type="secondary">
+                  After a good answer, Alan may change one condition to test it (up to 3 questions per interview). The
+                  answer is reported but not scored.
+                </Text>
+                <Input
+                  addonBefore="What if"
+                  aria-label={`What if for question ${i + 1}`}
+                  placeholder={q.whatIf === '' ? 'None for this question' : 'Alan prepares one when the role is saved'}
+                  maxLength={300}
+                  value={q.whatIf ?? ''}
+                  onChange={(e) => patch(i, { whatIf: e.target.value })}
+                />
                 <Space wrap>
                   <Button
                     size="small"
@@ -211,7 +229,7 @@ export const QuestionReview: React.FC<{
                     Add point
                   </Button>
                   {q.points?.length ? (
-                    <Popconfirm title="Replace these points with ones written by Alan?" okText="Replace" onConfirm={() => writePoints(i)}>
+                    <Popconfirm title="Replace these points and the “what if” with ones written by Alan?" okText="Replace" onConfirm={() => writePoints(i)}>
                       <Button size="small" loading={writingPoints === i} disabled={writingPoints !== null || !q.question.trim()}>
                         Let Alan rewrite the points
                       </Button>
@@ -310,18 +328,27 @@ export const QuestionReview: React.FC<{
               children:
                 q.points === null ? (
                   <Text type="secondary">The points are not written yet.</Text>
-                ) : q.points.length === 0 ? (
-                  <Text type="secondary">No prepared points. Alan writes the follow-up live.</Text>
                 ) : (
-                  <ol style={{ margin: 0, paddingLeft: 20 }}>
-                    {q.points.map((p, n) => (
-                      <li key={n}>
-                        {p.point}
-                        <br />
-                        <Text type="secondary">{p.probe ? `Follow-up: ${p.probe}` : 'No follow-up passed the checks.'}</Text>
-                      </li>
-                    ))}
-                  </ol>
+                  <>
+                    {q.points.length === 0 ? (
+                      <Text type="secondary">No prepared points. Alan writes the follow-up live.</Text>
+                    ) : (
+                      <ol style={{ margin: 0, paddingLeft: 20 }}>
+                        {q.points.map((p, n) => (
+                          <li key={n}>
+                            {p.point}
+                            <br />
+                            <Text type="secondary">{p.probe ? `Follow-up: ${p.probe}` : 'No follow-up passed the checks.'}</Text>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                    {q.whatIf && (
+                      <div style={{ marginTop: 8 }}>
+                        After a good answer: <Text type="secondary">{q.whatIf}</Text>
+                      </div>
+                    )}
+                  </>
                 ),
             }))}
           />
