@@ -188,7 +188,14 @@ class SpeechConfig:
     # "whisper" (faster-whisper, local), "client" (trust the browser transcript)
     # or "auto" (whisper when faster-whisper is installed, else client — B11).
     stt_provider: str = field(default_factory=lambda: _env("ALAN_STT_PROVIDER", "auto"))
-    whisper_model: str = field(default_factory=lambda: _env("ALAN_WHISPER_MODEL", "base.en"))
+    # Improved mode listens with small.en: half the word errors of base.en on the
+    # recorded answers, and early transcription hides its extra time.
+    whisper_model: str = field(
+        default_factory=lambda: _env(
+            "ALAN_WHISPER_MODEL",
+            "base.en" if (_env("ALAN_FIDELITY_MODE", "improved") or "improved") == "production" else "small.en",
+        )
+    )
     # Where the model runs: "auto" (CUDA if present, else CPU), "cpu", "cuda".
     whisper_device: str = field(default_factory=lambda: _env("ALAN_WHISPER_DEVICE", "auto"))
     # CTranslate2 compute type ("int8" is the fast CPU default).

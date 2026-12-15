@@ -103,6 +103,14 @@ class LocalChallengeBody(_Body):
     active: Optional[bool] = None
 
 
+class LocalQuestionReviewBody(_Body):
+    """The role form as it stands, saved or not."""
+    alanConfiguration: dict[str, Any]
+    jobDescription: Optional[str] = None
+    # True starts writing whatever is missing; false only asks how far it is.
+    start: bool = False
+
+
 class LocalDifficultyBody(_Body):
     """Per-candidate difficulty (difficulty_layers.py). Omitted or null = use
     the challenge's setting."""
@@ -630,10 +638,20 @@ def update_challenge(challengeId: int, body: LocalChallengeBody = Body(...), use
     return respond_raw(data)
 
 
+@router.post("/question_review")
+def question_review(body: LocalQuestionReviewBody = Body(...), user: dict = Depends(require_admin)):
+    """The questions of a role with their expected points and follow-ups, for
+    the role form. Admin only. Poll it: writing them takes a minute or two."""
+    from alan.services.alan.brain import question_review as review
+
+    return respond_raw(review.review(body.alanConfiguration, body.jobDescription, start=body.start))
+
+
 def _warm_auto_question_bank(challenge_id: Any) -> None:
-    """Local addition (improved mode, `question_bank: "auto"`): write the job's
-    question bank in the background when the challenge is saved, so the first
-    candidate does not wait for it either (plan_generator caches it per job)."""
+    """Local addition (improved mode): when the challenge is saved, write the
+    job's question bank (`question_bank: "auto"`) and the follow-ups for its
+    questions (also for a recruiter's own list) in the background, so the first
+    candidate does not wait for them (both are cached)."""
     def work() -> None:
         try:
             from alan.config import get_properties
@@ -651,11 +669,18 @@ def _warm_auto_question_bank(challenge_id: Any) -> None:
 
                 cfg = _json.loads(cfg)
             domain = (cfg or {}).get("domain_interview") if isinstance(cfg, dict) else None
-            if not (isinstance(cfg, dict) and cfg.get("question_bank") == "auto" and isinstance(domain, dict)
-                    and isinstance(details, str) and details.strip()):
+            if not (isinstance(cfg, dict) and isinstance(domain, dict)):
                 return
-            PlanGenerator()._auto_question_bank({"jobDescription": details.strip(), "claims": {}}, domain, cfg,
-                                                f"challenge-{challenge_id}")
+            from alan.services.alan.brain import bank_probes
+            from alan.services.alan.brain.question_bank import question_bank
+
+            planner, label = PlanGenerator(), f"challenge-{challenge_id}"
+            bank = question_bank(cfg)
+            if cfg.get("question_bank") == "auto" and isinstance(details, str) and details.strip():
+                bank = planner._auto_question_bank({"jobDescription": details.strip(), "claims": {}}, domain, cfg, label)
+            if bank and bank_probes.enabled():
+                bank_probes.prepare(planner.brain, [q["question"] for q in bank
+                                                    if not bank_probes.edited_points(cfg, q["question"])], domain.get("domain") or "", label)
         except Exception:  # noqa: BLE001 - the interview writes it on demand instead
             logger.warning("[local] auto question bank warm-up skipped", exc_info=True)
 

@@ -238,6 +238,8 @@ export const api = {
     request<T.LocalChallenge>('POST', '/api/local/challenges', { body }),
   updateChallenge: (challengeId: number, body: T.LocalChallengeBody) =>
     request<T.LocalChallenge>('PUT', `/api/local/challenges/${challengeId}`, { body }),
+  questionReview: (body: { alanConfiguration: Record<string, unknown>; jobDescription: string; start: boolean }) =>
+    request<T.QuestionReviewResult>('POST', '/api/local/question_review', { body }),
   createAssignment: (body: { userId: number; challengeId: number; difficulty?: T.LocalDifficultyLayers }) =>
     request<T.LocalAssignment>('POST', '/api/local/assignments', { body }),
   getCodingTopics: () => request<T.CodingTopic[]>('GET', '/api/local/coding-topics'),
@@ -343,6 +345,9 @@ export const api = {
       `/api/alan/sessions/${enc(sessionId)}/utterance`,
       { body }
     ),
+  /** Local-only: transcribe the answer so far (the candidate is pausing). */
+  earlyTranscript: (sessionId: string, body: T.EarlyTranscriptBody) =>
+    request<{ text: string | null }>('POST', `/api/alan/sessions/${enc(sessionId)}/early_transcript`, { body }),
   /** Local-only: one spoken sentence through the recognition the interview will use. */
   speechCheck: (sessionId: string, body: T.CheckAlanSpeechBody) =>
     request<T.CheckAlanSpeechResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/speech_check`, { body }),
@@ -358,9 +363,13 @@ export const api = {
     request<T.SubmitAlanTurnResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/turns`, { body }),
   complete: (sessionId: string) =>
     request<T.CompleteAlanSessionResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/complete`),
-  leave: (sessionId: string, keepalive = false) =>
+  leave: (sessionId: string) =>
+    request<T.LeaveAlanSessionResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/leave`),
+  /** The page is closing or reloading: pause the interview so the candidate can come back. */
+  disconnected: (sessionId: string) =>
     request<T.LeaveAlanSessionResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/leave`, {
-      keepalive,
+      body: { reason: 'disconnected' },
+      keepalive: true,
     }),
   proctoringEvent: (sessionId: string, body: T.SubmitProctoringEventBody) =>
     request<{ accepted: boolean }>(
@@ -401,9 +410,10 @@ export const api = {
       body,
     }),
   /** Local-only: full-session webcam+mic recording (webm), chunked via `append=true`. */
-  uploadRecording: (sessionId: string, blob: Blob, append: boolean) => {
+  uploadRecording: (sessionId: string, blob: Blob, append: boolean, filename: string) => {
     const fd = new FormData();
-    fd.append('file', blob, 'recording.webm');
+    fd.append('file', blob, filename);
+    fd.append('filename', filename);
     if (append) fd.append('append', 'true');
     return request<unknown>('POST', `/api/alan/sessions/${enc(sessionId)}/recording`, {
       formData: fd,

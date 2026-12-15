@@ -95,12 +95,18 @@ class InitiateVideoRecordingResponseDTO(ResponseModel):
     recordingId: Optional[JStr] = None
 
 
+class ResumableInterview(ResponseModel):
+    secondsLeft: Optional[JNum]
+
+
 class GetRlhfTestStatusResponse(ResponseModel):
     challenge: RlhfChallengeInfo
     currentState: CurrentState
     problemIds: list[JNum]
     recording: Optional[InitiateVideoRecordingResponseDTO] = None
     autoEvaluationCreditCount: JNum
+    # Local addition: an interview in progress that this candidate can return to.
+    resumable: ResumableInterview = None
 
 
 # ── challenges/alan_interview/active ─────────────────────────────────────────

@@ -299,6 +299,10 @@ class SessionService:
                 .limit(1)
             ).first()
         if existing and not self.is_terminal(existing.status):
+            from alan.services.alan import reconnect
+
+            existing = reconnect.returned(existing)
+        if existing and not self.is_terminal(existing.status):
             return existing
 
         # Which Alan track is this? Resolved ONCE here and stamped on the row, so
@@ -418,6 +422,8 @@ class SessionService:
             PlanGenerationStatus.RUNNING.value,
         )
         plan_failed = session.plan_generation_status == PlanGenerationStatus.FAILED.value
+        from alan.services.alan import reconnect
+
         return {
             "sessionId": session.id,
             "status": session.status,
@@ -431,6 +437,7 @@ class SessionService:
             "planReady": not plan_in_flight and not plan_failed,
             "planFailed": plan_failed,
             **_browser_recognition_field(),
+            **reconnect.status_fields(session),
         }
 
     def record_consent(

@@ -234,6 +234,61 @@ def ack_parrots(ack: str, answer: str, run: int = 5, max_words: int = 16) -> boo
     return bool(_shingles(ack_words, run) & _shingles(answer_words, run))
 
 
+_ACK_NOD_RE = re.compile(r"^\s*(right|got it|understood|okay|ok|makes sense|i see)\b", re.IGNORECASE)
+READ_BACK_SHARE = 0.5
+PLAIN_ACK_MAX_WORDS = 7
+
+
+def _stem(word: str) -> str:
+    return word[:5]
+
+
+def plain_ack(ack: str, answer: str) -> str:
+    """Local addition (improved mode): the acknowledgement without a summary of
+    the answer. "Right — ColumnTransformer with sorted timestamps for leakage
+    prevention." becomes "Right."; one with no nod in front is dropped, as is
+    the internal label "Direct — …". `ack_parrots` only sees copied runs of words,
+    and most read-backs reword the answer, so this compares the content words."""
+    text = (ack or "").strip()
+    if not text:
+        return ""
+    if re.match(r"^\s*(direct|connector|bridge|short[_ ]nod|skip)\s*[—–:-]", text, re.IGNORECASE):
+        return ""
+    nod = _ACK_NOD_RE.match(text)
+    body = {_stem(w) for w in content_words(text[nod.end():] if nod else text)}
+    if len(body) < 2:
+        return text
+    heard = {_stem(w) for w in content_words(answer)}
+    spoken = words(text[nod.end():] if nod else text)
+    if len(spoken) <= PLAIN_ACK_MAX_WORDS and len(body & heard) / len(body) < READ_BACK_SHARE and not ack_parrots(text, answer):
+        return text
+    return f"{nod.group(1)[0].upper()}{nod.group(1)[1:]}." if nod else ""
+
+
+_NEW_ASK_RE = re.compile(
+    r"\b(check|verify|validate|know|why|trade-?offs?|tools?|metrics?|fails?|wrong|risks?|instead|alternatives?|hardest|"
+    r"decide|measure|numbers?|result|if)\b", re.IGNORECASE)
+ECHO_SHARE = 0.8
+
+
+def replace_echo(question: str, answer: str, case: bool) -> str:
+    """Local addition (improved mode): a follow-up that only turns the answer
+    into a question ("How would you compare answers built from oracle context
+    with answers from the live retriever in practice?") gives the candidate
+    nothing to add. Ask for what can go wrong instead. A question that brings an
+    ask of its own (a tool, a check, a reason) is left alone."""
+    body = strip_leading_ack(question)
+    asked = {_stem(w) for w in content_words(body)}
+    if len(asked) < 4:
+        return question
+    said = {_stem(w) for w in content_words(answer)}
+    new = " ".join(w for w in words(body) if _stem(w) not in said)
+    if len(asked & said) / len(asked) < ECHO_SHARE or _NEW_ASK_RE.search(new):
+        return question
+    return ("What could go wrong with that approach, and how would you notice?" if case
+            else "What was the hardest part of that, and how did you handle it?")
+
+
 def keep_acknowledgement(ack: str, classification: Optional[str], repeated: bool = False) -> bool:
     """Whether an acknowledgement is honest to say before the next question.
 

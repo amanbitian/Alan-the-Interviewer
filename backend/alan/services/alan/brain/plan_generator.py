@@ -472,6 +472,14 @@ class PlanGenerator:
 
             apply_interview_tuning(validated, tuning, domain=True,
                                    standard_followup_cap=EVAL_CONFIG["interview_limits"]["max_global_followups_domain"])
+        # The follow-ups for these questions, if the role's save did not already
+        # prepare them. The interview starts without waiting for them.
+        from alan.services.alan.brain.bank_probes import edited_points, prepare_in_background
+        from alan.services.alan.brain.question_bank import is_bank_stage
+
+        prepare_in_background(self.brain, [s["primaryQuestion"] for s in validated["stages"]
+                                           if is_bank_stage(s.get("stageId"))
+                                           and not edited_points(alan_config, s["primaryQuestion"])], domain.get("domain") or "", session_id)
         logger.info("[brain/PlanGenerator] question-bank plan built %s",
                     {"sessionId": session_id, "questions": len(bank)})
         return {"plan": validated, "inputTokens": 0, "outputTokens": 0, "latencyMs": 0, "repaired": False}
@@ -482,13 +490,35 @@ class PlanGenerator:
         bank from the job description - practical cases on the skills the job
         needs, instead of the 17-stage tool script. Questions that fail the
         checks are dropped; an empty result falls back to the tool script."""
-        from alan.services.alan.brain.question_bank import AUTO_BANK_SYSTEM, clean_auto_bank, question_bank
+        key, payload, count = self._auto_bank_request(args.get("jobDescription"), domain, alan_config)
+        if payload is None:
+            return []
+        from alan.locks import held
+
+        # A session that starts while the job's bank is being written (by a
+        # challenge save or another session, in any process) waits for it.
+        with held(f"auto-question-bank:{key}", wait_s=180, lease_s=180):
+            return self._auto_question_bank_locked(key, payload, count, session_id)
+
+    def cached_auto_bank(self, job_description: Any, domain: dict, alan_config: dict) -> list[dict[str, str]]:
+        """The job's written questions if they exist already; never calls a model."""
+        from alan.services.alan.brain import plan_cache
+
+        key, _payload, _count = self._auto_bank_request(job_description, domain, alan_config)
+        bank = ((plan_cache.get(key) or {}).get("plan") or {}).get("bank")
+        return bank if isinstance(bank, list) else []
+
+    @staticmethod
+    def _auto_bank_request(job_description: Any, domain: dict, alan_config: dict):
+        """(cache key, model payload, question count) for a job's bank; all None
+        without a job description."""
+        from alan.services.alan.brain.question_bank import AUTO_BANK_SYSTEM
 
         count = alan_config.get("question_bank_count")
         count = count if type(count) is int and 5 <= count <= 25 else 12
-        jd = args.get("jobDescription") or ""
-        if not jd.strip():
-            return []
+        jd = (job_description if isinstance(job_description, str) else "").strip()
+        if not jd:
+            return None, None, None
         # One bank per job, not per candidate: every candidate for the job gets the
         # same questions (comparable scores), so the bank depends only on the job
         # and is cached on that (plan_cache; the first session for a job pays the
@@ -497,13 +527,7 @@ class PlanGenerator:
                    "level": (alan_config.get("interview_tuning") or {}).get("difficulty")}
         from alan.services.alan.brain import plan_cache
 
-        key = plan_cache.cache_key({"autoQuestionBank": payload}, {"auto_bank": AUTO_BANK_SYSTEM})
-        from alan.locks import held
-
-        # A session that starts while the job's bank is being written (by a
-        # challenge save or another session, in any process) waits for it.
-        with held(f"auto-question-bank:{key}", wait_s=180, lease_s=180):
-            return self._auto_question_bank_locked(key, payload, count, session_id)
+        return plan_cache.cache_key({"autoQuestionBank": payload}, {"auto_bank": AUTO_BANK_SYSTEM}), payload, count
 
     def _auto_question_bank_locked(self, key, payload, count, session_id):
         from alan.services.alan.brain import plan_cache

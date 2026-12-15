@@ -31,6 +31,7 @@ import {
   type TuningDifficulty,
 } from './InterviewTuningFields';
 import { CodingTopicsSelect } from './CodingTopicsSelect';
+import { cleanOwnQuestions, QuestionReview, readOwnQuestions } from './QuestionReview';
 
 const { Title, Text } = Typography;
 
@@ -171,7 +172,8 @@ function buildAlanConfiguration(
   alanDomain: string,
   alanApplication: string,
   tech?: TechConfigForm,
-  codingRound?: CodingRoundForm
+  codingRound?: CodingRoundForm,
+  jobQuestions?: boolean
 ): Record<string, any> {
   const next: Record<string, any> = { ...raw, embed_job_description: Boolean(embedJobDescription) };
   // Alan Tech: the form owns these four keys; anything else under
@@ -195,6 +197,12 @@ function buildAlanConfiguration(
     next.coding_round = { enabled: true, minutes: codingRound.minutes, ...(codingRound.topics.length ? { topics: codingRound.topics } : {}) };
   } else if (codingRound) {
     delete next.coding_round;
+  }
+  // Questions written from the job description. A list typed into the JSON is the
+  // recruiter's own and is never replaced here.
+  if (jobQuestions !== undefined && !Array.isArray(raw.question_bank)) {
+    if (jobQuestions && !tech?.enabled) next.question_bank = 'auto';
+    else delete next.question_bank;
   }
   // Written only when BOTH are filled: a half-filled pair would leave a domain
   // plan that never names the tool it is meant to probe, and the resolver
@@ -257,6 +265,9 @@ const ChallengeModal: React.FC<{
     topics: Array.isArray(cr?.topics) ? cr.topics : [],
   });
 
+  // On for a new role; an existing role keeps what it has (it also changes how answers are scored).
+  const [jobQuestions, setJobQuestions] = useState(challenge ? cfg.question_bank === 'auto' : true);
+
   const { parsedRaw, jsonError } = useMemo(() => {
     try {
       const v = rawJson.trim() ? JSON.parse(rawJson) : {};
@@ -268,19 +279,29 @@ const ChallengeModal: React.FC<{
   }, [rawJson]);
 
   const preview = parsedRaw
-    ? applyInterviewTuning(buildAlanConfiguration(parsedRaw, embed, domain, application, tech, codingRound), difficulty, depth)
+    ? applyInterviewTuning(buildAlanConfiguration(parsedRaw, embed, domain, application, tech, codingRound, jobQuestions), difficulty, depth)
     : null;
+  const jobDescription: string = Form.useWatch('jobDescription', form) ?? challenge?.jobDescription ?? '';
+  const ownQuestions = readOwnQuestions(parsedRaw?.question_bank);
+  /** The review panel edits the raw JSON, so the list is saved like any other key there. */
+  const setOwnQuestions = (list: ReturnType<typeof readOwnQuestions>) => {
+    const { question_bank: _old, ...rest } = parsedRaw ?? {};
+    setRawJson(JSON.stringify(list ? { ...rest, question_bank: list } : rest, null, 2));
+    if (!list) setJobQuestions(true);
+  };
   const halfFilled = Boolean(domain.trim()) !== Boolean(application.trim());
 
   const save = useMutation(async () => {
     const v = await form.validateFields();
     if (!preview) throw new Error(`alan_configuration JSON is invalid: ${jsonError}`);
+    const questions = ownQuestions && cleanOwnQuestions(ownQuestions);
+    if (questions && ownQuestions.length && !questions.length) throw new Error('The question list is empty. Add a question, or use questions written by Alan.');
     const body = {
       challengeName: v.challengeName,
       challengeDuration: v.challengeDuration ?? null,
       jobTitle: v.jobTitle || null,
       jobDescription: v.jobDescription || null,
-      alanConfiguration: preview,
+      alanConfiguration: questions ? { ...preview, question_bank: questions } : preview,
     };
     return challenge ? api.updateChallenge(challenge.challengeId, body) : api.createChallenge(body);
   });
@@ -427,6 +448,30 @@ const ChallengeModal: React.FC<{
           </Space>
         </Col>
       </Row>
+      <Text strong>Questions written for this job</Text>
+      <br />
+      <Text type="secondary">
+        Alan asks practical questions written from the job description instead of the standard script, which asks mostly
+        about the tool. Answers are then scored question by question. Needs the domain and application below and a job
+        description.
+      </Text>
+      <div style={{ marginTop: 8, marginBottom: 16 }}>
+        <Switch
+          aria-label="Questions written for this job"
+          disabled={tech.enabled || Array.isArray(parsedRaw?.question_bank)}
+          checked={Array.isArray(parsedRaw?.question_bank) || (jobQuestions && !tech.enabled)}
+          onChange={setJobQuestions}
+        />
+        {Array.isArray(parsedRaw?.question_bank) && (
+          <Text type="secondary" style={{ marginLeft: 8 }}>This role has its own question list.</Text>
+        )}
+        {jobQuestions && !tech.enabled && !(domain.trim() && application.trim()) && (
+          <Text type="warning" style={{ marginLeft: 8 }}>Fill in the domain and application, or this has no effect.</Text>
+        )}
+      </div>
+      {preview && !tech.enabled && domain.trim() && application.trim() && (ownQuestions || jobQuestions) && (
+        <QuestionReview config={preview} jobDescription={jobDescription} own={ownQuestions} onOwn={setOwnQuestions} />
+      )}
       <Text strong>Short coding round for a spoken interview (optional)</Text>
       <br />
       <Text type="secondary">

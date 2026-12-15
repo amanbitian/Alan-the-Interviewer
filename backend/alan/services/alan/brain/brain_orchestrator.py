@@ -56,7 +56,9 @@ from alan.models.alan.alan_interview_session import AlanInterviewSession
 from alan.models.alan.alan_interview_state import AlanInterviewState, BrainStageState, ConcernEntry
 from alan.models.alan.alan_interview_turn import AlanInterviewTurn
 from alan.models.alan.alan_turn_evaluation import AlanTurnEvaluation
+from alan.services.alan.brain.bank_probes import edited_points, pick_probe
 from alan.services.alan.brain.brain_errors import PlanUnavailableError
+from alan.services.alan.brain.brain_llm_client import BrainLlmClient
 from alan.services.alan.brain.conversation_guard import (
     CANDIDATE_QUESTION_REPLY,
     CITY_REASK,
@@ -79,7 +81,8 @@ from alan.services.alan.brain.conversation_guard import (
     find_repeated_answer,
     interview_format_line,
     keep_acknowledgement,
-    ack_parrots,
+    plain_ack,
+    replace_echo,
     followup_directive,
     one_ask,
     off_target_reask,
@@ -1315,8 +1318,25 @@ class BrainOrchestrator:
             # wants probed next — previously it was a dead field the dynamic
             # generator never saw.
             t_dynamic = _now_ms()
-            tail = self._build_conversation_tail(session_id, 4, preloaded_recent_turns, candidate_turn)
-            dyn = self.dynamic_followup.generate(
+            # Local addition: a bank question has follow-ups prepared for the
+            # points a strong answer makes; ask the one for the first point this
+            # answer missed (bank_probes.py). An answer to a different question
+            # or a contradiction still needs a follow-up written for it.
+            prepared, recruiter_points = None, []
+            if (history is not None and _BANK_STAGE_ID.match(current_stage_id or "")
+                    and (evaluation or {}).get("followupFocus") not in ("relevance", "contradiction")
+                    and (evaluation or {}).get("answeredQuestion") != "no"):
+                recruiter_points = self._recruiter_points(track_challenge_id, _primary(current_stage) or "")
+                prepared = pick_probe(
+                    Container.get(BrainLlmClient), question=_primary(current_stage) or "", answer=candidate_answer or "",
+                    domain=(plan.get("sessionMeta") or {}).get("domain") or "", asked=recent_questions,
+                    session_id=session_id, edited=recruiter_points,
+                )
+                if prepared:
+                    mark("brain.advance.preparedFollowup", {"stageId": current_stage_id, "ms": _now_ms() - t_dynamic})
+            tail = "" if prepared else self._build_conversation_tail(
+                session_id, 4, preloaded_recent_turns, candidate_turn)
+            dyn = {"question": prepared} if prepared else self.dynamic_followup.generate(
                 {
                     "sessionId": session_id,
                     "conversationTail": tail,
@@ -1354,7 +1374,8 @@ class BrainOrchestrator:
                 {"dynamicTotalMs": _now_ms() - t_dynamic, "questionLen": len(dyn.get("question") or "")},
             )
             dyn_question = js_trim(dyn.get("question") or "")
-            if history is not None and dyn_question:
+            if history is not None and dyn_question and not (prepared and recruiter_points):
+                # (A recruiter's own follow-up is asked as they wrote it.)
                 # Local addition: a follow-up written in the third person or out
                 # of plan internals is repaired here, or dropped in favour of the
                 # next planned question when it cannot be repaired.
@@ -1364,6 +1385,12 @@ class BrainOrchestrator:
                     dyn = {**dyn, "question": one_ask(stay_on_case(cleaned_dyn))}
                 else:
                     dyn = {**dyn, "question": one_ask(anchor_to_own_work(cleaned_dyn)) if cleaned_dyn else cleaned_dyn}
+                if dyn["question"]:
+                    asked = replace_echo(dyn["question"], candidate_answer or "",
+                                         bool(_BANK_STAGE_ID.match(current_stage_id or "")))
+                    if asked != dyn["question"]:
+                        mark("brain.advance.echoFollowupReplaced", {"stageId": current_stage_id})
+                        dyn = {**dyn, "question": asked}
             if not js_trim(dyn.get("question") or "") and history is not None:
                 mark("brain.advance.unusableDynamicFollowup", {"stageId": current_stage_id})
                 decision = {"kind": "advance"}
@@ -1860,9 +1887,11 @@ class BrainOrchestrator:
             ):
                 mark("brain.advance.ackDroppedWeakAnswer", {"classification": (evaluation or {}).get("classification")})
                 ack = ""
-            if ack and improved and ack_parrots(ack, candidate_answer or ""):
-                mark("brain.advance.ackDroppedParrot", {})
-                ack = ""
+            if ack and improved:
+                plain = plain_ack(ack, candidate_answer or "")
+                if plain != ack:
+                    mark("brain.advance.ackDroppedParrot", {"nod": bool(plain)})
+                    ack = plain
             if ack:
                 next_question = f"{ack} {next_question}"
                 # M4 v13: the ack IS being spoken — upgrade this turn's provisional
@@ -2036,6 +2065,18 @@ class BrainOrchestrator:
             return idx
         return None
 
+    def _recruiter_points(self, track_challenge_id: Optional[int], question: str) -> list[dict[str, str]]:
+        """Local addition: the expected points a recruiter set for this question
+        in the role form. Never raises."""
+        try:
+            from alan.services.alan.brain.prompt_store import PromptStore
+
+            return edited_points(
+                Container.get(PromptStore).get_challenge_alan_configuration(track_challenge_id), question)
+        except Exception as err:  # noqa: BLE001
+            logger.warning("[BrainOrchestrator] recruiter follow-ups lookup failed %s", {"error": type(err).__name__})
+            return []
+
     def _role_info(self, session: Any, track_challenge_id: Optional[int]) -> tuple[list[str], Optional[str]]:
         """Local addition: the challenge's FAQ entries and job description, the
         only sources Alan answers a candidate's question from. Never raises."""
@@ -2141,6 +2182,7 @@ class BrainOrchestrator:
     def _out_of_time(self, session_id: str, plan: dict) -> bool:
         """The candidate's interview length (if one is set) is used up."""
         from alan.services.alan.brain.interview_time import over_time
+        from alan.services.alan.reconnect import clock_start
 
         stamp = plan.get("interviewTuning") if isinstance(plan, dict) else None
         if not (isinstance(stamp, dict) and stamp.get("minutes")):
@@ -2150,7 +2192,7 @@ class BrainOrchestrator:
 
             with db_session() as s:
                 row = s.get(AlanInterviewSession, session_id)
-                started = row.started_at if row is not None else None
+                started = clock_start(row) if row is not None else None
         except Exception:  # noqa: BLE001 - never block a turn on this
             return False
         return over_time(plan, started)

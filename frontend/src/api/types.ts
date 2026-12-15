@@ -66,6 +66,8 @@ export interface GetAlanSessionStatusResponse {
   planFailed: boolean;
   /** False when the server transcribes locally: the browser's own recognizer is not used. */
   browserRecognition?: boolean;
+  /** Interview time used so far, without the time the candidate was disconnected. */
+  elapsedSeconds?: number;
 }
 
 export interface MockSetup {
@@ -177,9 +179,19 @@ export interface SubmitAlanUtteranceBody extends TurnTiming {
   audio: string;
   mimeType: string;
   clientTranscript?: string;
+  /** The capture this answer came from, and the early transcript that covers all of it. */
+  captureId?: string;
+  earlySeq?: number;
   supersedesAnswerToTurnId?: string;
   /** The interviewer turn this answer replies to; a resubmit is not advanced twice. */
   answersTurnId?: string;
+}
+/** Local-only: the answer so far, transcribed while the candidate pauses. */
+export interface EarlyTranscriptBody {
+  audio: string;
+  mimeType: string;
+  captureId: string;
+  seq: number;
 }
 export interface SubmitAlanUtteranceResponse {
   turnAccepted: boolean;
@@ -303,7 +315,9 @@ export interface PostAlanRealtimeTokenResponse {
     /** Filler text → audio in Alan's recorded voice, when one is active (Voice page). */
     clips?: Record<string, string>;
   };
-  endpointing?: { adaptive: boolean; completeQuietMs?: number; trailingQuietMs?: number; micOnlyQuietMs?: number };
+  endpointing?: { adaptive: boolean; completeQuietMs?: number; trailingQuietMs?: number; micOnlyQuietMs?: number;
+    /** The server transcribes at pauses, and how long to wait after a sentence it heard end. */
+    earlyTranscript?: boolean; transcribedQuietMs?: number };
   [k: string]: unknown;
 }
 
@@ -317,6 +331,8 @@ export interface LeaveAlanSessionResponse {
   sessionId: string;
   status: string;
   abandoned: boolean;
+  /** The page went away: the interview waits for the candidate to come back. */
+  paused?: boolean;
 }
 
 export type ProctoringEventType =
@@ -460,6 +476,8 @@ export interface AlanInterviewTestStatusResponse {
   };
   problemIds: number[];
   recording?: unknown;
+  /** An interview in progress to return to; `secondsLeft` is null when nothing is counting down. */
+  resumable?: { secondsLeft: number | null };
   [k: string]: unknown;
 }
 
@@ -647,6 +665,26 @@ export interface LocalChallengeBody {
   alanConfiguration?: Record<string, unknown> | null;
   jobTitle?: string | null;
   jobDescription?: string | null;
+}
+
+/** A role's questions with expected points and follow-ups (backend question_review.py). */
+export interface ReviewPoint {
+  point: string;
+  probe: string;
+}
+
+export interface ReviewQuestion {
+  question: string;
+  competency: string;
+  /** null = not written yet */
+  points: ReviewPoint[] | null;
+  [k: string]: unknown;
+}
+
+export interface QuestionReviewResult {
+  status: 'idle' | 'writing' | 'ready' | 'failed' | 'unavailable';
+  reason?: string;
+  questions: ReviewQuestion[];
 }
 
 /** Voice page (backend voice_clone.py): Alan speaking in a recorded voice. */

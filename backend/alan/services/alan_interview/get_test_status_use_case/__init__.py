@@ -12,6 +12,7 @@ from typing import Any, Optional
 
 from alan.db import db_session
 from alan.models.platform import ChallengeProctoringType, VideoRecordingType
+from alan.services.alan import reconnect
 from alan.services.alan_interview import _platform
 from alan.services.alan_interview.assert_alan_interview_track import assert_alan_interview_track
 
@@ -88,4 +89,5 @@ class AlanInterviewGetTestStatusUseCase:
             "problemIds": [],
             "recording": initiate_video_recording_response,
             "autoEvaluationCreditCount": 0,
+            **({"resumable": resumable} if (resumable := reconnect.resumable(track_challenge_id)) else {}),
         }

@@ -131,10 +131,12 @@ M4V13_OPENING_VARIANTS: tuple[str, ...] = (
 )
 
 M4V13_NEUTRAL_OPENING_VARIANTS: tuple[str, ...] = (
-    "Thanks for joining.",
-    "It's good to have you here.",
-    "Thanks for making time today.",
-    "Understood — thanks for that.",
+    # The greeting has already welcomed the candidate and thanked them for
+    # joining; doing it again after the first answer sounded like a loop.
+    "Thank you.",
+    "Got it, thank you.",
+    "Great, thanks.",
+    "Okay, thank you.",
 )
 
 # Administrative stages that always force skip. candidateAddendum + closing

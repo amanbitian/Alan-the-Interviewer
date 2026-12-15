@@ -216,7 +216,12 @@ def extract_terms(plan: Any, *, limit: int = MAX_TERMS, max_chars: int = MAX_CHA
 def vocabulary_hint(plan: Any) -> Optional[str]:
     """The hint as Whisper takes it (comma-separated), or None when there is nothing to say."""
     terms = extract_terms(plan)
-    return ", ".join(terms) if terms else None
+    if not terms:
+        return None
+    # A list with no full stop taught small.en to leave them all out (1 of 4 test
+    # answers ended with one, 4 of 4 with it), and the end of a sentence is what
+    # tells a finished answer from a pause.
+    return ", ".join(terms) + ("." if _improved() else "")
 
 
 def _load_plan(session_id: str) -> Any:

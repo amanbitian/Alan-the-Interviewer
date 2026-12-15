@@ -29,7 +29,7 @@ import type {
   CheckAlanSpeechBody,
   CheckAlanSpeechResponse,
 } from '@/api/types';
-import { blobToDataUrl, detectBrowser, detectOs, networkInfo, pickAudioMimeType } from '@/lib/media';
+import { blobToDataUrl, detectBrowser, detectOs, formatDuration, networkInfo, pickAudioMimeType } from '@/lib/media';
 import { currentVoice, speakWithBrowser } from '@/lib/tts';
 import { AnswerCapture, DEFAULT_TURN_DETECTION, speechRecognitionSupported } from '@/lib/answerCapture';
 
@@ -89,6 +89,52 @@ export const IntroScreen: React.FC<{
           </Checkbox>
           <Button type="primary" size="large" block disabled={!agreed} loading={busy} onClick={onContinue}>
             Continue
+          </Button>
+        </Space>
+      </Card>
+    </Shell>
+  );
+};
+
+// ─── Welcome back (returning after a disconnect) ────────────────────────────
+
+export const WelcomeBackScreen: React.FC<{
+  /** Time left to return; null when nothing is counting down. */
+  secondsLeft: number | null;
+  busy: boolean;
+  onContinue: () => void;
+  onExpired: () => void;
+}> = ({ secondsLeft, busy, onContinue, onExpired }) => {
+  const [left, setLeft] = useState(secondsLeft);
+  const expired = useRef(onExpired);
+  expired.current = onExpired;
+  useEffect(() => {
+    if (secondsLeft === null) return;
+    const until = performance.now() + secondsLeft * 1000;
+    const timer = window.setInterval(() => {
+      const now = Math.max(0, Math.ceil((until - performance.now()) / 1000));
+      setLeft(now);
+      if (now > 0) return;
+      window.clearInterval(timer);
+      expired.current();
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [secondsLeft]);
+  return (
+    <Shell>
+      <Card>
+        <Space direction="vertical" size="large" style={{ width: '100%', textAlign: 'center' }}>
+          <div className="alan-orb" />
+          <Title level={3} style={{ margin: 0 }}>
+            Welcome back
+          </Title>
+          <Paragraph style={{ margin: 0 }}>
+            Your answers so far are saved. Check your camera, microphone and screen share again, and Alan will repeat
+            the question you were on.
+          </Paragraph>
+          {left !== null && <Text type="secondary">Your interview is paused. Continue within {formatDuration(left * 1000)}.</Text>}
+          <Button type="primary" size="large" onClick={onContinue} loading={busy}>
+            Continue interview
           </Button>
         </Space>
       </Card>

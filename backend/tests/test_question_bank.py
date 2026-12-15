@@ -248,3 +248,36 @@ def test_auto_bank_is_cached_per_job(improved, monkeypatch, tmp_path):
     a = gen._auto_question_bank({"jobDescription": "Data analyst for retention.", "claims": {"x": 1}}, {"domain": "Analytics"}, cfg, "s1")
     b = gen._auto_question_bank({"jobDescription": "Data analyst for retention.", "claims": {"y": 2}}, {"domain": "Analytics"}, cfg, "s2")
     assert len(a) == 6 and a == b and len(calls) == 1  # a second candidate for the same job reuses the bank
+
+
+def test_questions_dropped_for_time_do_not_count_as_failures(improved):
+    from alan.services.alan.brain.interview_time import apply_time_budget
+
+    bank = [{"id": f"Q{i}", "question": f"Case {i}?", "competency": f"c{i}"} for i in range(12)]
+    plan = apply_time_budget(qb.build_bank_plan(bank, domain="x", tools=[], first_name="A"), 15)
+    dropped = qb.dropped_stages(plan, None)
+    assert len(dropped) == 5
+    answered = [(f"bank{i}", 4.5) for i in range(12) if f"bank{i}" not in dropped]
+    d = qb.bank_decision(qb.stage_scores(plan, answered), dropped)
+    assert d["decision"] == "pass" and d["score"] == 4.5 and "5 left out" in d["reason"] and not d["borderline"]
+    # leaving early still counts: the three required questions not reached score 1
+    d = qb.bank_decision(qb.stage_scores(plan, answered[:4]), dropped)
+    assert d["decision"] == "fail" and "3 not reached" in d["reason"]
+
+
+def test_dropped_stages_reads_the_reason():
+    log = [{"phase": "stage_skipped", "stageId": "bank3", "reason": "interviewLengthUsed"},
+           {"phase": "stage_skipped", "stageId": "bank4", "reason": "shortenedAfterNonAnswers"},
+           {"phase": "stage_skipped", "stageId": "closing", "reason": "turnBudget"},
+           {"phase": "stage_skipped", "stageId": "bank5", "reason": "alreadyAsked"}]
+    plan = {"interviewTuning": {"optionalForTime": ["bank4", "bank6"]}}
+    assert qb.dropped_stages(plan, log) == {"bank3", "bank5", "bank6"}
+    assert qb.dropped_stages({}, None) == set()
+
+
+def test_a_pass_on_few_answers_goes_to_a_recruiter():
+    stages = [{"stageId": f"bank{i}", "score": 4.5 if i < 2 else None} for i in range(6)]
+    d = qb.bank_decision(stages, {f"bank{i}" for i in range(2, 6)})
+    assert d["decision"] == "pass" and d["borderline"] and "fewer than half" in d["reason"]
+    none = [{"stageId": "bank0", "score": None}]
+    assert qb.bank_decision(none, {"bank0"})["decision"] == "fail"

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal, TypeVar
 
@@ -17,7 +18,9 @@ from alan.locks import held
 from alan.models.alan import AlanInterviewPlan, AlanInterviewSession, AlanInterviewState, AlanInterviewTurn, AlanProfileSnapshot
 from alan.models.alan.alan_local_job import AlanLocalJob
 from alan.queues import ALAN_CLAIM_EXTRACTION_JOB_QUEUE, ALAN_POST_SESSION_JOB_QUEUE, LIVE_STATUSES, enqueue_job
+from alan.services.alan.brain import bank_probes
 from alan.services.alan.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
+from alan.services.alan.brain.conversation_guard import count_similar_questions
 from alan.services.alan.brain.json_repair import extract_json
 from alan.services.alan.types.enums import PlanGenerationStatus, SessionStatus, TurnRole
 from alan.timeutil import utc_now
@@ -52,8 +55,13 @@ class NextTurn(BaseModel):
     action: Literal["next", "probe", "repeat"]
     acknowledgement: Annotated[str, StringConstraints(strip_whitespace=True, max_length=130)] = ""
     question: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    missingPoint: int = 0
 
 
+_MISSING_POINT = (
+    " expectedPoints lists what a strong answer says, most important first. Set missingPoint to the number of the "
+    "first one the candidate did not say themselves, or 0 if they said them all. Never mention these points."
+)
 _QUESTION_COMMANDS: dict[str, Literal["next", "repeat"]] = {
     "can you repeat that": "repeat",
     "could you repeat that": "repeat",
@@ -212,6 +220,40 @@ def prepare_mock(session: AlanInterviewSession) -> None:
         ))
         row.plan_generation_status = PlanGenerationStatus.READY.value
         row.plan_generation_error = None
+    if bank_probes.enabled():
+        threading.Thread(target=_prepare_followups, args=(session.id, setup), daemon=True).start()
+
+
+def _prepare_followups(session_id: str, setup: MockSetup) -> None:
+    """The expected points of each question and a follow-up for each, written as
+    for a real interview (bank_probes.py) while the practice is already under
+    way. Kept in the session's own plan, so they are deleted with it. Never
+    raises: a question without points gets a follow-up written live."""
+    try:
+        with db_session() as s:
+            plan = s.scalar(select(AlanInterviewPlan.plan_json).where(AlanInterviewPlan.session_id == session_id))
+        for index, stage in enumerate((plan or {}).get("stages") or []):
+            try:
+                points = bank_probes.write_points(
+                    Container.get(BrainLlmClient), stage["question"], f"{setup.topic} ({setup.difficulty} level)",
+                    session_id)
+            except Exception as err:  # noqa: BLE001
+                logger.info("Mock follow-ups not prepared for question %s: %s", index + 1, type(err).__name__)
+                continue
+            with db_session() as s:
+                row = s.scalar(select(AlanInterviewPlan).where(AlanInterviewPlan.session_id == session_id))
+                if row is None:
+                    return
+                stages = list(row.plan_json["stages"])
+                stages[index] = {**stages[index], "points": points}
+                row.plan_json = {**row.plan_json, "stages": stages}
+    except Exception:  # noqa: BLE001
+        logger.info("Mock follow-ups not prepared for %s", session_id, exc_info=True)
+
+
+def _objective(stage: dict) -> dict:
+    """The stage as written by the planner, without the prepared points."""
+    return {key: value for key, value in stage.items() if key != "points"}
 
 
 class MockBrain:
@@ -246,6 +288,12 @@ class MockBrain:
 
         used = state.followup_per_stage.get(stage_id, 0)
         response = NextTurn(action="next")
+        # Follow-ups prepared for this question. The evaluator also says which
+        # point is missing, so a targeted follow-up costs no second model call.
+        # (One that resembles a planned question would ask it twice.)
+        planned = [item["question"] for item in stages]
+        prepared = [p for p in stage.get("points") or []
+                    if p["probe"] and not count_similar_questions(p["probe"], planned)] if used == 0 else []
         if state.consecutive_meta_count < 2:
             command = _QUESTION_COMMANDS.get(" ".join(text.casefold().rstrip(".?!").split()))
             if command is not None:
@@ -258,9 +306,12 @@ class MockBrain:
                         "in the answer, or restate the question if asked to repeat or clarify. Probe meaningful "
                         "gaps or reasoning only when canProbe is true. If the candidate wants to skip, choose next. "
                         "An acknowledgement is optional, neutral and brief. For probe, provide the exact follow-up "
-                        "question. Do not supply the answer, a score, or an evaluation.",
-                        {"topic": session.mock_setup["topic"], "objective": stage,
-                         "currentQuestion": state.active_question_text, "canProbe": used == 0, "answer": text[:6000]}, 180,
+                        "question. Do not supply the answer, a score, or an evaluation."
+                        + (_MISSING_POINT if prepared else ""),
+                        {"topic": session.mock_setup["topic"], "objective": _objective(stage),
+                         "currentQuestion": state.active_question_text, "canProbe": used == 0, "answer": text[:6000],
+                         **({"expectedPoints": {str(i): p["point"] for i, p in enumerate(prepared, 1)}} if prepared else {})},
+                        180,
                     )
                 except Exception:
                     logger.info("Mock follow-up unavailable for %s, using the next planned question", session.id)
@@ -271,6 +322,13 @@ class MockBrain:
             return self._reply(state, stage_id, f"Sure. {state.active_question_text}")
         state.consecutive_meta_count = 0
         next_question = response.question
+        if response.action == "probe" and 1 <= response.missingPoint <= len(prepared):
+            next_question = prepared[response.missingPoint - 1]["probe"]
+        elif response.action == "probe" and prepared:
+            # A live follow-up, written by a model that has seen the points: if it
+            # gives one away, ask that point's prepared follow-up instead.
+            hinted = bank_probes.hinted_point(prepared, stage["question"], text, next_question)
+            next_question = hinted["probe"] if hinted else next_question
         if used == 0 and response.action == "probe" and next_question.endswith("?") and next_question.count("?") == 1:
             if next_question.casefold() != (state.active_question_text or "").casefold():
                 state.followup_per_stage = {**state.followup_per_stage, stage_id: used + 1}
@@ -334,7 +392,7 @@ def generate_mock_feedback(session: AlanInterviewSession) -> None:
             "responses that actually attempt to answer a question. Omit a category if evidence is missing. "
             "Include one concrete next practice step. "
             "Never give a hiring recommendation or invent anything the candidate said.",
-            {"setup": session.mock_setup, "objectives": stages, "answers": list(supplied.values())}, 1050,
+            {"setup": session.mock_setup, "objectives": [_objective(stage) for stage in stages], "answers": list(supplied.values())}, 1050,
         )
         assessed_ids = supplied.keys() & set(draft.assessedAnswerIds)
         covered = {objective_by_answer[answer_id] for answer_id in assessed_ids}

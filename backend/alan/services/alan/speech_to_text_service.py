@@ -155,6 +155,11 @@ class SpeechToTextService:
         }
         if speech.whisper_cpu_threads > 0:
             kwargs["cpu_threads"] = speech.whisper_cpu_threads
+        elif get_properties().improved and (os.cpu_count() or 0) >= 16:
+            # The library uses 4 by default; 8 was about 20% faster on a 16-core PC, 16 no better.
+            kwargs["cpu_threads"] = 8
+            # Two at once: a pause the candidate talked past, and the end of the answer.
+            kwargs["num_workers"] = 2
         try:
             return WhisperModel(model_name, local_files_only=True, **kwargs)
         except Exception:  # noqa: BLE001 - not cached yet (or a path that needs the hub)
@@ -233,6 +238,22 @@ class SpeechToTextService:
             "modelError": self._load_error,
             "vocabularyHint": bool(speech.whisper_vocabulary),
         }
+
+    def transcribe_samples(self, samples: Any, hotwords: Optional[str] = None) -> Optional[str]:
+        """Text of 16 kHz mono samples, with the same options as `transcribe`.
+        None when the model is not available; raises when recognition fails."""
+        model = self._get_model() if self.is_enabled() else None
+        if model is None:
+            return None
+        options = {"language": "en", "vad_filter": True, "beam_size": 1, "condition_on_previous_text": False}
+        hint = (hotwords or "").strip()
+        try:
+            segments, _info = model.transcribe(samples, **({**options, "hotwords": hint} if hint else options))
+        except TypeError:
+            if not hint:
+                raise
+            segments, _info = model.transcribe(samples, **options)
+        return " ".join(seg.text.strip() for seg in segments if seg.text and seg.text.strip()).strip()
 
     # ── transcription ────────────────────────────────────────────────────────
     def transcribe(self, audio_bytes: bytes, mime_type: str, hotwords: Optional[str] = None) -> Optional[dict]:

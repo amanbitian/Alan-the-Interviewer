@@ -64,9 +64,11 @@ def _abandon_sweeper() -> None:
             from alan.services.alan.abandon_stale_sessions_service import AbandonStaleSessionsService
 
             from alan.container import Container
+            from alan.services.alan import reconnect
 
             sweeper = Container.get(AbandonStaleSessionsService)
             sweeper.complete_expired_mock_interviews()
+            reconnect.expire_paused()
             now = time.monotonic()
             if now >= next_abandon:
                 count = sweeper.abandon_stale_in_progress_sessions()

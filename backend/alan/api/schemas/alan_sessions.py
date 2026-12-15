@@ -188,10 +188,16 @@ class SubmitAlanFeedbackResponse(ResponseModel):
 
 
 # ── leave ────────────────────────────────────────────────────────────────────
+class LeaveAlanSessionBody(RequestModel):
+    # Local addition: the page was closed or reloaded; absent = the Leave button.
+    reason: Literal["disconnected"] = None
+
+
 class LeaveAlanSessionResponse(ResponseModel):
     sessionId: JStr
     status: JStr
     abandoned: JBool
+    paused: JBool = None
 
 
 # ── liveness ─────────────────────────────────────────────────────────────────
@@ -321,6 +327,8 @@ class GetAlanSessionStatusResponse(ResponseModel):
     planFailed: JBool
     # Local addition: read by the device check's speech test (see the token).
     browserRecognition: JBool = None
+    # Local addition: interview time used so far, without the time away.
+    elapsedSeconds: JInt = None
 
 
 class SubmitAlanTurnBody(RequestModel):
@@ -379,6 +387,23 @@ class SubmitAlanUtteranceBody(RequestModel):
     answersTurnId: joi_string(guid=True) = None
     # Local addition: the browser already played a neutral acknowledgement.
     clientAcknowledged: Optional[bool] = None
+    # Local addition: the capture this answer came from, and the early
+    # transcript request that covered everything the room heard (if any).
+    captureId: joi_string(guid=True) = None
+    earlySeq: Optional[int] = None
+
+
+class EarlyTranscriptBody(RequestModel):
+    """Local addition: the answer so far, sent while the candidate pauses."""
+
+    audio: joi_string(max=MAX_AUDIO_BASE64_CHARS)
+    mimeType: joi_string(max=120)
+    captureId: joi_string(guid=True)
+    seq: int
+
+
+class EarlyTranscriptResponse(ResponseModel):
+    text: Optional[JStrE] = None
 
 
 # ── local-only: speech check (device check) and per-reply audio timing ───────

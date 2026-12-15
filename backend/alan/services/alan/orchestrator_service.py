@@ -68,6 +68,8 @@ from alan.services.alan.brain.scoring.m5_aggregator import js_round, js_trim
 from alan.services.alan.brain.brain_errors import BrainUnavailableError, is_interviewer_unavailable_error
 from alan.services.alan.mock_interview import MOCK_INTERVIEW_TYPE, MockBrain, deadline, enqueue_feedback, remaining_ms
 from alan.services.alan.speech_vocabulary import vocabulary_for_session
+from alan.services.alan import reconnect
+from alan.services.alan.early_transcript import early_transcript_enabled, early_transcripts
 from alan.services.alan.start_interview_mode import resolve_start_interview_mode, started_at_for_mode
 from alan.services.alan.types.enums import PlanGenerationStatus, SessionStatus, TurnRole
 
@@ -764,6 +766,7 @@ class OrchestratorService:
             raise UnprocessableEntityError(f"Cannot submit a turn while session is {session.status}")
         if len(buffer) == 0:
             raise BadRequestError("Audio payload is empty")
+        reconnect.resume(session)  # an answer means they are here (a second tab closed, say)
         if session.interview_type == MOCK_INTERVIEW_TYPE:
             ends_at = deadline(session)
             if ends_at is not None and utterance_start >= ends_at:
@@ -784,11 +787,17 @@ class OrchestratorService:
         # ALAN_WHISPER_VOCABULARY is on; the call below is unchanged then.
         vocabulary = vocabulary_for_session(session.id)
         try:
-            server_stt = (
-                self.stt.transcribe(buffer, mime_type, hotwords=vocabulary)
-                if vocabulary
-                else self.stt.transcribe(buffer, mime_type)
-            )
+            # Local: usually already recognised while the candidate paused.
+            if timing.get("captureId") and early_transcript_enabled(self.stt):
+                server_stt = early_transcripts.finish(
+                    self.stt, session.id, timing.get("captureId"), timing.get("earlySeq"), buffer, vocabulary
+                )
+            if server_stt is None:
+                server_stt = (
+                    self.stt.transcribe(buffer, mime_type, hotwords=vocabulary)
+                    if vocabulary
+                    else self.stt.transcribe(buffer, mime_type)
+                )
         except Exception as err:  # noqa: BLE001 - STT must never fail the turn
             _log(logging.WARNING, "[AlanStt] server transcription raised; using the client transcript", {"error": str(err)})
         if server_stt is not None:
@@ -1072,6 +1081,7 @@ class OrchestratorService:
         session = self.session.load_for_candidate(session_id, user_id)
         if session.status != SessionStatus.IN_PROGRESS.value:
             raise UnprocessableEntityError(f"Cannot submit a turn while session is {session.status}")
+        reconnect.resume(session)
         return self._advance_turn(
             session,
             {
@@ -1534,7 +1544,7 @@ class OrchestratorService:
                 effective_end = min(completed_at, deadline(session) or completed_at)
             # Math.round semantics (half toward +inf), not Python's banker's rounding.
             duration_seconds: Optional[int] = max(
-                0, js_round((_ms(effective_end) - _ms(session.started_at)) / 1000)
+                0, js_round((_ms(effective_end) - _ms(session.started_at)) / 1000) - (session.paused_seconds or 0)
             )
         else:
             duration_seconds = session.duration_seconds
@@ -1579,6 +1589,9 @@ class OrchestratorService:
         to `processing`/`completed` (or any other state). Idempotent: a second
         call on an already-abandoned session no-ops too.
 
+        Local addition: reason `disconnected` (the page was closed or reloaded,
+        not the Leave button) pauses the interview instead; see `reconnect`.
+
         Returns `{sessionId, status, abandoned}`."""
         session = self.session.load_for_candidate(session_id, user_id)
         _log(
@@ -1610,6 +1623,9 @@ class OrchestratorService:
                 self.dyte.stop_recording(session.dyte_meeting_id)
 
         self._safe(_stop)
+
+        if reason == reconnect.DISCONNECTED and reconnect.pause(session):
+            return {"sessionId": session.id, "status": session.status, "abandoned": False, "paused": True}
 
         with db_session() as s:
             turn_count = int(

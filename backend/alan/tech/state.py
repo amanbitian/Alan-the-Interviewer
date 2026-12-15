@@ -84,6 +84,26 @@ def set_phase(state: dict[str, Any], section_id: str, phase: str, at: Optional[i
     state["phaseStartedAt"] = t
 
 
+def skip_time(state: dict[str, Any], away_ms: int) -> dict[str, Any]:
+    """The state with its clocks stopped for `away_ms` (the candidate was
+    disconnected). Nothing moves past now: a turn still running when the page
+    closed may have stamped a later time than the disconnect."""
+    out, now = clone(state), now_ms()
+
+    def shift(holder: dict[str, Any], key: str) -> None:
+        if holder.get(key):
+            holder[key] = min(now, int(holder[key]) + away_ms)
+
+    for key in ("interviewStartedAt", "sectionStartedAt", "phaseStartedAt", "lastAlanAt", "lastCandidateAt"):
+        shift(out, key)
+    for section in (out.get("sections") or {}).values():
+        shift(section, "approachAt")
+        for hint in section.get("hints") or []:
+            shift(hint, "at")
+    out["resumedAt"] = now
+    return out
+
+
 def minutes_since(ms: Optional[int], at: Optional[int] = None) -> float:
     if not ms:
         return 0.0

@@ -102,6 +102,8 @@ export const InterviewRoom: React.FC<{
   cameraStream: MediaStream;
   videoRef: React.RefObject<HTMLVideoElement>;
   durationSec?: number;
+  /** Interview time already used (returning after a disconnect). */
+  elapsedSec?: number;
   practice?: { topic: string; endsAt: number; durationMinutes: number };
   proctorNote?: string | null;
   onComplete: () => void;
@@ -114,6 +116,7 @@ export const InterviewRoom: React.FC<{
   cameraStream,
   videoRef,
   durationSec,
+  elapsedSec = 0,
   practice,
   proctorNote,
   onComplete,
@@ -129,7 +132,7 @@ export const InterviewRoom: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [continuingNote, setContinuingNote] = useState<string | null>(null);
   const [history, setHistory] = useState<{ role: 'alan' | 'you'; text: string }[]>([]);
-  const [startedAt] = useState(() => Date.now());
+  const [startedAt] = useState(() => Date.now() - elapsedSec * 1000);
   const [now, setNow] = useState(Date.now());
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
   const [canContinuePrev, setCanContinuePrev] = useState(false);
@@ -164,6 +167,7 @@ export const InterviewRoom: React.FC<{
   const thinkingFiller = useRef<{ enabled: boolean; afterMs: number; instant: boolean; instantAfterMs: number; clips?: Record<string, string> }>(
     { enabled: true, afterMs: CONVERSATION_FILLER_AFTER_MS, instant: false, instantAfterMs: 150 });
   const adaptiveEnd = useRef<AdaptiveEndConfig | null>(null);
+  const earlyTranscript = useRef(false);
   phaseRef.current = phase;
 
   const micStream = useRef(new MediaStream(cameraStream.getAudioTracks()));
@@ -271,6 +275,10 @@ export const InterviewRoom: React.FC<{
           responsiveEnd: continuationEnabled.current && !quiet && !supersedes && !currentTurn.current?.isWait,
           // Pause-aware end of turn (server switch; never while coding, where silence is thinking).
           adaptiveEnd: quiet ? null : adaptiveEnd.current,
+          // The server listens during pauses, so its transcript is ready when the answer ends.
+          earlyTranscript: quiet || supersedes || !earlyTranscript.current ? null
+            : async (blob, mime, captureId, seq) =>
+                (await api.earlyTranscript(sessionId, { audio: await blobToDataUrl(blob), mimeType: mime, captureId, seq })).text,
           noSpeechTimeoutMs: supersedes
             ? 20_000
             : quiet
@@ -363,6 +371,8 @@ export const InterviewRoom: React.FC<{
         audio,
         mimeType: result.mimeType,
         clientTranscript: result.transcript.slice(0, 4000),
+        ...(result.captureId ? { captureId: result.captureId } : {}),
+        ...(result.earlySeq ? { earlySeq: result.earlySeq } : {}),
         ...timing,
         ...answers,
         ...(supersedes ? { supersedesAnswerToTurnId: supersedes } : {}),
@@ -754,11 +764,13 @@ export const InterviewRoom: React.FC<{
             clips: tok.thinkingFiller.clips,
           };
         }
+        earlyTranscript.current = Boolean(tok?.endpointing?.earlyTranscript);
         if (tok?.endpointing?.adaptive) {
           adaptiveEnd.current = {
             completeQuietMs: Number(tok.endpointing.completeQuietMs) || DEFAULT_ADAPTIVE_END.completeQuietMs,
             trailingQuietMs: Number(tok.endpointing.trailingQuietMs) || DEFAULT_ADAPTIVE_END.trailingQuietMs,
             micOnlyQuietMs: Number(tok.endpointing.micOnlyQuietMs) || DEFAULT_ADAPTIVE_END.micOnlyQuietMs,
+            transcribedQuietMs: Number(tok.endpointing.transcribedQuietMs) || DEFAULT_ADAPTIVE_END.transcribedQuietMs,
           };
         }
       } catch {

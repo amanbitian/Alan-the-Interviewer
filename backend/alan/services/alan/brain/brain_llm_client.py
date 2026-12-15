@@ -98,6 +98,10 @@ BrainCallType = Literal[
     "contradiction_detector",
     "interview_summary",
     "dynamic_followup",
+    # Prepared follow-ups for question-bank questions (bank_probes.py): written
+    # ahead on the background model, chosen live on the fast one.
+    "bank_probes",
+    "bank_probe_pick",
     "classification",
     "tone_check",
     # Alan Tech (coding interview) track.
@@ -116,6 +120,8 @@ CALL_RETRIES: dict[str, int] = {
     "m1_plan": 1,
     "m1_domain": 1,
     "m1_tech": 1,
+    # A failed pick falls back to the live follow-up writer at once.
+    "bank_probe_pick": 0,
     # M5 (Faizan, 2026-11-04): one retry, paired with the 120 s budget below,
     # bounds a scoring call to 4 min per leg / 8 min with the fallback leg —
     # the same worst case as the old 4 × 60 s, with twice the room per attempt.
@@ -154,6 +160,8 @@ CALL_TIMEOUTS_MS: dict[str, int] = {
     "contradiction_detector": 60_000,
     "interview_summary": 60_000,
     "dynamic_followup": 15_000,
+    "bank_probes": 60_000,
+    "bank_probe_pick": 4_000,
     "classification": 5_000,
     "tone_check": 15_000,
     "m1_tech": 120_000,
@@ -171,6 +179,7 @@ FAST_TIER_CALL_TYPES = (
     "m4_evaluator_fast",
     "m4_domain",
     "dynamic_followup",
+    "bank_probe_pick",
     "classification",
     "tone_check",
     "m4_liveness",

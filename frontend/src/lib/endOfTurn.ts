@@ -12,6 +12,11 @@
  *   - The transcript ends like a finished sentence → a short wait (default 0.9 s).
  *   - It trails off on a connector or filler ("and", "because", "um", "the")
  *     → the long wait (default 2.2 s): the candidate is mid-thought.
+ *   - The server transcribed the answer during the pause (early transcript):
+ *     a finished sentence waits 1.2 s. Whisper leaves out the full stop when a
+ *     sentence was cut short, so that counts as trailing too: on 70 cuts inside
+ *     a sentence it gave 55 away (the last word alone 13), with 1 false alarm
+ *     in 14 finished answers.
  *   - No transcript (the server transcribes) but well over a second of voice
  *     → the original 1.7 s (without words a shorter wait cuts thinking pauses).
  * Answer continuation stays the safety net: a candidate who resumes after the
@@ -24,6 +29,8 @@ export interface AdaptiveEndConfig {
   completeQuietMs: number;
   trailingQuietMs: number;
   micOnlyQuietMs: number;
+  /** After a sentence the server heard end (early transcript). */
+  transcribedQuietMs?: number;
 }
 
 export const DEFAULT_ADAPTIVE_END: AdaptiveEndConfig = {
@@ -32,6 +39,7 @@ export const DEFAULT_ADAPTIVE_END: AdaptiveEndConfig = {
   // No words to read: the measured trade-off (evaluation/latency) cuts 27% of
   // thinking pauses at 1.5 s against 10% at 1.7 s, so the original wait stays.
   micOnlyQuietMs: 1700,
+  transcribedQuietMs: 1200,
 };
 
 /** Words a sentence does not end on: the candidate is still thinking. */
@@ -57,12 +65,27 @@ export function trailsOff(transcript: string): boolean {
   return TRAILING_WORDS.has(last.replace(/[^a-z']/g, ''));
 }
 
+/** Whisper sometimes writes a whole long answer with no full stops; the missing
+ *  one at the end then says nothing. Very short texts say little either. */
+export function punctuationUsable(text: string): boolean {
+  const words = text.split(/\s+/).filter(Boolean).length;
+  return words >= 3 && (words <= 14 || /[.!?]/.test(text));
+}
+
+/** A server (Whisper) transcript that stops in the middle of a sentence. */
+export function soundsUnfinished(text: string): boolean {
+  const t = text.trim();
+  return trailsOff(t) || /(\.\.\.|…)["']?$/.test(t) || !/[.!?]["']?$/.test(t);
+}
+
 export interface EndState {
   /** The browser recognizer is (still) expected to transcribe. */
   recognizerActive: boolean;
   /** It has a final result and nothing interim pending. */
   recognizerSettled: boolean;
   transcript: string;
+  /** The server's text for everything heard so far; null until it has arrived. */
+  serverText?: string | null;
   /** Total time the microphone heard voice in this answer. */
   voicedMs: number;
   /** Original rule's settings. */
@@ -98,6 +121,11 @@ export function adaptiveQuietNeeded(
     return trailsOff(s.transcript)
       ? { quietMs: cfg.trailingQuietMs, settled, kind: 'trailing' }
       : { quietMs: cfg.completeQuietMs, settled, kind: 'complete' };
+  }
+  if (!s.recognizerActive && s.serverText && punctuationUsable(s.serverText)) {
+    return soundsUnfinished(s.serverText)
+      ? { quietMs: cfg.trailingQuietMs, settled, kind: 'trailing' }
+      : { quietMs: cfg.transcribedQuietMs ?? cfg.micOnlyQuietMs, settled, kind: 'complete' };
   }
   if (!s.recognizerActive && s.voicedMs >= MIC_ONLY_VOICED_MS) {
     return { quietMs: cfg.micOnlyQuietMs, settled, kind: 'micOnly' };

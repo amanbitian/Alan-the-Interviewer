@@ -51,6 +51,7 @@ from alan.container import Container
 from alan.metrics import record_media_failure, record_stt_token_mint
 from alan.services.alan.constants import ALAN_CARTESIA_TURN_DETECTION
 from alan.services.alan.speech_to_text_service import SpeechToTextService
+from alan.services.alan.early_transcript import early_transcript_enabled
 from alan.services.alan.stt_token_retry import (
     STT_TOKEN_MINT_ATTEMPTS,
     STT_TOKEN_MINT_RETRY_DELAY_MS,
@@ -136,7 +137,7 @@ def _thinking_filler() -> dict:
     return {"enabled": enabled, "afterMs": max(600, min(after_ms, 10_000)), "instant": instant, "instantAfterMs": 150}
 
 
-def _endpointing() -> dict:
+def _endpointing(early: bool = False) -> dict:
     """Local addition: the pause-aware end of turn (frontend lib/endOfTurn.ts).
     `ALAN_ADAPTIVE_ENDPOINTING=false` keeps the original single wait; the three
     waits are settable (milliseconds)."""
@@ -148,7 +149,9 @@ def _endpointing() -> dict:
 
     on = (os.environ.get("ALAN_ADAPTIVE_ENDPOINTING") or "true").strip().lower() not in ("0", "false", "no", "off")
     return {"adaptive": on, "completeQuietMs": ms("ALAN_END_COMPLETE_MS", 900),
-            "trailingQuietMs": ms("ALAN_END_TRAILING_MS", 2200), "micOnlyQuietMs": ms("ALAN_END_MIC_ONLY_MS", 1700)}
+            "trailingQuietMs": ms("ALAN_END_TRAILING_MS", 2200), "micOnlyQuietMs": ms("ALAN_END_MIC_ONLY_MS", 1700),
+            # Transcribed by this server during the pause (early_transcript.py).
+            "earlyTranscript": on and early, "transcribedQuietMs": ms("ALAN_END_TRANSCRIBED_MS", 1200)}
 
 
 class RealtimeTokenService:
@@ -288,7 +291,7 @@ class RealtimeTokenService:
                     clips = {}
                 if clips:
                     minted["thinkingFiller"]["clips"] = clips
-                minted["endpointing"] = _endpointing()
+                minted["endpointing"] = _endpointing(early_transcript_enabled(stt))
             return minted
         except Exception as err:  # noqa: BLE001 - reported, then re-raised unchanged
             latency_ms = _now_ms() - t_start

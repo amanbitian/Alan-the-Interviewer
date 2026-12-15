@@ -1120,6 +1120,7 @@ class ReviewerService:
             "session.screen_share_disabled": "screenShareDisabled",
             "session.camera_device_changed": "cameraDeviceChanged",
             "session.mic_device_changed": "micDeviceChanged",
+            "session.reconnected": "reconnected",
         }
         proctoring_counts: dict[str, int] = {}
         for e in audit_json:

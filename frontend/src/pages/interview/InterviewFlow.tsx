@@ -10,9 +10,10 @@
  *   → prepare_recording → start → room (turn loop)
  *   → complete → feedback → thank-you            (leave → abandoned)
  *
- * Resume: POST /api/alan/sessions returns the existing non-terminal session;
- * an `in_progress` one skips prepare/start and the room recovers the prompt
- * from /current_turn.
+ * Resume: closing or reloading the page pauses the interview for a few minutes
+ * (test_status then carries `resumable`). "Welcome back" replaces the intro,
+ * consent is not asked again, and after the device check the room recovers the
+ * question from /current_turn.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Layout, Space, Tag, Typography } from 'antd';
@@ -40,6 +41,7 @@ import {
   IntroScreen,
   MessageScreen,
   ReadyScreen,
+  WelcomeBackScreen,
 } from './Screens';
 import { InterviewRoom, isInterviewerUnavailable } from './Room';
 import { submitLivenessWithSnapshot, useIntegrity } from './integrity';
@@ -48,6 +50,7 @@ import { startScreenSnapshotCapture } from './screenSnapshots';
 type Step =
   | 'boot'
   | 'intro'
+  | 'welcomeBack'
   | 'consent'
   | 'device'
   | 'ready'
@@ -60,6 +63,8 @@ type Step =
   | 'error';
 
 const POLL_MS = 2500;
+const RETURN_EXPIRED =
+  'The time to return to your earlier interview has passed. You can start a new one below.';
 
 /** FastAPI's default 404 for a route that does not exist (vs a NotFoundError). */
 const isMissingRoute = (e: unknown) =>
@@ -153,7 +158,12 @@ export const InterviewFlow: React.FC = () => {
     }
     (async () => {
       try {
-        setTestStatus(await api.alanInterviewTestStatus(trackChallengeId));
+        const current = await api.alanInterviewTestStatus(trackChallengeId);
+        setTestStatus(current);
+        if (current.resumable) {
+          setStep('welcomeBack');
+          return;
+        }
       } catch (e) {
         if (e instanceof ApiError && (e.status === 403 || e.status === 401)) {
           setError(errorMessage(e));
@@ -166,7 +176,16 @@ export const InterviewFlow: React.FC = () => {
     })();
   }, [trackChallengeId]);
 
-  // ── tab-close beacon while in the room ──────────────────────────────────
+  // ── page closed, reloaded or navigated away while in the room ───────────
+  const inRoom = useRef<string | null>(null);
+  inRoom.current = step === 'room' ? sessionId : null;
+  useEffect(
+    () => () => {
+      // Back button inside the app: no pagehide fires, but the room is gone.
+      if (inRoom.current) api.disconnected(inRoom.current).catch(() => undefined);
+    },
+    []
+  );
   useEffect(() => {
     if (step !== 'room' || !sessionId) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -174,7 +193,7 @@ export const InterviewFlow: React.FC = () => {
       e.returnValue = '';
     };
     const onPageHide = () => {
-      api.leave(sessionId, true).catch(() => undefined);
+      api.disconnected(sessionId).catch(() => undefined);
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     window.addEventListener('pagehide', onPageHide);
@@ -220,7 +239,8 @@ export const InterviewFlow: React.FC = () => {
       if (routeByStatus(res.status)) return;
       resuming.current = res.status === 'in_progress';
       setStatus(null);
-      setStep('consent');
+      // Consent was recorded before the interview started.
+      setStep(resuming.current ? 'device' : 'consent');
     } catch (e) {
       if (isInterviewerUnavailable(e)) setStep('unavailable');
       else {
@@ -230,6 +250,27 @@ export const InterviewFlow: React.FC = () => {
     } finally {
       setBusy(false);
     }
+  };
+
+  const returnToInterview = async () => {
+    setBusy(true);
+    try {
+      // Too late means a new interview, and that needs its own consent first.
+      const current = await api.alanInterviewTestStatus(trackChallengeId);
+      setTestStatus(current);
+      if (!current.resumable) {
+        setWarning(RETURN_EXPIRED);
+        setStep('intro');
+        return;
+      }
+    } catch (e) {
+      setError(errorMessage(e));
+      setStep('error');
+      return;
+    } finally {
+      setBusy(false);
+    }
+    await createSession();
   };
 
   // ── poll while the candidate gets set up ─────────────────────────────────
@@ -449,6 +490,19 @@ export const InterviewFlow: React.FC = () => {
         </>
       );
       break;
+    case 'welcomeBack':
+      body = (
+        <WelcomeBackScreen
+          secondsLeft={testStatus?.resumable?.secondsLeft ?? null}
+          busy={busy}
+          onContinue={returnToInterview}
+          onExpired={() => {
+            setWarning(RETURN_EXPIRED);
+            setStep((current) => (current === 'welcomeBack' ? 'intro' : current));
+          }}
+        />
+      );
+      break;
     case 'consent':
       body = (
         <ConsentScreen biometricRequired={biometricRequired} busy={busy} error={error} onSubmit={submitConsent} />
@@ -486,6 +540,7 @@ export const InterviewFlow: React.FC = () => {
             cameraStream={cameraStream}
             videoRef={roomVideoRef}
             durationSec={testStatus?.currentState?.durationInSec?.total || undefined}
+            elapsedSec={resuming.current ? status?.elapsedSeconds : undefined}
             proctorNote={proctorNote}
             onComplete={complete}
             onLeave={leave}

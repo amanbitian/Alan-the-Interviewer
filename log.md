@@ -500,3 +500,46 @@ Not done yet:
 - "Keep this clip" on each preview saves the exact audio heard to `data/voices/clips/<clip id>.wav` with its text, tone, engine and length (table `alan_voice_clips`). Each voice lists its kept clips; removing one only hides it (`deleted_at`), the file stays.
 - API: `POST /api/local/voice/profiles/{id}/clips`, `DELETE /api/local/voice/clips/{clipId}`; voices now carry `originalUrl` and `clips`.
 - 4 new tests.
+
+## Round 22: safe reconnect (offline_plan 1.3)
+- Before: reloading or closing the tab abandoned the interview at once, and coming back started a new one from the first question.
+- Now the page-close signal (`POST /leave` with `reason: "disconnected"`) pauses it: `services/alan/reconnect.py`, columns `paused_at`, `resume_by`, `paused_seconds`. The candidate has `ALAN_RECONNECT_GRACE_SECONDS` (300; 0 = old behaviour) to come back, plus 5 minutes once for the device check. They see "Welcome back", skip the consent page, redo the device check and get the same question.
+- The clocks stop while away: the room timer, the spoken interviews' time limit, technical section, hint and idle timing, and the reported duration. After a browser crash (no signal) the time away counts from the last turn or presence check.
+- Not back in time: the minute sweep abandons it (`reconnect_timeout`). The Leave button still ends it at once. Practice interviews and production fidelity mode are unchanged.
+- Reviewers: pauses and returns are in the audit log; the session page has a Reconnects tile with the time away.
+- Recording: the browser now names one file per visit to the room. Before, every 15-second chunk became its own file.
+- Checked in Chromium (fake camera and microphone, no model): reload, return to the same question, 27 s away not counted, tab closed, abandoned after the grace. 13 new tests. Not checked: a coding round in the browser (Docker was off), a real camera and microphone.
+
+## Round 23: shorter waits, better listening, better questions
+- Measured first. In the one timed real interview the candidate waited 3.8 s (median): 2.2 s to decide they had finished, then transcription, then the model. Recognition started only after the silence ended. base.en disagreed with large-v3 on 33% of the words of the real answers; small.en with the hint 16%.
+- Early transcript (`services/alan/early_transcript.py`, `POST /early_transcript`): the room sends the answer so far at each 0.3 s pause. Answers over 20 s are kept in parts (107 s answer: 5.7 -> 0.9 s, same error). Cutting at every short pause raised the error from 16% to 24% and was dropped. Any mismatch transcribes the full audio again.
+- End of turn reads that text: a finished sentence waits 1.2 s (was 1.7 s), one with no full stop or a trailing word 2.2 s. On 70 cuts inside a sentence the text gave away 55 (last word alone: 13), 1 false alarm in 14 finished answers. With no punctuation at all in a longer text it falls back to 1.7 s.
+- Default model small.en in improved mode, 8 threads on 16+ logical CPUs. The vocabulary hint ends with a full stop: without it small.en left out full stops.
+- Live, real models, same four spoken answers (`live_endpointing.py` setup, 2 runs each): answer end -> next question 4.7 s (4.2 s without the first, colder run) -> 3.4 s; first sound 1.9 s -> 1.6 s.
+- Alan no longer reads answers back: the old check let through 247 of 255 recorded read-backs, `plain_ack` leaves the nod ("Right."). No second "Thanks for joining". A follow-up that only turns the answer into a question is replaced (`replace_echo`). A missed answer in a technical interview repeats only the question.
+- Role form: switch "Questions written for this job" (`question_bank: "auto"`, existed but had no control). Compared on three jobs: the standard script for a Learning and Development role asks mostly about Excel. On by default for new roles only; existing roles keep their setting because it also changes scoring to per-question.
+- Not checked: real candidates' voices in the live room, two interviews at once.
+
+## Round 24: follow-ups that ask about what is missing, and fair scores in short interviews
+
+- **Scoring fix.** In a question-bank interview, a question Alan left out himself (no time left, already covered, or made optional by a shorter interview length) scored 1 out of 5. A candidate with 4.5 on 7 answered questions of 12 failed at 3.04. Such questions are now left out of the mean (`question_bank.dropped_stages`, marked `leftOut` in the report). Questions not reached because the candidate left early, or dropped after a run of "I don't know", still score 1. A pass that rests on fewer than half of the questions goes to a recruiter.
+- **Prepared follow-ups** (`brain/bank_probes.py`). When a role is saved, and again at plan time if needed, the background model writes 3-4 expected points per bank question with one follow-up each. Follow-ups that give the point away, need facts the candidate was not given, or only ask "how would you check that?" are rewritten once, then dropped. In the interview the fast model says which points the answer made and Alan asks about the first missing one.
+- The live writer still asks when nothing is prepared, the answer was to a different question, or a call fails. Questions about the candidate's own project are always left to it.
+- The points only choose the follow-up. They do not change scores, are not in the plan, and are not sent to the candidate. Stored in `<ALAN_DATA_DIR>/bank-probes/`. Off with `ALAN_PREPARED_FOLLOWUPS=false`.
+- Measured on 24 recorded weak answers not used for tuning, real models: generic "how would you check" follow-ups 15 -> 3; 18 of 24 used a prepared follow-up (4 of the other 6 were about the candidate's own work); choosing takes 0.47 s against 0.69 s for writing one live. Preparing takes about 7.4 s per question, in the background.
+- Known limits: a few prepared follow-ups are still weak, and some expected points are debatable. Recruiters can correct them in the role form (Round 25).
+
+## Round 25: review and edit a role's questions
+
+- The role form has a **Review the questions** panel (`QuestionReview.tsx`, `POST /api/local/question_review`, admin only, `brain/question_review.py`). It shows each question with its expected points and follow-ups, also for a role that is not saved yet. Writing a new set took 16 s for the questions and about 2 minutes for all points (real models, 12 questions); later it is read back at once.
+- **Edit these questions** turns Alan's list into the role's own fixed `question_bank` list. Questions, skills, points and follow-ups can be changed, added and removed; Alan can rewrite the points of one question. **Use questions written by Alan** goes back to automatic.
+- Edited points are stored as `question_bank[].points: [{point, probe}]` and win over prepared ones. A recruiter's follow-up is asked as written. A question without points keeps the prepared ones.
+- An automatic list can change when the job description, domain or difficulty changes, or when its 7-day cache expires. A list that was edited or taken over does not.
+
+## Round 26: prepared follow-ups in Mock Interview
+
+- Mock Interview keeps its own questions (a role's questions stay out of practice), but now prepares 3-4 expected points and follow-ups per question with the same writer and checks as real interviews (`mock_interview._prepare_followups`). This runs after the plan is ready, so the session starts as before; about 8 s per question.
+- The points live in the session's own plan and are deleted with it. They are not used for the coaching feedback and not sent to the candidate.
+- The one evaluator call also names the first missing point, so there is no second model call (tried: a second call, also in parallel, took 0.9 s because the model server runs one request at a time). If a live follow-up uses an expected point's own words, that point's prepared follow-up is asked instead.
+- Measured on 20 weak answers written by the model, 5 topics, real models: 16 used a prepared follow-up; 0.65 s against 0.53 s for a live one. Live mock follow-ups were not generic to begin with, so the gain is smaller than in real interviews. A live follow-up can still hint at the answer.
+- Needs improved mode; off with `ALAN_PREPARED_FOLLOWUPS=false`.

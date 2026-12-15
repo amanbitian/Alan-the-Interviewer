@@ -71,7 +71,7 @@ from alan.tech.llm import call_json, clean_text, warm_up
 from alan.tech.models import AlanCodeRun, AlanCodeSnapshot, AlanTechHint, AlanTechSection
 from alan.tech.plan import load_tech_plan
 from alan.tech.policy import TEMPLATES
-from alan.tech.state import minutes_since, new_state, now_ms, section_state, set_phase
+from alan.tech.state import minutes_since, new_state, now_ms, section_state, set_phase, skip_time
 
 logger = logging.getLogger("alan.tech.brain")
 
@@ -196,6 +196,13 @@ class TechBrain:
             if row is not None:
                 row.tech_state = dict(ts)
 
+    def skip_time(self, session_id: str, away_ms: int) -> None:
+        """The candidate was away: move every clock forward by that much."""
+        with self._lock(session_id):
+            ts = self._read_tech_state(session_id)
+            if ts and ts.get("v"):
+                self._write_tech_state(session_id, skip_time(ts, away_ms))
+
     @staticmethod
     def _read_tech_state(session_id: str) -> Optional[dict[str, Any]]:
         from alan.models.alan import AlanInterviewState
@@ -302,6 +309,7 @@ class TechBrain:
 
     def tick(self, session_id: str, user_id: int, heartbeat: dict[str, Any]) -> dict[str, Any]:
         """Code-loop step. Returns {"turn": view | None, "state": public}."""
+        from alan.services.alan import reconnect
         from alan.services.alan.orchestrator_service import OrchestratorService
         from alan.services.alan.types.enums import SessionStatus
 
@@ -309,6 +317,7 @@ class TechBrain:
         session = orch.session.load_for_candidate(session_id, user_id)
         if session.status != SessionStatus.IN_PROGRESS.value:
             return {"turn": None, "state": self.public_state(session_id)}
+        reconnect.resume(session)
         if heartbeat.get("typing") or heartbeat.get("speaking"):
             self._note_live()
         lock = self._lock(session_id)
@@ -393,7 +402,15 @@ class TechBrain:
         if not text:
             if phase in QUIET_PHASES:
                 return {"action": "stay_silent", "silent": True, "via": "code"}
-            return {"action": "repeat", "speech": _join("Sorry, I didn't catch that.", ts.get("lastAlanText")), "via": "code"}
+            last = ts.get("lastAlanText") or ""
+            if get_properties().improved:
+                # Only the open question: the whole previous turn, its "Thanks,
+                # that's helpful context" included, used to be read out again.
+                if stype in CODE_SECTIONS and phase == PHASE_CLARIFY:
+                    last = "Do you have any questions about the problem, or are you ready to start?"
+                else:
+                    last = self._open_question(last) or last
+            return {"action": "repeat", "speech": _join("Sorry, I didn't catch that.", last), "via": "code"}
 
         intent = detect_intent(text)
         if intent == "repeat":
@@ -1312,6 +1329,11 @@ def load_activity(session_id: str, section_id: str, ts: dict, heartbeat: dict) -
         elif last_run.error_kind:
             lr["failingKey"] = f"err:{last_run.error_kind}:{(last_run.error or '')[:40]}"
     typing_at = heartbeat.get("lastTypingAt") or (_ms(snaps[0].created_at) if snaps else None)
+    # Back from a disconnect: being away is neither "stuck" nor "idle".
+    resumed_at = ts.get("resumedAt")
+    if resumed_at:
+        typing_at = max(typing_at or 0, resumed_at)
+        progress_at = max(progress_at or 0, resumed_at)
     return {
         "codeChars": len((latest_code or "").strip()),
         "lastMeaningfulChangeAt": _ms(meaningful.created_at) if meaningful else None,

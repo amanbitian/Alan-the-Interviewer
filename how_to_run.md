@@ -389,18 +389,18 @@ package), it runs on the CPU of the machine that runs Alan_tech, and it does not
 | Setting | Default | Meaning |
 |---|---|---|
 | `ALAN_STT_PROVIDER` | `auto` | `auto`: Whisper on this server when `faster-whisper` is installed, otherwise the browser's own recognition. `whisper`: the same, stated explicitly. `client`: browser only |
-| `ALAN_WHISPER_MODEL` | `base.en` | Which Whisper model. See the table below |
+| `ALAN_WHISPER_MODEL` | `small.en` | Which Whisper model. See the table below |
 | `ALAN_WHISPER_PRELOAD` | `true` | Load the model when the server starts, so the first answer does not wait for it |
 | `ALAN_WHISPER_DEVICE` | `auto` | `auto`, `cpu` or `cuda`. The installed engine supports NVIDIA CUDA and the CPU, so on the AMD machine this is the CPU |
 | `ALAN_WHISPER_CPU_THREADS` | `0` | CPU threads for recognition; `0` leaves it to the library |
-| `ALAN_WHISPER_VOCABULARY` | `false` | Tell Whisper which names to expect (tools, employers), taken from each session's interview plan. See "Vocabulary hint" below |
+| `ALAN_WHISPER_VOCABULARY` | `true` | Tell Whisper which names to expect (tools, employers), taken from each session's interview plan. See "Vocabulary hint" below |
 
 Why local recognition is the default: Chrome's built-in recognition sends the microphone audio to an
 online service. Without Whisper, an interview on a machine with no internet has no transcript at all.
 
 | Model | Download | Measured on the development Mac (M4, CPU, 27 Nov 2026) | Use it when |
 |---|---|---|---|
-| `base.en` | about 145 MB | 2 s of speech in 0.3 s; 23 s in 0.6 to 0.9 s; 69 s in 1.8 s. Model load 0.4 s once downloaded | Default. It misheard "idempotency key" as "item potency key" in the test clip, so expect some wrong technical terms |
+| `base.en` | about 145 MB | 2 s of speech in 0.3 s; 23 s in 0.6 to 0.9 s; 69 s in 1.8 s. Model load 0.4 s once downloaded | Faster, less accurate. It misheard "idempotency key" as "item potency key" in the test clip, so expect some wrong technical terms |
 | `small.en` | about 480 MB | Not measured here | Technical and domain interviews on a stronger CPU. Measure it with the speech test (section 9.1) before relying on it |
 
 - The first start with a new model downloads it from Hugging Face. **Ask the user before that download.**
@@ -415,7 +415,7 @@ online service. Without Whisper, an interview on a machine with no internet has 
   cd backend && ../.venv/bin/python -m scripts.check_speech
   ```
 
-- **Vocabulary hint** (`ALAN_WHISPER_VOCABULARY`, off by default). A small Whisper model spells
+- **Vocabulary hint** (`ALAN_WHISPER_VOCABULARY`, on by default). A small Whisper model spells
   unfamiliar names by sound: on a test clip `base.en` wrote "Kubernetes" as "Cuban eats". With the
   setting on, the names in the session's interview plan (tools, employers, products from the résumé and
   the job description) are passed to Whisper as words to expect. Nothing is downloaded and recognition

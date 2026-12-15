@@ -126,6 +126,12 @@ class AlanInterviewSession(Base):
     # (dyte_recording_started_at is commented out in the TS entity — not mapped.)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime3, nullable=True)
     duration_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Local addition (services/alan/reconnect.py): set while the candidate is away
+    # from an in-progress interview, until when they may return, and the total
+    # time away so far (not counted as interview time).
+    paused_at: Mapped[Optional[datetime]] = mapped_column(DateTime3, nullable=True)
+    resume_by: Mapped[Optional[datetime]] = mapped_column(DateTime3, nullable=True)
+    paused_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     # RecommendedAction value.
     recommended_action: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)

@@ -2919,6 +2919,7 @@ function LatencyDashboard({
             const cameraDeviceChanged =
               proctoringCounts?.cameraDeviceChanged ?? 0;
             const micDeviceChanged = proctoringCounts?.micDeviceChanged ?? 0;
+            const reconnected = proctoringCounts?.reconnected ?? 0;
 
             const samples = liveness ?? [];
             const total = samples.length;
@@ -2963,6 +2964,12 @@ function LatencyDashboard({
                 value: `${connectionLost}`,
                 sub: 'network drops',
                 color: tier(connectionLost),
+              },
+              {
+                label: 'Reconnects',
+                value: `${reconnected}`,
+                sub: `${Math.ceil((session?.pausedSeconds ?? 0) / 60)} min away in total`,
+                color: tier(reconnected),
               },
               {
                 label: 'Camera Disabled',

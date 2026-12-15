@@ -59,6 +59,10 @@ export interface CaptureResult {
   endKind: EndKind | 'manual' | 'timeout';
   /** The room's calibrated noise level, so a follow-up capture can skip calibration. */
   noiseFloor: number;
+  /** Set when the server transcribed during pauses: the capture, and the request
+   *  that covers everything heard (absent when the candidate spoke after it). */
+  captureId?: string;
+  earlySeq?: number;
 }
 
 export interface CaptureCallbacks {
@@ -77,6 +81,12 @@ const RECOGNIZER_FATAL_ERRORS = ['network', 'service-not-allowed', 'not-allowed'
 const SILENT_RECOGNIZER_AFTER_VOICED_MS = 2000;
 /** A sound this recent, not yet confirmed as voice, holds the end of the turn. */
 const RESUME_HOLD_MS = 300;
+/** Quiet this long → send the answer so far for transcription. */
+const EARLY_AFTER_QUIET_MS = 300;
+/** One request the candidate talked past may still be running; a third waits. */
+const EARLY_MAX_RUNNING = 2;
+/** Beyond this the upload is no longer small; the answer is transcribed at the end. */
+const EARLY_MAX_BYTES = 8 * 1024 * 1024;
 
 /**
  * Local-only speech: the server reports (on the session status poll and the
@@ -91,6 +101,12 @@ export function setBrowserRecognitionAllowed(allowed: boolean): void {
 
 export function speechRecognitionSupported(): boolean {
   return Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+}
+
+function newCaptureId(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  // Not a secure context (plain http on another host): any unique v4-shaped id will do.
+  return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
 }
 
 export class AnswerCapture {
@@ -127,6 +143,14 @@ export class AnswerCapture {
   private debugGapAt = -1;
   /** Last frame above the voice threshold, before the 150 ms onset confirms it. */
   private lastAboveAt = 0;
+  /** Early transcript (server transcription during a pause). */
+  private readonly captureId = newCaptureId();
+  private lastChunkAt = 0;
+  private earlySeq = 0;
+  private earlyRunning = 0;
+  private earlySent: { seq: number; voiceAt: number; at: number } | null = null;
+  private earlyText: string | null = null;
+  private earlyShown = 0;
 
   constructor(
     private readonly micStream: MediaStream,
@@ -144,6 +168,8 @@ export class AnswerCapture {
       /** The room's noise level measured by an earlier capture: skip calibration
        *  (the candidate may already be talking when this one starts). */
       knownNoiseFloor?: number;
+      /** Local addition: have the server transcribe the answer so far at each pause. */
+      earlyTranscript?: ((blob: Blob, mimeType: string, captureId: string, seq: number) => Promise<string | null>) | null;
     } = {}
   ) {}
 
@@ -196,9 +222,12 @@ export class AnswerCapture {
         : new MediaRecorder(audioOnly);
       this.mimeType = this.recorder.mimeType || this.mimeType || 'audio/webm';
       this.recorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) this.chunks.push(e.data);
+        if (e.data && e.data.size > 0) {
+          this.chunks.push(e.data);
+          this.lastChunkAt = performance.now();
+        }
       };
-      this.recorder.start(250);
+      this.recorder.start(this.opts.earlyTranscript ? 100 : 250);
     } catch {
       this.recorder = null;
     }
@@ -278,7 +307,7 @@ export class AnswerCapture {
     }
 
     // Periodic end-of-turn evaluation (rAF pauses in background tabs).
-    this.timer = window.setInterval(() => this.evaluateEnd(), 200);
+    this.timer = window.setInterval(() => this.evaluateEnd(), this.opts.earlyTranscript ? 100 : 200);
   }
 
   private markSpeech() {
@@ -319,6 +348,41 @@ export class AnswerCapture {
     }
   }
 
+  /** The early transcript still covers everything heard: no sound since it was sent. */
+  private earlyCurrent(): boolean {
+    const s = this.earlySent;
+    return s !== null && this.lastVoiceAt === s.voiceAt && this.lastAboveAt <= s.at;
+  }
+
+  private maybeTranscribeEarly(quiet: number) {
+    const ask = this.opts.earlyTranscript;
+    if (!ask || this.earlyRunning >= EARLY_MAX_RUNNING || quiet < EARLY_AFTER_QUIET_MS || this.earlyCurrent()) return;
+    // The last recorded piece must reach past the end of the speech.
+    if (this.lastChunkAt < Math.max(this.lastVoiceAt, this.lastAboveAt) + 150) return;
+    const blob = new Blob(this.chunks, { type: this.mimeType || 'audio/webm' });
+    if (blob.size > EARLY_MAX_BYTES) return;
+    const sent = { seq: ++this.earlySeq, voiceAt: this.lastVoiceAt, at: this.lastChunkAt };
+    this.earlySent = sent;
+    this.earlyText = null;
+    this.earlyRunning += 1;
+    ask(blob, this.mimeType || 'audio/webm', this.captureId, sent.seq)
+      .then((text) => {
+        if (this.stopped || text === null) return;
+        if (sent.seq > this.earlyShown) {
+          this.earlyShown = sent.seq;
+          this.cb.onTranscript?.(text, '');
+        }
+        if (this.earlySent === sent) {
+          this.earlyText = text;
+          this.evaluateEnd();
+        }
+      })
+      .catch(() => undefined) // the submitted answer is transcribed in full instead
+      .finally(() => {
+        this.earlyRunning -= 1;
+      });
+  }
+
   private evaluateEnd() {
     if (this.stopped || this.autoEndFired) return;
     const now = performance.now();
@@ -340,10 +404,12 @@ export class AnswerCapture {
     // a second of voice) still ends on a short pause, and answer continuation
     // catches a candidate who resumes while Alan is thinking.
     const recognizerActive = this.recognizerActive;
+    if (!recognizerActive) this.maybeTranscribeEarly(quiet);
     const state = {
       recognizerActive,
       recognizerSettled: this.finals.length > 0 && !this.interim,
       transcript: this.transcript,
+      serverText: this.earlyCurrent() ? this.earlyText : null,
       voicedMs: this.voicedMs,
       eagerEndMs: this.eagerEndMs,
       responsiveEnd: Boolean(this.opts.responsiveEnd),
@@ -433,6 +499,8 @@ export class AnswerCapture {
       stoppedAt: this.stoppedAt ?? new Date(),
       endKind: this.endKind,
       noiseFloor: this.calibratedFloor,
+      ...(this.earlySeq ? { captureId: this.captureId } : {}),
+      ...(this.earlySent && this.earlyCurrent() ? { earlySeq: this.earlySent.seq } : {}),
     };
   }
 }

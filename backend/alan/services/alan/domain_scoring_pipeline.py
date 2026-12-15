@@ -326,7 +326,7 @@ class DomainScoringPipeline:
         # persisted report and the decision cannot tell different stories.
         decision = recompute_domain_decision(m5, hiring_policy, counters)
         bank_summary = None
-        from alan.services.alan.brain.question_bank import bank_decision, is_bank_plan, stage_scores
+        from alan.services.alan.brain.question_bank import bank_decision, dropped_stages, is_bank_plan, stage_scores
 
         if is_bank_plan(plan_json):
             # Recruiter question bank: the tool-proficiency must-haves do not apply,
@@ -339,7 +339,11 @@ class DomainScoringPipeline:
                 stage["liveScore"] = live.get("score")
                 stage["answers"] = [{k: a[k] for k in ("turn", "direct", "live", "background", "score")}
                                     for a in answers if a["stageId"] == stage["stageId"]]
-            decision = bank_decision(per_stage)
+            dropped = dropped_stages(plan_json, state.process_log if state is not None else None)
+            for stage in per_stage:
+                if stage["score"] is None and stage["stageId"] in dropped:
+                    stage["leftOut"] = True
+            decision = bank_decision(per_stage, dropped)
             bank_summary = {"score": decision.get("score"), "questions": per_stage,
                             "scoredBy": "live judge + background model" if rescored else "live judge"}
             # How far the live judge (which hears the whole conversation) sat above

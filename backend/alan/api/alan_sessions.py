@@ -40,12 +40,15 @@ from alan.api.schemas.alan_sessions import (
     AlanSelfCheckResponse,
     CheckAlanSpeechBody,
     CheckAlanSpeechResponse,
+    EarlyTranscriptBody,
+    EarlyTranscriptResponse,
     CompleteAlanSessionResponse,
     CreateAlanSessionBody,
     CreateAlanSessionResponse,
     GetAlanClaimGraphResponse,
     GetAlanCurrentTurnResponse,
     GetAlanSessionStatusResponse,
+    LeaveAlanSessionBody,
     LeaveAlanSessionResponse,
     PostAlanRealtimeTokenResponse,
     PrepareAlanRecordingResponse,
@@ -78,6 +81,7 @@ from alan.api.schemas.alan_sessions import (
 )
 from alan.db import db_session
 from alan.errors import BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError
+from alan.services.alan import reconnect
 from alan.services.alan.mock_interview import (
     MOCK_INTERVIEW_TYPE, MockSetup, create_mock, remaining_ms, retry_mock_feedback, retry_pending,
 )
@@ -529,9 +533,15 @@ def submit_alan_feedback(
 
 # ── POST /alan/sessions/:sessionId/leave ─────────────────────────────────────
 @router.post("/alan/sessions/{sessionId}/leave")
-def leave_alan_session(request: Request, sessionId: SessionId, user: dict = Depends(get_current_user)):
+def leave_alan_session(
+    request: Request,
+    sessionId: SessionId,
+    body: Optional[LeaveAlanSessionBody] = Body(None),
+    user: dict = Depends(get_current_user),
+):
     user_id = require_user_id(user)
-    result = service("OrchestratorService").leave_interview(sessionId, user_id)
+    reason = {"reason": body.reason} if body and body.reason else {}
+    result = service("OrchestratorService").leave_interview(sessionId, user_id, **reason)
     return respond(LeaveAlanSessionResponse, result, request=request)
 
 
@@ -640,7 +650,8 @@ def post_alan_realtime_token(request: Request, sessionId: SessionId, user: dict 
     user_id = require_user_id(user)
     # Ownership check — throws if the candidate doesn't own the session.
     session_service = service("SessionService")
-    session_service.load_for_candidate(sessionId, user_id)
+    session = session_service.load_for_candidate(sessionId, user_id)
+    reconnect.resume(session)  # back in the room after a disconnect: restart the clock
 
     # Fire-and-forget funnel signal: first STT-token mint per session marks
     # "room entered" (the candidate has actually joined the room).
@@ -815,6 +826,8 @@ def submit_alan_utterance(
             "candidateResponseStartedAt": body.candidateResponseStartedAt,
             "answersTurnId": body.answersTurnId,
             "clientAcknowledged": bool(body.clientAcknowledged),
+            "captureId": body.captureId,
+            "earlySeq": body.earlySeq,
         },
         utterance_start,
         body.clientTranscript,
@@ -832,6 +845,35 @@ def submit_alan_utterance(
     if superseded is not None:
         data["supersededPreviousAnswer"] = superseded
     return respond(SubmitAlanUtteranceResponse, data, request=request)
+
+
+# ── POST /alan/sessions/:sessionId/early_transcript (local-only) ────────────
+# The answer so far, sent at a pause (services/alan/early_transcript.py).
+@router.post("/alan/sessions/{sessionId}/early_transcript")
+def early_alan_transcript(
+    request: Request,
+    sessionId: SessionId,
+    body: EarlyTranscriptBody = Body(...),
+    user: dict = Depends(get_current_user),
+):
+    from alan.container import Container
+    from alan.services.alan.early_transcript import early_transcript_enabled, early_transcripts
+    from alan.services.alan.speech_to_text_service import SpeechToTextService
+    from alan.services.alan.speech_vocabulary import vocabulary_for_session
+
+    user_id = require_user_id(user)
+    session = service("SessionService").load_for_candidate(sessionId, user_id)
+    stt = Container.get(SpeechToTextService)
+    if pick(session, "status") != "in_progress" or not early_transcript_enabled(stt):
+        return respond(EarlyTranscriptResponse, {"text": None}, request=request)
+    try:
+        buffer = _decode_base64(_DATA_URL_PREFIX.sub("", body.audio, count=1))
+    except (binascii.Error, ValueError) as err:
+        raise BadRequestError("audio is not a valid base64 string") from err
+    text = early_transcripts.hear(
+        stt, sessionId, body.captureId, body.seq, buffer, vocabulary_for_session(sessionId)
+    ) if buffer else None
+    return respond(EarlyTranscriptResponse, {"text": text}, request=request)
 
 
 # ── POST /alan/sessions/:sessionId/speech_check (local-only) ─────────────────

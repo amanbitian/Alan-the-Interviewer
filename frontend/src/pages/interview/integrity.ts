@@ -122,6 +122,8 @@ class ChunkedRecordingUploader {
   private recorder: MediaRecorder | null = null;
   private chain: Promise<void> = Promise.resolve();
   private uploadedAny = false;
+  /** One file per visit to the room: its chunks are appended, and a reconnect starts a new one. */
+  private filename = '';
   lastUploadMbps: number | null = null;
   failed = false;
 
@@ -137,6 +139,8 @@ class ChunkedRecordingUploader {
       this.recorder = null;
       return;
     }
+    const type = this.recorder.mimeType || mimeType || '';
+    this.filename = `${Date.now()}-room.${type.includes('mp4') ? 'mp4' : 'webm'}`;
     this.recorder.ondataavailable = (e) => {
       if (!e.data || e.data.size === 0) return;
       const blob = e.data;
@@ -144,7 +148,7 @@ class ChunkedRecordingUploader {
         const append = this.uploadedAny;
         const t0 = performance.now();
         try {
-          await api.uploadRecording(this.sessionId, blob, append);
+          await api.uploadRecording(this.sessionId, blob, append, this.filename);
           this.uploadedAny = true;
           const secs = (performance.now() - t0) / 1000;
           if (secs > 0.05) this.lastUploadMbps = +((blob.size * 8) / secs / 1e6).toFixed(2);

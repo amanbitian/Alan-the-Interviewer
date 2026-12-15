@@ -247,22 +247,54 @@ def stage_scores(plan: dict[str, Any], scored_turns: Iterable[tuple]) -> list[di
     return out
 
 
-def bank_decision(stages: list[dict[str, Any]]) -> dict[str, Any]:
+# Skips that were Alan's choice, not the candidate's: no time left, or the
+# question had already been covered (reasons in the state's process log).
+_NOT_THE_CANDIDATE = frozenset({"turnBudget", "interviewLengthUsed", "alreadyAsked", "alreadyAnswered"})
+
+
+def dropped_stages(plan: Any, process_log: Any) -> set[str]:
+    """Bank stages Alan left out himself: skipped for time or as already covered,
+    or marked optional when the interview was shortened for this candidate. A
+    question dropped after a run of "I don't know" answers is not one of them."""
+    reasons: dict[str, str] = {}
+    for entry in process_log if isinstance(process_log, list) else []:
+        if isinstance(entry, dict) and entry.get("phase") == "stage_skipped":
+            reasons[str(entry.get("stageId"))] = str(entry.get("reason"))
+    stamp = plan.get("interviewTuning") if isinstance(plan, dict) else None
+    optional = stamp.get("optionalForTime") if isinstance(stamp, dict) else None
+    out = {sid for sid, reason in reasons.items() if reason in _NOT_THE_CANDIDATE}
+    out |= {str(sid) for sid in (optional if isinstance(optional, list) else []) if str(sid) not in reasons}
+    return {sid for sid in out if is_bank_stage(sid)}
+
+
+def bank_decision(stages: list[dict[str, Any]], dropped: Iterable[str] = ()) -> dict[str, Any]:
     """Pass when the mean of the bank answer scores reaches BANK_PASS_SCORE. A
-    question that was never answered (the interview ended early) scores 1."""
+    question that was never answered (the candidate left early) scores 1; one
+    that Alan dropped (`dropped_stages`) is left out of the mean. A pass that
+    rests on fewer than half of the questions goes to a recruiter."""
     if not stages:
         return {"decision": "fail", "reason": "question bank: no questions were asked", "score": None}
-    scores = [s["score"] if s["score"] is not None else 1.0 for s in stages]
+    dropped = set(dropped)
+    counted = [s for s in stages if s["score"] is not None or s.get("stageId") not in dropped]
+    left_out = len(stages) - len(counted)
+    if not any(s["score"] is not None for s in counted):
+        # Nothing was answered: there is no evidence to pass on, whoever skipped it.
+        counted, left_out = stages, 0
+    scores = [s["score"] if s["score"] is not None else 1.0 for s in counted]
     mean = round(statistics.mean(scores), 2)
-    unanswered = sum(1 for s in stages if s["score"] is None)
+    unanswered = sum(1 for s in counted if s["score"] is None)
     low = sum(1 for x in scores if x <= 2)
     decision = "pass" if mean >= BANK_PASS_SCORE else "fail"
-    borderline = decision == "pass" and mean < BANK_PASS_SCORE + BANK_REVIEW_BAND
+    near = decision == "pass" and mean < BANK_PASS_SCORE + BANK_REVIEW_BAND
+    thin = decision == "pass" and left_out > 0 and (len(counted) - unanswered) * 2 < len(stages)
+    borderline = near or thin
     reason = (
-        f"question bank: mean answer score {mean} / 5 across {len(stages)} questions "
+        f"question bank: mean answer score {mean} / 5 across {len(counted)} questions "
         f"(pass at {BANK_PASS_SCORE}); {low} answered at 2 or below"
         + (f"; {unanswered} not reached" if unanswered else "")
-        + (f"; borderline pass (below {BANK_PASS_SCORE + BANK_REVIEW_BAND:g}), a recruiter confirms" if borderline else "")
+        + (f"; borderline pass (below {BANK_PASS_SCORE + BANK_REVIEW_BAND:g}), a recruiter confirms" if near else "")
+        + (f"; {left_out} left out by Alan (time or already covered), not scored" if left_out else "")
+        + ("; fewer than half of the questions were answered, a recruiter confirms" if thin else "")
     )
     return {"decision": decision, "reason": reason, "score": mean, "borderline": borderline, "appliedRules": [
         {"rule": "questionBank.mean_answer_score", "effect": reason}]}
