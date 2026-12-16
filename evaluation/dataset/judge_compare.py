@@ -75,7 +75,7 @@ def main():
                     c = cands[a["cid"]]
                     res = rescore(judge.brain, question=a["question"], answer=a["answer"],
                                   role=f"{c['title']} ({c['level']})", session_id=f"judge-{a['cid']}")
-                    score, dims = (res or {}).get("score"), (res or {}).get("dims")
+                    score, dims = (res or {}).get("score"), (res or {}).get("parts")
                 else:
                     out = judge.evaluate_fast(ev_args)
                     ev, _ = assess(out["evaluation"], (out["evaluation"] or {}).get("dims"), domain=True,

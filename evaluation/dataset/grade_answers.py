@@ -247,7 +247,7 @@ def main():
             res = rescore(model, question=ans["question"], answer=ans["answer"],
                           role=f"{cand['title']} ({cand['level']})", session_id=f"eval-{cand['id']}", live_dims=dims)
             if res:
-                score, dims = combine(live, res["score"]), {**res["dims"], "backgroundScore": res["score"]}
+                score, dims = combine(live, res["score"]), {**(res["parts"] or {}), "backgroundScore": res["score"]}
         return {"qid": ans["qid"], "cid": ans["cid"], "role": cand["role"], "track": cand["track"],
                 "type": ans["type"], "stage": stage, "label": final.get("classification"), "score": score,
                 "liveScore": live, "dims": dims, "changes": notes, "expected": expected[ans["qid"]],

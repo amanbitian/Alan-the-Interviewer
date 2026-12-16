@@ -129,15 +129,92 @@ def test_nothing_more_to_add_is_a_dont_know(improved):
 
 
 def test_final_bank_score_weights_the_background_judge_and_is_not_rounded():
-    from alan.services.alan.brain.answer_rescorer import combine, parse, rescore_score
+    from alan.services.alan.brain.answer_rescorer import combine, parse_parts as parse, rescore_score
 
-    # 0.4 x live + 0.6 x background; a 4 live and a 3 background is 3.4, not 4
-    assert combine(4, 3) == 3.4 and combine(3, 4) == 3.6 and combine(4, 4) == 4 and combine(2, 5) == 3.8
+    # 0.2 x live + 0.8 x background; a 4 live and a 3 background is 3.2, not 4
+    assert combine(4, 3) == 3.2 and combine(3, 4) == 3.8 and combine(4, 4) == 4 and combine(2, 5) == 4.4
     assert combine(None, 3) == 3 and combine(3, None) == 3
     dims = parse('{"relevance":"yes","correctness":"sound","completeness":"partial","verification":"yes",'
                  '"specificity":"general"}')
     assert dims and rescore_score({**dims, "intent": "answer"}) == 4
     assert parse('{"relevance":"maybe"}') is None
+
+
+def _checklist(*met, correctness="sound", verification="no", usable="yes"):
+    import json
+
+    return json.dumps({"needs": [f"need {i}" for i in range(1, len(met) + 1)],
+                       "points": {str(i): m for i, m in enumerate(met, 1)},
+                       "correctness": correctness, "verification": verification, "usable": usable})
+
+
+def test_checklist_score_follows_the_rubric():
+    from alan.services.alan.brain.answer_rescorer import checklist_score, parse_checklist
+
+    def score(*met, live=None, **parts):
+        return checklist_score(parse_checklist(_checklist(*met, **parts)), live)
+
+    assert score("yes", "yes", "yes", "yes", verification="yes") == 5
+    assert score("yes", "yes", "no", "no") == 3.25
+    assert score("yes", "yes", "partly", "no", verification="yes") > score("yes", "yes", "partly", "no")
+    assert score("partly", "no", "no", "no") == 2  # names a topic
+    assert score("yes", "yes", "yes", "no", correctness="flawed", verification="yes") == 2  # a real error caps it
+    assert score("yes", "yes", "yes", "yes", correctness="wrong") == 1
+    assert score("no", "no", "no", "no", correctness="unclear", usable="no") == 1
+    # What only the live conversation can tell.
+    assert score("yes", "yes", "yes", "yes", live={"intent": "dont_know"}) == 1
+    assert score("yes", "yes", "yes", "yes", live={"contradiction": "resume"}) == 2
+
+
+def test_checklist_reply_must_be_complete():
+    from alan.services.alan.brain.answer_rescorer import parse_checklist
+
+    assert parse_checklist(_checklist("yes", "no", "partly", "no"))["checklist"][2] == {"need": "need 3", "met": "partly"}
+    assert parse_checklist("no json") is None
+    assert parse_checklist(_checklist("yes", "maybe", "no", "no")) is None
+    assert parse_checklist(_checklist("yes", "no")) is None
+    assert parse_checklist(_checklist("yes", "no", "no", "no", correctness="fine")) is None
+    assert parse_checklist('{"needs":["a","b","c"],"points":{"1":"yes","2":"yes"},"correctness":"sound",'
+                           '"verification":"no","usable":"yes"}') is None  # one need was never marked
+
+
+def test_background_score_is_the_mean_and_survives_one_failed_grading():
+    from types import SimpleNamespace as NS
+
+    from alan.services.alan.brain import answer_rescorer as ar
+
+    parts = ('{"relevance":"yes","correctness":"sound","completeness":"partial","verification":"no",'
+             '"specificity":"general"}')
+    replies = {ar.PARTS_SYSTEM: parts, ar.CHECKLIST_SYSTEM: _checklist("yes", "yes", "yes", "no", verification="yes")}
+
+    class Brain:
+        def call(self, args):
+            reply = replies[args.system]
+            if isinstance(reply, Exception):
+                raise reply
+            return NS(text=reply, latencyMs=1)
+
+    def run():
+        return ar.rescore(Brain(), question="How would you reconcile the counts?", answer="Match them by employee ID.")
+
+    assert run()["score"] == 3.81 and len(run()["checklist"]) == 4  # (3 + 4.62) / 2
+    replies[ar.PARTS_SYSTEM] = TimeoutError()
+    assert run()["score"] == 4.62
+    replies[ar.PARTS_SYSTEM], replies[ar.CHECKLIST_SYSTEM] = parts, "cut off"
+    assert run()["score"] == 3 and run()["checklist"] is None
+    replies[ar.PARTS_SYSTEM] = TimeoutError()
+    assert run() is None  # the live score stands
+
+
+def test_report_says_what_the_first_answer_left_out():
+    from alan.services.alan.domain_scoring_pipeline import _missed
+
+    checklist = [{"need": "Match by ID", "met": "yes"}, {"need": "Align the dates", "met": "partly"},
+                 {"need": "Tie back to totals", "met": "no"}]
+    probe = {"direct": False, "checklist": [{"need": "other", "met": "no"}]}
+    assert _missed({"answers": [{"direct": True, "checklist": checklist}, probe]}) == [
+        "Not covered in the first answer: Tie back to totals"]
+    assert _missed({"answers": [probe]}) == [] and _missed({"answers": [{"direct": True, "checklist": None}]}) == []
 
 
 def test_bank_answers_marks_reasks_and_probes(improved):

@@ -48,7 +48,7 @@ Environment variables for `run_all.py`:
   - The honest measure is agreement *within* answers of similar length (`withinLengthBins`), together with the candidate-level results.
 - **Tune on role folds 1–3 and check on fold 4** (`data/role_folds.json`), so a change is not fitted to the roles it is judged on.
 - **Question-bank scoring:**
-  - **Final answer score:** 0.4 × the live judge plus 0.6 × the post-session 27B judge (`answer_rescorer.py`), not rounded.
+  - **Final answer score:** 0.2 × the live judge plus 0.8 × the post-session 27B score (`answer_rescorer.py`), not rounded. The 27B grades each answer twice, on fixed parts and on a checklist it writes for the question, and the two are averaged.
   - **Per-question score:** the answer to the question itself sets it; a follow-up probe can raise it by at most 1.
   - **Verdict:** pass at 3.3. A pass below 3.6 goes to a recruiter (`question_bank.py`).
 

@@ -553,3 +553,22 @@ Not done yet:
 - The normal 1-5 score could not judge the reply: on 22 recorded answers "held up" was 18 for replies that repeated the first answer and 13 for replies that adapted. A separate check ("did it deal with the new condition?") got 45 of 45 pairs right. Both replies were written by the same model and are clear-cut, so real ones will be harder.
 - Role form: the "what if" is shown, editable, and can be left empty for none.
 - Off with `ALAN_STRONG_FOLLOWUPS=false`. Not in Mock Interview, the general track or the coding interview.
+
+## Round 28: the answer rubric and scorer, tuned
+
+- Checked against the 1,215 graded workbook answers. Method: tuned on role folds 1-2, checked on folds 3-4 without any question or answer that also appears in 1-2. (Earlier rounds had tuned the old scorer on folds 1-3.)
+- Found: the background model graded every question with one generic idea of "complete", so plainly worded full answers were marked 3-4 and single correct steps 3.
+- Now it grades each answer twice and the mean counts (`brain/answer_rescorer.py`): the old parts rubric, plus a checklist it writes from the question alone (two items of core approach, two of the check, limit or decision it turns on), marked yes/partly/no. Live judge weight 0.4 -> 0.2. Pass bar unchanged at 3.3.
+- Results, old -> new:
+
+| | Tuning roles | Unseen roles |
+|---|---|---|
+| Error per answer | 0.545 -> 0.491 | 0.598 -> 0.546 (reduction 0.053, 95% range 0.024 to 0.081) |
+| Error per candidate | 0.191 -> 0.159 (43) | 0.184 -> 0.165 (26; range includes zero) |
+
+- Verdicts, 69 candidates: automatic passes 19 (15 right) -> 24 (21 right); recruiter 25 -> 22; good candidates failed 1 -> 0. Agreement with the reviewers' bar is unchanged at 82.6%.
+- Better inside every answer-length group, so it is not the workbook's "longer is better".
+- Tried and dropped: asking for a 1-5 score directly (error 0.84 against 0.52 for the old scorer, same answers); marking against the points prepared for the follow-ups (0.62; strong answers often take another valid route); the checklist alone (good on tuning roles, no better for candidates on unseen ones).
+- The report stores the checklist per answer and lists what the first answer did not cover.
+- Cost: about 3.5 s per answer after the interview instead of 1 s (15 answers: 51 s). Nothing changes during the interview.
+- Limits: the candidate answers and grades are the workbook's, many from a template, and some 5s went to generic answers; follow-up replies kept their old stored scores in this measurement. No real candidates graded by people yet. The general-track, coding and Mock Interview rubrics have no graded answers and were not changed.

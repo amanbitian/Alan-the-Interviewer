@@ -28,13 +28,13 @@ MAX_BANK_QUESTIONS = 40
 DEFAULT_BANK_FOLLOWUPS = 1
 # Mean answer score (1-5 rubric) at or above which a bank interview passes.
 # Scores are the weighted live + background answer scores (answer_rescorer.combine),
-# which read accurately for weak and middling candidates and ~0.2 low for strong
+# which read accurately for weak and middling candidates and ~0.1 low for strong
 # ones; on that scale 3.3 matches the reviewers' 3.5 bar best (eval workbook, 69
-# candidates: 82.6% agreement; 3.5 would fail 13 candidates the reviewers passed).
+# candidates: 82.6% agreement, and none the reviewers passed fails).
 BANK_PASS_SCORE = 3.3
 # A pass this close to the bar goes to a recruiter instead of straight to the
-# next stage (eval workbook: 19 automatic passes, 15 of them reviewer passes;
-# 25 borderline passes to a recruiter).
+# next stage (eval workbook: 24 automatic passes, 21 of them reviewer passes;
+# 22 borderline passes to a recruiter).
 BANK_REVIEW_BAND = 0.3
 
 CANDIDATE_QUESTIONS = "What questions do you have about the role or the process?"

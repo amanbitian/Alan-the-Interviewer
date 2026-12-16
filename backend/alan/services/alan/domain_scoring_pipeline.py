@@ -338,7 +338,8 @@ class DomainScoringPipeline:
             per_stage = stage_scores(plan_json, [(a["stageId"], a["score"], a["direct"]) for a in answers if not a["whatIf"]])
             for stage, live in zip(per_stage, live_stages):
                 stage["liveScore"] = live.get("score")
-                stage["answers"] = [{k: a[k] for k in ("turn", "direct", "whatIf", "live", "background", "score")}
+                stage["answers"] = [{k: a.get(k) for k in ("turn", "direct", "whatIf", "live", "background", "score",
+                                                           "checklist")}
                                     for a in answers if a["stageId"] == stage["stageId"]]
             dropped = dropped_stages(plan_json, state.process_log if state is not None else None)
             for stage in per_stage:
@@ -353,7 +354,7 @@ class DomainScoringPipeline:
                 bank_summary["whatIfs"] = what_if.results(Container.get(BrainLlmClient), answers, session_id)
             # How far the live judge (which hears the whole conversation) sat above
             # the background model (question and answer only) in this interview.
-            # Eval workbook: median +0.43, top tenth above +0.8.
+            # Eval workbook: median +0.3, top tenth above +0.66.
             leans = [a["live"] - a["background"] for a in answers
                      if a["direct"] and a["live"] is not None and a["background"] is not None]
             if leans:
@@ -408,7 +409,7 @@ class DomainScoringPipeline:
                 # tool-proficiency dimensions, which this interview did not test.
                 report["trackScores"] = {
                     q["stageId"]: {"label": "PASS" if q["score"] >= 4 else "UNCERTAIN" if q["score"] >= 3 else "CONCERNING",
-                                   "rating": f"{q['score']:g} / 5", "reasonBullets": [q.get("competency") or ""],
+                                   "rating": f"{q['score']:g} / 5", "reasonBullets": [q.get("competency") or ""] + _missed(q),
                                    "evidenceQuestion": q.get("question")}
                     for q in qs}
                 report["flaggedConcerns"] = [f"Weak answer ({q['score']:g}/5): {q.get('competency')}"
@@ -417,7 +418,7 @@ class DomainScoringPipeline:
                 if lean is not None and lean > 0.8:
                     report["flaggedConcerns"].insert(0, (
                         f"The live judge scored this interview {lean:+.2f} above the independent review on average "
-                        "(typical: +0.4); earlier answers may have coloured later scores. The final scores lean on "
+                        "(typical: +0.3); earlier answers may have coloured later scores. The final scores lean on "
                         "the independent review, but a closer look is worthwhile."))
                 report["domainAssessment"] = {**(report.get("domainAssessment") or {}),
                                               "note": "Question-bank interview: scored per question; the tool rubric was not run."}
@@ -605,7 +606,7 @@ class DomainScoringPipeline:
     def _rescore_bank_answers(self, session_id, plan_json, answers):
         """Improved mode, question-bank interviews: score every bank answer again
         on the background model (answer_rescorer.py), in parallel, and set each
-        answer's final score to the rounded mean of the two. Non-answers (don't
+        answer's final score to the weighted mean of the two. Non-answers (don't
         know, a recycled earlier answer) keep the live 1. Returns True when the
         background model scored them, False when off or unavailable (live scores
         stand)."""
@@ -626,6 +627,7 @@ class DomainScoringPipeline:
                 res = answer_rescorer.rescore(brain, question=a["question"], answer=a["answer"], role=role,
                                               session_id=session_id, live_dims=a["dims"])
                 a["background"] = (res or {}).get("score")
+                a["checklist"] = (res or {}).get("checklist")
                 a["score"] = answer_rescorer.combine(a["live"], a["background"])
 
             with ThreadPoolExecutor(max_workers=4) as pool:
@@ -751,6 +753,14 @@ def first_question_for_dimension(
         if _role_value(turn.role) == TurnRole.INTERVIEWER.value and js_trim(_nn(turn.content_text, "")):
             return js_trim(_nn(turn.content_text, ""))
     return None
+
+
+def _missed(question: dict[str, Any]) -> list[str]:
+    """What the first answer to a bank question left out, from the background
+    model's checklist (answer_rescorer.py); empty when it covered everything."""
+    first = next((a for a in question.get("answers") or [] if a.get("direct") and a.get("checklist")), None)
+    gaps = [item["need"] for item in (first or {}).get("checklist") or [] if item["met"] == "no"]
+    return [f"Not covered in the first answer: {'; '.join(gaps)}"] if gaps else []
 
 
 def _bank_m5_stub() -> dict[str, Any]:
