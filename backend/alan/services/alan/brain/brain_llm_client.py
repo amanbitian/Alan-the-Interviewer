@@ -269,6 +269,11 @@ class BrainCallArgs:
     # On the local provider it switches JSON mode on for a callType that would
     # otherwise be read as free text (unless `expectJson` says otherwise).
     jsonObject: bool | None = None
+    # Local addition: a total time budget in seconds for this call (slot wait,
+    # attempts and back-off), tighter than the call type's own timeout, for
+    # optional work done while something else waits on it (see tech `_give_hint`).
+    # No fail-over to a second model. None = the call type's timeout.
+    budgetS: float | None = None
 
 
 @dataclass
@@ -416,8 +421,8 @@ class BrainLlmClient:
                 raise ValueError("Resume inference requires a local model on a loopback endpoint.")
             return self._call_once(args, configured_model, None)
         fallback_model = resolve_fallback_model(configured_model) if self._llm().fallback_enabled else None
-        if self._live_path_budget_s(args.callType):
-            fallback_model = None  # a second model would run past the turn's budget
+        if self._live_path_budget_s(args.callType) or args.budgetS:
+            fallback_model = None  # a second model would run past the budget
         attempts: list[BrainAttemptFailure] = []
         try:
             return self._call_once(args, configured_model, None)
@@ -697,6 +702,9 @@ class BrainLlmClient:
             deadline = queued_at + bounded_s
         else:
             deadline = queued_at + timeout_ms / 1000 if live and self._llm().live_deadline else None
+        if args.budgetS and args.budgetS > 0:
+            own = queued_at + float(args.budgetS)
+            deadline = own if deadline is None else min(deadline, own)
         try:
             if deadline is None:
                 semaphore.acquire()

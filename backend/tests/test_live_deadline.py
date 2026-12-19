@@ -265,3 +265,47 @@ class TestTheSecondOpinionInsideATurn:
             call(client, REVIEW)
         assert 0.8 <= time.monotonic() - started < 2.5
         assert client._amd_background_waiters == []
+
+
+class TestACallsOwnBudget:
+    """BrainCallArgs.budgetS: a total time budget tighter than the call type's."""
+
+    def test_the_budget_ends_the_wait_for_a_slot_early(self, monkeypatch):
+        monkeypatch.setitem(blc.CALL_TIMEOUTS_MS, LIVE, 30_000)
+        release = threading.Event()
+
+        def on_post(url, body):
+            release.wait(5)
+            return None
+
+        client = _client(monkeypatch, FakeHttp(on_post=on_post), max_concurrent=1)
+        first, _ = _start(lambda: call(client, LIVE))
+        time.sleep(0.1)
+        started = time.monotonic()
+        with pytest.raises(BrainUnavailableError):
+            call(client, LIVE, budgetS=0.7)
+        waited = time.monotonic() - started
+        release.set()
+        first.join(5)
+        assert 0.5 <= waited < 2.0
+
+    def test_it_applies_even_with_the_live_deadline_switched_off(self, monkeypatch):
+        release = threading.Event()
+
+        def on_post(url, body):
+            release.wait(5)
+            return None
+
+        client = _client(monkeypatch, FakeHttp(on_post=on_post), max_concurrent=1, live_deadline=False)
+        first, _ = _start(lambda: call(client, LIVE))
+        time.sleep(0.1)
+        started = time.monotonic()
+        with pytest.raises(BrainUnavailableError):
+            call(client, LIVE, budgetS=0.7)
+        release.set()
+        first.join(5)
+        assert time.monotonic() - started < 2.0
+
+    def test_no_budget_leaves_the_call_unchanged(self, monkeypatch):
+        client = _client(monkeypatch, FakeHttp())
+        assert call(client, LIVE).text

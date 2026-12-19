@@ -75,6 +75,10 @@ from alan.tech.state import minutes_since, new_state, now_ms, section_state, set
 
 logger = logging.getLogger("alan.tech.brain")
 
+# Seconds a model may spend rewording a hint the policy tick gives on its own
+# (ALAN_TECH_HINT_LLM on); the verbatim ladder text is the fallback.
+POLICY_HINT_BUDGET_S = 8.0
+
 _EVAL_RE = re.compile(r"\b(" + "|".join(re.escape(w) for w in EVALUATIVE_WORDS) + r"|nice|exactly)\b", re.I)
 _MAX_QUESTIONS_TURNS = 4
 # Praise the model adds despite the prompt ("That's an interesting approach.").
@@ -1022,6 +1026,10 @@ class TechBrain:
                 payload={"level": level, "ladderText": text, "problemTitle": problem.get("title"), "code": code[-2500:]},
                 session_id=session_id, track_challenge_id=None, max_tokens=120,
                 schema={"type": "object", "properties": {"utterance": {"type": "string"}, "revealsBeyondLevel": {"type": "boolean"}}, "required": ["utterance", "revealsBeyondLevel"]},
+                # A policy hint runs inside the tick, which holds the session lock
+                # a candidate's answer needs: past this the written ladder text is
+                # said instead. A hint the candidate asked for may take longer.
+                budget_s=POLICY_HINT_BUDGET_S if trigger == "policy" else None,
             )
             if res is not None and not res.data.get("revealsBeyondLevel"):
                 worded = clean_text(res.data.get("utterance"), 35)

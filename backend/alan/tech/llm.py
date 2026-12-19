@@ -85,6 +85,7 @@ def call_json(
     schema: Optional[dict[str, Any]] = None,
     temperature: float = 0.2,
     prefix: Optional[str] = None,
+    budget_s: Optional[float] = None,
 ) -> Optional[TechLlmResult]:
     """`prefix` is placed before the JSON payload in the user message. Put the
     content that is stable across a section there (problem, rubric) so the
@@ -110,8 +111,11 @@ def call_json(
         promptId=prompt_id,
         expectJson=True,
     )
-    if schema is not None and "jsonSchema" in {f.name for f in dataclasses.fields(BrainCallArgs)}:
+    fields = {f.name for f in dataclasses.fields(BrainCallArgs)}
+    if schema is not None and "jsonSchema" in fields:
         kwargs["jsonSchema"] = schema
+    if budget_s and "budgetS" in fields:
+        kwargs["budgetS"] = budget_s
     try:
         result = Container.get(BrainLlmClient).call(BrainCallArgs(**kwargs))
     except Exception as err:  # noqa: BLE001
