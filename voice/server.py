@@ -39,6 +39,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
+from stream_producer import FairLock, produce  # voice/stream_producer.py: next to this file, which is run as a script
+
 HERE = Path(__file__).resolve().parent
 VOICE_DIR = Path(os.environ.get("ALAN_VOICE_DIR") or HERE / "voices")
 PORT = int(os.environ.get("ALAN_VOICE_PORT") or 18095)
@@ -58,7 +60,7 @@ log = logging.getLogger("alan.voice")
 app = FastAPI(title="Alan voice server")
 
 state: dict = {"model": None, "loading": False, "error": None, "loadMs": None}
-model_lock = threading.Lock()      # one generation at a time
+model_lock = FairLock()            # one generation at a time, in the order requested
 conds: dict[str, object] = {}      # voice id → prepared Chatterbox conditionals
 
 
@@ -380,44 +382,51 @@ def synthesize_stream(body: SynthBody) -> StreamingResponse:
     gap = _pcm16(np.zeros(int(model.sr * PAUSE_BETWEEN_PIECES_S), dtype=np.float32))
 
     t_request = time.time()
+    cancelled = threading.Event()  # set when the reader goes away: stop generating
+
+    def generate_piece(i: int, piece: str) -> bytes:
+        # The model lock is taken per piece, so the voice conditioning is set again
+        # each time: another request may have used the model in between.
+        model.conds = prepared
+        tp = time.time()
+        with torch.inference_mode():
+            wav = _generate(model, piece, body)
+        log.info("stream: piece %d (%d chars) generated in %d ms", i, len(piece), int((time.time() - tp) * 1000))
+        audio = _trim_tail(wav.squeeze(0).detach().cpu().numpy().astype(np.float32), model.sr)
+        if i == 0:
+            log.info("stream: first piece (%d chars) ready in %d ms", len(piece), int((time.time() - t_request) * 1000))
+        return _pcm16(audio)
+
+    def on_wait(i: int, waited: float) -> None:
+        if waited > 0.2:
+            log.info("stream: piece %d waited %d ms for the model (another request was speaking)", i, int(waited * 1000))
 
     def work() -> None:
-        t0 = time.time()
         try:
-            with model_lock, torch.inference_mode():
-                waited = time.time() - t0
-                if waited > 0.2:
-                    log.info("stream: waited %d ms for the model (another request was speaking)", int(waited * 1000))
-                model.conds = prepared
-                for i, piece in enumerate(pieces):
-                    tp = time.time()
-                    wav = _generate(model, piece, body)
-                    log.info("stream: piece %d (%d chars) generated in %d ms", i, len(piece), int((time.time() - tp) * 1000))
-                    audio = _trim_tail(wav.squeeze(0).detach().cpu().numpy().astype(np.float32), model.sr)
-                    if i:
-                        chunks.put(gap)
-                    chunks.put(_pcm16(audio))
-                    if i == 0:
-                        log.info("stream: first piece (%d chars) ready in %d ms", len(piece), int((time.time() - t0) * 1000))
-            log.info("stream: %d pieces, %d chars in %d ms", len(pieces), len(body.text), int((time.time() - t0) * 1000))
-        except Exception as err:  # noqa: BLE001
+            produce(pieces, generate_piece, chunks, cancelled, model_lock, gap=gap, on_wait=on_wait)
+            log.info("stream: %d pieces, %d chars in %d ms%s", len(pieces), len(body.text),
+                     int((time.time() - t_request) * 1000), " (reader left; stopped early)" if cancelled.is_set() else "")
+        except Exception:  # noqa: BLE001 - produce() queues its own errors; this is only the log line
             log.exception("stream generation failed")
-            chunks.put(err)
-        finally:
-            chunks.put(None)
 
     threading.Thread(target=work, daemon=True).start()
 
     def read():
-        while True:
-            item = chunks.get()
-            if item is None:
-                return
-            if isinstance(item, Exception):
-                # Abort the response instead of ending it: a normal end would tell
-                # Alan the clip is complete and it would be stored cut short.
-                raise RuntimeError("voice generation failed mid-stream") from item
-            yield item
+        try:
+            while True:
+                item = chunks.get()
+                if item is None:
+                    return
+                if isinstance(item, Exception):
+                    # Abort the response instead of ending it: a normal end would tell
+                    # Alan the clip is complete and it would be stored cut short.
+                    log.error("stream generation failed: %r", item)
+                    raise RuntimeError("voice generation failed mid-stream") from item
+                yield item
+        finally:
+            # Also runs when the listener disconnects (the generator is closed):
+            # the producer stops after the piece it is on instead of filling the queue.
+            cancelled.set()
 
     return StreamingResponse(read(), media_type="application/octet-stream",
                              headers={"X-Sample-Rate": str(model.sr), "X-Pieces": str(len(pieces)), "Cache-Control": "no-store"})

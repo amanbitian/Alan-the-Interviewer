@@ -1,0 +1,170 @@
+"""One time budget per live LLM call (ALAN_LLM_LIVE_DEADLINE): the wait for a
+free slot, every attempt and the back-off between attempts share the call
+type's timeout, so a busy or failing model can no longer hold a candidate's
+turn for several timeouts in a row.
+
+HTTP is faked (`client._http`); nothing talks to a real server."""
+from __future__ import annotations
+
+import threading
+import time
+
+import pytest
+
+from alan.services.alan.brain import brain_llm_client as blc
+from alan.services.alan.brain.brain_errors import BrainUnavailableError
+from tests.test_llm_brain_client import FakeHttp, _Resp, call, chat_posts, make_client
+
+LIVE = "m4_evaluator_fast"
+BUDGET_MS = 600
+
+
+@pytest.fixture(autouse=True)
+def short_budget(monkeypatch):
+    monkeypatch.setitem(blc.CALL_TIMEOUTS_MS, LIVE, BUDGET_MS)
+
+
+def _client(monkeypatch, http, **llm):
+    llm.setdefault("timeout_multiplier", 1.0)
+    llm.setdefault("fallback_enabled", False)
+    return make_client(monkeypatch, http=http, **llm)
+
+
+def _start(fn):
+    out: dict = {}
+
+    def target():
+        try:
+            out["result"] = fn()
+        except Exception as err:  # noqa: BLE001
+            out["error"] = err
+
+    t = threading.Thread(target=target, daemon=True)
+    t.start()
+    return t, out
+
+
+class TestWaitForASlot:
+    def test_a_live_call_gives_up_after_its_budget(self, monkeypatch):
+        release = threading.Event()
+
+        def on_post(url, body):
+            release.wait(5)
+            return None
+
+        client = _client(monkeypatch, FakeHttp(on_post=on_post), max_concurrent=1)
+        first, _ = _start(lambda: call(client, LIVE))
+        time.sleep(0.1)
+        started = time.monotonic()
+        with pytest.raises(BrainUnavailableError):
+            call(client, LIVE)
+        waited = time.monotonic() - started
+        release.set()
+        first.join(3)
+        # About the budget, not the several seconds the first call stays busy.
+        assert BUDGET_MS / 1000 * 0.5 <= waited < BUDGET_MS / 1000 + 0.6
+        assert len(chat_posts(client._http)) == 1  # the waiter never reached the model
+
+    def test_a_slot_that_frees_up_in_time_is_used(self, monkeypatch):
+        release = threading.Event()
+
+        def on_post(url, body):
+            release.wait(5)
+            return None
+
+        client = _client(monkeypatch, FakeHttp(on_post=on_post), max_concurrent=1)
+        first, _ = _start(lambda: call(client, LIVE))
+        time.sleep(0.1)
+        second, out = _start(lambda: call(client, LIVE))
+        time.sleep(0.1)
+        release.set()
+        first.join(3)
+        second.join(3)
+        assert "error" not in out
+        assert len(chat_posts(client._http)) == 2
+
+    def test_switched_off_the_wait_has_no_limit(self, monkeypatch):
+        release = threading.Event()
+
+        def on_post(url, body):
+            release.wait(5)
+            return None
+
+        client = _client(monkeypatch, FakeHttp(on_post=on_post), max_concurrent=1, live_deadline=False)
+        first, _ = _start(lambda: call(client, LIVE))
+        time.sleep(0.1)
+        second, out = _start(lambda: call(client, LIVE))
+        time.sleep(BUDGET_MS / 1000 + 0.3)  # well past the budget
+        assert second.is_alive()  # still waiting
+        release.set()
+        first.join(3)
+        second.join(3)
+        assert "error" not in out
+
+    def test_background_calls_are_not_given_a_budget(self, monkeypatch):
+        # The scoring and planning calls wait as long as they always did.
+        client = _client(monkeypatch, FakeHttp(), max_concurrent=1)
+        assert call(client, "m5_scorer").text
+
+
+class TestRetriesShareTheBudget:
+    @staticmethod
+    def _slow_failure(http_calls):
+        def on_post(url, body):
+            if url.endswith("/api/chat"):
+                http_calls.append(time.monotonic())
+                time.sleep(0.5)
+                return _Resp(500, {}, "model crashed")
+            return None
+
+        return on_post
+
+    def test_no_retry_when_the_budget_is_spent(self, monkeypatch):
+        sent: list[float] = []
+        client = _client(monkeypatch, FakeHttp(on_post=self._slow_failure(sent)))
+        started = time.monotonic()
+        with pytest.raises(BrainUnavailableError):
+            call(client, LIVE)
+        assert len(sent) == 1
+        assert time.monotonic() - started < 2.0
+
+    def test_switched_off_the_failed_call_is_tried_again(self, monkeypatch):
+        sent: list[float] = []
+        client = _client(monkeypatch, FakeHttp(on_post=self._slow_failure(sent)), live_deadline=False)
+        with pytest.raises(BrainUnavailableError):
+            call(client, LIVE)
+        assert len(sent) == 2  # the old behaviour: a second full attempt
+
+    def test_a_quick_failure_is_still_retried_inside_the_budget(self, monkeypatch):
+        monkeypatch.setitem(blc.CALL_TIMEOUTS_MS, LIVE, 30_000)
+        attempts: list[int] = []
+
+        def on_post(url, body):
+            if url.endswith("/api/chat"):
+                attempts.append(1)
+                if len(attempts) == 1:
+                    return _Resp(503, {}, "loading")
+            return None
+
+        client = _client(monkeypatch, FakeHttp(on_post=on_post))
+        assert call(client, LIVE).text
+        assert len(attempts) == 2
+
+    def test_a_late_attempt_gets_only_what_is_left(self, monkeypatch):
+        # The budget is spent mostly waiting for a slot: the attempt is not given
+        # a fresh full timeout, but never less than the minimum either.
+        monkeypatch.setitem(blc.CALL_TIMEOUTS_MS, LIVE, 10_000)
+        seen: list[int] = []
+        client = _client(monkeypatch, FakeHttp())
+
+        def spy(request, timeout_ms, call_type="", root=None):
+            seen.append(timeout_ms)
+            return blc._ProviderResult(text="x", usage=blc.TokenUsage())
+
+        monkeypatch.setattr(client, "_invoke_local", spy)
+        client._call_with_retry({}, "local", 10_000, 0, LIVE, deadline=time.monotonic() - 1)  # already past
+        client._call_with_retry({}, "local", 10_000, 0, LIVE, deadline=time.monotonic() + 5)
+        client._call_with_retry({}, "local", 10_000, 0, LIVE, deadline=None)
+        assert seen[0] == blc.MIN_ATTEMPT_MS
+        assert 4_000 <= seen[1] <= 5_000
+        assert seen[2] == 10_000

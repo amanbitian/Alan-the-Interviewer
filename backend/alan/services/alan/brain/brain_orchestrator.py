@@ -31,6 +31,7 @@ import logging
 import re
 import time
 import uuid
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, Optional, TypedDict
@@ -341,6 +342,10 @@ _META_REASK_KEY = "_metaReask:"
 _ROLE_SUMMARY_KEY = "_roleSummaryGiven"
 _OFF_TARGET_KEY = "_offTargetReask:"
 _WHAT_IF_KEY = "_whatIf:"  # per stage: its what-if was asked (what_if.py)
+# Runs the prepared-follow-up pick beside the live judge (ALAN_LLM_SPECULATIVE_PROBE_PICK).
+_PROBE_PICK_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="alan-probe-pick")
+# How long a turn waits for a pick that was started before the live writer asks instead.
+_PROBE_PICK_WAIT_S = 20.0
 _EVIDENCE_KEY = "_evidence:"  # per-stage evidence ledger (list of established parts)
 # After this many "I don't know" answers in a row the optional stages go.
 DONT_KNOW_SHORTEN_AFTER = 3
@@ -614,6 +619,9 @@ class BrainOrchestrator:
         evaluation_latency_ms = 0
         evaluation_tokens = {"input": 0, "output": 0}
         evaluation_repaired = False
+        # The prepared-follow-up pick, started beside the judge when
+        # ALAN_LLM_SPECULATIVE_PROBE_PICK is on (see `_start_probe_pick`).
+        probe_future: Optional[Future] = None
         # pv2.4 — one-sentence reasoning from the 9-field M4 prompt. Consumed
         # in-memory only, for the off-topic/protected-topic counter detection
         # below; never persisted.
@@ -714,6 +722,9 @@ class BrainOrchestrator:
                     preloaded_recent_turns,
                     [candidate_turn.id, last_question_turn.id if last_question_turn is not None else None],
                 )
+            probe_future = self._start_probe_pick(
+                session_id, plan, current_stage, current_stage_id, candidate_answer, track_challenge_id,
+            )
             fast = self.evaluator.evaluate_fast(evaluator_args)  # type: ignore[arg-type]
             fast_eval = fast["evaluation"]
             # General track: run the v13 safety overrides + validator over the ack
@@ -1334,12 +1345,17 @@ class BrainOrchestrator:
             if (history is not None and _BANK_STAGE_ID.match(current_stage_id or "")
                     and (evaluation or {}).get("followupFocus") not in ("relevance", "contradiction")
                     and (evaluation or {}).get("answeredQuestion") != "no"):
-                recruiter_points = self._recruiter_points(track_challenge_id, _primary(current_stage) or "")
-                prepared = pick_probe(
-                    Container.get(BrainLlmClient), question=_primary(current_stage) or "", answer=candidate_answer or "",
-                    domain=(plan.get("sessionMeta") or {}).get("domain") or "", asked=recent_questions,
-                    session_id=session_id, edited=recruiter_points,
-                )
+                started = self._probe_pick_result(probe_future)
+                if started is not None:
+                    # Already asked (or answered) while the judge was working.
+                    recruiter_points, prepared = started
+                else:
+                    recruiter_points = self._recruiter_points(track_challenge_id, _primary(current_stage) or "")
+                    prepared = pick_probe(
+                        Container.get(BrainLlmClient), question=_primary(current_stage) or "", answer=candidate_answer or "",
+                        domain=(plan.get("sessionMeta") or {}).get("domain") or "", asked=recent_questions,
+                        session_id=session_id, edited=recruiter_points,
+                    )
                 if prepared:
                     mark("brain.advance.preparedFollowup", {"stageId": current_stage_id, "ms": _now_ms() - t_dynamic})
             tail = "" if prepared else self._build_conversation_tail(
@@ -2111,6 +2127,54 @@ class BrainOrchestrator:
                 alan_config=Container.get(PromptStore).get_challenge_alan_configuration(track_challenge_id))
         except Exception as err:  # noqa: BLE001 - never block a turn on this
             logger.warning("[BrainOrchestrator] what-if skipped %s", {"error": type(err).__name__})
+            return None
+
+    def _start_probe_pick(
+        self, session_id: str, plan: dict, stage: dict, stage_id: Optional[str], answer: str,
+        track_challenge_id: Optional[int],
+    ) -> Optional[Future]:
+        """Start the prepared-follow-up pick now, beside the live judge, instead of
+        after it. The pick needs only the question, the answer and what was asked
+        before, none of which the judge changes, so on turns that do need a
+        follow-up the model call is already done when the judge returns. On turns
+        that do not, the call was spent for nothing: hence off by default
+        (ALAN_LLM_SPECULATIVE_PROBE_PICK) until measured.
+
+        Returns None (the pick then runs after the judge, as before) when this is
+        not a recruiter-bank stage in improved mode, or the switch is off. The
+        future yields `(recruiter_points, probe or None)` and never raises."""
+        try:
+            if not (get_properties().llm.speculative_probe_pick and _improved_fidelity()
+                    and _BANK_STAGE_ID.match(stage_id or "") and answer):
+                return None
+            question = _primary(stage) or ""
+            domain = (plan.get("sessionMeta") or {}).get("domain") or ""
+            brain = Container.get(BrainLlmClient)
+
+            def run() -> tuple[list[dict[str, str]], Optional[str]]:
+                points = self._recruiter_points(track_challenge_id, question)
+                asked = list(self._session_history(session_id)["questions"])
+                probe = pick_probe(
+                    brain, question=question, answer=answer, domain=domain, asked=asked,
+                    session_id=session_id, edited=points,
+                )
+                return points, probe
+
+            return _PROBE_PICK_POOL.submit(run)
+        except Exception as err:  # noqa: BLE001 - the pick then runs after the judge, as before
+            logger.warning("[BrainOrchestrator] speculative probe pick not started %s", {"error": type(err).__name__})
+            return None
+
+    @staticmethod
+    def _probe_pick_result(future: Optional[Future]) -> Optional[tuple[list[dict[str, str]], Optional[str]]]:
+        """What a started pick found, or None when none was started or it failed
+        (the caller then picks the usual way)."""
+        if future is None:
+            return None
+        try:
+            return future.result(timeout=_PROBE_PICK_WAIT_S)
+        except Exception as err:  # noqa: BLE001
+            logger.warning("[BrainOrchestrator] speculative probe pick failed %s", {"error": type(err).__name__})
             return None
 
     def _recruiter_points(self, track_challenge_id: Optional[int], question: str) -> list[dict[str, str]]:

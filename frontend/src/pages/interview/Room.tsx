@@ -714,10 +714,16 @@ export const InterviewRoom: React.FC<{
   // Alan Tech code loop.
   useEffect(() => {
     if (!tech || tech.done) return;
+    // One tick in flight at a time: a slow reply must not let the next tick start
+    // behind it (the two answers could arrive out of order and the older one win),
+    // and a reply that lands after this loop was torn down is dropped.
+    let inFlight = false;
+    let stale = false;
     const id = window.setInterval(async () => {
-      if (phaseRef.current !== 'listening' || submitting.current || supersedeTarget.current) return;
+      if (inFlight || phaseRef.current !== 'listening' || submitting.current || supersedeTarget.current) return;
       const cap = capture.current;
       const now = Date.now();
+      inFlight = true;
       try {
         const r = await techApi.tick(sessionId, {
           typing: now - lastTypingAt.current < TECH_TICK_MS,
@@ -726,15 +732,20 @@ export const InterviewRoom: React.FC<{
           lastTypingAt: lastTypingAt.current || undefined,
           lastSpeechAt: cap?.lastSpeechAtMs ?? undefined,
         });
-        if (unmounted.current) return;
+        if (unmounted.current || stale) return;
         techRef.current = r.state;
         setTech(r.state);
         if (r.turn && phaseRef.current === 'listening' && !capture.current?.hasSpeech) interjectTurn(r.turn);
       } catch {
         /* transient — next tick retries */
+      } finally {
+        inFlight = false;
       }
     }, TECH_TICK_MS);
-    return () => window.clearInterval(id);
+    return () => {
+      stale = true;
+      window.clearInterval(id);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(tech), tech?.done, sessionId]);
 

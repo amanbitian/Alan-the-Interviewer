@@ -319,6 +319,23 @@ def test_prepared_follow_up_is_asked_in_the_interview(tmp_path):
     assert not result["leak"] and result["denied"] == 401
 
 
+def test_the_pick_started_beside_the_judge_asks_the_same_follow_ups(tmp_path):
+    # ALAN_LLM_SPECULATIVE_PROBE_PICK starts the pick while the judge is still
+    # working. What Alan says must not change; only when the call is made does.
+    base = _interview(tmp_path / "base")
+    fast = _interview(tmp_path / "fast", ALAN_LLM_SPECULATIVE_PROBE_PICK="true")
+    assert fast["said"] == base["said"]
+    assert "dynamic_followup" not in fast["calls"] and not fast["leak"]
+    # It may pick for an answer that needed no follow-up, never for fewer.
+    assert fast["calls"].count("bank_probe_pick") >= base["calls"].count("bank_probe_pick") > 0
+
+
+def test_a_recruiters_own_follow_up_is_unchanged_by_the_early_pick(tmp_path):
+    own = "What did you drop last time, and why?"
+    result = _interview(tmp_path, TEST_OWN_PROBE=own, ALAN_LLM_SPECULATIVE_PROBE_PICK="true")
+    assert own in result["said"][2] and "dynamic_followup" not in result["calls"]
+
+
 def test_a_recruiters_follow_up_is_asked_word_for_word(tmp_path):
     own = "What did you drop last time, and why?"
     result = _interview(tmp_path, TEST_OWN_PROBE=own)

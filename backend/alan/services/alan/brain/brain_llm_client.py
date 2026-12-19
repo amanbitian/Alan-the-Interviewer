@@ -205,6 +205,11 @@ REASONING_OUTPUT_HEADROOM_TOKENS = 2048
 # Priority gate poll interval while a background call waits for live calls.
 LIVE_GATE_POLL_S = 0.25
 
+# Live-call time budget (ALAN_LLM_LIVE_DEADLINE): a retry needs at least this
+# much of the budget left, and an attempt is never cut shorter than this.
+MIN_RETRY_BUDGET_S = 3.0
+MIN_ATTEMPT_MS = 2_000
+
 
 def retries_for(call_type: str, timeout_ms: int) -> int:
     if call_type in CALL_RETRIES:
@@ -282,6 +287,15 @@ class _HttpStatusError(Exception):
     def __init__(self, status: int, body: str):
         self.status = status
         super().__init__(f"HTTP {status}: {body[:500]}")
+
+
+class BrainQueueTimeoutError(Exception):
+    """A live call waited its whole time budget for a free slot (status 0, so the
+    caller treats it like any other unavailable-model failure)."""
+
+    def __init__(self, call_type: str, waited_s: float):
+        self.status = 0
+        super().__init__(f"No free live slot for {call_type} after {waited_s:.1f}s")
 
 
 @dataclass
@@ -648,12 +662,22 @@ class BrainLlmClient:
             if provider == "local":
                 self._wait_for_live_priority(args.callType)
             semaphore = self._background_semaphore
+        # A live call gets one time budget for the wait, every attempt and the
+        # back-off between them; everything else keeps the old behaviour.
+        deadline = queued_at + timeout_ms / 1000 if live and self._llm().live_deadline else None
         try:
-            semaphore.acquire()
+            if deadline is None:
+                semaphore.acquire()
+            elif not semaphore.acquire(timeout=max(0.0, deadline - time.monotonic())):
+                waited_s = time.monotonic() - queued_at
+                logger.error(
+                    "[BrainLlmClient] live call callType=%s waited %.1fs for a free slot; giving up", args.callType, waited_s,
+                )
+                raise BrainQueueTimeoutError(args.callType, waited_s)
             try:
                 return self._call_acquired(
                     args, request, provider, model_id, fallback_of, base_timeout, timeout_ms,
-                    queue_ms=int((time.monotonic() - queued_at) * 1000),
+                    queue_ms=int((time.monotonic() - queued_at) * 1000), deadline=deadline,
                 )
             finally:
                 semaphore.release()
@@ -671,6 +695,7 @@ class BrainLlmClient:
         base_timeout: int,
         timeout_ms: int,
         queue_ms: int = 0,
+        deadline: float | None = None,
     ) -> BrainCallResult:
         # What the trace row stores: the request minus inline image bytes.
         private = args.callType.startswith("resume_")
@@ -679,7 +704,7 @@ class BrainLlmClient:
         try:
             result = self._call_with_retry(
                 request, provider, min(timeout_ms, 45_000) if private else timeout_ms,
-                0 if private else retries_for(args.callType, base_timeout), args.callType,
+                0 if private else retries_for(args.callType, base_timeout), args.callType, deadline,
             )
             latency_ms = int((time.time() - started) * 1000)
             self._breakers[self._breaker_key(provider, args.callType)].consecutive_failures = 0
@@ -720,22 +745,36 @@ class BrainLlmClient:
 
     def _call_with_retry(
         self, request: dict, provider: str, timeout_ms: int, retries: int, call_type: str = "",
+        deadline: float | None = None,
     ) -> _ProviderResult:
+        """`deadline` (time.monotonic) is the end of the call's time budget: an
+        attempt never runs past it, and no retry or back-off starts without
+        enough left. None = every attempt gets the full `timeout_ms`."""
         last_err: Exception | None = None
         for attempt in range(retries + 1):
+            attempt_timeout_ms = timeout_ms
+            if deadline is not None:
+                remaining_ms = int((deadline - time.monotonic()) * 1000)
+                attempt_timeout_ms = max(MIN_ATTEMPT_MS, min(timeout_ms, remaining_ms))
             try:
                 if provider == "anthropic":
-                    return self._invoke_anthropic(request, timeout_ms)
+                    return self._invoke_anthropic(request, attempt_timeout_ms)
                 if provider == "openai":
-                    return self._invoke_openai_responses(request, timeout_ms)
-                return self._invoke_local(request, timeout_ms, call_type)
+                    return self._invoke_openai_responses(request, attempt_timeout_ms)
+                return self._invoke_local(request, attempt_timeout_ms, call_type)
             except Exception as err:  # noqa: BLE001
                 last_err = err
                 status = self._extract_status(err)
                 retriable = status >= 500 or status == 429 or status == 0
                 if not retriable or attempt == retries:
                     raise
-                time.sleep((200 * (2**attempt) + random.random() * 100) / 1000)
+                delay_s = (200 * (2**attempt) + random.random() * 100) / 1000
+                if deadline is not None and deadline - time.monotonic() < delay_s + MIN_RETRY_BUDGET_S:
+                    logger.warning(
+                        "[BrainLlmClient] callType=%s: not enough of the time budget left to retry; giving up", call_type,
+                    )
+                    raise
+                time.sleep(delay_s)
         raise last_err or RuntimeError("BrainLlmClient: retry loop exhausted")
 
     @staticmethod

@@ -155,6 +155,15 @@ class LlmConfig:
     # Ollama `format` with a JSON schema instead of plain "json" when the caller
     # supplies one (lever L16).
     json_schema_mode: bool = field(default_factory=lambda: _bool("ALAN_LLM_JSON_SCHEMA", True))
+    # One time budget per live call that covers the wait for a free slot, every
+    # attempt and the back-off between them (the call type's timeout, scaled for
+    # a local model). Off = each attempt gets the full timeout again and the wait
+    # for a slot has no limit (the old behaviour).
+    live_deadline: bool = field(default_factory=lambda: _bool("ALAN_LLM_LIVE_DEADLINE", True))
+    # Run the prepared-follow-up pick at the same time as the live judge instead
+    # of after it (see brain_orchestrator). Off by default: it spends a model call
+    # on turns that turn out not to need a follow-up, so measure it first.
+    speculative_probe_pick: bool = field(default_factory=lambda: _bool("ALAN_LLM_SPECULATIVE_PROBE_PICK", False))
 
     def __post_init__(self) -> None:
         if self.runtime not in ("default", "amd_dual_gpu"):
