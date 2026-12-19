@@ -189,6 +189,11 @@ FAST_TIER_CALL_TYPES = (
     "tech_hint",
 )
 
+# Background-model calls made from inside a live turn: the candidate is waiting
+# for them, so they get a short total budget (config.correctness_review_budget_s)
+# and neither wait out the live-priority window nor fail over to another model.
+LIVE_PATH_BACKGROUND_CALL_TYPES = ("m4_correctness_review",)
+
 # The Tier 4 vision checks (image parts in the user turn).
 VISION_CALL_TYPES = ("m5_tier4_face", "m5_tier4_curtain", "m5_tier4_video")
 
@@ -411,6 +416,8 @@ class BrainLlmClient:
                 raise ValueError("Resume inference requires a local model on a loopback endpoint.")
             return self._call_once(args, configured_model, None)
         fallback_model = resolve_fallback_model(configured_model) if self._llm().fallback_enabled else None
+        if self._live_path_budget_s(args.callType):
+            fallback_model = None  # a second model would run past the turn's budget
         attempts: list[BrainAttemptFailure] = []
         try:
             return self._call_once(args, configured_model, None)
@@ -584,6 +591,13 @@ class BrainLlmClient:
                 return True
             return self._last_live_at is not None and (time.monotonic() - self._last_live_at) < window_s
 
+    def _live_path_budget_s(self, call_type: str) -> float:
+        """Total seconds a background call made inside a live turn may take; 0 for
+        every other call (and when the budget is switched off)."""
+        if call_type not in LIVE_PATH_BACKGROUND_CALL_TYPES:
+            return 0.0
+        return max(0.0, float(self._llm().correctness_review_budget_s or 0))
+
     def _wait_for_live_priority(self, call_type: str) -> float:
         """Hold a background call while a live call is in flight or ran within
         the priority window, for at most the max wait. Returns seconds waited."""
@@ -631,23 +645,38 @@ class BrainLlmClient:
         request = self._build_request(args, model_id, provider)
         live = args.callType in FAST_TIER_CALL_TYPES
         queued_at = time.monotonic()
+        # A background call the candidate is waiting for: one short budget, set
+        # by config, instead of the call type's (scaled) timeout.
+        bounded_s = self._live_path_budget_s(args.callType)
         if provider == "local" and not live and self._llm().runtime == "amd_dual_gpu":
             # The background model serves one request at a time. Keep pending
             # work in Alan so report calls can pass optional observations.
             priority = (2 if args.callType == "resume_rewrite" else 3) if private else int(args.callType in {"tech_observer", "m5_scorer_summary"})
             token = (priority, object())
+            bg_deadline = queued_at + bounded_s if bounded_s else None
             with self._amd_background:
                 self._amd_background_waiters.append(token)
-                self._amd_background.wait_for(
+                got_turn = self._amd_background.wait_for(
                     lambda: not self._amd_background_busy
-                    and min(self._amd_background_waiters, key=lambda entry: entry[0]) is token
+                    and min(self._amd_background_waiters, key=lambda entry: entry[0]) is token,
+                    timeout=bounded_s or None,
                 )
                 self._amd_background_waiters.remove(token)
-                self._amd_background_busy = True
+                if not got_turn:
+                    # Leaving the queue may promote the next waiter.
+                    self._amd_background.notify_all()
+                else:
+                    self._amd_background_busy = True
+            if not got_turn:
+                waited_s = time.monotonic() - queued_at
+                logger.warning(
+                    "[BrainLlmClient] callType=%s waited %.1fs for the background model; giving up", args.callType, waited_s,
+                )
+                raise BrainQueueTimeoutError(args.callType, waited_s)
             try:
                 return self._call_acquired(
                     args, request, provider, model_id, fallback_of, base_timeout, timeout_ms,
-                    queue_ms=int((time.monotonic() - queued_at) * 1000),
+                    queue_ms=int((time.monotonic() - queued_at) * 1000), deadline=bg_deadline,
                 )
             finally:
                 with self._amd_background:
@@ -659,12 +688,15 @@ class BrainLlmClient:
                 self._begin_live()
             semaphore = self._live_semaphore
         else:
-            if provider == "local":
+            if provider == "local" and not bounded_s:
                 self._wait_for_live_priority(args.callType)
             semaphore = self._background_semaphore
         # A live call gets one time budget for the wait, every attempt and the
         # back-off between them; everything else keeps the old behaviour.
-        deadline = queued_at + timeout_ms / 1000 if live and self._llm().live_deadline else None
+        if bounded_s:
+            deadline = queued_at + bounded_s
+        else:
+            deadline = queued_at + timeout_ms / 1000 if live and self._llm().live_deadline else None
         try:
             if deadline is None:
                 semaphore.acquire()

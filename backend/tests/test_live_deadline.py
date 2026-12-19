@@ -168,3 +168,100 @@ class TestRetriesShareTheBudget:
         assert seen[0] == blc.MIN_ATTEMPT_MS
         assert 4_000 <= seen[1] <= 5_000
         assert seen[2] == 10_000
+
+
+REVIEW = "m4_correctness_review"
+
+
+class TestTheSecondOpinionInsideATurn:
+    """The correctness review is a background-model call made while the candidate
+    waits: it must not sit out the live-priority window, and it gives up after
+    its own short budget (ALAN_LLM_CORRECTNESS_REVIEW_BUDGET_S)."""
+
+    def test_it_does_not_wait_out_the_live_priority_window(self, monkeypatch):
+        client = _client(monkeypatch, FakeHttp(), live_priority_window_s=30, background_max_wait_s=900)
+        call(client, LIVE)  # the judge's own call just ran
+        started = time.monotonic()
+        assert call(client, REVIEW).text
+        assert time.monotonic() - started < 2.0
+
+    def test_other_background_calls_still_yield_to_a_live_call(self, monkeypatch):
+        client = _client(monkeypatch, FakeHttp(), live_priority_window_s=1, background_max_wait_s=900)
+        call(client, LIVE)
+        started = time.monotonic()
+        call(client, "m5_answer_rescore")
+        assert time.monotonic() - started >= 0.9
+
+    def test_it_gives_up_when_the_background_slot_stays_taken(self, monkeypatch):
+        release = threading.Event()
+
+        def on_post(url, body):
+            release.wait(5)
+            return None
+
+        client = _client(monkeypatch, FakeHttp(on_post=on_post), max_concurrent=1, correctness_review_budget_s=1)
+        first, _ = _start(lambda: call(client, "m5_answer_rescore"))
+        time.sleep(0.1)
+        started = time.monotonic()
+        with pytest.raises(BrainUnavailableError):
+            call(client, REVIEW)
+        waited = time.monotonic() - started
+        release.set()
+        first.join(5)
+        assert 0.8 <= waited < 2.5
+
+    def test_it_does_not_fail_over_to_another_model(self, monkeypatch):
+        calls: list[str] = []
+
+        def once(args, model_id, fallback_of):
+            calls.append(model_id)
+            raise RuntimeError("down")
+
+        client = _client(monkeypatch, FakeHttp(), correctness_review_budget_s=2, fallback_enabled=True)
+        monkeypatch.setattr(client, "_call_once", once)
+        monkeypatch.setattr(blc, "resolve_fallback_model", lambda model: "other-model")
+        with pytest.raises(BrainUnavailableError):
+            call(client, REVIEW)
+        assert len(calls) == 1
+
+    def test_switched_off_it_queues_like_any_background_call(self, monkeypatch):
+        client = _client(monkeypatch, FakeHttp(), live_priority_window_s=1, background_max_wait_s=900,
+                         correctness_review_budget_s=0)
+        call(client, LIVE)
+        started = time.monotonic()
+        call(client, REVIEW)
+        assert time.monotonic() - started >= 0.9
+
+    def test_the_budget_caps_the_attempt(self, monkeypatch):
+        seen: list[int] = []
+        client = _client(monkeypatch, FakeHttp(), correctness_review_budget_s=5)
+
+        def spy(request, timeout_ms, call_type="", root=None):
+            seen.append(timeout_ms)
+            return blc._ProviderResult(text="x", usage=blc.TokenUsage())
+
+        monkeypatch.setattr(client, "_invoke_local", spy)
+        call(client, REVIEW)
+        assert seen and seen[0] <= 5_000
+
+    def test_on_the_amd_lane_it_leaves_the_queue_when_the_budget_runs_out(self, monkeypatch):
+        import dataclasses
+
+        from alan import config
+
+        cfg = config.LlmConfig(**{
+            "runtime": "amd_dual_gpu", "amd_gateway_url": "http://gpu:8090",
+            "amd_fast_lane": "small", "amd_background_lane": "large",
+            "num_ctx_fast": 8192, "num_ctx": 16384, "warm_up": False,
+            "correctness_review_budget_s": 1, "fallback_enabled": False,
+        })
+        props = dataclasses.replace(config.get_properties(), llm=cfg)
+        monkeypatch.setattr(blc, "get_properties", lambda: props)
+        client = blc.BrainLlmClient()
+        client._http = FakeHttp()
+        client._amd_background_busy = True  # a long scoring call holds the lane
+        started = time.monotonic()
+        with pytest.raises(BrainUnavailableError):
+            call(client, REVIEW)
+        assert 0.8 <= time.monotonic() - started < 2.5
+        assert client._amd_background_waiters == []

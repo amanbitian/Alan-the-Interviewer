@@ -164,6 +164,12 @@ class LlmConfig:
     # of after it (see brain_orchestrator). Off by default: it spends a model call
     # on turns that turn out not to need a follow-up, so measure it first.
     speculative_probe_pick: bool = field(default_factory=lambda: _bool("ALAN_LLM_SPECULATIVE_PROBE_PICK", False))
+    # The live second opinion on a damning verdict (m4_correctness_review) runs
+    # inside the candidate's turn, so it gets this many seconds in total (slot
+    # wait, attempts, back-off) and does not wait out the live-priority window
+    # that holds back other background work. Past it the fast verdict stands.
+    # 0 = off (the old behaviour: background queueing, no limit but the timeout).
+    correctness_review_budget_s: float = field(default_factory=lambda: _int("ALAN_LLM_CORRECTNESS_REVIEW_BUDGET_S", 8))
 
     def __post_init__(self) -> None:
         if self.runtime not in ("default", "amd_dual_gpu"):
