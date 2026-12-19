@@ -873,6 +873,11 @@ def early_alan_transcript(
     text = early_transcripts.hear(
         stt, sessionId, body.captureId, body.seq, buffer, vocabulary_for_session(sessionId)
     ) if buffer else None
+    if text:
+        # Judge the answer so far now when it looks finished (off unless
+        # ALAN_LLM_SPECULATIVE_JUDGE): the result is used only if the real turn
+        # would send the model exactly the same input.
+        service("OrchestratorService").speculate_judge(session, text)
     return respond(EarlyTranscriptResponse, {"text": text}, request=request)
 
 

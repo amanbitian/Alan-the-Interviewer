@@ -164,6 +164,11 @@ class LlmConfig:
     # of after it (see brain_orchestrator). Off by default: it spends a model call
     # on turns that turn out not to need a follow-up, so measure it first.
     speculative_probe_pick: bool = field(default_factory=lambda: _bool("ALAN_LLM_SPECULATIVE_PROBE_PICK", False))
+    # Run the live judge while the candidate is still pausing, on the answer so
+    # far (see brain/speculative_judge.py). Used only when the real turn would send
+    # the model exactly the same input; otherwise the turn judges as usual. A run
+    # that is not used costs one model call, so it is off until measured.
+    speculative_judge: bool = field(default_factory=lambda: _bool("ALAN_LLM_SPECULATIVE_JUDGE", False))
     # The live second opinion on a damning verdict (m4_correctness_review) runs
     # inside the candidate's turn, so it gets this many seconds in total (slot
     # wait, attempts, back-off) and does not wait out the live-priority window

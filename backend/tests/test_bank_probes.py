@@ -220,6 +220,8 @@ E2E = textwrap.dedent(
 
     def fake_call(self, args):
         calls.append(args.callType)
+        if args.callType in ("m4_domain", "bank_probe_pick") and os.environ.get("TEST_MODEL_S"):
+            time.sleep(float(os.environ["TEST_MODEL_S"]) * (0.35 if args.callType == "bank_probe_pick" else 1))
         if args.callType == "bank_probes":
             text = ({"items": [{"reveals": False, "unknown": False, "correct": True}]} if "Follow-up:" in args.user else
                     {"points": [{"point": "Net revenue matters, not gross.", "probe": PROBE}]})
@@ -251,6 +253,7 @@ E2E = textwrap.dedent(
     from alan.main import app
     from alan.models.alan import AlanInterviewPlan
     from alan.services.alan.brain import bank_probes as bp
+    from alan.services.alan.brain.speculative_judge import speculative_judges
 
     with TestClient(app) as client:
         admin = {"Authorization": "Bearer " + client.post("/api/local/login", json={"userId": 1, "admin": True}).json()["data"]["token"]}
@@ -287,11 +290,32 @@ E2E = textwrap.dedent(
                    ]
         if GOOD:
             answers[2] = "Then I would wait until somebody has counted the shelves for me."
+        spec_on = os.environ.get("ALAN_LLM_SPECULATIVE_JUDGE") == "true"
+        turn_ms = []
         for a in answers:
+            if spec_on:
+                from alan.container import Container
+                from alan.models.alan import AlanInterviewSession
+                from alan.services.alan.orchestrator_service import OrchestratorService
+                with db_session() as s:
+                    sess = s.get(AlanInterviewSession, sid)
+                    s.expunge(sess)
+                heard = a.replace(".", ", really.") if os.environ.get("TEST_SPEC_WRONG") else a
+                Container.get(OrchestratorService).speculate_judge(sess, heard)
+                if os.environ.get("TEST_END_WAIT"):
+                    time.sleep(float(os.environ["TEST_END_WAIT"]))  # the end-of-turn wait
+                else:
+                    end = time.time() + 15
+                    while time.time() < end and not all(x.done.is_set() for x in speculative_judges._runs.get(sid, [])):
+                        time.sleep(0.05)
+            elif os.environ.get("TEST_END_WAIT"):
+                time.sleep(float(os.environ["TEST_END_WAIT"]))
+            t_post = time.time()
             r = client.post(f"{base}/turns", json={"transcriptText": a}, headers=H)
+            turn_ms.append(round((time.time() - t_post) * 1000))
             assert r.status_code == 200, r.text
             said.append((r.json()["data"]["nextTurn"] or {}).get("contentText")); bodies.append(r.text)
-    print("BANK_E2E", json.dumps({"said": said, "calls": calls, "saved": prepared_on_save, "denied": denied,
+    print("BANK_E2E", json.dumps({"said": said, "calls": calls, "saved": prepared_on_save, "denied": denied, "spec": speculative_judges.stats, "turn_ms": turn_ms,
                                   "leak": any("Net revenue matters" in b for b in bodies) or "Net revenue matters" in json.dumps(plan)}))
     '''
 )
@@ -328,6 +352,24 @@ def test_the_pick_started_beside_the_judge_asks_the_same_follow_ups(tmp_path):
     assert "dynamic_followup" not in fast["calls"] and not fast["leak"]
     # It may pick for an answer that needed no follow-up, never for fewer.
     assert fast["calls"].count("bank_probe_pick") >= base["calls"].count("bank_probe_pick") > 0
+
+
+def test_a_speculative_judge_changes_nothing_Alan_says_and_replaces_the_real_calls(tmp_path):
+    base = _interview(tmp_path / "base")
+    spec = _interview(tmp_path / "spec", ALAN_LLM_SPECULATIVE_JUDGE="true")
+    assert spec["said"] == base["said"] and not spec["leak"]
+    assert spec["spec"]["hit"] == 3 and spec["spec"]["miss"] == 0
+    # Each used run stood in for the turn's own judge call (and its pick): no extras.
+    for kind in ("m4_domain", "bank_probe_pick", "dynamic_followup"):
+        assert spec["calls"].count(kind) == base["calls"].count(kind)
+
+
+def test_a_speculative_judge_on_other_text_is_not_used(tmp_path):
+    base = _interview(tmp_path / "base")
+    wrong = _interview(tmp_path / "wrong", ALAN_LLM_SPECULATIVE_JUDGE="true", TEST_SPEC_WRONG="1")
+    assert wrong["said"] == base["said"]
+    assert wrong["spec"]["hit"] == 0 and wrong["spec"]["miss"] == 3
+    assert wrong["calls"].count("m4_domain") == base["calls"].count("m4_domain") + 3  # wasted, never used
 
 
 def test_a_recruiters_own_follow_up_is_unchanged_by_the_early_pick(tmp_path):

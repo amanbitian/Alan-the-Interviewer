@@ -261,6 +261,22 @@ class OrchestratorService:
             return Container.get(TechBrain)
         return self.brain
 
+    def speculate_judge(self, session: AlanInterviewSession, text: Optional[str]) -> None:
+        """The answer so far, from an early transcript: let the session's brain
+        start judging it now when it can (ALAN_LLM_SPECULATIVE_JUDGE). Only the
+        general and domain brain does; the technical and mock brains do not.
+        Never raises."""
+        try:
+            from alan.config import get_properties
+
+            if not text or not get_properties().llm.speculative_judge:
+                return
+            start = getattr(self._brain_for(session), "speculate_judge", None)
+            if callable(start):
+                start(session, text)
+        except Exception as err:  # noqa: BLE001 - the turn judges as usual
+            _log(logging.WARNING, "[speculative-judge] not started", {"error": type(err).__name__})
+
     @property
     def mp(self):
         from alan.services.alan.alan_mixpanel_service import AlanMixpanelService

@@ -34,7 +34,7 @@ import uuid
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Any, Optional, TypedDict
+from typing import Any, Callable, Optional, TypedDict
 
 from sqlalchemy import select
 
@@ -109,6 +109,9 @@ from alan.services.alan.brain.interview_tuning import (
     stage_followup_budget,
     tuning_limit,
 )
+from alan.services.alan.brain.speculative_judge import Run as SpeculativeRun
+from alan.services.alan.brain.speculative_judge import key_of as speculative_key
+from alan.services.alan.brain.speculative_judge import speculative_judges
 from alan.services.alan.brain.m4_v13_ack_planner import (
     M4V13AckDirectives,
     M4V13AckResult,
@@ -346,6 +349,11 @@ _WHAT_IF_KEY = "_whatIf:"  # per stage: its what-if was asked (what_if.py)
 _PROBE_PICK_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="alan-probe-pick")
 # How long a turn waits for a pick that was started before the live writer asks instead.
 _PROBE_PICK_WAIT_S = 20.0
+# The speculative judge (ALAN_LLM_SPECULATIVE_JUDGE): its own small pool, so a run
+# never takes a worker a request needs, and how long a turn waits for a matching
+# run that has not finished (it started earlier than a fresh call would).
+_SPECULATIVE_JUDGE_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="alan-spec-judge")
+_SPECULATIVE_JUDGE_WAIT_S = 20.0
 _EVIDENCE_KEY = "_evidence:"  # per-stage evidence ledger (list of established parts)
 # After this many "I don't know" answers in a row the optional stages go.
 DONT_KNOW_SHORTEN_AFTER = 3
@@ -649,83 +657,30 @@ class BrainOrchestrator:
             #   transcript / mentions / recall / re-pose lines, so that block and
             #   its per-turn full-transcript read are gone; the payload carries a
             #   short structured tail instead.
-            ack_state: Optional[M4V13AckState] = None if plan_domain else m4_v13_ack_state_from_json(state.ack_state)
+            evaluator_args, ack_state, ack_plan = self._build_evaluator_args(
+                session_id=session_id, plan=plan, state=state, current_stage=current_stage,
+                candidate_turn=candidate_turn, last_question_turn=last_question_turn,
+                preloaded_recent_turns=preloaded_recent_turns, candidate_answer=candidate_answer,
+                asked_question=asked_question, track_challenge_id=track_challenge_id,
+                deep_mode=deep_mode, plan_domain=plan_domain, tool_state=tool_state,
+                mark=mark,
+            )
             if ack_state is not None:
                 # Written onto `state` now: every return path below persists this
                 # same object, and record/promote mutate it in place.
                 state.ack_state = ack_state
-            ack_plan: Optional[M4V13AckDirectives] = (
-                plan_m4_v13_ack(
-                    {
-                        "answer": candidate_answer,
-                        "stageId": current_stage_id,
-                        "state": ack_state,
-                        "sessionId": session_id,
-                    }
+            speculated = self._take_speculative_judge(session_id, evaluator_args)
+            if speculated is not None:
+                fast, spec_pick = speculated
+                if spec_pick is not None:
+                    probe_future = Future()
+                    probe_future.set_result(spec_pick)
+                mark("brain.advance.speculativeJudgeUsed", {"pickReady": spec_pick is not None})
+            else:
+                probe_future = self._start_probe_pick(
+                    session_id, plan, current_stage, current_stage_id, candidate_answer, track_challenge_id,
                 )
-                if ack_state is not None
-                else None
-            )
-            compact_context = (
-                self._build_compact_context(session_id, current_stage, plan, preloaded_recent_turns, candidate_turn)
-                if plan_domain
-                else ""
-            )
-            mark(
-                "brain.advance.buildCompactContext",
-                {
-                    "contextLen": len(compact_context),
-                    "preloadedTurns": bool(preloaded_recent_turns),
-                    "track": "domain" if plan_domain else "general",
-                },
-            )
-            # consecutive_protected_topic_count is a REAL counter (pv2.4 aliased
-            # it to consecutive_off_topic_count), passed pre-increment so M4's
-            # ">= 2 AND current turn" 3-strike rule reads prior turns only.
-            evaluator_args: dict = {
-                "sessionId": session_id,
-                "compactContext": compact_context,
-                "question": asked_question,
-                "answer": candidate_answer,
-                "trackChallengeId": track_challenge_id,
-                "stageId": current_stage_id,
-                "depthRemaining": self._remaining_depth(state, current_stage, deep_mode),
-                "consecutiveMetaCount": state.consecutive_meta_count or 0,
-                "consecutiveProtectedTopicCount": state.consecutive_protected_topic_count or 0,
-                # Domain track: swaps the prompt key and the user message to the M4
-                # domain INPUT contract — the stage's evidence bar plus the ack
-                # shape chosen for this turn.
-                "domain": {**plan_domain, "hiringPolicy": DEFAULT_DOMAIN_HIRING_POLICY} if plan_domain else None,
-                "targetClaim": current_stage.get("targetClaim"),
-                "evidenceObjective": current_stage.get("evidenceObjective"),
-                "minimumSufficientEvidence": current_stage.get("minimumSufficientEvidence"),
-                "scopeIn": current_stage.get("scopeIn"),
-                "scopeOut": current_stage.get("scopeOut"),
-            }
-            if plan_domain:
-                evaluator_args["ackDirectives"] = plan_domain_ack(
-                    {
-                        "stageId": current_stage_id,
-                        "stageIdx": state.stage_idx,
-                        "globalFollowupCount": state.global_followup_count,
-                    },
-                    improved=_improved_fidelity(),
-                )
-                evaluator_args["toolSlots"] = current_stage.get("toolSlots")
-                # Object.values order (array-index keys first, then insertion).
-                evaluator_args["ruledOutTools"] = [r["jobTool"] for r in js_object_values(tool_state["ruledOut"])]
-            # General track: the M4 v13 payload fields.
-            if ack_plan is not None:
-                evaluator_args["ackPlan"] = ack_plan
-                evaluator_args["nextPrimaryQuestion"] = self._peek_next_primary_question(plan, state.stage_idx)
-                evaluator_args["conversationTail"] = self._conversation_tail_entries(
-                    preloaded_recent_turns,
-                    [candidate_turn.id, last_question_turn.id if last_question_turn is not None else None],
-                )
-            probe_future = self._start_probe_pick(
-                session_id, plan, current_stage, current_stage_id, candidate_answer, track_challenge_id,
-            )
-            fast = self.evaluator.evaluate_fast(evaluator_args)  # type: ignore[arg-type]
+                fast = self.evaluator.evaluate_fast(evaluator_args)  # type: ignore[arg-type]
             fast_eval = fast["evaluation"]
             # General track: run the v13 safety overrides + validator over the ack
             # the model wrote, and open this turn's ack-rhythm record. The record
@@ -2129,38 +2084,248 @@ class BrainOrchestrator:
             logger.warning("[BrainOrchestrator] what-if skipped %s", {"error": type(err).__name__})
             return None
 
+    def _build_evaluator_args(
+        self,
+        *,
+        session_id: str,
+        plan: dict,
+        state: AlanInterviewState,
+        current_stage: dict,
+        candidate_turn: AlanInterviewTurn,
+        last_question_turn: Optional[AlanInterviewTurn],
+        preloaded_recent_turns: Optional[list[AlanInterviewTurn]],
+        candidate_answer: str,
+        asked_question: str,
+        track_challenge_id: Optional[int],
+        deep_mode: bool,
+        plan_domain: Any,
+        tool_state: dict,
+        mark: Optional[Callable[[str, Optional[dict]], None]] = None,
+    ) -> tuple[dict, Optional[M4V13AckState], Optional[M4V13AckDirectives]]:
+        """Everything the live judge is sent for one answer, and the ack state and
+        ack plan it was derived from. Reads only: nothing is written to `state`
+        (the caller stores the returned ack state), so the speculative judge
+        (`speculate_judge`) can build exactly what the real turn will send."""
+        current_stage_id: str = current_stage["stageId"]
+        ack_state: Optional[M4V13AckState] = None if plan_domain else m4_v13_ack_state_from_json(state.ack_state)
+        ack_plan: Optional[M4V13AckDirectives] = (
+            plan_m4_v13_ack(
+                {
+                    "answer": candidate_answer,
+                    "stageId": current_stage_id,
+                    "state": ack_state,
+                    "sessionId": session_id,
+                }
+            )
+            if ack_state is not None
+            else None
+        )
+        compact_context = (
+            self._build_compact_context(session_id, current_stage, plan, preloaded_recent_turns, candidate_turn)
+            if plan_domain
+            else ""
+        )
+        if mark is not None:
+            mark(
+                "brain.advance.buildCompactContext",
+                {
+                    "contextLen": len(compact_context),
+                    "preloadedTurns": bool(preloaded_recent_turns),
+                    "track": "domain" if plan_domain else "general",
+                },
+            )
+        # consecutive_protected_topic_count is a REAL counter (pv2.4 aliased
+        # it to consecutive_off_topic_count), passed pre-increment so M4's
+        # ">= 2 AND current turn" 3-strike rule reads prior turns only.
+        evaluator_args: dict = {
+            "sessionId": session_id,
+            "compactContext": compact_context,
+            "question": asked_question,
+            "answer": candidate_answer,
+            "trackChallengeId": track_challenge_id,
+            "stageId": current_stage_id,
+            "depthRemaining": self._remaining_depth(state, current_stage, deep_mode),
+            "consecutiveMetaCount": state.consecutive_meta_count or 0,
+            "consecutiveProtectedTopicCount": state.consecutive_protected_topic_count or 0,
+            # Domain track: swaps the prompt key and the user message to the M4
+            # domain INPUT contract — the stage's evidence bar plus the ack
+            # shape chosen for this turn.
+            "domain": {**plan_domain, "hiringPolicy": DEFAULT_DOMAIN_HIRING_POLICY} if plan_domain else None,
+            "targetClaim": current_stage.get("targetClaim"),
+            "evidenceObjective": current_stage.get("evidenceObjective"),
+            "minimumSufficientEvidence": current_stage.get("minimumSufficientEvidence"),
+            "scopeIn": current_stage.get("scopeIn"),
+            "scopeOut": current_stage.get("scopeOut"),
+        }
+        if plan_domain:
+            evaluator_args["ackDirectives"] = plan_domain_ack(
+                {
+                    "stageId": current_stage_id,
+                    "stageIdx": state.stage_idx,
+                    "globalFollowupCount": state.global_followup_count,
+                },
+                improved=_improved_fidelity(),
+            )
+            evaluator_args["toolSlots"] = current_stage.get("toolSlots")
+            # Object.values order (array-index keys first, then insertion).
+            evaluator_args["ruledOutTools"] = [r["jobTool"] for r in js_object_values(tool_state["ruledOut"])]
+        # General track: the M4 v13 payload fields.
+        if ack_plan is not None:
+            evaluator_args["ackPlan"] = ack_plan
+            evaluator_args["nextPrimaryQuestion"] = self._peek_next_primary_question(plan, state.stage_idx)
+            evaluator_args["conversationTail"] = self._conversation_tail_entries(
+                preloaded_recent_turns,
+                [candidate_turn.id, last_question_turn.id if last_question_turn is not None else None],
+            )
+        return evaluator_args, ack_state, ack_plan
+
+    # ── speculative judge (ALAN_LLM_SPECULATIVE_JUDGE) ─────────────────────────
+
+    def speculate_judge(self, session: Any, text: str) -> None:
+        """Called with the answer so far at a pause. When it looks like a finished
+        sentence, start the judge on it in the background, so that by the time the
+        end of the turn is decided the result is already there. Never raises and
+        never writes anything."""
+        try:
+            if not get_properties().llm.speculative_judge:
+                return
+            run = speculative_judges.begin(session.id, text)
+            if run is None:
+                return
+            _SPECULATIVE_JUDGE_POOL.submit(self._run_speculative_judge, session, run)
+        except Exception as err:  # noqa: BLE001 - the turn judges as usual
+            logger.warning("[speculative-judge] not started %s", {"error": type(err).__name__})
+
+    def _run_speculative_judge(self, session: Any, run: SpeculativeRun) -> None:
+        session_id = session.id
+        try:
+            from alan.services.alan.orchestrator_service import OrchestratorService
+
+            with db_session() as s:
+                has_state = s.execute(
+                    select(AlanInterviewState.id).where(AlanInterviewState.session_id == session_id).limit(1)
+                ).first() is not None
+            if not has_state:
+                run.fail("no state yet")
+                return
+            plan = self._load_plan(session_id)
+            state = self._ensure_state(session_id)
+            stages: list[dict] = plan["stages"]
+            current_stage = stages[state.stage_idx] if 0 <= state.stage_idx < len(stages) else None
+            stage_type = (current_stage or {}).get("stageType")
+            stage_id = (current_stage or {}).get("stageId")
+            if (
+                current_stage is None
+                or state.mode != "waitingForAnswer"
+                or not (stage_type == "substantive" or stage_id in ("opening", "closing"))
+            ):
+                run.fail("not a judged turn")
+                return
+            recent = OrchestratorService._find_recent_turns(session_id, 6)
+            last_question_turn = next((t for t in recent if t.role == TurnRole.INTERVIEWER.value), None)
+            if last_question_turn is None:
+                run.fail("no question on record")
+                return
+            answer = js_trim(run.text)
+            # Stands in for the candidate turn the real advance builds: never saved.
+            candidate_turn = AlanInterviewTurn(
+                id=str(uuid.uuid4()), session_id=session_id, role=TurnRole.CANDIDATE.value, content_text=answer,
+            )
+            track_challenge_id = getattr(session, "track_challenge_id", None)
+            args, _ack_state, _ack_plan = self._build_evaluator_args(
+                session_id=session_id, plan=plan, state=state, current_stage=current_stage,
+                candidate_turn=candidate_turn, last_question_turn=last_question_turn,
+                preloaded_recent_turns=recent, candidate_answer=answer,
+                asked_question=js_trim(last_question_turn.content_text or ""), track_challenge_id=track_challenge_id,
+                deep_mode=bool(EVAL_CONFIG["feature_flags"]["deep_followup_enabled"]),
+                plan_domain=domain_context_from_plan(plan), tool_state=_read_tool_state(state),
+            )
+            run.set_key(speculative_key(args))
+            started = _now_ms()
+            fast = self.evaluator.evaluate_fast(args)  # type: ignore[arg-type]
+            pick = None
+            # Only an answer the judge says needs a follow-up gets its pick worked
+            # out ahead; for the rest the real turn never asks for one. A pick not
+            # worked out here is simply made by the turn, as without speculation.
+            verdict = (fast.get("evaluation") or {}) if isinstance(fast, dict) else {}
+            wants_followup = bool(verdict.get("needsFollowup")) \
+                and verdict.get("followupFocus") not in ("relevance", "contradiction") \
+                and verdict.get("answeredQuestion") != "no"
+            job = (self._probe_pick_job(session_id, plan, current_stage, stage_id, answer, track_challenge_id)
+                   if wants_followup else None)
+            if job is not None:
+                try:
+                    pick = job()
+                except Exception as err:  # noqa: BLE001 - the pick then runs after the judge
+                    logger.warning("[speculative-judge] pick failed %s", {"error": type(err).__name__})
+            logger.info("[speculative-judge] ready %s", {
+                "sessionId": session_id, "stageId": stage_id, "words": len(answer.split()),
+                "judgeMs": _now_ms() - started, "pickReady": pick is not None,
+            })
+            run.succeed(fast, pick)
+        except Exception as err:  # noqa: BLE001 - the turn judges as usual
+            logger.warning("[speculative-judge] run failed %s", {"sessionId": session_id, "error": type(err).__name__})
+            run.fail(type(err).__name__)
+
+    def _take_speculative_judge(self, session_id: str, evaluator_args: dict) -> Optional[tuple[Any, Any]]:
+        """The judge result (and the follow-up pick, when worked out) computed
+        from exactly this input, or None: the caller then judges as usual."""
+        try:
+            if not get_properties().llm.speculative_judge:
+                return None
+            waited = _now_ms()
+            run = speculative_judges.take(session_id, speculative_key(evaluator_args), _SPECULATIVE_JUDGE_WAIT_S)
+            if run is None:
+                return None
+            logger.info("[speculative-judge] used %s", {"sessionId": session_id, "waitedMs": _now_ms() - waited})
+            return speculative_judges.result_of(run), run.pick
+        except Exception as err:  # noqa: BLE001 - the turn judges as usual
+            logger.warning("[speculative-judge] could not be used %s", {"error": type(err).__name__})
+            return None
+
+    def _probe_pick_job(
+        self, session_id: str, plan: dict, stage: dict, stage_id: Optional[str], answer: str,
+        track_challenge_id: Optional[int],
+    ) -> Optional[Callable[[], tuple[list[dict[str, str]], Optional[str]]]]:
+        """The prepared-follow-up pick for this answer as a function returning
+        `(recruiter_points, probe or None)`, or None when this is not a
+        recruiter-bank stage in improved mode. The pick needs only the question,
+        the answer and what was asked before, none of which the judge changes."""
+        if not (_improved_fidelity() and _BANK_STAGE_ID.match(stage_id or "") and answer):
+            return None
+        question = _primary(stage) or ""
+        domain = (plan.get("sessionMeta") or {}).get("domain") or ""
+        brain = Container.get(BrainLlmClient)
+
+        def run() -> tuple[list[dict[str, str]], Optional[str]]:
+            points = self._recruiter_points(track_challenge_id, question)
+            asked = list(self._session_history(session_id)["questions"])
+            probe = pick_probe(
+                brain, question=question, answer=answer, domain=domain, asked=asked,
+                session_id=session_id, edited=points,
+            )
+            return points, probe
+
+        return run
+
     def _start_probe_pick(
         self, session_id: str, plan: dict, stage: dict, stage_id: Optional[str], answer: str,
         track_challenge_id: Optional[int],
     ) -> Optional[Future]:
         """Start the prepared-follow-up pick now, beside the live judge, instead of
-        after it. The pick needs only the question, the answer and what was asked
-        before, none of which the judge changes, so on turns that do need a
-        follow-up the model call is already done when the judge returns. On turns
-        that do not, the call was spent for nothing: hence off by default
-        (ALAN_LLM_SPECULATIVE_PROBE_PICK) until measured.
+        after it. On turns that do need a follow-up the model call is already done
+        when the judge returns. On turns that do not, the call was spent for
+        nothing: hence off by default (ALAN_LLM_SPECULATIVE_PROBE_PICK) until
+        measured.
 
-        Returns None (the pick then runs after the judge, as before) when this is
-        not a recruiter-bank stage in improved mode, or the switch is off. The
+        Returns None (the pick then runs after the judge, as before) when the
+        switch is off or this is not a recruiter-bank stage in improved mode. The
         future yields `(recruiter_points, probe or None)` and never raises."""
         try:
-            if not (get_properties().llm.speculative_probe_pick and _improved_fidelity()
-                    and _BANK_STAGE_ID.match(stage_id or "") and answer):
+            if not get_properties().llm.speculative_probe_pick:
                 return None
-            question = _primary(stage) or ""
-            domain = (plan.get("sessionMeta") or {}).get("domain") or ""
-            brain = Container.get(BrainLlmClient)
-
-            def run() -> tuple[list[dict[str, str]], Optional[str]]:
-                points = self._recruiter_points(track_challenge_id, question)
-                asked = list(self._session_history(session_id)["questions"])
-                probe = pick_probe(
-                    brain, question=question, answer=answer, domain=domain, asked=asked,
-                    session_id=session_id, edited=points,
-                )
-                return points, probe
-
-            return _PROBE_PICK_POOL.submit(run)
+            job = self._probe_pick_job(session_id, plan, stage, stage_id, answer, track_challenge_id)
+            return _PROBE_PICK_POOL.submit(job) if job is not None else None
         except Exception as err:  # noqa: BLE001 - the pick then runs after the judge, as before
             logger.warning("[BrainOrchestrator] speculative probe pick not started %s", {"error": type(err).__name__})
             return None
