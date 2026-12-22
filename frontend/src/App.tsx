@@ -19,6 +19,10 @@ const MockSetupPage = lazy(() => import('./pages/local/MockSetupPage'));
 const PracticePage = lazy(() => import('./pages/practice/PracticePage'));
 const PracticeTopicPage = lazy(() => import('./pages/practice/PracticeTopicPage'));
 const PracticeQuestionPage = lazy(() => import('./pages/practice/PracticeQuestionPage'));
+const SqlPracticePage = lazy(() => import('./pages/sql/SqlPracticePage'));
+const SqlPlaygroundPage = lazy(() => import('./pages/sql/SqlPlaygroundPage'));
+const SqlTopicPage = lazy(() => import('./pages/sql/SqlTopicPage'));
+const SqlQuestionPage = lazy(() => import('./pages/sql/SqlQuestionPage'));
 const MockInterview = lazy(() => import('./pages/interview/MockInterview'));
 const LoginPage = lazy(() => import('./pages/local/LoginPage').then(m => ({ default: m.LoginPage })));
 const InvitePage = lazy(() => import('./pages/interview/InvitePage'));
@@ -63,6 +67,10 @@ export const App: React.FC = () => {
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/practice/:topicId" element={<PracticeTopicPage />} />
           <Route path="/practice/:topicId/:questionId" element={<PracticeQuestionPage />} />
+          <Route path="/sql-practice" element={<SqlPracticePage />} />
+          <Route path="/sql-practice/playground" element={<SqlPlaygroundPage />} />
+          <Route path="/sql-practice/:topicId" element={<SqlTopicPage />} />
+          <Route path="/sql-practice/:topicId/:questionId" element={<SqlQuestionPage />} />
           <Route path="/admin/alan/sessions" element={<AlanReviewerSessionList />} />
           <Route path="/admin/alan/sessions/:sessionId" element={<SessionDetailRoute />} />
           <Route path="/admin/alan/monitoring" element={<AlanMonitoring />} />

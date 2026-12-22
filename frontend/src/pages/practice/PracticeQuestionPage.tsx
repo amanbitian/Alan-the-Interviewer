@@ -21,7 +21,7 @@ import { javascript } from '@codemirror/lang-javascript';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useThemeMode } from '@/theme';
 import { CheatsheetView, CompanyChips, DifficultyPill } from './components';
-import { usePracticeProgress } from './progress';
+import { fmtClock, useDeferredSave, usePracticeProgress, useQuestionTimer } from './progress';
 import { TOPIC_BY_ID, loadTopic } from './registry';
 import type { PracticeQuestion, PracticeTopic, Status } from './types';
 
@@ -33,14 +33,6 @@ function starter(q: PracticeQuestion, lang: Lang): string {
     ? `# ${q.title}\n\ndef ${name}():\n    pass\n`
     : `// ${q.title}\n\nfunction ${name.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())}() {\n\n}\n`;
 }
-
-const fmtClock = (s: number) => {
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
-};
 
 export const PracticeQuestionPage: React.FC = () => {
   const { topicId = '', questionId = '' } = useParams();
@@ -56,7 +48,6 @@ export const PracticeQuestionPage: React.FC = () => {
   const [lang, setLang] = useState<Lang>('python');
   const [code, setCode] = useState('');
   const [notes, setNotes] = useState('');
-  const [elapsed, setElapsed] = useState(0);
 
   const meta = TOPIC_BY_ID[topicId];
   const back = (location.state as { from?: string } | null)?.from ?? `/practice/${topicId}?tab=questions`;
@@ -78,14 +69,13 @@ export const PracticeQuestionPage: React.FC = () => {
   const q = index >= 0 && topic ? topic.questions[index] : null;
   const rec = q ? map[q.id] : undefined;
 
-  // Latest values for the unmount / question-change flush.
-  const latest = useRef({ map, q, code, lang });
-  latest.current = { map, q, code, lang };
+  // The newest progress, for saves that run after a delay.
+  const latest = useRef({ map });
+  latest.current = { map };
 
   // Load the saved draft and notes when the question changes.
   useEffect(() => {
     setShowHint(false);
-    setElapsed(0);
     if (!q) return;
     const saved = latest.current.map[q.id];
     const l = (saved?.language as Lang | undefined) ?? 'python';
@@ -95,39 +85,14 @@ export const PracticeQuestionPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q?.id]);
 
-  // Time on the question: count while the tab is visible, save on leave.
-  useEffect(() => {
-    if (!q) return;
-    const id = q.id;
-    let pending = 0;
-    const tick = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        pending += 1;
-        setElapsed((e) => e + 1);
-      }
-    }, 1000);
-    const flush = () => {
-      if (pending > 0) {
-        addSeconds(id, pending);
-        pending = 0;
-      }
-    };
-    const flushTimer = window.setInterval(flush, 15000);
-    return () => {
-      window.clearInterval(tick);
-      window.clearInterval(flushTimer);
-      flush();
-    };
-  }, [q, addSeconds]);
+  const elapsed = useQuestionTimer(q?.id, addSeconds);
+  const { defer, flush } = useDeferredSave(q?.id);
 
-  // Debounced draft save.
-  const saveTimer = useRef<number | null>(null);
   const onCode = useCallback(
     (value: string) => {
       setCode(value);
       if (!q) return;
-      if (saveTimer.current) window.clearTimeout(saveTimer.current);
-      saveTimer.current = window.setTimeout(() => {
+      defer(() => {
         const cur = latest.current.map[q.id];
         const patch: Parameters<typeof update>[1] = {
           code: { ...(cur?.code ?? {}), [lang]: value },
@@ -135,19 +100,14 @@ export const PracticeQuestionPage: React.FC = () => {
         };
         if (!cur || cur.status === 'todo') patch.status = 'attempted';
         update(q.id, patch);
-      }, 600);
+      });
     },
-    [q, lang, update]
-  );
-  useEffect(
-    () => () => {
-      if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    },
-    [q?.id]
+    [q, lang, update, defer]
   );
 
   const switchLang = (next: Lang) => {
     if (!q) return;
+    flush();
     const cur = latest.current.map[q.id];
     // Keep what is in the editor for the language we are leaving.
     update(q.id, { code: { ...(cur?.code ?? {}), [lang]: code }, language: next });
@@ -258,7 +218,7 @@ export const PracticeQuestionPage: React.FC = () => {
           )}
 
           <div className="pr-section-label">Stuck on the approach?</div>
-          <Button type="primary" ghost icon={<BookOutlined />} onClick={() => setSheetOpen(true)}>
+          <Button className="pr-wrap-btn" type="primary" ghost icon={<BookOutlined />} onClick={() => setSheetOpen(true)}>
             Open the {meta.label} cheatsheet
           </Button>
 

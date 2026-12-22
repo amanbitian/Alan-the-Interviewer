@@ -3,17 +3,13 @@
  * module under ./data and load on demand, so the practice chunk stays small
  * until a topic is opened.
  */
-import type { PracticeTopic } from './types';
+import type { PracticeTopic, TopicMeta } from './types';
 
-export interface TopicMeta {
-  id: string;
-  label: string;
-  blurb: string;
-  color: string;
+interface TopicEntry extends TopicMeta {
   load: () => Promise<PracticeTopic>;
 }
 
-const t = (id: string, label: string, color: string, blurb: string, load: () => Promise<{ default: PracticeTopic }>): TopicMeta => ({
+const t = (id: string, label: string, color: string, blurb: string, load: () => Promise<{ default: PracticeTopic }>): TopicEntry => ({
   id,
   label,
   color,
@@ -21,7 +17,7 @@ const t = (id: string, label: string, color: string, blurb: string, load: () => 
   load: () => load().then((m) => m.default),
 });
 
-export const TOPICS: TopicMeta[] = [
+export const TOPICS: TopicEntry[] = [
   t('arrays', 'Arrays', '#3b5bdb', 'Indexing, prefix sums, in-place tricks and matrix walks.', () => import('./data/arrays')),
   t('strings', 'Strings', '#0ca678', 'Parsing, palindromes, anagrams and pattern matching.', () => import('./data/strings')),
   t('loops', 'Loops & Patterns', '#f08c00', 'Nested loops, number patterns and simulation.', () => import('./data/loops')),
@@ -41,7 +37,7 @@ export const TOPICS: TopicMeta[] = [
   t('oop', 'OOP & Design', '#1864ab', 'Class design, SOLID, and low-level design problems.', () => import('./data/oop')),
 ];
 
-export const TOPIC_BY_ID: Record<string, TopicMeta> = Object.fromEntries(TOPICS.map((x) => [x.id, x]));
+export const TOPIC_BY_ID: Record<string, TopicEntry> = Object.fromEntries(TOPICS.map((x) => [x.id, x]));
 
 let all: Promise<PracticeTopic[]> | null = null;
 

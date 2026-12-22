@@ -14,38 +14,15 @@ import { BulbOutlined, CaretRightOutlined, CheckCircleTwoTone, CloseCircleTwoTon
 import CodeMirror, { EditorView } from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
 import { javascript } from '@codemirror/lang-javascript';
-import { StreamLanguage } from '@codemirror/language';
 import { errorMessage } from '@/api/client';
 import { techApi, type TechLanguage, type TechRunResult, type TechState } from '@/api/tech';
+import { sqlLanguage } from '@/lib/sqlLanguage';
 import { useThemeMode } from '@/theme';
 
 const { Text, Title, Paragraph } = Typography;
 
 const SNAPSHOT_DEBOUNCE_MS = 3000;
 const LANG_LABEL: Record<TechLanguage, string> = { python: 'Python', javascript: 'JavaScript', sql: 'SQL' };
-
-// Minimal SQL highlighting (keywords, strings, numbers, comments) without an extra package.
-const SQL_KEYWORDS = new Set((
-  'select from where group by order having limit offset join left right inner outer full cross on using as and or not ' +
-  'in is null like between case when then else end distinct union all intersect except with over partition rows range ' +
-  'asc desc count sum avg min max round coalesce cast substr julianday date strftime exists ifnull nullif ' +
-  'row_number rank dense_rank lag lead first_value last_value'
-).split(' '));
-const sqlLanguage = StreamLanguage.define<null>({
-  name: 'sql',
-  token(stream) {
-    if (stream.eatSpace()) return null;
-    if (stream.match('--')) { stream.skipToEnd(); return 'comment'; }
-    if (stream.match(/^'([^']|'')*'?/)) return 'string';
-    if (stream.match(/^"[^"]*"?/)) return 'variableName';
-    if (stream.match(/^\d+(\.\d+)?/)) return 'number';
-    if (stream.match(/^[A-Za-z_][A-Za-z0-9_]*/)) {
-      return SQL_KEYWORDS.has(stream.current().toLowerCase()) ? 'keyword' : 'variableName';
-    }
-    stream.next();
-    return 'operator';
-  },
-});
 
 const fmt = (v: unknown) => {
   const s = JSON.stringify(v);

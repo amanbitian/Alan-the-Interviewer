@@ -329,6 +329,9 @@ app.include_router(resume_api.router)
 from alan.api import calibration as calibration_api  # noqa: E402 - local addition
 
 app.include_router(calibration_api.router)
+from alan.api import sql_practice as sql_practice_api  # noqa: E402 - local addition
+
+app.include_router(sql_practice_api.router)
 
 
 # ── SPA (frontend/dist) with fallback for non-/api paths ─────────────────────

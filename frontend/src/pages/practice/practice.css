@@ -618,6 +618,12 @@
   border-radius: 99px;
   background: var(--pr-soft);
 }
+.pr-wrap-btn.ant-btn {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+}
 .pr-nav-row {
   display: flex;
   justify-content: space-between;

@@ -16,6 +16,7 @@ import {
   BulbFilled,
   MenuOutlined,
   RocketOutlined,
+  ConsoleSqlOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useThemeMode } from '@/theme';
@@ -33,6 +34,7 @@ const items = [
       { key: '/start', icon: <AudioOutlined />, label: 'Start interview' },
       { key: '/mock-interview', icon: <MessageOutlined />, label: 'Mock Interview' },
       { key: '/practice', icon: <RocketOutlined />, label: 'Coding practice' },
+      { key: '/sql-practice', icon: <ConsoleSqlOutlined />, label: 'SQL practice' },
     ],
   },
   {

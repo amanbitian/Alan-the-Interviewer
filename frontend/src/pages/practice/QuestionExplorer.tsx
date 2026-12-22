@@ -23,7 +23,9 @@ export const QuestionExplorer: React.FC<{
   singleTopic?: boolean;
   /** Return path so the question page can link back to the right tab. */
   from?: string;
-}> = ({ questions, progress, topicLabels, singleTopic, from }) => {
+  /** Section the question pages live under. */
+  basePath?: string;
+}> = ({ questions, progress, topicLabels, singleTopic, from, basePath = '/practice' }) => {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [diff, setDiff] = useState<Difficulty[]>([]);
@@ -63,7 +65,7 @@ export const QuestionExplorer: React.FC<{
     setPage(1);
   };
 
-  const open = (x: PracticeQuestion) => navigate(`/practice/${x.topicId}/${x.id}`, { state: { from } });
+  const open = (x: PracticeQuestion) => navigate(`${basePath}/${x.topicId}/${x.id}`, { state: { from } });
   const random = () => {
     const pool = filtered.filter((x) => (progress[x.id]?.status ?? 'todo') !== 'solved');
     const list = pool.length ? pool : filtered;

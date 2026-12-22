@@ -1,4 +1,4 @@
-/** Shared types for the Coding practice section. */
+/** Shared types for the Coding practice and SQL practice sections. */
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 export type Status = 'todo' | 'attempted' | 'solved';
@@ -43,12 +43,15 @@ export interface Cheatsheet {
   roadmap: string[];
 }
 
-export interface PracticeTopic {
+export interface TopicMeta {
   id: string;
   label: string;
   blurb: string;
   /** Accent colour for the topic card. */
   color: string;
+}
+
+export interface PracticeTopic extends TopicMeta {
   cheatsheet: Cheatsheet;
   questions: PracticeQuestion[];
 }
