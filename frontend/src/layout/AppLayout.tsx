@@ -15,6 +15,7 @@ import {
   BulbOutlined,
   BulbFilled,
   MenuOutlined,
+  RocketOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useThemeMode } from '@/theme';
@@ -31,6 +32,7 @@ const items = [
     children: [
       { key: '/start', icon: <AudioOutlined />, label: 'Start interview' },
       { key: '/mock-interview', icon: <MessageOutlined />, label: 'Mock Interview' },
+      { key: '/practice', icon: <RocketOutlined />, label: 'Coding practice' },
     ],
   },
   {

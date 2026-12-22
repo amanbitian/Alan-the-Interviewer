@@ -16,6 +16,9 @@ const ResumeScorer = lazy(() => import('./pages/local/resume/ResumeScorerPage'))
 const HealthPage = lazy(() => import('./pages/local/HealthPage').then(m => ({ default: m.HealthPage })));
 const StartInterviewPage = lazy(() => import('./pages/local/StartInterviewPage').then(m => ({ default: m.StartInterviewPage })));
 const MockSetupPage = lazy(() => import('./pages/local/MockSetupPage'));
+const PracticePage = lazy(() => import('./pages/practice/PracticePage'));
+const PracticeTopicPage = lazy(() => import('./pages/practice/PracticeTopicPage'));
+const PracticeQuestionPage = lazy(() => import('./pages/practice/PracticeQuestionPage'));
 const MockInterview = lazy(() => import('./pages/interview/MockInterview'));
 const LoginPage = lazy(() => import('./pages/local/LoginPage').then(m => ({ default: m.LoginPage })));
 const InvitePage = lazy(() => import('./pages/interview/InvitePage'));
@@ -57,6 +60,9 @@ export const App: React.FC = () => {
           <Route path="/" element={<Navigate to="/admin/alan/sessions" replace />} />
           <Route path="/start" element={<StartInterviewPage />} />
           <Route path="/mock-interview" element={<MockSetupPage />} />
+          <Route path="/practice" element={<PracticePage />} />
+          <Route path="/practice/:topicId" element={<PracticeTopicPage />} />
+          <Route path="/practice/:topicId/:questionId" element={<PracticeQuestionPage />} />
           <Route path="/admin/alan/sessions" element={<AlanReviewerSessionList />} />
           <Route path="/admin/alan/sessions/:sessionId" element={<SessionDetailRoute />} />
           <Route path="/admin/alan/monitoring" element={<AlanMonitoring />} />
