@@ -1,0 +1,210 @@
+TOPIC Databases and caching | #2f9e44 | Choosing a database, indexes, copies, shards and caches.
+SHORT Data is the hardest part to change later. Pick a database for the questions you will ask it, and keep a cache for the answers you give again and again.
+LIKE A library. The shelves are the database, the catalogue is the index, and the books on the desk that everyone asks for are the cache.
+== SQL or NoSQL?
+Start with SQL, for example PostgreSQL. Choose something else when you have a clear reason.
+ROWS Type | Good at | Example use
+| SQL (PostgreSQL) | Links between tables, correct transactions | Orders, payments, users
+| Key-value (Redis) | Very fast lookup by one key | Sessions, counters, cache
+| Document (MongoDB) | Records with changing shape | Product details
+| Wide column (Cassandra) | Huge amounts of writes | Messages, sensor data
+| Search (Elasticsearch) | Finding words in text | Product search
+== Indexes: find without reading everything
+Without an index the database looks at every row. An index is a sorted list that points to the rows, so it can jump to the right place.
+DIAG array | Ana,Ben,Cleo,Dan,Eva,Finn,Gus | hi=3; start=0; middle=3; end=6 | A sorted index: look in the middle, then throw half away
+CODE
+def rows_read(table, wanted, index=False):
+    if not index:
+        return table.index(wanted) + 1          # one row after another
+    low, high, steps = 0, len(table) - 1, 0
+    while low <= high:
+        steps += 1
+        middle = (low + high) // 2
+        if table[middle] == wanted:
+            return steps
+        if table[middle] < wanted:
+            low = middle + 1
+        else:
+            high = middle - 1
+END
+RUN rows_read(list(range(1_000_000)), 999_999) == 1000000
+RUN rows_read(list(range(1_000_000)), 999_999, index=True) == 20
+WARN An index makes reading faster and writing slower, because each write must also change the index. Add indexes for the queries you really run.
+== Copies and shards
+ROWS Idea | What it does | Helps with
+| Replica | A full copy on another machine | More reading, and safety
+| Shard | Each machine keeps a part of the rows | More writing, and more data
+DIAG graph | Writes>Main Main>Copy_1 Main>Copy_2 | pos=Writes:0:0.5,Main:1.7:0.5,Copy_1:3.6:0,Copy_2:3.6:1; hi=Main | Replicas: write to one, read from many
+DIAG graph | Users_A-H>Shard_1 Users_I-P>Shard_2 Users_Q-Z>Shard_3 | pos=Users_A-H:0:0,Users_I-P:0:1,Users_Q-Z:0:2,Shard_1:2.4:0,Shard_2:2.4:1,Shard_3:2.4:2; hi=Shard_1,Shard_2,Shard_3 | Shards: each machine keeps some users
+TIP Use replicas first. Sharding is hard to undo, and queries over all shards are slow.
+== Caching
+A cache keeps an answer for a while, so you do not work it out again. The usual way is called cache-aside.
+DIAG flow | look in the cache > not there? read the database > store it with a time limit > next time it is fast | | Cache-aside
+CODE
+class Cache:
+    def __init__(self, load, seconds):
+        self.load, self.seconds = load, seconds
+        self.kept, self.database_reads = {}, 0
+
+    def get(self, key, now):
+        value, until = self.kept.get(key, (None, 0))
+        if now < until:
+            return value                        # still fresh
+        self.database_reads += 1
+        value = self.load(key)
+        self.kept[key] = (value, now + self.seconds)
+        return value
+
+def demo():
+    cache = Cache(lambda key: key.upper(), seconds=60)
+    for second in (0, 10, 59, 61):
+        cache.get("price", second)
+    return cache.database_reads
+END
+RUN demo() == 2
+Four questions, but only two reach the database: the first one, and the one after the time limit.
+
+### SQL or NoSQL for an online shop? | E | Databases | 15
+ASK Which database do you choose for the orders of an online shop, and why?
+HINT What happens if the payment is saved but the order is not?
+- Orders belong to users, products and payments. That is a good fit for tables with links.
+- Paying and reducing the stock must happen together or not at all. SQL transactions do that.
+- One SQL server handles thousands of orders per second. Most shops never need more.
+- Other data can go elsewhere: product search in a search engine, carts in Redis.
+ROWS Data | Store | Reason
+| Orders, payments | PostgreSQL | Must be correct
+| Shopping cart | Redis | Changes often, short life
+| Product search | Elasticsearch | Finds words and typos
+SAY I use PostgreSQL for orders, because a payment and a change in stock have to succeed or fail together. I would add a search engine for product search and Redis for carts, but the order itself stays in SQL.
+WATCH Saying "NoSQL because it scales". Say which number SQL cannot handle.
+NEXT What would make you move the orders to several databases?
+
+### How does an index make a query fast? | E | Indexes | 10
+ASK A query on 50 million rows takes 20 seconds. With an index it takes 5 milliseconds. What happened?
+HINT How do you find a name in a phone book?
+- Without an index, the database reads all 50 million rows.
+- An index is a sorted tree. Each step rules out most of what is left.
+- For 50 million rows it needs only about 4 steps, because each node has hundreds of branches.
+- The price: more disk space, and every insert must update the index too.
+DIAG ntree | root(A–H(A–C,D–H*),I–Z(I–P,Q–Z)) | | From the top to the right page in a few steps
+SAY The index is a sorted tree that points to the rows. Instead of reading 50 million rows, the database follows about four steps down the tree. In return each write also has to update the index, so I only index the columns I search by.
+WATCH An index on (city, age) does not help a search by age alone. The order of the columns matters.
+NEXT Why does the database sometimes ignore your index?
+
+### Cache-aside, write-through, write-back | M | Caching | 15
+ASK Compare the three usual ways to use a cache.
+HINT Who writes to the database, and when?
+- Cache-aside: your program looks in the cache, and reads the database if it is not there.
+- Write-through: every write goes to the cache and the database at once.
+- Write-back: writes go to the cache, and to the database later.
+ROWS Way | Good | Bad
+| Cache-aside | Simple, keeps only what is used | First read is slow, data can be old
+| Write-through | Cache is always up to date | Writes are slower
+| Write-back | Very fast writes | A crash loses data
+SAY My default is cache-aside with a time limit, and I delete the key when the data changes. Write-through is good when reading old data is a problem. I use write-back only for data I can afford to lose, like view counters.
+WATCH Changing the key in the cache instead of deleting it. Two writers at once can leave the wrong value there.
+NEXT In which order do you update the database and delete the key?
+
+### A cached value expires and the database falls over | M | Caching,Reliability | 20
+ASK Your start page is cached for 5 minutes. When it expires, 10,000 users hit the database at once. What is this called, and how do you prevent it?
+HINT Only one of the 10,000 needs to do the work.
+- It is called a cache stampede (or thundering herd).
+- Let one request rebuild the value and make the others wait, or give them the old value.
+- Refresh popular keys before they expire.
+- Add a random part to each time limit, so keys do not all expire together.
+DIAG flow | key expires > one request gets the lock > others get the old value > new value is stored | | One worker, many readers
+SAY That is a cache stampede. I give the rebuild to one request with a lock, and serve the old value to the rest for a few seconds. I also spread the expiry times by a random 10 percent.
+WATCH A longer time limit alone. It makes the problem rarer, not smaller.
+NEXT What if the one request that holds the lock crashes?
+
+### Why can a user not see their own comment? | M | Replication,Consistency | 15
+ASK You write to the main database and read from a copy. A user posts a comment, reloads the page, and it is not there. Why? How do you fix it?
+HINT How long does it take until the copy knows about it?
+- The copy is a little behind. This is called replication lag.
+- The write is safe on the main database, but the read came too early.
+- Fix 1: after a write, read this user's data from the main database for a few seconds.
+- Fix 2: show the new comment in the browser at once.
+DIAG intervals | 0-2:write_to_main 2-6:copying 3-4:user_reads* 6-9:copy_is_ready | plain=1 | The user reads before the copy is ready
+SAY The read went to a replica that was not up to date yet. I would send reads of a user who has just written something to the main database for a few seconds. Everyone else can still read from the copies.
+WATCH Sending all reads to the main database again. Then the copies are useless.
+NEXT How do you find out how far behind a copy is?
+
+### How do you choose a shard key? | H | Sharding | 25
+ASK Your messages no longer fit on one database. You split them over 16 machines. What do you split them by?
+HINT You want equal parts, and the usual question should need only one machine.
+- Look at the most common query: "show the messages of this chat".
+- Split by chat id. Then one chat is on one machine, and that query asks only one.
+- Split by date looks nice, but today's machine gets all the writes.
+- Use a hash of the key to spread the chats evenly.
+- Plan for growth: make many small logical parts (for example 1,024) and move those between machines.
+ROWS Split by | Common query | Load
+| Date | Asks a few machines | All writes hit one machine
+| User | A chat has many users: asks many | Even
+| Chat id (hashed) | Asks one machine | Even, except for huge chats
+SAY I shard by a hash of the chat id, because the main query is to read one chat. The load is spread evenly and one query asks one machine. I start with 1,024 logical shards on 16 machines, so I can move shards later without splitting data again.
+WATCH Using `hash(key) % 16`. When you add machine 17, almost all data has to move.
+NEXT One chat has 5 million members. What do you do with it?
+
+### What is a transaction, and what is ACID? | E | Transactions | 15
+ASK Explain ACID with a money transfer from Ana to Ben.
+HINT What could go wrong between "take from Ana" and "give to Ben"?
+- Atomic: both changes happen, or none.
+- Consistent: the rules still hold afterwards, for example no balance below zero.
+- Isolated: two transfers at the same time do not disturb each other.
+- Durable: once it says "done", a power cut does not undo it.
+DIAG flow | begin > Ana −50 > Ben +50 > commit | | A crash before commit undoes everything
+SAY A transaction groups several changes into one step. For a transfer, taking the money and giving it must both happen or both not happen. If the server dies in the middle, the database rolls back, and no money is lost.
+WATCH A transaction does not protect a call to another service. If you call a payment provider inside it, a rollback does not take the payment back.
+NEXT What is a deadlock, and how do you avoid it?
+
+### Store files: in the database or not? | E | Storage | 10
+ASK Users upload photos and PDFs. Where do you keep them?
+HINT What is a database good at? Is a 5 MB photo one of those things?
+- Put the file in object storage, for example S3. It is cheap and has almost no limit.
+- Keep only the address, the owner and the size in the database.
+- Let the browser upload directly with a signed link, so the file does not go through your server.
+- Serve popular files from a CDN, close to the user.
+DIAG flow | browser asks for a link > server signs it > browser uploads to storage > server saves the address | | The file never passes your server
+SAY Files go to object storage and the database keeps the address. The browser uploads directly with a signed link that is valid for a few minutes. That keeps my servers and my database small.
+WATCH Making the storage public. Anyone who guesses the address can read every file.
+NEXT How do you delete files that nobody uses any more?
+
+### Copy the data or link to it? | M | Data modeling | 15
+ASK An order shows the customer's address. The customer moves. What should the old order show?
+HINT Is the address on the order "now" or "then"?
+- The old order must show where the parcel went. So copy the address into the order.
+- The profile keeps the current address.
+- Copy what was true at a moment: price, address, terms of the contract.
+- Link to what should always be current, like the customer's name on the login page.
+ROWS Data | Copy or link | Why
+| Price in an order | Copy | It must not change later
+| Product photo | Link | The newest one is fine
+| CV used for an interview | Copy | The result must fit what was read
+SAY I copy facts that belong to a moment. If I linked to the live profile, old orders would change by themselves. The copy costs a little space and gives a correct history.
+WATCH Calling every copy bad because of "no duplicates". A snapshot is a different fact from the current value.
+NEXT The customer wants the old address deleted. What do you do with the orders?
+
+### Let the database protect the rule | M | Data modeling,Concurrency | 15
+ASK "Each user has only one active subscription." Your code checks it first, then inserts. Some users have two. Why?
+HINT Two requests arrive in the same millisecond.
+- Both ask "is there one?", both get "no", both insert.
+- A check in code cannot see the other request.
+- Put a unique rule into the database. The second insert then fails.
+- Catch that error and return the subscription that exists.
+DIAG intervals | 0-4:A_checks:_none 1-5:B_checks:_none 5-8:A_inserts 6-9:B_inserts* | plain=1 | Both checks happen before the first insert
+SAY Between the check and the insert there is a gap, and another request fits into it. A unique index closes the gap, because the database checks and writes in one step. In code I handle the error as "already done".
+WATCH Adding a lock in the program. It does not help once you have two servers.
+NEXT How do you add the unique rule when double rows already exist?
+
+### A log table grows by millions of rows a month | M | Operations,Storage | 20
+ASK Your table with request logs has 400 million rows. Queries and backups are slow. What do you do?
+HINT How old is the oldest row that someone really reads?
+- Decide how long you need the full data, for example 30 days.
+- Split the table by month. Dropping a month is then instant, deleting row by row is not.
+- Move old months to cheap storage as compressed files.
+- Keep daily totals for ever. They are tiny and answer most questions.
+- Store big texts outside of the table.
+DIAG flow | last 30 days: table > up to 1 year: cheap files > after that: only totals | | The older, the cheaper
+SAY I agree on how long the full rows are needed and split the table by month. Old months move to object storage, and dropping one takes a second. Daily totals stay for the reports.
+WATCH `DELETE FROM logs WHERE ...` over 100 million rows. It locks, fills the log of the database and takes hours.
+NEXT How do you split the table while the application is running?

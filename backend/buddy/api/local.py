@@ -365,7 +365,10 @@ def create_assignment_invite(trackChallengeId: int, user: dict = Depends(require
     The link is shown once; only its hash is stored."""
     from buddy.invites import create_invite
 
-    return respond_raw(create_invite(trackChallengeId, created_by=user.get("userId")))
+    from buddy.services.buddy import invite_preparation
+
+    invite = create_invite(trackChallengeId, created_by=user.get("userId"))
+    return respond_raw({**invite, "preparation": invite_preparation.request(trackChallengeId)})
 
 
 @router.delete("/assignments/{trackChallengeId}/invite")
@@ -1093,6 +1096,14 @@ def session_audio_timing_view(sessionId: str, user: dict = Depends(require_admin
     from buddy.services.buddy.local_turn_timing_service import session_audio_timing
 
     return respond_raw({**session_audio_timing(sessionId), "stt": _stt_status()})
+
+
+@router.get("/sessions/{sessionId}/technical_problems")
+def session_technical_problems_view(sessionId: str, user: dict = Depends(require_admin)):
+    """Microphone and voice failures during the interview, for the reviewer."""
+    from buddy.services.buddy.technical_problems import session_problems
+
+    return respond_raw(session_problems(sessionId))
 
 
 # ── jobs ─────────────────────────────────────────────────────────────────────

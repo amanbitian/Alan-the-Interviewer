@@ -45,6 +45,8 @@ LOCAL_EXTRA_ROUTES = {
     # Device-check speech test and per-reply audio timing (local audio path).
     ("POST", "/api/buddy/sessions/:sessionId/speech_check"),
     ("POST", "/api/buddy/sessions/:sessionId/turn_timing"),
+    # Microphone and voice failures seen by the browser.
+    ("POST", "/api/buddy/sessions/:sessionId/technical_problem"),
 }
 
 SCHEMA_MODULES = [

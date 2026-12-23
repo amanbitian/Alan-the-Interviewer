@@ -1,0 +1,233 @@
+TOPIC LLMs in production | #495057 | Testing, cost, speed, safety and watching it live.
+SHORT A demo works once. A product must work every day, for everyone, at a price you can pay. The work is in tests, limits and watching what happens.
+LIKE Cooking a good dish for friends is easy. Running a restaurant is different: the dish must taste the same every day, arrive fast, make nobody ill, and earn money.
+== Test before you change
+Collect examples with the right answer. Run each new prompt or model on all of them.
+DIAG flow | real cases with answers > run old and new > compare > read what got worse > decide | | The same way for prompts and for models
+CODE
+def compare(right, old, new):
+    score = lambda got: sum(a == b for a, b in zip(right, got))
+    worse = [i for i, r in enumerate(right) if old[i] == r != new[i]]
+    return {"old": score(old), "new": score(new), "worse": worse}
+END
+RUN compare(["a", "b", "c", "d"], ["a", "x", "c", "x"], ["a", "b", "x", "d"]) == {'old': 2, 'new': 3, 'worse': [2]}
+The new version is better in total, but case 2 got worse. Read that case before you decide.
+ROWS How to score | Good for | Weak point
+| Exact match | Categories, numbers | Does not work for free text
+| A rule in code | Format, length, forbidden words | Sees only what you thought of
+| Another model | Free text | Must be checked against people
+| People | The truth | Slow and expensive
+== What does it cost?
+CODE
+def per_month(requests_per_day, tokens_in, tokens_out, price_in, price_out):
+    one = (tokens_in * price_in + tokens_out * price_out) / 1_000_000
+    return round(one * requests_per_day * 30)
+END
+RUN per_month(10_000, 3000, 400, 3, 15) == 4500
+RUN per_month(10_000, 1000, 400, 3, 15) == 2700
+In this example, a prompt with 2,000 fewer tokens saves 1,800 dollars a month.
+ROWS Way to save | How much work
+| Shorter prompt, fewer pieces from RAG | Small
+| Cache the fixed start of the prompt | Small
+| Small model for easy requests | Medium
+| Run it at night in batches | Medium
+| Own model on own machines | Large
+== How to feel fast
+DIAG intervals | 0-3:wait* 3-20:words_appear 0-20:wait_without_streaming | plain=1 | With streaming, the user starts to read after 3 seconds, not after 20
+TIP Show the answer while it is written. The total time is the same, but it feels much faster.
+== Three nets for safety
+DIAG flow | check the question > model with clear rules > check the answer > user | | Do not trust one net alone
+ROWS Net | Catches
+| Before | Too long, secrets, clear abuse
+| Prompt | Off-topic, wrong tone
+| After | Wrong format, private data, a promise you cannot keep
+== When the model is down
+CODE
+def ask(models, question):
+    for name, call in models:
+        try:
+            return name, call(question)
+        except Exception:
+            continue                              # try the next one
+    return "none", "Please try again in a minute."
+
+def broken(question):
+    raise TimeoutError
+END
+RUN ask([("main", broken), ("backup", lambda q: "Hi!")], "Hello") == ('backup', 'Hi!')
+RUN ask([("main", broken)], "Hello") == ('none', 'Please try again in a minute.')
+WARN Test the backup model with your prompts before you need it. A prompt that works on one model can fail on another.
+
+### How do you know a new prompt is better? | E | Evaluation | 15
+ASK A colleague changed the prompt and says: "It feels much better now." What do you do?
+HINT Feeling is based on three examples. What do you need?
+- Take 50 to 200 real cases with a right answer, also hard and strange ones.
+- Run the old and the new prompt on all of them.
+- Compare the totals, and read each case that got worse.
+- Set the rule before you look: for example, better in total and no new mistake in the important cases.
+- Go live with a small part of the users first.
+ROWS | Old | New
+| Correct | 82 of 100 | 88 of 100
+| Got better | | 10
+| Got worse | | 4: read them all
+SAY I run both versions on the same set of real cases. 88 instead of 82 correct sounds good, but I read the four that got worse. If one of them is important, the prompt is not ready. Then I release it to a small share of users.
+WATCH Changing the prompt until the test set is perfect. Keep some cases that you do not look at.
+NEXT Is 88 against 82 out of 100 a real difference, or luck?
+
+### Can a model judge another model? | M | Evaluation,LLM judge | 20
+ASK You want to score 10,000 answers per day. You use a model as the judge. How do you make sure it is fair?
+HINT Who judges the judge?
+- Let people score about 100 answers, and compare the judge with them.
+- Ask for clear yes or no questions: "Is each fact in the source?" Not: "How good is it from 1 to 10?"
+- Judges like long answers, and the first of two. So swap the order and ask again.
+- Let it give the reason first, then the score.
+- Check it again when you change the judge model.
+ROWS Known weakness | What helps
+| Likes the first answer | Ask twice, swapped
+| Likes long answers | Say that length does not count
+| Likes its own style | Use a different model as the judge
+SAY I trust the judge only after I compared it with people on about 100 answers. I give it narrow yes or no questions and swap the order in comparisons. If people agree with each other in 90 percent of cases and the judge agrees with them in 88, that is good enough.
+WATCH Using scores from 1 to 10 without a description. A 7 means something different each time.
+NEXT People do not agree with each other. What does that tell you?
+
+### Cut the cost in half | M | Cost | 20
+ASK Your LLM bill is 20,000 dollars a month. Your boss wants half. Where do you start?
+HINT First find out what the money is spent on.
+- Measure the cost per feature. Often one feature makes up most of it.
+- Shorten the input: fewer pieces from RAG, old chat as a summary.
+- Put the fixed part first and use prompt caching.
+- Send easy requests to a small model, and only the hard ones to the big one.
+- Limit the length of answers. Output is the expensive part.
+- Work that is not urgent goes into the cheaper batch mode.
+- Check the quality with your test set after each step.
+DIAG graph | Request>Easy? Easy?>Small_model:80% Easy?>Big_model:20% | pos=Request:0:0.6,Easy?:1.7:0.6,Small_model:4:0,Big_model:4:1.2; hi=Easy? | Most requests do not need the big model
+SAY I first look at which feature costs the most. Then I shorten the prompts and turn on caching, because that does not touch the quality much. The biggest step is usually a small model for the easy 80 percent. After every step I run my tests, so we save money and not quality.
+WATCH Changing to a cheaper model for everything without a test.
+NEXT How do you decide if a request is easy?
+
+### Make a slow assistant feel fast | M | Latency | 15
+ASK Your assistant needs 12 seconds for an answer. Users leave. What do you do?
+HINT Which part takes 12 seconds? Measure before you change something.
+- Measure each step: search, model start, writing, tools.
+- Stream the answer, so the first words come after 1 to 2 seconds.
+- Ask for shorter answers. The time depends on the number of words.
+- Do independent steps at the same time, for example two searches.
+- Shorten the prompt and cache its start.
+- Show what is happening: "Looking at your orders..."
+ROWS Step | Before | After
+| Search | 2 s | 1 s: two at once
+| First word | 3 s | 1 s: shorter prompt
+| Writing | 7 s | 4 s: shorter answer
+SAY I measure the steps first. Streaming brings the first words to about two seconds, and that is what users feel. Then I run the searches in parallel and ask for shorter answers. In total it goes from 12 to 6 seconds.
+WATCH Looking only at the average. Look at the slowest 5 percent too.
+NEXT Your code must check the full answer before the user sees it. Can you still stream?
+
+### Protect private data | M | Privacy,Security | 20
+ASK Your app sends customer texts to a model of another company. What do you have to think about?
+HINT Follow the text. Where does it go, who keeps it, and for how long?
+- Send only what is needed. Replace names and card numbers with marks like [NAME_1].
+- Read the contract: is the data used for training? Where are the servers? How long is it kept?
+- Your own logs are a risk too. They contain the same texts.
+- Tell the users, and delete their data everywhere if they ask.
+- If nothing may leave the company, run an open model on your own machines.
+DIAG flow | text > remove private data > model > put it back > user | | The provider never sees the name
+ROWS Where | Often forgotten
+| Provider | How long it is kept
+| Your logs | Full prompts, for years
+| Search index | Pieces of deleted documents
+SAY I send as little as possible and mask names and numbers before the call. I check the contract for training, place and storage time. My own logs get the same care: short storage and limited access. For very sensitive data I would run a model on our own servers.
+WATCH Masking only what you send. If the logs keep the full text, nothing is won.
+NEXT A user asks you to delete all their data. Where do you look?
+
+### Run your own model or use an API? | M | Serving | 20
+ASK When is it worth it to run an open model yourself?
+HINT A graphics card costs the same at night, when nobody asks.
+- An API needs no work, scales, and gives you the best models. You pay per token.
+- Your own model costs a fixed price per month, busy or not.
+- It pays off with a high and steady load, or when data may not leave the company.
+- You also need people to run it: updates, failures, new models.
+- A small model that is made for one task can be enough.
+ROWS | API | Own machines
+| Cost | Per token | Fixed, also at night
+| Quality | The best models | Good, one step behind
+| Data | Goes to the provider | Stays with you
+| Work | Little | Much
+DIAG bars | 2,5,9,14 | hi=3 | API cost grows with use. Own machines cost about the same each month
+SAY I start with an API, because I do not know yet if the product works. I move to my own model when the load is high and steady, or when the data must stay with us. In the calculation I include the people who run it, not only the graphics cards.
+WATCH Comparing the token price with a card that is 100 percent busy. In real life it is often 20 percent.
+NEXT How many users can one graphics card serve? What does it depend on?
+
+### What do you watch in production? | E | Monitoring | 15
+ASK Your LLM feature is live. No errors in the log. Users complain anyway. What did you not watch?
+HINT A wrong answer has status 200.
+- Normal numbers: errors, time to the first word, total time, cost per request.
+- Quality: score a sample of answers each day, with people or a tested judge.
+- What users do: thumbs down, asking the same thing again, asking for a person.
+- Save the prompt version and the model with each answer, so you can find the change.
+- Look at 20 real chats each week yourself. It teaches more than a dashboard.
+DIAG flow | answers > take a sample > score > line goes down? > which version? > fix or go back | | Quality needs its own alarm
+SAY The model can be wrong without an error. So I score a sample each day and watch thumbs down and repeated questions. Each answer is stored with its prompt version and model, so I can see which change made it worse.
+WATCH The provider can change the model behind the same name. Pin the exact version.
+NEXT The quality drops on Mondays only. What could it be?
+
+### Design a chat over company documents | H | Design,RAG | 40
+ASK 5,000 employees ask questions about 200,000 internal documents. Not everybody may see everything. Design it.
+HINT Two hard parts: who may see what, and is the answer right?
+- Loading: read the documents, cut them by heading, embed them, and save the rights with every piece.
+- Update when a document or its rights change, not only once a week.
+- Question: filter by the rights of this user inside the search, before the model sees anything.
+- Search by words and by meaning, rerank, and take the best five.
+- Answer only from these pieces, with links. If nothing fits, say so.
+- Size: 5,000 people x 10 questions is 50,000 a day. That is less than 1 per second on average, so it is easy.
+- Test with 200 real questions, and also with questions a user may not get an answer to.
+DIAG graph | Documents>Index Question>Search Index>Search:only_allowed Search>Model Model>Answer | pos=Documents:0:0,Index:1.9:0,Question:0:1.2,Search:1.9:1.2,Model:3.8:1.2,Answer:5.3:1.2; hi=Search | The filter is in the search, not in the prompt
+ROWS Risk | Protection
+| Sees a secret page | Rights are checked in the search
+| Old answer | Update when the document changes
+| Invented rule | Answer only with a source
+SAY The load is small, so I focus on rights and quality. Each piece carries the rights of its document, and the search filters by the user before the model sees a word. Answers come with links, and "I did not find it" is a good answer. I start with one department and 200 test questions.
+WATCH Telling the model "do not show secret pages to this user". If it is in the prompt, it can get out.
+NEXT A person leaves the company or changes the team. How fast do the rights change?
+
+### The provider says "too many requests" | M | Rate limits | 20
+ASK At 10 o'clock the provider answers with error 429. Live chats and night reports use the same key. What do you do?
+HINT Who can wait, and who cannot?
+- Wait longer after each try, with a random part, and respect the time the provider names.
+- Put a limit on your side, shared by all servers, a bit below the real one.
+- Live chats first. Reports wait in a queue.
+- Send part of it to a second provider or a second region.
+- Look at both limits: requests per minute and tokens per minute.
+DIAG graph | Live_chat>Gate:first Reports>Gate:later Gate>Provider | pos=Live_chat:0:0,Reports:0:1.2,Gate:2.2:0.6,Provider:4:0.6; hi=Gate | One gate decides who goes first
+SAY All calls go through one gate with a shared counter. Live chats go first and reports wait. For a 429 I wait with growing pauses. That way we use the limit fully, and people do not feel it.
+WATCH Every server counting for itself. With 20 servers the real number is 20 times higher.
+NEXT One large customer uses the whole limit. How do you protect the others?
+
+### How long do you wait for the model? | M | Reliability,Timeouts | 15
+ASK You set a time limit of 10 seconds. Now 6 percent of the calls fail. Without a limit, users wait for ever. How do you choose it?
+HINT Do not guess. Look at how long good answers take.
+- Collect the times of answers that worked. Look at p95 and p99.
+- Set the limit a bit above p99, for each task alone. A long report needs more than a short label.
+- Use two limits: a short one until the first token, and a longer one for the whole answer.
+- Think of the total: three tries of 30 seconds are 90 seconds.
+ROWS Task | p50 | p99 | Limit
+| Sort an email | 0.8 s | 3 s | 5 s
+| Chat, first token | 0.9 s | 4 s | 6 s
+| Long report | 25 s | 70 s | 90 s
+SAY I take the limit from real times, not from a feeling: a bit above p99, per task. When streaming, I limit the time to the first token, because then I notice early that something is wrong.
+WATCH A limit below p99 throws away good answers that you have already paid for.
+NEXT After a time limit you try again. What does that do to a provider that is already slow?
+
+### Save every model call? | M | Monitoring,Privacy | 15
+ASK Do you store the full prompt and answer of each call? What speaks for it, and what against it?
+HINT Think of the day when a customer asks "why did it say that?"
+- For: you can find mistakes, repeat a case, count the cost and build a test set.
+- Against: much storage, and private data in one more place.
+- Middle way: keep numbers (time, tokens, version) for long, full texts for 30 days.
+- Mask private data, limit who can read it, and log who did.
+ROWS What | How long | Who
+| Time, tokens, cost, version | Years | Team
+| Full text | 30 days | Few people
+| Marked cases for tests, masked | Until not needed | Team
+SAY Yes, because without the text I cannot explain a bad answer. But I treat it as private data: full texts for 30 days, masked and with limited access, numbers for longer. A few interesting cases go masked into the test set.
+WATCH Writing the log before you answer. If the log is slow, the user waits for it.
+NEXT How do you find the ten most interesting calls out of a million?

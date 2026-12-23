@@ -59,7 +59,8 @@ export interface TopicMeta {
 }
 
 export interface PracticeTopic extends TopicMeta {
-  cheatsheet: Cheatsheet;
+  /** The dense revision page; the design topics only have a lesson. */
+  cheatsheet?: Cheatsheet;
   questions: PracticeQuestion[];
 }
 
@@ -73,7 +74,7 @@ export type Row = [
   hint?: string,
 ];
 
-const DIFF: Record<'E' | 'M' | 'H', Difficulty> = { E: 'Easy', M: 'Medium', H: 'Hard' };
+export const DIFF: Record<'E' | 'M' | 'H', Difficulty> = { E: 'Easy', M: 'Medium', H: 'Hard' };
 const MINUTES: Record<Difficulty, number> = { Easy: 20, Medium: 35, Hard: 50 };
 
 export function rowsToQuestions(topicId: string, rows: Row[]): PracticeQuestion[] {

@@ -165,6 +165,13 @@ def record_session_event(*args, **kwargs) -> None:
     _record("session_event_count", args, kwargs)
 
 
+def record_technical_problem(kind: str) -> None:
+    """The candidate's browser reported a microphone or voice failure
+    (`ve_alan_technical_problem_count{kind}`; the kinds are a closed set, see
+    services/buddy/technical_problems.py)."""
+    _record("technical_problem_count", (), {"kind": kind})
+
+
 def record_stt_outage(stage: object = None, reason: object = None) -> None:
     """The candidate's browser reported a live-transcription outage stage
     (`ve_alan_stt_outage_count{stage,reason}`). Both labels are normalised to

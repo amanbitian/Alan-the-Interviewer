@@ -1,0 +1,212 @@
+TOPIC Classic design questions | #7048e8 | Short links, chat, feeds, notifications and other favourites.
+SHORT Interviewers ask the same ten systems again and again. Each one hides one hard problem. Find that problem and spend your time there.
+LIKE A puzzle book. The pictures differ, but there are only a few tricks. Once you know the tricks, a new picture is easy.
+== Find the hard part
+ROWS System | The hard part | The usual answer
+| Short links | Unique short codes, very many reads | Counter in base 62, cache
+| Chat | Reach the right phone at once | Open connections, message store
+| News feed | One post, millions of readers | Prepare feeds for normal users only
+| Ticket shop | Two people, one seat | Lock the seat for some minutes
+| File sync | Big files, bad networks | Split files into blocks
+| Search box | Answer while typing | Prepared lists of top results
+== Trick 1: short codes from a counter
+With the letters a to z, A to Z and the digits you have 62 signs. Seven signs give 3.5 trillion codes.
+CODE
+SIGNS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+def short_code(number):
+    code = ""
+    while number:
+        number, rest = divmod(number, 62)
+        code = SIGNS[rest] + code
+    return code or "0"
+END
+RUN short_code(125) == '21'
+RUN short_code(1_000_000_000) == '15FTGg'
+Every link gets the next number, so two links never get the same code.
+== Trick 2: prepare the answer or work it out?
+DIAG flow | someone posts > copy the post into each follower's feed > reading is one lookup | | Fan-out on write: more work now, fast reading
+DIAG flow | someone opens the app > get the latest posts of everyone they follow > sort | | Fan-out on read: no work before, slow reading
+CODE
+def copies_to_write(followers, limit=10_000):
+    return followers if followers <= limit else 0    # stars are read when needed
+
+def feed_work(posts):
+    return sum(copies_to_write(f) for f in posts)
+END
+RUN feed_work([200, 350, 80_000_000]) == 550
+Normal users are copied to every feed. A star with 80 million followers is not. Their posts are added when someone reads.
+== Trick 3: keep the connection open
+ROWS Way | How it works | Good for
+| Polling | Ask every few seconds | Rare changes
+| Server-sent events | The server sends, one way | Live scores
+| WebSocket | Both send at any time | Chat, games
+DIAG graph | Ana>Server_1 Server_1>Bus Bus>Server_2 Server_2>Ben | pos=Ana:0:0,Server_1:1.5:0,Bus:3:0,Server_2:4.3:0,Ben:5.8:0; hi=Bus | Ana and Ben are on different servers. The bus passes the message on
+TIP Say the hard part out loud: "The interesting problem here is a post with millions of readers. Let me spend most of the time there."
+
+### Design a URL shortener | E | Classic,Caching | 30
+ASK Build a service like bit.ly. A long link goes in, a short one comes out. 100 million new links a month, and 100 times more clicks.
+HINT How do you make sure that two links never get the same short code?
+- Writes: 100 million a month is about 40 per second. Reads: about 4,000 per second.
+- Give each link a number and write it in base 62. Seven signs are enough for 3.5 trillion links.
+- Give each server its own range of numbers, so they do not have to ask each other.
+- Save code, long link, owner and end date. A key-value store or SQL both work.
+- Put the popular links in a cache. Most clicks go to a few links.
+- Answer with a redirect. Use 302 if you want to count clicks, because browsers remember a 301.
+DIAG flow | click > cache > database if needed > redirect > count the click in a queue | | The user never waits for the counting
+ROWS Way to make a code | Good | Bad
+| Hash of the link | Same link, same code | Two links can collide
+| Counter in base 62 | Never collides | Codes can be guessed
+| Random | Cannot be guessed | Must check if it is free
+SAY Reads are 100 times more than writes, so I design for reading. Codes come from a counter in base 62, and each server gets a range of numbers. A cache answers most clicks, and I count clicks in the background with a queue.
+WATCH Counting the click in the database before the redirect. It makes each click slower.
+NEXT Someone uses your service for dangerous links. What do you do?
+
+### Design a chat app | H | Classic,Realtime | 40
+ASK Design a chat like WhatsApp with one-to-one chats and small groups. Messages must never be lost.
+HINT Ana's phone is connected to server 1, Ben's to server 7. How does the message get there?
+- Each phone keeps one WebSocket open to a chat server.
+- A table in Redis says which user is on which server.
+- Save the message first, then send it on. That way it is never lost.
+- If Ben is offline, send a push notification. When Ben comes back, the phone asks for everything after the last message it has.
+- Give each message a number per chat, so the order is clear.
+- Status: sent when saved, delivered when Ben's phone confirms it, read when the chat is opened.
+DIAG graph | Ana>Chat_1 Chat_1>Store:save Chat_1>Chat_7:send Chat_7>Ben | pos=Ana:0:0,Chat_1:1.6:0,Store:1.6:1.2,Chat_7:3.6:0,Ben:5.2:0; hi=Store | Save first, then send
+ROWS Data | Store | Why
+| Messages | Cassandra, split by chat | Very many writes, read by chat
+| Who is where | Redis | Changes all the time
+| Users and groups | SQL | Links between them
+SAY Every phone holds a WebSocket to a chat server. The server saves the message, looks up where the receiver is connected, and passes it on. Offline users get a push and catch up by asking for messages after their last number. Because I save before I send, no message is lost.
+WATCH Using the time on the phone for the order. Phones have wrong clocks.
+NEXT What changes for a group with 100,000 members?
+
+### Design a news feed | H | Classic,Fan-out | 40
+ASK Design the home feed of a social network. 300 million users a day. The feed must open in under half a second.
+HINT Is it better to do the work when someone posts, or when someone reads?
+- People read far more than they post. So do the work when they post.
+- Fan-out on write: put the id of the new post into the feed list of each follower.
+- Keep only the last few hundred ids per user, in Redis.
+- A star with 80 million followers would mean 80 million writes. Do not copy those. Add them when someone reads.
+- When reading: take the prepared ids, add the stars, load the posts, sort.
+- Skip users who have not opened the app for a month.
+ROWS | On write | On read | Mix
+| Posting | Slow for stars | Fast | Fast enough
+| Reading | Very fast | Slow | Fast
+| Fits | Normal users | Stars | Real networks
+DIAG graph | Normal_post>Feed_lists Star_post>Post_store Feed_lists>Reader Post_store>Reader | pos=Normal_post:0:0,Star_post:0:1.2,Feed_lists:2.4:0,Post_store:2.4:1.2,Reader:4.6:0.6; hi=Reader | Both ways meet when someone reads
+SAY I prepare feeds when people post, because reading is much more common. Each user has a list of post ids in Redis. For accounts with very many followers I skip that and add their posts at reading time. That mix keeps posting and reading fast.
+WATCH Storing the full posts in every feed. When a post is changed or deleted, you must find all the copies. Store only the id.
+NEXT How do you add a ranking instead of "newest first"?
+
+### Design a notification system | M | Classic,Queues | 30
+ASK Send push messages, emails and SMS for a big app. Some are urgent (login codes), some are not (weekly news).
+HINT What happens to the login codes when marketing sends 10 million emails?
+- Services put a request in a queue. They do not send anything themselves.
+- A notification service checks the user's settings and picks the template.
+- One queue per channel, and separate queues for urgent and normal.
+- Workers call the providers for push, email and SMS, and try again with longer waits.
+- Remember the id of each notification, so nobody gets it twice.
+DIAG graph | Login>Urgent_queue News>Normal_queue Urgent_queue>Workers Normal_queue>Workers | pos=Login:0:0,News:0:1.2,Urgent_queue:2:0,Normal_queue:2:1.2,Workers:4.2:0.6; hi=Urgent_queue | Login codes never wait behind the news
+SAY The key decision is separate queues. A login code must arrive in seconds, even while 10 million newsletters go out. Workers per channel call the providers with retries, and an id per notification stops double sending.
+WATCH Forgetting the user's choice. Check "unsubscribed" just before sending, not when the job is made.
+NEXT Your SMS provider is down. What happens to the login codes?
+
+### Design a ticket shop | H | Classic,Concurrency | 35
+ASK 50,000 people want 2,000 seats, and the sale starts at 10:00. No seat may be sold twice.
+HINT When is a seat taken: when you click on it, or when you have paid?
+- Hold a seat for some minutes when a person picks it, then sell it or free it.
+- Take it in one step: `UPDATE seats SET held_by=?, held_until=? WHERE id=? AND (free OR held_until < now)`.
+- If no row changed, someone else was faster. Tell the user at once.
+- After payment, set the seat to sold in a transaction.
+- Put a waiting room in front. Let in only as many people as the shop can handle.
+DIAG flow | waiting room > pick a seat > held for 8 minutes > pay > sold | | No payment in 8 minutes: the seat is free again
+SAY The hard part is many people and one seat. I hold a seat with a single conditional update, so the database lets only one person win. The hold ends after eight minutes. A waiting room lets people in step by step, so the shop does not fall over at 10 o'clock.
+WATCH Checking the seat in a cache and then selling it. The cache can be old. The database must decide.
+NEXT The payment arrives after the 8 minutes are over. What now?
+
+### Design file sync like Dropbox | H | Classic,Storage | 35
+ASK A user changes a file on the laptop, and the phone gets the new version. Files can be 10 GB, and connections break.
+HINT You changed one page in a 1 GB file. What do you really have to send?
+- Split each file into blocks of about 4 MB and give each block a hash of its content.
+- Send only blocks the server does not have yet. A small change means one block.
+- The same block of two users is stored once. That saves a lot of space.
+- The database keeps the list of blocks of each version. The blocks are in object storage.
+- Tell the other devices with an open connection. They get the list and load what is missing.
+- Two changes at the same time: keep both files and let the user decide.
+DIAG array | block 1,block 2,block 3 new,block 4 | hi=2 | Only the changed block is sent
+SAY I split files into blocks with a hash. The laptop asks which hashes are new and sends only those. If the connection breaks, it goes on with the next block. The server keeps versions as lists of blocks, and tells the other devices that something changed.
+WATCH Sending the whole file again after each change.
+NEXT Someone inserts one letter at the start of the file. What happens to your blocks?
+
+### Design search suggestions | M | Classic,Tries | 25
+ASK While a user types "pyth", show the five most popular searches that start with it. In less than 100 ms.
+HINT You do not have to search. You can prepare the answers.
+- Count the searches in a log, for example every hour.
+- For each beginning ("p", "py", "pyt"), save the five best results in advance.
+- Keep this in memory. Each key press is then one lookup.
+- Wait about 100 ms after the last key before you ask, and cache answers in the browser.
+- Remove bad words before you save the lists.
+DIAG ntree | p(py(python*,pypi),pa(pandas*)) | | Each beginning knows its best results
+SAY I work out the top five for every beginning once an hour and keep them in memory. A request is then one lookup. In the browser I wait for a short pause in typing, so I do not send a request per letter.
+WATCH Running a `LIKE 'pyth%'` query with a sort on each key press.
+NEXT How would you show news that is popular since ten minutes ago?
+
+### Design a system for video calls or streaming | H | Classic,CDN | 35
+ASK Design YouTube: upload a video, and people all over the world watch it without stops.
+HINT One video, many screens and many network speeds. Can one file fit all?
+- The browser uploads to object storage in parts, so a broken upload can go on.
+- A queue starts workers that make versions: 1080p, 720p, 360p.
+- Each version is cut into pieces of a few seconds.
+- The player picks the version for the next piece, depending on the speed of the network.
+- A CDN keeps the pieces close to the viewers. Popular videos never reach your own servers.
+DIAG flow | upload > queue > make versions > cut into pieces > CDN > player | | The slow work happens once, before anyone watches
+ROWS Network | The player takes
+| Fast | 1080p
+| Gets slower | 720p for the next piece
+| Very slow | 360p, but no stop
+SAY The upload goes to object storage, and workers turn it into several qualities, cut into pieces of a few seconds. The player chooses the quality for each piece. A CDN delivers nearly all of it, so my own servers mostly handle titles and comments.
+WATCH Making all versions of every video at once. Most videos are hardly watched, so make the rare ones later.
+NEXT What is different for a live stream or a video call?
+
+### Design a job scheduler | H | Classic,Queues | 35
+ASK Users can plan jobs: "send this report each Monday at 8". A million jobs. None may be lost or run twice.
+HINT Two parts: find what is due, and do it.
+- Save each job with the time of its next run, and an index on that time.
+- A planner looks every few seconds for jobs that are due and puts them in a queue.
+- Setting the next time and adding to the queue happen in one transaction.
+- Workers do the job. The id of a run is job plus planned time, so it cannot run twice.
+- Many jobs start at 8:00. Add workers early or spread them over a few minutes.
+DIAG graph | Jobs_table>Planner Planner>Queue Queue>Worker_1 Queue>Worker_2 | pos=Jobs_table:0:0.5,Planner:1.8:0.5,Queue:3.3:0.5,Worker_1:5:0,Worker_2:5:1; hi=Planner | Finding and doing are separate
+SAY I separate planning from doing. The planner finds due jobs by an index on the next run and puts them in a queue. Each run has an id made of the job and its planned time, so even two planners cannot start it twice.
+WATCH Time zones. "Monday at 8" moves by an hour in summer. Save the zone, not only the hour.
+NEXT The planner was down for two hours. Do you run the missed jobs?
+
+### Design a web crawler | M | Classic,Queues | 30
+ASK Collect the text of 100 million web pages in a month.
+HINT 100 million a month is how many per second? What must you not do to a website?
+- About 40 pages per second. That is not much, but the websites are slow, so work on many at once.
+- A queue holds the addresses to visit. A set remembers which ones you know.
+- Be polite: read robots.txt, and wait between two requests to the same site.
+- Save the page, take the links out, add the new ones.
+- Compare a hash of the text to find the same page under another address.
+DIAG flow | queue > load page > save text > find links > known? > queue | | A loop that feeds itself
+SAY It is a loop: take an address, load it, save it, add new links. The hard part is to be polite, so I have one queue per website with a pause between requests. A Bloom filter remembers known addresses with little memory.
+WATCH Endless pages, like a calendar with a "next day" link. Limit the depth for each site.
+NEXT How do you decide which pages to visit again, and when?
+
+### Design a leaderboard | M | Classic,Redis | 20
+ASK A game has 10 million players. Show the top 100, and each player's own rank, live.
+HINT Counting all better players each time is slow. Which structure stays sorted?
+- A sorted set in Redis keeps players in order of points.
+- Change points, get the top 100, and find a rank: each takes well under a millisecond.
+- 10 million players need about 1 GB, so one machine is enough.
+- Save each game result in a database too. Redis can then be rebuilt.
+- One set per week makes the weekly list easy.
+ROWS Question | Redis command
+| New points | `ZINCRBY week42 50 ana`
+| Top 100 | `ZREVRANGE week42 0 99 WITHSCORES`
+| My rank | `ZREVRANK week42 ana`
+DIAG array | Ana 980,Ben 940,Cleo 910,Dan 875 | hi=2; me=2 | Always sorted, so the rank is quick to find
+SAY I use a sorted set in Redis. It stays sorted while points change, so the top 100 and my own rank are both very quick. The results themselves are saved in a database, so I can build the list again.
+WATCH `SELECT COUNT(*) WHERE points > mine` for every player. It is correct, and far too slow.
+NEXT Two players have the same points. Who is first?

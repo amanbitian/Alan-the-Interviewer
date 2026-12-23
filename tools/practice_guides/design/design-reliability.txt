@@ -1,0 +1,226 @@
+TOPIC Scaling and reliability | #e8590c | Queues, retries, limits and what to do when a part fails.
+SHORT In a big system something is always broken. Good design means that one broken part does not stop the rest, and that nothing is lost or done twice.
+LIKE A kitchen with an order rail. Waiters hang up the orders and go. If one cook is ill, the others take the next order from the rail. No order is forgotten.
+== Queues: do it later
+If a task is slow and the user does not need the result at once, put it in a queue. A worker does it later.
+DIAG flow | user uploads > server puts a job in the queue > user gets "done" > worker makes the small photos | | The user waits only for the first two steps
+ROWS Do it now | Do it later
+| Check the password | Send the welcome email
+| Reserve the seat | Make a PDF of the ticket
+| Show the page | Count the visit
+TIP A queue also helps with sudden load. The jobs wait a bit longer, but nothing breaks.
+== Doing it twice without harm
+Networks lose answers. The client does not know if the payment worked, so it tries again. Your system must notice that it is the same request. This is called idempotent.
+CODE
+class Payments:
+    def __init__(self):
+        self.done = {}
+        self.charged = 0
+
+    def pay(self, request_id, amount):
+        if request_id in self.done:
+            return self.done[request_id]         # same request: same answer
+        self.charged += amount
+        self.done[request_id] = f"paid {amount}"
+        return self.done[request_id]
+
+def demo():
+    p = Payments()
+    p.pay("order-7", 50)
+    p.pay("order-7", 50)                         # the client tried again
+    return p.charged
+END
+RUN demo() == 50
+WARN Most queues can deliver a job twice. So each worker must be able to do the same job twice without harm.
+== Trying again, but politely
+If 1,000 clients try again every second, a sick server never recovers. Wait longer after each failure, and add a random part.
+CODE
+def waits(tries, first=1, most=30):
+    return [min(most, first * 2 ** n) for n in range(tries)]
+END
+RUN waits(6) == [1, 2, 4, 8, 16, 30]
+DIAG bars | 1,2,4,8,16,30 | hi=5 | Seconds to wait before each new try
+== When another service is down
+ROWS Tool | What it does
+| Time limit | Stop waiting after, say, 2 seconds
+| Retry | Try again a few times, with longer waits
+| Circuit breaker | After many failures, stop calling for a while
+| Fallback | Give a simpler answer instead of an error
+DIAG flow | closed: calls go through > open: calls fail at once > half open: try one call > closed again | | A circuit breaker, like a fuse at home
+== Limits protect everyone
+A rate limit stops one client from using everything. The token bucket is the usual way: each request takes a token, and tokens come back over time.
+CODE
+class TokenBucket:
+    def __init__(self, size, per_second):
+        self.size, self.per_second = size, per_second
+        self.tokens, self.last = size, 0
+
+    def allow(self, now):
+        self.tokens = min(self.size, self.tokens + (now - self.last) * self.per_second)
+        self.last = now
+        if self.tokens >= 1:
+            self.tokens -= 1
+            return True
+        return False
+
+def demo():
+    bucket = TokenBucket(size=3, per_second=1)
+    return [bucket.allow(t) for t in (0, 0, 0, 0, 1)]
+END
+RUN demo() == [True, True, True, False, True]
+Three quick requests are fine, the fourth is refused, and one second later there is a new token.
+
+### Why put a queue between two services? | E | Queues | 10
+ASK What do you gain by a message queue, and what does it cost you?
+HINT What happens to the first service when the second one is slow or down?
+- The sender does not wait for the receiver.
+- If the receiver is down, the jobs wait in the queue and nothing is lost.
+- A sudden wave of jobs is worked off at a steady speed.
+- The cost: the result comes later, jobs can arrive twice or in another order, and you must watch one more part.
+DIAG graph | Shop>Queue Queue>Worker_1 Queue>Worker_2 | pos=Shop:0:0.5,Queue:1.7:0.5,Worker_1:3.6:0,Worker_2:3.6:1; hi=Queue | Add workers when the queue grows
+SAY A queue separates the two services. The shop can take orders while the email service is down, and I can add workers when many jobs wait. In return, the work is done a bit later, and my workers must handle a job that arrives twice.
+WATCH Using a queue when the user needs the answer now.
+NEXT Which number tells you that you need more workers?
+
+### Charge a customer exactly once | M | Idempotency,Payments | 20
+ASK The app sends a payment. The network breaks before the answer arrives, so the app sends it again. How do you make sure the customer pays once?
+HINT Both requests need something that shows they are the same.
+- The app creates a unique id for the payment and sends it with every try.
+- The server saves that id with a unique rule in the database, in the same transaction as the payment.
+- If the id is already there, it returns the first answer and charges nothing.
+- Send the same id to the payment provider. The big ones support this.
+DIAG flow | try 1: id 7 > charged, answer lost > try 2: id 7 > "already paid" | | Same id, one payment
+SAY The client creates an idempotency key and sends it with every try. I store the key under a unique constraint together with the payment. A second request with the same key gets the first result. I pass the key on to the payment provider too.
+WATCH Checking "is it there?" and then inserting. Two requests at the same moment both see "no". Let the unique rule in the database decide.
+NEXT How long do you keep the keys?
+
+### Design a rate limiter | M | Rate limiting | 25
+ASK Each user may send 100 requests per minute. You have 20 servers. How do you do that?
+HINT If each server counts alone, how many requests can a user send?
+- One server alone cannot know the total, so the count goes into a shared store like Redis.
+- Use a token bucket per user: 100 tokens, 100 new ones per minute.
+- Take a token in one atomic step (a small script in Redis), so two servers do not both take the last one.
+- Too many? Answer with status 429 and say when to try again.
+- Decide what happens when Redis is down. For a normal website: let the requests through.
+ROWS Method | Good | Bad
+| Fixed minute | Very simple | 200 requests possible around the change of the minute
+| Sliding window | Exact | Needs more memory
+| Token bucket | Small, allows short peaks | A bit harder to explain
+DIAG graph | Server_1>Redis Server_2>Redis Server_3>Redis | pos=Server_1:0:0,Server_2:0:1,Server_3:0:2,Redis:2.4:1; hi=Redis | One shared count
+SAY I keep a token bucket per user in Redis and take a token with an atomic script. Above the limit the user gets a 429 with a retry time. If Redis is down I let requests through, because a short time without a limit is better than a site that is down.
+WATCH Doing the limit only in the browser. Anyone can skip that.
+NEXT What changes if the limit protects a login page?
+
+### What is a circuit breaker? | E | Reliability | 10
+ASK Your shop calls a service for product reviews. It becomes very slow. Now the whole shop is slow. Why, and what helps?
+HINT Where do your own threads wait?
+- Every page waits for the reviews. Soon all your threads are waiting, and nobody gets an answer.
+- First set a short time limit, for example 500 ms.
+- A circuit breaker counts failures. After too many, it stops calling for 30 seconds.
+- During that time you show the page without reviews.
+- After that it lets one call through to test. If it works, all is normal again.
+DIAG flow | failures rise > breaker opens > page without reviews > one test call > breaker closes | | The shop stays fast
+SAY The slow service used up all my threads. I add a time limit and a circuit breaker. When reviews fail too often, I stop calling them for a while and show the page without them. An optional part must never take down the main part.
+WATCH Retrying without a breaker. You send even more requests to a service that is already in trouble.
+NEXT Which calls in a shop should not have a fallback?
+
+### Zero-downtime deployment | M | Operations | 15
+ASK How do you release a new version while people are using the application?
+HINT For a short time the old and the new version run together. What must both understand?
+- Rolling: replace the servers one after another.
+- Blue-green: start the new version next to the old one and switch over. Going back is one switch.
+- Canary: give the new version to 1% of users first and watch the errors.
+- Database changes must fit both versions. First add the new column, then use it, and remove the old one later.
+ROWS Way | Extra servers | Going back
+| Rolling | Few | Slow
+| Blue-green | Twice as many | At once
+| Canary | Few | Fast, and few users see the bug
+SAY I use a canary: one percent of traffic goes to the new version, and I watch errors and response time before I continue. Database changes come in small steps that both versions can handle, so I can always go back.
+WATCH Renaming a column in one step. The old version, which still runs, breaks at once.
+NEXT Which numbers stop your canary automatically?
+
+### What do you monitor? | E | Monitoring | 10
+ASK Your service is live. Which numbers do you watch, and when do you wake someone up?
+HINT What does the user notice?
+- Traffic: how many requests come in.
+- Errors: how many fail.
+- Latency: how long they take, at p95 and p99.
+- Saturation: how full the machines, the disk and the queue are.
+- Wake someone up only if users are affected now. The rest can wait until the morning.
+ROWS Signal | Alarm at night? | Example
+| 5% of payments fail | Yes | Users lose money and trust
+| One server of ten is down | No | The others take over
+| Disk will be full in 3 days | No | A ticket for tomorrow
+SAY I watch traffic, errors, latency and saturation. The night alarm is tied to what users feel, for example more than 1 percent failed requests for five minutes. High CPU alone is not an alarm.
+WATCH Too many alarms. After a week, nobody reads them.
+NEXT What do you do after an outage so it does not happen again?
+
+### Two workers take the same job | M | Concurrency,Locks | 20
+ASK Ten workers read jobs from a database table. How do you make sure two of them never do the same job?
+HINT "Read, then mark as taken" has a gap in the middle.
+- Take the job in one step: `UPDATE jobs SET status='active' WHERE id=7 AND status='waiting'`.
+- Only the worker whose update changed one row has the job. The others try the next one.
+- Save who took it and when. If a worker dies, give the job back after a time limit.
+- The job can then run twice after all, so make it safe to repeat.
+DIAG graph | Worker_A>Job_7:1_row Worker_B>Job_7:0_rows | pos=Worker_A:0:0,Worker_B:0:1.2,Job_7:3:0.6; hi=Worker_A,Job_7 | Both try, only one update changes the row
+SAY I claim a job with one conditional update. The database makes sure that only one worker changes the row. I also store a time, so jobs of a crashed worker go back to waiting. Because of that, each job must be safe to run twice.
+WATCH A lock without a time limit. If the worker dies, the job is locked for ever.
+NEXT A slow worker comes back after its time limit. How do you stop it from saving an old result?
+
+### One region goes down | H | Disaster recovery | 25
+ASK Your whole data centre is offline. How do you prepare for that, and how fast can you be back?
+HINT Two questions decide the price: how much data may you lose, and how long may you be down?
+- RPO is how much data you may lose. RTO is how long you may be down.
+- Backups only: cheap, but hours of downtime and lost data since the last backup.
+- A copy that is ready in another region: minutes, and seconds of lost data.
+- Two active regions: almost no downtime, but expensive, and conflicts between writes are hard.
+- Test it. A backup you have never restored is only a hope.
+ROWS Plan | Data lost | Downtime | Cost
+| Daily backup | Up to 24 h | Hours | Low
+| Copy on standby | Seconds | Minutes | Medium
+| Two active regions | Almost none | Seconds | High
+SAY First I ask how much data and time we may lose. For most products I choose a standby copy in a second region with constant replication. That gives minutes of downtime and seconds of lost data. We practise the switch twice a year.
+WATCH Keeping the backup in the same data centre, or with the same account that can delete the original.
+NEXT How do you switch the users to the other region?
+
+### Fail open or fail closed? | M | Reliability,Security | 10
+ASK The service that checks something is down. Do you let the user through or stop them?
+HINT Which mistake is worse?
+- Fail open: go on without the check. Good when the check is only nice to have.
+- Fail closed: stop. Good when a mistake costs money, safety or privacy.
+- Decide it for each check before it happens, and write it down.
+- Always record that the check was skipped.
+ROWS Check | When it is down | Why
+| Product recommendations | Go on | Nobody is hurt
+| Is this user allowed to see it? | Stop | A leak is worse
+| Rate limit on search | Go on | Short time, small risk
+| Fraud check on 5,000 euros | Stop or ask a person | The loss is large
+SAY I ask which mistake is worse. For permissions I stop, for extras I go on. What I avoid is deciding by accident, with an empty `except` that lets everything through.
+WATCH "No result" that looks like "all fine". Save "not checked" as its own value.
+NEXT How do you test what happens when the check is down?
+
+### How do you use feature flags? | E | Operations,Releases | 10
+ASK You want to turn a new feature on for some users, and off again in seconds. How?
+HINT Separate two things: installing the code and switching it on.
+- Wrap the feature in a switch that is read from a shared place.
+- Turn it on for your team, then 5 percent, then all.
+- Compare the groups with and without it.
+- Keep a user in the same group, or the page changes at each click.
+- Remove the switch when the feature is settled.
+DIAG flow | code is live, switch off > team > 5% > 50% > all > remove the switch | | Going back is one click
+SAY A flag separates release from deployment. I switch the feature on for a few users, compare numbers, and switch it off in seconds if something is wrong. If the flag service is down, the last known value counts, and new features stay off.
+WATCH Old flags that nobody removes. Ten flags mean about a thousand combinations nobody has tested.
+NEXT Someone starts a purchase with the feature on, and you switch it off in the middle. What happens?
+
+### Tell me about an outage | M | Operations,Behavioural | 15
+ASK "Tell me about a production problem and what you learned." How do you build a good answer?
+HINT Four parts: what users saw, what you did, the real cause, what changed.
+- Start with the effect on users, in one sentence with a number.
+- Say how you found it and what you did first. Stop the damage first, look for the reason later.
+- Name the real cause, not only the last trigger.
+- Say what you changed so it cannot come back: a test, an alarm, a limit.
+- Be honest about your own part, and blame nobody.
+DIAG flow | noticed > stopped the damage > found the cause > fixed it > added a test and an alarm | | Stopping comes before understanding
+SAY "For 40 minutes, 8 percent of the payments failed. I went back to the last version first, then I looked for the cause: a time limit was shorter than the slowest bank. We raised it, added an alarm for failed payments, and a test with a slow fake bank."
+WATCH A story where everything went well. Interviewers want to hear what you learned.
+NEXT What would you do differently today?

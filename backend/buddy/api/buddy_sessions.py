@@ -77,6 +77,8 @@ from buddy.api.schemas.buddy_sessions import (
     SubmitBuddyUtteranceResponse,
     SubmitProctoringEventBody,
     SubmitProctoringEventResponse,
+    SubmitTechnicalProblemBody,
+    SubmitTechnicalProblemResponse,
     UploadBuddyRecordingResponse,
 )
 from buddy.db import db_session
@@ -1034,6 +1036,24 @@ def submit_buddy_turn_timing(
         },
     )
     return respond(SubmitBuddyTurnTimingResponse, {"accepted": accepted}, request=request)
+
+
+# ── POST /buddy/sessions/:sessionId/technical_problem (local-only) ────────────
+# A microphone or voice failure the browser saw (technical_problems.py). A fault
+# in the equipment, so it is never counted as the candidate's behaviour.
+@router.post("/buddy/sessions/{sessionId}/technical_problem")
+def submit_technical_problem(
+    request: Request,
+    sessionId: SessionId,
+    body: SubmitTechnicalProblemBody = Body(...),
+    user: dict = Depends(get_current_user),
+):
+    from buddy.services.buddy import technical_problems
+
+    user_id = require_user_id(user)
+    service("SessionService").load_for_candidate(sessionId, user_id)
+    accepted = technical_problems.record(sessionId, user_id, body.kind, body.detail, body.at)
+    return respond(SubmitTechnicalProblemResponse, {"accepted": accepted}, request=request)
 
 
 # ── GET /buddy/sessions/:sessionId/turns/:turnId/tts ──────────────────────────

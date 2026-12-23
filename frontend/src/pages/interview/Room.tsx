@@ -40,6 +40,7 @@ import {
   type TurnDetectionConfig,
 } from '@/lib/answerCapture';
 import { currentVoice, playTurn, speakWithBrowser, type PlaybackHandle } from '@/lib/tts';
+import { createProblemReporter } from '@/lib/problemReporter';
 import { DEFAULT_ADAPTIVE_END, type AdaptiveEndConfig } from '@/lib/endOfTurn';
 import { blobToDataUrl, formatDuration, pickAudioMimeType } from '@/lib/media';
 import { techApi, type TechState } from '@/api/tech';
@@ -51,6 +52,8 @@ const { Text, Title } = Typography;
 type Phase = 'loading' | 'speaking' | 'listening' | 'thinking' | 'error' | 'done';
 
 const NO_SPEECH_TIMEOUT_MS = 90_000;
+// This much sound with no words recognised is a failure, not a cough or a chair.
+const UNRECOGNISED_AFTER_MS = 2_000;
 // After the candidate asked for a moment ("give me a second") Buddy waits: the silence check-in is
 // spaced out, and a silent stretch never ends the interview (see the hold branch in submitPayload).
 const WAIT_NO_SPEECH_TIMEOUT_MS = 300_000;
@@ -186,6 +189,12 @@ export const InterviewRoom: React.FC<{
   cbs.current = { onComplete, onLeave, onUnavailable, onEnded };
   const submitAnswerRef = useRef<() => Promise<void>>(async () => undefined);
   const contDoneRef = useRef<(() => void) | null>(null);
+  // Local addition: microphone and voice failures, reported for the reviewer.
+  const [reportProblem] = useState(() =>
+    createProblemReporter((r) => api.technicalProblem(sessionId, r), {
+      // Refused for good (an ended session, an older server): do not keep trying.
+      worthRetrying: (e) => !(e instanceof ApiError && e.status >= 400 && e.status < 500),
+    }));
   const resumedRef = useRef(false);
 
   useEffect(() => {
@@ -285,6 +294,11 @@ export const InterviewRoom: React.FC<{
           onLevel: setLevel,
           onAutoEnd: () => void submitAnswerRef.current(),
           onNoSpeech: () => void submitAnswerRef.current(),
+          onProblem: (kind, detail) => {
+            // Silence is expected after "give me a moment" and after reopening an answer.
+            if (kind === 'no_speech' && (supersedes || currentTurn.current?.isWait)) return;
+            reportProblem(kind, detail, currentTurn.current?.turnId);
+          },
         },
         {
           mimeType: mimeType.current,
@@ -343,6 +357,7 @@ export const InterviewRoom: React.FC<{
         });
       }
       const res = await h.done;
+      if (res.problem) reportProblem(res.problem.kind, res.problem.detail, t.turnId);
       if (playback.current !== h || unmounted.current) return; // superseded by a manual action
       playback.current = null;
       ttsTimes.current = { startedAt: res.startedAt, endedAt: res.endedAt };
@@ -555,6 +570,12 @@ export const InterviewRoom: React.FC<{
       contDoneRef.current = null;
       setContinuingNote(null);
 
+      const heardMs = p.result.speechStartedAt && p.result.lastSpeechAt
+        ? p.result.lastSpeechAt.getTime() - p.result.speechStartedAt.getTime() : 0;
+      if (!p.typed && !p.result.transcript.trim() && !res.transcript?.trim() && heardMs >= UNRECOGNISED_AFTER_MS) {
+        reportProblem('speech_not_recognised', `${Math.round(heardMs / 1000)} s of sound`, p.answeredTurn.turnId);
+      }
+
       lastAnswered.current = { turn: p.answeredTurn, tts: p.tts };
       // Local speech: with the browser recognizer off there is no live
       // transcript, so show what the server's Whisper heard instead.
@@ -726,6 +747,8 @@ export const InterviewRoom: React.FC<{
     const onEnded = () => {
       if (unmounted.current || micLost.current) return;
       micLost.current = true;
+      // The first microphone is watched by the integrity hooks; a replacement is not.
+      if (micGen > 0) reportProblem('mic_lost', undefined, `${currentTurn.current?.turnId}:${micGen}`);
       capture.current?.cancel();
       capture.current = null;
       setError('Your microphone was disconnected. Reconnect it (or allow access again), then press Retry to carry on from the current question.');

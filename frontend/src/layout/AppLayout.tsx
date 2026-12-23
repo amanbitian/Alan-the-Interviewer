@@ -18,13 +18,18 @@ import {
   RocketOutlined,
   ConsoleSqlOutlined,
   RiseOutlined,
+  ControlOutlined,
+  ApartmentOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useThemeMode } from '@/theme';
+import { useFeature } from '@/lib/features';
 import { AUTH_REQUIRED_EVENT, fetchAuthDisabled, getAuth, setAuth } from '@/api/client';
 import type { AuthRole } from '@/api/client';
 
 const { Sider, Header, Content } = Layout;
+
+const DESIGN_PRACTICE = '/design-practice';
 
 const items = [
   {
@@ -36,6 +41,7 @@ const items = [
       { key: '/mock-interview', icon: <MessageOutlined />, label: 'Mock Interview' },
       { key: '/practice', icon: <RocketOutlined />, label: 'Coding practice' },
       { key: '/sql-practice', icon: <ConsoleSqlOutlined />, label: 'SQL practice' },
+      { key: DESIGN_PRACTICE, icon: <ApartmentOutlined />, label: 'System design & LLM' },
     ],
   },
   {
@@ -54,6 +60,7 @@ const items = [
       { key: '/admin/calibration', icon: <CheckSquareOutlined />, label: 'Expert ratings' },
       { key: '/admin/resumes', icon: <FileSearchOutlined />, label: 'Resume Scorer' },
       { key: '/admin/voice', icon: <SoundOutlined />, label: 'Voice clone' },
+      { key: '/admin/features', icon: <ControlOutlined />, label: 'Feature switches' },
       { key: '/admin/health', icon: <HeartOutlined />, label: 'Health' },
     ],
   },
@@ -116,6 +123,9 @@ export const AppLayout: React.FC = () => {
       .filter((k) => location.pathname.startsWith(k))
       .sort((a, b) => b.length - a.length)[0] ?? '';
 
+  const designOn = useFeature('design_practice');
+  const shown = items.map((g) => ({ ...g, children: g.children.filter((c) => c.key !== DESIGN_PRACTICE || designOn) }));
+
   const menu = (
     <>
       <div className="buddy-brand">
@@ -125,7 +135,7 @@ export const AppLayout: React.FC = () => {
       <Menu
         mode="inline"
         selectedKeys={[selected]}
-        items={items}
+        items={shown}
         style={{ borderInlineEnd: 'none', background: 'transparent' }}
         onClick={(e) => {
           navigate(e.key);

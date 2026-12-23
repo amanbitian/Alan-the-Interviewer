@@ -262,6 +262,101 @@ export interface AudioTimingStat {
   p95Ms: number | null;
   maxMs: number | null;
 }
+/** Feature switches (Admin → Feature switches). */
+export type FeatureKey = 'answer_guard' | 'prepare_at_invite' | 'problem_reports' | 'prompt_check' | 'design_practice' | 'reviewer_tracking';
+export interface FeatureGroupResult {
+  interviews: number;
+  medianWaitSeconds: number | null;
+  scored: number;
+  averageScore: number | null;
+  withProblems: number;
+}
+export interface FeatureSwitch {
+  key: FeatureKey;
+  title: string;
+  what: string;
+  howToTell: string;
+  default: boolean;
+  on: boolean;
+  /** Null for a feature that does not change interviews. */
+  results: { on: FeatureGroupResult; off: FeatureGroupResult } | null;
+}
+
+/** One prompt tried against another on the same inputs. */
+export interface PromptCheckRow {
+  title: string;
+  kind?: 'trick' | 'normal';
+  changes: { field: string; before: unknown; after: unknown }[];
+  errorBefore: string | null;
+  errorAfter: string | null;
+  peopleSay: boolean | null;
+  acceptedBefore: boolean;
+  acceptedAfter: boolean;
+}
+export interface PromptCheckJob {
+  id: string;
+  status: 'running' | 'done' | 'stopped';
+  done: number;
+  total: number;
+  message: string | null;
+  rows: PromptCheckRow[];
+  summary: {
+    compared: number;
+    changed: number;
+    failedBefore: number;
+    failedAfter: number;
+    labelled: number;
+    matchPeopleBefore: number;
+    matchPeopleAfter: number;
+    medianMsBefore: number | null;
+    medianMsAfter: number | null;
+    tricks?: number;
+    fooledWithout?: number;
+    fooledWith?: number;
+    normal?: number;
+    normalAcceptedWithout?: number;
+    normalAcceptedWith?: number;
+  } | null;
+}
+
+/** Reviewers' approve / reject decisions next to Buddy's recommendation. */
+export interface ReviewerDecisions {
+  on: boolean;
+  decided: number;
+  leftToReviewer: number;
+  comparable: number;
+  overruled: number;
+  overruledRate: number | null;
+  rejectedAdvance: number;
+  approvedNonAdvance: number;
+  minSample: number;
+  interviews: {
+    sessionId: string;
+    role: string | null;
+    buddy: ExpertRecommendation;
+    reviewer: ExpertRecommendation;
+    reviewerId: number;
+    notes: string | null;
+    at: string;
+    outcome: 'agreed' | 'overruled' | 'left_to_reviewer';
+  }[];
+}
+
+/** Microphone and voice failures during one interview (reviewer page). */
+export interface TechnicalProblem {
+  kind: string;
+  area: 'mic' | 'voice';
+  label: string;
+  detail: string | null;
+  at: string;
+  /** Seconds after the interview started; null when it has no start time. */
+  secondsIn: number | null;
+}
+export interface TechnicalProblemsResponse {
+  sessionId: string;
+  problems: TechnicalProblem[];
+}
+
 export interface AudioTimingResponse {
   sessionId: string;
   turns: AudioTimingTurn[];
@@ -885,6 +980,8 @@ export interface InviteState {
   openCount: number;
 }
 export interface InviteCreated extends InviteState {
+  /** What happened to the preparation of the interview; null when that feature is off. */
+  preparation?: 'queued' | 'not_needed' | 'unavailable' | null;
   /** `/interview/invite/<secret>` — shown once; only a hash is stored. */
   path: string;
 }

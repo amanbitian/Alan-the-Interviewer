@@ -15,6 +15,9 @@ import {
 } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
 import debounce from 'lodash/debounce';
+import { api } from '@/api/client';
+import { PromptCheck } from '@/components/PromptCheck';
+import { useFeature } from '@/lib/features';
 import moment from 'dayjs';
 import {
   usePostApiAdminGetbuddyaiprompts,
@@ -232,7 +235,46 @@ const BuddyAiPromptsManagement: React.FC = () => {
     }
   };
 
+  // Local addition: try a prompt before it goes live (switch `prompt_check`).
+  const checkOn = useFeature('prompt_check');
+  const [checking, setChecking] = useState(false);
+  /** What was compared last: a later change of the text or the model asks again. */
+  const [checked, setChecked] = useState<string | null>(null);
+  const version = (v: any) => JSON.stringify([v.promptKey, v.content, v.modelId ?? null, v.challengeId ?? null]);
+
+  const startCheck = () => {
+    const v = form.getFieldsValue();
+    setChecking(false);
+    setChecked(version(v));
+    return api.startPromptCheck({
+      promptKey: v.promptKey ?? '',
+      content: v.content ?? '',
+      challengeId: v.challengeId ?? null,
+      modelId: v.modelId ?? null,
+    });
+  };
+
   const onFinish = async (values: any) => {
+    const saved = state.prompts.find((p) => p.id === state.editPromptId);
+    const alreadyLive =
+      saved?.isActive === 1 && version({ ...values, content: saved.content, modelId: saved.modelId, challengeId: saved.challengeId }) === version(values);
+    if (checkOn && values.isActive !== false && !alreadyLive && version(values) !== checked) {
+      Modal.confirm({
+        title: 'This prompt goes live as soon as you save it',
+        content: 'You have not compared it with the live prompt yet. The next interview will use it.',
+        okText: 'Save anyway',
+        okButtonProps: { type: 'default' },
+        cancelText: 'Compare first',
+        cancelButtonProps: { type: 'primary' },
+        onOk: () => save(values),
+        onCancel: () => setChecking(true),
+      });
+      return;
+    }
+    await save(values);
+  };
+
+  const save = async (values: any) => {
     if (!state.formMode) {
       await handleCreatePrompt(values);
     } else {
@@ -242,6 +284,8 @@ const BuddyAiPromptsManagement: React.FC = () => {
 
   const handleModalClose = () => {
     form.resetFields();
+    setChecking(false);
+    setChecked(null);
     setModalVisible(false);
     setState((s) => ({
       ...s,
@@ -684,6 +728,22 @@ const BuddyAiPromptsManagement: React.FC = () => {
           >
             <Switch />
           </Form.Item>
+          {checkOn && (
+            <Form.Item
+              label="Before it goes live"
+              style={{ marginBottom: 16 }}
+              extra="Runs the live prompt and this text on earlier answers and lists what changes. Nothing is saved."
+            >
+              <PromptCheck
+                key={state.editPromptId ?? 'new'}
+                button="Compare with the live prompt"
+                before="Live"
+                after="New"
+                autoStart={checking}
+                start={startCheck}
+              />
+            </Form.Item>
+          )}
           <Form.Item wrapperCol={{ offset: 10, span: 14 }}>
             <Row justify="space-between">
               <Button

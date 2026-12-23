@@ -274,6 +274,9 @@ class BrainCallArgs:
     # optional work done while something else waits on it (see tech `_give_hint`).
     # No fail-over to a second model. None = the call type's timeout.
     budgetS: float | None = None
+    # Local addition: False for a test run of a prompt (prompt_check.py): sent
+    # exactly as given and not stored with the interviews' calls.
+    trace: bool = True
 
 
 @dataclass
@@ -410,6 +413,10 @@ class BrainLlmClient:
     # ── public ──────────────────────────────────────────────────────────
 
     def call(self, args: BrainCallArgs) -> BrainCallResult:
+        if args.trace:
+            from buddy.services.buddy.answer_guard import protect
+
+            args = protect(args)
         configured_model = self._require_model(args.model, args.callType)
         if args.callType.startswith("resume_"):
             host = urlsplit(self._base_url_for(args.callType)).hostname
@@ -537,6 +544,11 @@ class BrainLlmClient:
     def _run_warm_up(self, call_type: str, system: str, model_id: str) -> None:
         started = time.time()
         try:
+            from buddy.services.buddy import answer_guard, feature_switches as fs
+
+            # The same prompt the live call will send, or the primed cache is wasted.
+            if answer_guard.applies_to(call_type) and fs.is_on(fs.ANSWER_GUARD):
+                system = answer_guard.guarded(system)
             request = self._build_request(
                 BrainCallArgs(
                     model=model_id, system=system, user="Hi", maxTokens=1, sessionId=None,
@@ -754,7 +766,7 @@ class BrainLlmClient:
             )
             if not private and result.sent_request is not None:
                 logged_request = redact_local_image_payloads(result.sent_request)
-            if not private:
+            if not private and args.trace:
                 self.llm_call_log.record(
                     LlmCallLogInput(
                         sessionId=args.sessionId, callType=args.callType, provider=provider, model=model_id,
@@ -774,6 +786,8 @@ class BrainLlmClient:
             if private:
                 raise RuntimeError("The local resume model could not complete the request.") from None
             logger.error("[BrainLlmClient] call failed callType=%s model=%s: %s", args.callType, model_id, err)
+            if not args.trace:
+                raise
             self.llm_call_log.record(
                 LlmCallLogInput(
                     sessionId=args.sessionId, callType=args.callType, provider=provider, model=model_id,

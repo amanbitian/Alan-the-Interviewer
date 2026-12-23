@@ -1,0 +1,216 @@
+TOPIC How LLMs work | #c2255c | Tokens, context, temperature, embeddings and why models make things up.
+SHORT A large language model guesses the next piece of text, again and again. Everything else, such as answers, code and translations, comes from being very good at that guess.
+LIKE The word suggestions on your phone, but trained on a huge part of the internet. It has seen so much text that the next word usually makes sense.
+== From text to tokens
+A model does not see letters or words. It sees tokens, which are pieces of words with a number.
+DIAG array | un,believ,able, story,! | hi=0,1,2 | "unbelievable" is three tokens. The exact split depends on the model
+ROWS Text | Tokens, roughly
+| 1 word in English | 1.3
+| 1 page | 500 to 700
+| Other languages, code | Often more tokens per word
+You pay per token, and the model has room for a limited number of tokens.
+CODE
+def price(tokens_in, tokens_out, per_million_in, per_million_out):
+    return round(tokens_in / 1e6 * per_million_in + tokens_out / 1e6 * per_million_out, 4)
+END
+RUN price(2000, 500, 3, 15) == 0.0135
+These prices are only an example. Output tokens usually cost several times more than input tokens.
+== One token at a time
+DIAG flow | read all the text so far > give every token a chance > pick one > add it to the text > repeat | | This loop makes the whole answer
+That is why long answers take longer, and why a model can show its answer while it writes.
+== Temperature: how brave is the pick?
+The model gives each possible next token a chance. Temperature changes these chances. Low means the safe choice, high means more surprise.
+CODE
+import math
+
+def chances(scores, temperature):
+    weights = [math.exp(s / temperature) for s in scores]
+    return [round(100 * w / sum(weights)) for w in weights]
+END
+RUN chances([2.0, 1.0, 0.1], 1.0) == [66, 24, 10]
+RUN chances([2.0, 1.0, 0.1], 0.3) == [96, 3, 0]
+RUN chances([2.0, 1.0, 0.1], 2.0) == [50, 30, 19]
+ROWS Temperature | Use it for
+| 0 to 0.3 | Reading data out of text, scoring, code
+| 0.7 to 1 | Ideas, stories, chat
+WARN Temperature 0 does not make an answer true. It only makes the answer nearly the same each time.
+== Attention: which words matter?
+To guess the next token, the model looks back at all earlier tokens and gives each one a weight.
+DIAG bars | 1,8,1,3,1 | hi=1 | "The dog was tired because it": for "it", the word "dog" matters most
+== Embeddings: meaning as numbers
+An embedding turns a text into a list of numbers. Texts with a similar meaning get similar numbers, so you can compare them.
+CODE
+import math
+
+def similarity(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    return round(dot / (math.hypot(*a) * math.hypot(*b)), 2)
+
+dog, puppy, invoice = [0.9, 0.1], [0.8, 0.2], [0.1, 0.9]
+END
+RUN similarity(dog, puppy) == 0.99
+RUN similarity(dog, invoice) == 0.22
+Real embeddings have hundreds or thousands of numbers, but the idea is the same.
+== Why models make things up
+The model is built to write text that sounds right. It does not check if it is right. If it does not know, it still writes something. This is called a hallucination.
+ROWS Helps | Why
+| Give it the source text | It can read instead of guess
+| Allow "I do not know" | Then it does not have to invent
+| Ask for the quote | You can check it
+| Use a tool for sums and facts | The tool is exact
+
+### What is a token? | E | Tokens | 10
+ASK Explain tokens to a product manager. Why should they care?
+HINT What do you pay for, and what is limited?
+- A token is a piece of a word. In English, 100 tokens are about 75 words.
+- You pay for tokens that go in and tokens that come out.
+- The model can only read a limited number at once.
+- More output tokens also mean a longer wait.
+ROWS Because of tokens | It means for the product
+| Price | A long chat costs more with each message
+| Limit | A very long file does not fit
+| Speed | Short answers arrive sooner
+SAY A token is a piece of a word, about three quarters of an English word. We pay per token, the model has room for a limited number, and each output token takes time. So shorter prompts and answers are cheaper and faster.
+WATCH Counting words or letters. The same text can be twice as many tokens in another language.
+NEXT Why does each new message in a chat cost more than the one before?
+
+### What does temperature do? | E | Sampling | 10
+ASK Your app reads the total from invoices. Sometimes the same invoice gives two different answers. What do you check first?
+HINT The model rolls dice. How much?
+- Temperature decides how much chance is in the choice of the next token.
+- For reading data, set it to 0, so it takes the most likely token.
+- Even then small differences are possible, because of how the servers calculate.
+- So also ask for a fixed format and check the result, for example: do the items add up to the total?
+DIAG bars | 96,3,1 | hi=0 | A low temperature: one token takes almost all the chance
+SAY I would set the temperature to 0, because reading an invoice needs no creativity. Then I check the result in code: do the lines add up to the total? If not, I try again or send it to a person.
+WATCH Thinking that temperature 0 stops mistakes. The model can be wrong in the same way every time.
+NEXT What is top-p, and do you change both?
+
+### What is the context window? | E | Context | 10
+ASK A model has a context window of 200,000 tokens. Your user pastes a book. What happens, and what do you do?
+HINT Is it enough that the text fits?
+- The context window is everything the model can see at once: instructions, chat, files and the answer itself.
+- What does not fit is cut off or gives an error. The model has no other memory of your chat.
+- Even if it fits, details in the middle of a long text are found less often. It is also slow and costs more.
+- Better: pick the parts that matter and send only those.
+DIAG array | instructions,old messages,file,question,room for the answer | alt=4; hi=3 | Everything shares the same space
+SAY The window is all the model can see for one answer, including the answer. A book may fit, but it is slow, expensive, and the model can miss details in the middle. I would search for the right pages first and send only those.
+WATCH Forgetting to leave room for the answer.
+NEXT A chat gets longer than the window. What are your options?
+
+### Why does the model invent things? | E | Hallucination | 15
+ASK A support bot tells a customer about a refund rule that does not exist. Why did it do that? How do you reduce it?
+HINT What was the model trained to do: tell the truth, or continue the text?
+- The model writes what sounds likely. A refund rule sounds likely.
+- Give it your real rules with the question, and tell it to use only those.
+- Tell it what to do when the answer is not there: say so, and offer a person.
+- Ask it to name the rule it used, and check in code that the rule exists.
+- Measure it with a set of questions that have no answer in your documents.
+DIAG flow | question > find the real rules > answer only from them > name the rule > check it exists | | Each step makes inventing harder
+SAY The model continues text in a likely way and does not check facts. I put the real policy into the prompt, tell it to say "I do not know" when the policy does not cover it, and check that the rule it names exists. For refunds, a person makes the final decision.
+WATCH Only writing "do not hallucinate" in the prompt. The model does not know when it does.
+NEXT How do you measure if it got better?
+
+### What are embeddings used for? | E | Embeddings | 15
+ASK A user searches for "my parcel is late". The help article is called "Delivery delays". No word is the same. How can you find it?
+HINT Compare the meaning, not the letters.
+- An embedding turns a text into a list of numbers.
+- Similar meanings are close together, so "parcel is late" is near "delivery delays".
+- Work out the numbers for all articles once and save them.
+- For a search, embed the question and take the nearest articles.
+DIAG grid | parcel·late 0.8 0.6/delivery·delays 0.7 0.6/change·password -0.5 0.1 | hi=0:0,1:0 | The first two rows are close, the third is far away
+ROWS Use | How
+| Search by meaning | Nearest texts to the question
+| Find duplicates | Texts that are very close
+| Sort into groups | Texts that lie together
+SAY I use embeddings. Each article becomes a list of numbers that stands for its meaning, and the search takes the nearest ones. I combine it with normal word search, because names and codes like "ERR-404" are found better by words.
+WATCH Comparing embeddings from two different models. Their numbers do not fit together.
+NEXT You change the embedding model. What do you have to do with your saved numbers?
+
+### What is attention? | M | Transformers | 20
+ASK Explain attention without formulas. Why did it change so much?
+HINT In "The trophy did not fit in the suitcase because it was too big", what is "it"?
+- For each token, the model asks: which earlier tokens help me here?
+- Each gets a weight. For "it", the word "trophy" gets a high one.
+- The model does this many times side by side. One look can be for grammar, another for names.
+- Older models read one word after another and forgot the start. Attention can look at any place directly.
+- It can also be calculated side by side, so it works well on graphics cards.
+DIAG bars | 9,1,3,2 | hi=0 | "it" looks at: trophy, fit, suitcase, because
+SAY Attention lets every token look back at all the others and decide which ones matter. So "it" can find "trophy" at the start of the sentence. Older models passed one memory from word to word and lost details. Attention also runs in parallel, and that made very large models possible.
+WATCH The cost: twice the text means about four times as many pairs to look at.
+NEXT What is a KV cache, and why does it make writing faster?
+
+### Prompt, RAG or fine-tuning? | M | Choosing a method | 20
+ASK A company wants a model that answers in its own style and knows its products. Which method do you use for what?
+HINT One is about knowledge that changes. One is about behaviour.
+- Start with a good prompt and a few examples. It takes hours, not weeks.
+- Knowledge that changes, like prices and products, goes into search plus prompt (RAG).
+- A fixed style or format that prompting cannot reach may need fine-tuning.
+- Fine-tuning is not a good way to add facts. They get old, and you cannot see the source.
+ROWS Need | Method | Update takes
+| Clear task | Prompt with examples | Minutes
+| Our products, our rules | RAG | Minutes: change the document
+| Our style in thousands of answers | Fine-tuning | Days: train again
+SAY I start with a prompt, because it is quick to test. Product facts come from RAG, since they change and I want to show the source. Only if the style is still not right would I fine-tune, with a few hundred to a few thousand good examples.
+WATCH Fine-tuning first. You spend weeks on something a better prompt can do.
+NEXT How do you know that the fine-tuned model is better?
+
+### Why is the first word slow and the rest fast? | H | KV cache,Latency | 20
+ASK A chat answer takes 2 seconds until the first word. Then words come quickly. Why? How do you make the start faster?
+HINT What must the model do with your 8,000 token prompt before it can write?
+- First the model reads the whole prompt. This takes longer the longer the prompt is.
+- It keeps its notes about each token in memory. This is the KV cache.
+- For each new token it uses these notes and only has to work on one token.
+- Same beginning as last time? Then the server can use the old notes. This is prompt caching.
+- So put the fixed part (instructions, examples) first, and the part that changes last.
+DIAG intervals | 0-20:read_the_prompt* 20-22:word_1 22-24:word_2 24-26:word_3 | plain=1 | The reading is the long part
+ROWS Order in the prompt | Cache helps?
+| Fixed instructions, then the question | Yes
+| Date and time first, then instructions | No: the start is always different
+SAY The model has to read the full prompt before the first word. After that it reuses its notes, the KV cache, so each word is quick. To speed up the start I shorten the prompt and put the fixed part first, so the server can reuse it from the last request.
+WATCH Putting the current time at the top of the prompt. It breaks the cache for every request.
+NEXT Which one do you show on a dashboard: time to the first token, or total time?
+
+### How is a chat model trained? | M | Training | 15
+ASK Explain the steps from a pile of text to a helpful assistant.
+HINT First it learns language, then manners.
+- Pre-training: guess the next token on a huge amount of text. Now it knows language and many facts.
+- Instruction training: learn from examples of questions with good answers.
+- Preference training: people (or a model) pick the better of two answers, and the model learns to prefer it.
+- After that the weights are fixed. It does not learn from your chat.
+DIAG flow | huge text > next token > good examples > better of two > helpful assistant | | From language to behaviour
+SAY First the model learns to continue text, which gives it language and knowledge. Then it learns from example answers how an assistant behaves, and from comparisons which answers people like. In your chat it does not learn. It only reads what is in the context.
+WATCH Thinking the model knows today's news. Its knowledge ends when the training data ends.
+NEXT Why can preference training make a model too friendly?
+
+### What does quantization do? | M | Serving | 15
+ASK A model with 7 billion parameters does not fit on your laptop. A smaller version of the same model does. How?
+HINT How many bytes does each number need?
+- Each parameter is a number. With 16 bits, 7 billion need 14 GB.
+- With 4 bits, the same model needs about 3.5 GB.
+- The numbers are less exact, so quality drops a little, often hardly noticeable at 4 to 8 bits.
+- It is also faster, because less data has to be moved.
+ROWS Bits per number | Memory for 7 billion | Quality
+| 16 | 14 GB | Full
+| 8 | 7 GB | Almost the same
+| 4 | 3.5 GB | Slightly lower
+| 2 | under 2 GB | Clearly lower
+DIAG bars | 14,7,4,2 | hi=2 | Memory in GB for 16, 8, 4 and 2 bits
+SAY Quantization stores each weight with fewer bits. From 16 to 4 bits the model needs a quarter of the memory. The answers get slightly worse, so I test my own task before I choose the size.
+WATCH Counting only the weights. The context needs memory too, and more with each user.
+NEXT How much memory do 10 users with long chats need?
+
+### Which model size do you pick? | E | Choosing a model | 10
+ASK You have a small, a middle and a large model. How do you choose for one task?
+HINT Start from the quality you need, not from the size.
+- Write 50 test cases for the task and define "good enough".
+- Try the large model first. If it fails, the prompt or the task is the problem.
+- Then try smaller ones and take the smallest that is good enough.
+- One app can use several: small for sorting, large for difficult answers.
+ROWS Model | Correct | Cost for 1,000 | Time
+| Large | 95% | 9.00 | 4 s
+| Middle | 93% | 1.80 | 2 s
+| Small | 81% | 0.30 | 1 s
+SAY I set a goal first, say 90 percent on my test cases. In this example the middle model reaches it for a fifth of the price. The small one is cheap, but it misses the goal.
+WATCH Trusting public rankings. They measure other tasks than yours.
+NEXT When would you use the small model anyway?

@@ -24,6 +24,7 @@ from buddy.api.schemas._types import (  # noqa: F401
     joi_string,
 )
 from buddy.services.buddy.stt_outage import STT_OUTAGE_REASONS
+from buddy.services.buddy.technical_problems import PROBLEM_KINDS
 
 
 # ── _ping / _self-check ──────────────────────────────────────────────────────
@@ -448,6 +449,17 @@ class SubmitBuddyTurnTimingBody(RequestModel):
 
 
 class SubmitBuddyTurnTimingResponse(ResponseModel):
+    accepted: JBool
+
+
+# ── technical_problem (local-only) ───────────────────────────────────────────
+class SubmitTechnicalProblemBody(RequestModel):
+    kind: joi_string(valid=tuple(PROBLEM_KINDS))
+    detail: joi_string(allow_empty=True, max=200) = None
+    at: joi_string(iso_date=True) = None
+
+
+class SubmitTechnicalProblemResponse(ResponseModel):
     accepted: JBool
 
 

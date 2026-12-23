@@ -16,6 +16,16 @@ export interface PlaybackResult {
   startedAt: Date;
   endedAt: Date;
   via: 'audio' | 'speech' | 'none';
+  /** Set when the voice failed (never when it was skipped): nothing was heard, or
+   *  the server's voice failed and the browser's was used instead. */
+  problem?: { kind: 'voice_not_played' | 'voice_fallback'; detail: string };
+}
+
+/** The result of the browser voice that stood in for the server's. */
+function afterFallback(r: PlaybackResult, why: string): PlaybackResult {
+  return { ...r, problem: r.problem
+    ? { kind: 'voice_not_played', detail: `${why}; then ${r.problem.detail}` }
+    : { kind: 'voice_fallback', detail: why } };
 }
 
 export interface PlaybackHandle {
@@ -104,7 +114,8 @@ export function speakWithBrowser(text: string, rate = 1): PlaybackHandle {
     if (!synth || !text.trim()) {
       finished = true;
       markStarted(null);
-      resolve({ startedAt, endedAt: new Date(), via: 'none' });
+      resolve({ startedAt, endedAt: new Date(), via: 'none',
+        ...(text.trim() ? { problem: { kind: 'voice_not_played' as const, detail: 'this browser has no speech voice' } } : {}) });
       return;
     }
     synth.cancel();
@@ -114,6 +125,7 @@ export function speakWithBrowser(text: string, rate = 1): PlaybackHandle {
     const list = chunks(text, voice?.localService ? LOCAL_CHUNK_CHARS : NETWORK_CHUNK_CHARS);
     let i = 0;
     let realStart: Date | null = null;
+    let lastError = '';
     // Safety net: if the engine never fires onend (known Chrome bug), finish
     // after a generous reading-time estimate.
     const estimateMs = Math.max(4000, (text.split(/\s+/).length / 2.3) * 1000 * 1.8);
@@ -123,7 +135,10 @@ export function speakWithBrowser(text: string, rate = 1): PlaybackHandle {
       finished = true;
       window.clearTimeout(guard);
       markStarted(realStart);
-      resolve({ startedAt: realStart ?? startedAt, endedAt: new Date(), via: 'speech' });
+      const silent = !stopped && !realStart;
+      resolve({ startedAt: realStart ?? startedAt, endedAt: new Date(), via: 'speech',
+        ...(silent ? { problem: { kind: 'voice_not_played' as const,
+          detail: lastError || (voice ? 'the voice never started' : 'no English voice available') } } : {}) });
     };
     finishPlayback = finish;
     const next = () => {
@@ -148,7 +163,10 @@ export function speakWithBrowser(text: string, rate = 1): PlaybackHandle {
         }
       };
       u.onend = advance;
-      u.onerror = advance;
+      u.onerror = (e) => {
+        lastError = `browser voice error: ${e.error}`;
+        advance();
+      };
       try {
         synth.resume(); // a tab that was hidden can leave the engine paused
         synth.speak(u);
@@ -197,7 +215,7 @@ export function playPcmStream(url: string, text: string): PlaybackHandle {
       resolve({ startedAt: startedAt ?? new Date(), endedAt: new Date(), via: 'audio' });
     };
     finishNow = finish;
-    const fail = () => {
+    const fail = (why: string) => {
       if (stopped || startedAt) {
         finish();
         return;
@@ -206,11 +224,11 @@ export function playPcmStream(url: string, text: string): PlaybackHandle {
       ctx?.close().catch(() => undefined);
       fallback = speakWithBrowser(text);
       void fallback.started.then(markStarted);
-      void fallback.done.then(resolve);
+      void fallback.done.then((r) => resolve(stopped ? r : afterFallback(r, why)));
     };
     (async () => {
       const res = await fetch(withToken(url) ?? url, { signal: abort.signal });
-      if (!res.ok || res.status === 204 || !res.body) return fail();
+      if (!res.ok || res.status === 204 || !res.body) return fail(`voice audio: HTTP ${res.status}`);
       const Ctx = window.AudioContext || (window as any).webkitAudioContext;
       ctx = new Ctx();
       await ctx.resume().catch(() => undefined);
@@ -267,7 +285,7 @@ export function playPcmStream(url: string, text: string): PlaybackHandle {
           }
           if (dataAt < 0 || !rate) {
             rate = 0;
-            if (head.length > 4096) return fail();
+            if (head.length > 4096) return fail('voice audio: not a WAV stream');
             continue;
           }
           chunk = head.subarray(dataAt);
@@ -279,10 +297,10 @@ export function playPcmStream(url: string, text: string): PlaybackHandle {
         carry = bytes.slice(usable);
         playPcm(bytes.subarray(0, usable));
       }
-      if (!startedAt) return fail();
+      if (!startedAt) return fail('voice audio: empty');
       const left = ctx ? Math.max(0, nextTime - ctx.currentTime) : 0;
       window.setTimeout(finish, left * 1000 + 50);
-    })().catch(() => fail());
+    })().catch((e) => fail(`voice audio: ${(e as Error)?.name ?? 'failed'}`));
   });
   return {
     done,
@@ -310,7 +328,10 @@ export function playTurn(turn: { ttsAudioUrl: string | null; contentText: string
   const started = new Promise<Date | null>((resolve) => (markStarted = resolve));
   const done = new Promise<PlaybackResult>((resolve) => {
     let startedAt: Date | null = null;
-    const fail = () => {
+    let failed = false;
+    const fail = (why: string) => {
+      if (failed) return; // onerror and the rejected play() both report one failure
+      failed = true;
       if (stopped) {
         markStarted(startedAt);
         resolve({ startedAt: startedAt ?? new Date(), endedAt: new Date(), via: 'audio' });
@@ -319,7 +340,7 @@ export function playTurn(turn: { ttsAudioUrl: string | null; contentText: string
       // 204 (provider "browser"), network error or autoplay refusal → speak it.
       fallback = speakWithBrowser(text);
       void fallback.started.then(markStarted);
-      void fallback.done.then(resolve);
+      void fallback.done.then((r) => resolve(stopped ? r : afterFallback(r, why)));
     };
     audio.onplaying = () => {
       if (!startedAt) {
@@ -331,8 +352,8 @@ export function playTurn(turn: { ttsAudioUrl: string | null; contentText: string
       markStarted(startedAt);
       resolve({ startedAt: startedAt ?? new Date(), endedAt: new Date(), via: 'audio' });
     };
-    audio.onerror = fail;
-    audio.play().catch(fail);
+    audio.onerror = () => fail(`voice audio: media error ${audio.error?.code ?? ''}`.trim());
+    audio.play().catch((e) => fail(`voice audio: ${(e as Error)?.name ?? 'failed'}`));
   });
   return {
     done,

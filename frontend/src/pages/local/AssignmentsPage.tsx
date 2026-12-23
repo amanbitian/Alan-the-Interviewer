@@ -117,7 +117,7 @@ export const AssignmentsPage: React.FC = () => {
   const [form] = Form.useForm();
   const [editForm] = Form.useForm();
   const [editing, setEditing] = useState<LocalAssignment | null>(null);
-  const [invite, setInvite] = useState<{ a: LocalAssignment; url: string; expiresAt: string | null } | null>(null);
+  const [invite, setInvite] = useState<{ a: LocalAssignment; url: string; expiresAt: string | null; preparing: boolean } | null>(null);
 
   const candidates = useQuery(['local-candidates'], api.listCandidates);
   const challenges = useQuery(['local-challenges'], api.listChallenges);
@@ -157,7 +157,7 @@ export const AssignmentsPage: React.FC = () => {
 
   const makeInvite = useMutation((a: LocalAssignment) => api.createInvite(a.trackChallengeId), {
     onSuccess: (r, a) => {
-      setInvite({ a, url: `${window.location.origin}${r.path}`, expiresAt: r.expiresAt });
+      setInvite({ a, url: `${window.location.origin}${r.path}`, expiresAt: r.expiresAt, preparing: r.preparation === 'queued' });
       qc.invalidateQueries(['local-assignments']);
     },
     onError: (e) => message.error(errorMessage(e)),
@@ -344,6 +344,7 @@ export const AssignmentsPage: React.FC = () => {
           <Space direction="vertical" style={{ width: '100%' }}>
             <Text>Send this link to {candById.get(invite.a.userId)?.fullName ?? 'the candidate'}. It opens their interview only, and works until {invite.expiresAt ? new Date(invite.expiresAt).toLocaleDateString() : 'it expires'} or you make a new one.</Text>
             <Input.TextArea readOnly autoSize value={invite.url} onFocus={(e) => e.target.select()} />
+            {invite.preparing && <Text type="secondary">Buddy is preparing the questions now, so the candidate should not have to wait for them.</Text>}
             <Button onClick={() => navigator.clipboard?.writeText(invite.url).then(() => message.success('Link copied'))}>Copy link</Button>
             <Alert type="warning" showIcon message="This link is shown only once."
               description="Buddy stores only a fingerprint of it. The candidate's computer must be able to reach this Buddy (today it listens on this PC only)." />

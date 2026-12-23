@@ -46,7 +46,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from buddy.config import get_properties
 from buddy.old_names import current_dotted
@@ -58,6 +58,9 @@ BUDDY_CLAIM_EXTRACTION_JOB_QUEUE = "alan-claim-extraction-job-queue"
 BUDDY_POST_SESSION_JOB_QUEUE = "alan-post-session-job-queue"
 BUDDY_SCORECARD_JOB_QUEUE = "alan-scorecard-job-queue"
 RESUME_ANALYSIS_QUEUE = "alan-resume-analysis"
+# Local addition: preparing an interview when its invite is made. Nobody is
+# waiting yet, so it comes after everything else and one at a time.
+INVITE_PREPARATION_QUEUE = "buddy-invite-preparation-queue"
 RESUME_REWRITE_QUEUE = "alan-resume-rewrite"
 RESUME_QUEUES = (RESUME_REWRITE_QUEUE, RESUME_ANALYSIS_QUEUE)
 
@@ -73,6 +76,7 @@ _BUILTIN_PROCESSORS: dict[str, str] = {
     BUDDY_CLAIM_EXTRACTION_JOB_QUEUE: "buddy.services.buddy.claim_extraction_service:process_claim_extraction_job",
     BUDDY_POST_SESSION_JOB_QUEUE: "buddy.services.buddy.post_session_pipeline_service:process_post_session_job",
     BUDDY_SCORECARD_JOB_QUEUE: "buddy.services.buddy.brain_scoring_pipeline:process_scorecard_job",
+    INVITE_PREPARATION_QUEUE: "buddy.services.buddy.invite_preparation:prepare",
     RESUME_ANALYSIS_QUEUE: "buddy.services.resume.workspace:process_resume_job",
     RESUME_REWRITE_QUEUE: "buddy.services.resume.workspace:process_resume_job",
 }
@@ -247,6 +251,9 @@ def claim_next(
             stmt = stmt.where(J.queue != BUDDY_SCORECARD_JOB_QUEUE)
         if exclude_resume:
             stmt = stmt.where(J.queue.not_in(RESUME_QUEUES))
+        busy = aliased(J)
+        stmt = stmt.where((J.queue != INVITE_PREPARATION_QUEUE) | ~select(busy.id).where(
+            busy.queue == INVITE_PREPARATION_QUEUE, busy.status == "active").exists())
         if technical_plans is not None:
             from buddy.models.buddy import BuddyInterviewSession
             from buddy.tech.constants import BUDDY_TECH_INTERVIEW_TYPE
@@ -272,6 +279,7 @@ def claim_next(
 
             order = [case((J.queue == BUDDY_CLAIM_EXTRACTION_JOB_QUEUE, 0), (J.queue == BUDDY_PRE_SESSION_JOB_QUEUE, 1),
                           (J.queue == BUDDY_POST_SESSION_JOB_QUEUE, 2), (J.queue == BUDDY_SCORECARD_JOB_QUEUE, 4),
+                          (J.queue == INVITE_PREPARATION_QUEUE, 5),
                           else_=3), *order]
         candidates = list(s.scalars(stmt.order_by(*order).limit(10)).all())
     for job_id in candidates:

@@ -22,6 +22,7 @@
  * turn would wait for the hard end, more than twice as long.
  */
 
+import type { ProblemKind } from './problemReporter';
 import { adaptiveQuietNeeded, originalQuietNeeded, type AdaptiveEndConfig, type EndKind } from './endOfTurn';
 
 export interface TurnDetectionConfig {
@@ -73,12 +74,18 @@ export interface CaptureCallbacks {
   onAutoEnd?: () => void;
   /** Fired when nothing at all was said for `noSpeechTimeoutMs`. */
   onNoSpeech?: () => void;
+  /** The microphone, recorder or recognizer failed (for the reviewer, not the candidate). */
+  onProblem?: (kind: ProblemKind, detail?: string) => void;
 }
 
 /** `SpeechRecognitionErrorEvent.error` values that mean "this will not work". */
 const RECOGNIZER_FATAL_ERRORS = ['network', 'service-not-allowed', 'not-allowed', 'language-not-supported'];
 /** Audible speech for this long with no recognizer result → it is not transcribing. */
 const SILENT_RECOGNIZER_AFTER_VOICED_MS = 2000;
+/** A live microphone always carries some noise; this is digital silence. */
+const FLAT_LEVEL = 1e-5;
+/** Too short a capture says nothing about the microphone. */
+const MIN_JUDGED_MS = 10_000;
 /** A sound this recent, not yet confirmed as voice, holds the end of the turn. */
 const RESUME_HOLD_MS = 300;
 /** Quiet this long → send the answer so far for transcription. */
@@ -124,6 +131,9 @@ export class AnswerCapture {
   private lastVoicedTick = 0;
   private sampleLevel: (() => void) | null = null;
   private lastSampleAt = 0;
+  /** Loudest level read so far, to tell a dead microphone from a quiet candidate. */
+  private peakLevel = 0;
+  private noSpeechFired = false;
   private stoppedAt: Date | null = null;
   private audioCtx: AudioContext | null = null;
   private raf: number | null = null;
@@ -227,9 +237,11 @@ export class AnswerCapture {
           this.lastChunkAt = performance.now();
         }
       };
+      this.recorder.onerror = (e: any) => this.cb.onProblem?.('recorder_failed', e?.error?.name ?? 'recorder error');
       this.recorder.start(this.opts.earlyTranscript ? 100 : 250);
-    } catch {
+    } catch (e) {
       this.recorder = null;
+      this.cb.onProblem?.('recorder_failed', (e as Error)?.name);
     }
 
     // Live transcript — skipped entirely in local-only mode, so no audio goes to
@@ -257,7 +269,10 @@ export class AnswerCapture {
       rec.onerror = (ev: any) => {
         // 'no-speech' / 'aborted' are routine and onend restarts. These are not:
         // the service is unreachable or refused, and restarting only loops.
-        if (RECOGNIZER_FATAL_ERRORS.includes(String(ev?.error))) this.recognizerBroken = true;
+        if (RECOGNIZER_FATAL_ERRORS.includes(String(ev?.error)) && !this.recognizerBroken) {
+          this.recognizerBroken = true;
+          this.cb.onProblem?.('recognition_failed', String(ev.error));
+        }
       };
       rec.onend = () => {
         // Chrome ends continuous recognition after a pause — keep it alive.
@@ -292,6 +307,7 @@ export class AnswerCapture {
         for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
         const rms = Math.sqrt(sum / buf.length);
         this.lastSampleAt = performance.now();
+        if (rms > this.peakLevel) this.peakLevel = rms;
         this.cb.onLevel?.(Math.min(1, rms * 8));
         this.onRms(rms);
       };
@@ -395,6 +411,7 @@ export class AnswerCapture {
       const nst = this.opts.noSpeechTimeoutMs;
       if (nst && now - this.startedPerf > nst) {
         this.autoEndFired = true;
+        this.noSpeechFired = true;
         this.cb.onNoSpeech?.();
       }
       return;
@@ -438,6 +455,25 @@ export class AnswerCapture {
     }
   }
 
+  /**
+   * Was the microphone working? Judged once, when the capture ends and nobody was
+   * heard, so a candidate who thinks first and then answers is never reported.
+   * Skipped where silence is expected (coding: no no-speech timeout).
+   */
+  private judgeMicrophone() {
+    if (this.speechStartedAt || !this.opts.noSpeechTimeoutMs) return;
+    const ms = performance.now() - this.startedPerf;
+    if (ms < MIN_JUDGED_MS) return;
+    const listened = `listened for ${Math.round(ms / 1000)} s`;
+    if (!this.audioCtx || this.audioCtx.state !== 'running') {
+      this.cb.onProblem?.('mic_unreadable', `audio ${this.audioCtx?.state ?? 'unavailable'}, ${listened}`);
+    } else if (this.peakLevel < FLAT_LEVEL) {
+      this.cb.onProblem?.('mic_silent', listened);
+    } else if (this.noSpeechFired) {
+      this.cb.onProblem?.('no_speech', listened);
+    }
+  }
+
   /** Stops everything and resolves with the recorded answer. */
   stop(): Promise<CaptureResult> {
     if (this.stopped) {
@@ -445,6 +481,7 @@ export class AnswerCapture {
     }
     this.stopped = true;
     this.stoppedAt = new Date();
+    this.judgeMicrophone();
     if (this.timer) window.clearInterval(this.timer);
     if (this.raf) cancelAnimationFrame(this.raf);
     try {

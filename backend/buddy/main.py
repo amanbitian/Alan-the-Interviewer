@@ -331,8 +331,10 @@ app.include_router(buddy_tech.router)
 app.include_router(voice_clone_api.router)
 app.include_router(resume_api.router)
 from buddy.api import calibration as calibration_api  # noqa: E402 - local addition
+from buddy.api import features as features_api  # noqa: E402 - local addition
 
 app.include_router(calibration_api.router)
+app.include_router(features_api.router)
 from buddy.api import sql_practice as sql_practice_api  # noqa: E402 - local addition
 
 app.include_router(sql_practice_api.router)

@@ -10,6 +10,8 @@ import {
 } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage } from '@/api/client';
+import { useFeature } from '@/lib/features';
+import { ReviewerDecisionsTab } from './ReviewerDecisionsTab';
 import type { CalibrationGroupRow, CalibrationRating, ExpertRecommendation } from '@/api/types';
 
 const { Title, Text, Paragraph } = Typography;
@@ -187,14 +189,18 @@ const AgreementTab: React.FC = () => {
   );
 };
 
-export const CalibrationPage: React.FC = () => (
+export const CalibrationPage: React.FC = () => {
+  const reviewers = useFeature('reviewer_tracking');
+  return (
   <Space direction="vertical" size="large" style={{ width: '100%' }}>
     <div>
       <Title level={4} style={{ marginBottom: 4 }}>Expert ratings</Title>
       <Text type="secondary">Check Buddy against people before trusting its recommendations: rate finished interviews blind, then compare.</Text>
     </div>
-    <Tabs items={[{ key: 'rate', label: 'Rate interviews', children: <RateTab /> }, { key: 'agreement', label: 'Agreement and fairness', children: <AgreementTab /> }]} />
+    <Tabs items={[{ key: 'rate', label: 'Rate interviews', children: <RateTab /> }, { key: 'agreement', label: 'Agreement and fairness', children: <AgreementTab /> },
+      ...(reviewers ? [{ key: 'reviewers', label: 'Reviewer decisions', children: <ReviewerDecisionsTab /> }] : [])]} />
   </Space>
-);
+  );
+};
 
 export default CalibrationPage;

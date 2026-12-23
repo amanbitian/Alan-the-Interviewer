@@ -373,6 +373,10 @@ class SessionService:
                     .execution_options(synchronize_session=False)
                 )
 
+        # Local addition: the feature switches this interview runs with.
+        from buddy.services.buddy.feature_switches import record_for_session
+
+        record_for_session(saved.id)
         self.audit_log.append(
             saved.id,
             "candidate",

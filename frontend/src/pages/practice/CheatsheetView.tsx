@@ -75,8 +75,9 @@ const QuickReference: React.FC<{ sheet: Cheatsheet }> = ({ sheet }) => (
 );
 
 /** The topic guide: used on the topic page and in the in-question drawer. */
-export const CheatsheetView: React.FC<{ topicId: string; sheet: Cheatsheet }> = ({ topicId, sheet }) => {
+export const CheatsheetView: React.FC<{ topicId: string; sheet?: Cheatsheet }> = ({ topicId, sheet }) => {
   const [view, setView] = React.useState<'lesson' | 'reference'>('lesson');
+  if (!sheet) return <Lesson topicId={topicId} />;
   return (
     <div className="pr-sheet">
       <Segmented

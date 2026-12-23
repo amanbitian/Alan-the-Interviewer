@@ -215,6 +215,12 @@ class ClaimExtractionService:
 
             Container.get(TechPlanGenerator).prepare(session_id)
             return
+        # Local addition: this interview may be being prepared from its invite.
+        from buddy.services.buddy import invite_preparation
+
+        throwaway = session_id.startswith(invite_preparation.ID_PREFIX)
+        if not throwaway:
+            invite_preparation.wait_for(session.track_challenge_id)
         # Hop QUEUED → RUNNING so the candidate poll can show "preparing your
         # interview…" with confidence that work is in flight (not just enqueued).
         self._mark_plan_status(session_id, PlanGenerationStatus.RUNNING)
@@ -351,7 +357,7 @@ class ClaimExtractionService:
             cfg = self.prompt_store.get_system_prompt_with_model(
                 "m0_claim_extractor", session.track_challenge_id
             )
-            result = self.brain.call(
+            result = self._claims_from_invite(session_id, cfg, user_prompt, lambda: self.brain.call(
                 BrainCallArgs(
                     model=cfg.modelName,
                     system=cfg.content,
@@ -362,7 +368,7 @@ class ClaimExtractionService:
                     callType="m0_claim_extractor",
                     promptId=cfg.promptId,
                 )
-            )
+            ))
             parsed = parse_or_repair_plan_json(result.text)
             if parsed is None:
                 raise RuntimeError(f"[ClaimExtraction] unparseable JSON for session {session_id}")
@@ -509,6 +515,26 @@ class ClaimExtractionService:
         )
         return f"{guidance}\n\nProfile to extract from:\n\n{_js_json(raw_profile, indent=2)}"
 
+    def _claims_from_invite(self, session_id: str, cfg: Any, user_prompt: str, read: Any) -> Any:
+        """Local addition: the model's reading of the résumé, shared between an
+        invite's preparation and the interview (switch `prepare_at_invite`).
+        With the switch off this is just `read()`."""
+        from buddy.services.buddy import answer_guard, feature_switches as fs
+        from buddy.services.buddy.brain import plan_cache
+        from buddy.services.buddy.brain.brain_llm_client import BrainCallResult, TokenUsage
+
+        if not fs.is_on(fs.PREPARE_AT_INVITE, session_id) or not plan_cache.enabled():
+            return read()
+        guard = answer_guard.RULE if fs.is_on(fs.ANSWER_GUARD, session_id) else ""
+        key = plan_cache.cache_key({"claims": user_prompt, "model": cfg.modelName}, {"m0": cfg.content, "guard": guard})
+        kept = ((plan_cache.get(key) or {}).get("plan") or {}).get("claimsText")
+        if isinstance(kept, str):
+            return BrainCallResult(text=kept, usage=TokenUsage(), latencyMs=0, model=cfg.modelName or "")
+        result = read()
+        if parse_or_repair_plan_json(result.text) is not None:
+            plan_cache.put(key, {"plan": {"claimsText": result.text}})
+        return result
+
     def _plan_cache_key(self, plan_args: dict[str, Any], prompt_version: Any) -> Optional[str]:
         """Improved mode: the plan cache key for these planner inputs (see
         `brain/plan_cache.py`), or None when the cache is off or the inputs
@@ -530,6 +556,10 @@ class ClaimExtractionService:
                     prompts[key] = self.prompt_store.get_system_prompt_with_model(key, tc).content
                 except Exception:  # noqa: BLE001 - a missing prompt just changes the key
                     prompts[key] = None
+            from buddy.services.buddy import answer_guard, feature_switches as fs
+
+            if fs.is_on(fs.ANSWER_GUARD, plan_args.get("sessionId")):
+                prompts["answer_guard"] = answer_guard.RULE
             inputs = {k: v for k, v in plan_args.items() if k not in ("sessionId", "trackChallengeId")}
             inputs["promptVersion"] = prompt_version
             inputs["challengeConfig"] = self.prompt_store.get_challenge_buddy_configuration(tc)
@@ -700,7 +730,8 @@ class ClaimExtractionService:
         # the evaluator's last (see evaluator_warm_up).
         from buddy.services.buddy.brain.evaluator_warm_up import warm_up_evaluator
 
-        warm_up_evaluator(session.interview_type, session.track_challenge_id, include_followup=True)
+        if not session_id.startswith("prepare-"):  # nobody is about to be interviewed
+            warm_up_evaluator(session.interview_type, session.track_challenge_id, include_followup=True)
         record_plan_generation_duration(
             outcome="success",
             track=plan_track,

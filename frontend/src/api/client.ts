@@ -365,6 +365,22 @@ export const api = {
       body,
       keepalive: true,
     }),
+  features: () => request<T.FeatureSwitch[]>('GET', '/api/local/features'),
+  featuresOn: () => request<Record<T.FeatureKey, boolean>>('GET', '/api/local/features/on', { noAuth: true }),
+  setFeature: (key: T.FeatureKey, on: boolean) =>
+    request<Record<T.FeatureKey, boolean>>('PUT', `/api/local/features/${enc(key)}`, { body: { on } }),
+  testAnswerGuard: () => request<T.PromptCheckJob>('POST', '/api/local/features/answer_guard/test'),
+  startPromptCheck: (body: { promptKey: string; content: string; challengeId?: number | null; modelId?: number | null }) =>
+    request<T.PromptCheckJob>('POST', '/api/local/prompt_check', { body }),
+  promptCheck: (id: string) => request<T.PromptCheckJob>('GET', `/api/local/prompt_check/${enc(id)}`),
+  reviewerDecisions: () => request<T.ReviewerDecisions>('GET', '/api/local/calibration/reviewers'),
+  technicalProblem: (sessionId: string, body: { kind: string; detail?: string; at?: string }) =>
+    request<{ accepted: boolean }>('POST', `/api/buddy/sessions/${enc(sessionId)}/technical_problem`, {
+      body,
+      keepalive: true,
+    }),
+  technicalProblems: (sessionId: string) =>
+    request<T.TechnicalProblemsResponse>('GET', `/api/local/sessions/${enc(sessionId)}/technical_problems`),
   audioTiming: (sessionId: string) =>
     request<T.AudioTimingResponse>('GET', `/api/local/sessions/${enc(sessionId)}/audio_timing`),
   turns: (sessionId: string, body: T.SubmitBuddyTurnBody) =>

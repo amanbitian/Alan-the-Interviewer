@@ -212,6 +212,51 @@ def _groups(items: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
     return out
 
 
+# ── reviewers' own decisions (switch `reviewer_tracking`) ────────────────────
+_DECISIONS = {"approve_proceed": "advance", "reject": "do_not_advance"}
+
+
+def reviewer_decisions() -> dict[str, Any]:
+    """Each interview's latest approve / reject next to Buddy's recommendation.
+
+    Reviewers have seen Buddy's result when they decide, so agreement here is
+    higher than in the blind ratings: read it as "how often is Buddy
+    overruled", not as accuracy. When Buddy said "review" it left the decision
+    to them, so those are counted apart."""
+    from buddy.models.buddy import BuddyFinalReport, BuddyInterviewSession, BuddyReviewerDisposition, BuddyTrackScore
+
+    with db_session() as s:
+        latest: dict[str, Any] = {}
+        for d in s.scalars(select(BuddyReviewerDisposition).where(BuddyReviewerDisposition.action.in_(list(_DECISIONS)))
+                           .order_by(BuddyReviewerDisposition.created_at)):
+            latest[d.session_id] = d
+        items = []
+        for sid, d in latest.items():
+            session = s.get(BuddyInterviewSession, sid)
+            if session is None:
+                continue
+            fr = s.scalars(select(BuddyFinalReport).where(BuddyFinalReport.session_id == sid)
+                           .order_by(desc(BuddyFinalReport.generated_at)).limit(1)).first()
+            scores = [float(x) for x in s.scalars(select(BuddyTrackScore.score).where(BuddyTrackScore.session_id == sid))
+                      if x is not None]
+            buddy = buddy_verdict(session, fr.report if fr else None, scores)["recommendation"]
+            decision = _DECISIONS[d.action]
+            items.append({
+                "sessionId": sid, "role": _role(s, session), "track": session.interview_type, "buddy": buddy,
+                "reviewer": decision, "reviewerId": d.reviewer_user_id, "notes": d.notes, "at": d.created_at.isoformat() + "Z",
+                "outcome": "left_to_reviewer" if buddy == "review" else "agreed" if buddy == decision else "overruled",
+            })
+    items.sort(key=lambda i: i["at"], reverse=True)
+    items.sort(key=lambda i: i["outcome"] != "overruled")  # overruled first, newest first
+    clear = [i for i in items if i["outcome"] != "left_to_reviewer"]
+    overruled = sum(i["outcome"] == "overruled" for i in clear)
+    return {"decided": len(items), "leftToReviewer": len(items) - len(clear), "comparable": len(clear),
+            "overruled": overruled, "overruledRate": round(overruled / len(clear), 3) if clear else None,
+            "rejectedAdvance": sum(i["outcome"] == "overruled" and i["buddy"] == "advance" for i in clear),
+            "approvedNonAdvance": sum(i["outcome"] == "overruled" and i["buddy"] == "do_not_advance" for i in clear),
+            "minSample": MIN_SAMPLE, "interviews": items}
+
+
 # ── report ───────────────────────────────────────────────────────────────────
 def report() -> dict[str, Any]:
     from buddy.models.buddy import BuddyFinalReport, BuddyInterviewSession, BuddyInterviewTurn, BuddyTrackScore

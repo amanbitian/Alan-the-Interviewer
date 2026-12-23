@@ -39,6 +39,16 @@ def calibration_rate(sessionId: str, body: RatingBody = Body(...), user: dict = 
     return respond_raw(calibration.save_rating(sessionId, payload.pop("rater"), payload))
 
 
+@router.get("/reviewers")
+def calibration_reviewers(user: dict = Depends(require_admin)):
+    """Reviewer decisions next to Buddy's; `on` is false when the switch is off."""
+    from buddy.services.buddy import feature_switches as fs
+
+    if not fs.is_on(fs.REVIEWER_TRACKING):
+        return respond_raw({"on": False})
+    return respond_raw({"on": True, **calibration.reviewer_decisions()})
+
+
 @router.get("/report")
 def calibration_report(user: dict = Depends(require_admin)):
     return respond_raw(calibration.report())

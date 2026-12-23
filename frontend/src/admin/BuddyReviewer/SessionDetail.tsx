@@ -51,6 +51,7 @@ import {
 import { customInstance } from '@/api/compat';
 import { AudioTimingCard } from './AudioTimingCard';
 import { AssessmentStatus } from './AssessmentStatus';
+import { TechnicalProblems } from './TechnicalProblems';
 import PageConstant from '@/lib/pageConstant';
 
 const { Title, Text, Paragraph } = Typography;
@@ -4040,6 +4041,7 @@ export const BuddyReviewerSessionDetail: React.FC<{ sessionId: string }> = ({
         </Title>
         <SessionOverview sessionId={sessionId} />
         <AssessmentStatus sessionId={sessionId} />
+        <TechnicalProblems sessionId={sessionId} />
       </div>
 
       <Tabs

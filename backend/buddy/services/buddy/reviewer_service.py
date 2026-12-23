@@ -408,7 +408,8 @@ class ReviewerService:
         sort_by = params.get("sortBy") or "createdAt"
         sort_dir = params.get("sortDir") or "DESC"
 
-        conditions: list[Any] = [BuddyInterviewSession.interview_type != MOCK_INTERVIEW_TYPE]
+        conditions: list[Any] = [BuddyInterviewSession.interview_type != MOCK_INTERVIEW_TYPE,
+                                 BuddyInterviewSession.id.not_like("prepare-%")]  # invite_preparation.py
         if params.get("status"):
             conditions.append(BuddyInterviewSession.status == params["status"])
         if params.get("recommendedAction"):

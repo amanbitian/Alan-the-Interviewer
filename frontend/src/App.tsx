@@ -27,6 +27,10 @@ const MockInterview = lazy(() => import('./pages/interview/MockInterview'));
 const LoginPage = lazy(() => import('./pages/local/LoginPage').then(m => ({ default: m.LoginPage })));
 const InvitePage = lazy(() => import('./pages/interview/InvitePage'));
 const CalibrationPage = lazy(() => import('./pages/local/CalibrationPage'));
+const FeatureSwitchesPage = lazy(() => import('./pages/local/FeatureSwitchesPage'));
+const DesignPracticePage = lazy(() => import('./pages/design/DesignPracticePage'));
+const DesignTopicPage = lazy(() => import('./pages/design/DesignTopicPage'));
+const DesignQuestionPage = lazy(() => import('./pages/design/DesignQuestionPage'));
 const QuestionResearchPage = lazy(() => import('./pages/local/QuestionResearchPage').then(m => ({ default: m.QuestionResearchPage })));
 const InterviewFlow = lazy(() => import('./pages/interview/InterviewFlow').then(m => ({ default: m.InterviewFlow })));
 
@@ -78,6 +82,10 @@ export const App: React.FC = () => {
           <Route path="/sql-practice/playground" element={<SqlPlaygroundPage />} />
           <Route path="/sql-practice/:topicId" element={<SqlTopicPage />} />
           <Route path="/sql-practice/:topicId/:questionId" element={<SqlQuestionPage />} />
+          <Route path="/design-practice" element={<DesignPracticePage />} />
+          <Route path="/design-practice/:topicId" element={<DesignTopicPage />} />
+          <Route path="/design-practice/:topicId/:questionId" element={<DesignQuestionPage />} />
+          <Route path="/admin/features" element={<FeatureSwitchesPage />} />
           <Route path="/admin/buddy/sessions" element={<BuddyReviewerSessionList />} />
           <Route path="/admin/buddy/sessions/:sessionId" element={<SessionDetailRoute />} />
           <Route path="/admin/buddy/monitoring" element={<BuddyMonitoring />} />

@@ -1,0 +1,237 @@
+TOPIC Voice AI and AI interviews | #1098ad | Speech in, speech out, turn taking, and fair scoring by a model.
+SHORT A voice assistant listens, turns speech into text, thinks, and speaks. Each step takes time, and people notice a pause of one second.
+LIKE A phone call with an interpreter. The interpreter must know when you have finished, translate fast, and not interrupt you. If they are slow, the talk feels strange.
+== The path of one answer
+DIAG flow | person speaks > speech to text > decide: finished? > model thinks > text to speech > person hears | | Every step adds waiting time
+ROWS Step | Typical time | How to save time
+| Notice the end of the answer | 0.5 to 2 s | Read the words, not only the silence
+| Speech to text | 0.2 to 1 s | Work while the person speaks
+| Model starts to answer | 0.5 to 2 s | Short prompt, cached start
+| Voice starts | 0.2 to 0.5 s | Speak the first sentence at once
+CODE
+def wait_seconds(end_of_turn, text, model, voice):
+    return round(end_of_turn + text + model + voice, 1)
+END
+RUN wait_seconds(2.0, 1.0, 2.0, 0.5) == 5.5
+RUN wait_seconds(0.7, 0.2, 0.8, 0.3) == 2.0
+The person waits for the sum. So you save a little in every step, not everything in one.
+== When has the person finished?
+Silence alone is a bad signal. People pause to think. Look at the last words too.
+CODE
+TRAILING = {"and", "but", "because", "so", "the", "um"}
+
+def wait_after(text):
+    last = text.lower().rstrip(".?! ").split()[-1]
+    if last in TRAILING:
+        return 2.5                              # they will go on
+    return 0.8 if text.rstrip()[-1] in ".?!" else 1.5
+END
+RUN wait_after("I moved to another team.") == 0.8
+RUN wait_after("I left because") == 2.5
+DIAG intervals | 0-10:I_left_because 10-14:pause* 14-24:the_project_ended | plain=1 | A pause in the middle. Do not start to speak here
+WARN Interrupting someone is worse than waiting half a second too long.
+== What goes wrong with speech to text
+ROWS Problem | Example | What helps
+| Names and terms | "Kubernetes" becomes "Cuban eighties" | Give the recogniser a word list
+| Noise | Words are missing | Test the microphone first
+| Accents | More mistakes for some people | Measure for each group
+| Silence | Some models invent words | Cut the silence before
+Error rate is counted in words: wrong, missing and added words, divided by the words that were really said.
+CODE
+def word_error_rate(said, heard):
+    a, b = said.split(), heard.split()
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        before, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            before, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, before + (x != y))
+    return row[-1] / len(a)
+END
+RUN word_error_rate("i did not break it", "i did break it") == 0.2
+WARN Only 20 percent wrong, but the meaning is the opposite. A small error rate does not mean the text can be trusted.
+== Scoring people with a model
+DIAG flow | answer > model marks each point: yes or no > code adds up > person decides | | The model reads, code counts, a person decides
+ROWS Rule | Why
+| Same questions and rules for all | Fair comparison
+| Quote the answer for each mark | You can check it
+| A bad line is not a bad answer | Mark it as "not heard"
+| A person makes the final decision | A mistake changes somebody's life
+TIP Compare the model with people who did not see its score. If they saw it first, they agree too easily.
+
+### Design a voice assistant that talks like a person | H | Design,Latency | 35
+ASK Design an assistant you can call. It should answer within one and a half seconds.
+HINT Can the steps overlap, instead of waiting for each other?
+- Turn speech into text while the person still speaks.
+- Decide quickly when they have finished, from the words and the silence.
+- Start speaking as soon as the first sentence is written.
+- Slow work, like saving a summary, goes into a queue after the answer.
+- If the person speaks, stop the voice at once.
+DIAG intervals | 0-10:person_speaks 1-11:speech_to_text 11-13:model_first_sentence* 13-22:voice_speaks 13-20:model_writes_on | plain=1 | The steps overlap. Only the marked part is waiting time
+ROWS Part of the wait | Budget
+| Notice the end | 0.6 s
+| Finish the text | 0.1 s
+| First sentence from the model | 0.5 s
+| Start of the voice | 0.3 s
+SAY The trick is to overlap the steps. Text is recognised while the person speaks, and the voice starts with the first sentence, not with the full answer. I give each step a budget that adds up to 1.5 seconds, and measure each one alone.
+WATCH Measuring only the model. The largest part is often the wait for the end of the turn.
+NEXT The person says "aha" while the assistant speaks. Should it stop?
+
+### How do you notice that someone has finished speaking? | M | Turn taking | 20
+ASK Your bot interrupts people who think for a moment. If you wait longer, it feels slow. What do you do?
+HINT What do you listen for in a talk with a friend, apart from silence?
+- A fixed silence is always wrong for someone.
+- Look at the last words: "because" or "and" means that more is coming.
+- A complete sentence can get a short wait, an open one a long wait.
+- If the person goes on, stop the bot's answer and join both parts of the text.
+- Offer a button "I am done" as a safety net.
+ROWS Last words | Wait
+| "...and then I left." | 0.8 s
+| "...and then I" | 2.5 s
+| "Yes." | 0.8 s
+SAY I combine silence with the words. A finished sentence gets a short wait, a trailing "because" a long one. If the person goes on anyway, I cancel the reply and merge the two parts, so nothing is lost.
+WATCH Tuning this with your own team only. People in a second language pause more.
+NEXT How do you measure how often you interrupt?
+
+### Can you trust the transcript? | M | Speech to text,Quality | 20
+ASK A decision depends on what someone said. How sure are you that the text is right?
+HINT The recogniser is sometimes unsure. Does it tell you?
+- Keep the audio, so a person can listen again.
+- Many recognisers give a confidence value per word or part. Mark the parts below a limit.
+- Watch the short words: "not" and "can't" change the meaning.
+- Test it: write down 100 recordings by hand and compare the words.
+- If a part is unclear, ask again in a friendly way: "I did not hear that well."
+DIAG array | I,did,not?,break,it | hi=2 | The model was not sure about "not". Mark it, do not guess
+SAY I never treat the text as the truth. I keep the audio, mark words with low confidence, and measure the error rate on recordings that people have written down. For an important point, the assistant asks again, and a reviewer can listen to it.
+WATCH Looking only at the average error rate. It can be 5 percent for one accent and 25 for another.
+NEXT The confidence is high, but the word is wrong. How would you find that?
+
+### Send the sound through your server or not? | M | Architecture,Security | 15
+ASK The browser can send audio to your server, or directly to a speech service. Which one do you choose?
+HINT One is shorter. The other keeps control.
+- Direct is faster and saves your server the traffic.
+- But the browser needs a key. Never give it your real one.
+- Your server makes a key that is valid for a minute and only for this service.
+- Through your server you can record, check and change the provider easily.
+ROWS | Direct | Through your server
+| Speed | One step less | A bit slower
+| Key | Short-lived key | Stays on the server
+| Recording | Extra work | Easy
+SAY For the lowest delay I connect the browser directly, with a key from my server that expires after a minute. If I need my own recording or strict control over the data, I send it through my server and accept a small delay.
+WATCH A long-lived key in the page. Anyone can copy it and use it at your cost.
+NEXT What do you do if the connection breaks in the middle of a sentence?
+
+### The voice service is down in the middle of a call | M | Reliability | 15
+ASK The text-to-speech service stops working during a live interview. What does the person experience?
+HINT What else can carry the question to them?
+- Always show the text on the screen too. Then the talk can go on.
+- Set a short time limit, then try a second voice service or the voice in the browser.
+- Save the progress after each turn, so nothing is lost if you must stop.
+- Record that there was a problem, so nobody judges a silence that was your fault.
+DIAG flow | main voice > no sound in 2 s > second voice > also down > text on screen | | Each step is worse, but the talk goes on
+SAY The person should never sit in silence. After two seconds I switch to another voice, and the question is always on the screen as text. The problem is written to the record, so a reviewer knows that a pause was a technical fault.
+WATCH Counting a technical fault against the person.
+NEXT How do you test this without breaking the real service?
+
+### Prepare questions before the interview or live? | M | Latency,Planning | 15
+ASK An AI interviewer needs 40 seconds to write good questions for a CV. When does it do that?
+HINT You know about the interview long before it starts.
+- Write the plan when the person is invited, in a queue.
+- Live, only small decisions are left: which question is next, is a follow-up needed?
+- If the CV changes, make the plan again. Compare a hash of it to know.
+- If there is no plan at the start, show honest progress, and keep it short.
+DIAG intervals | 0-3:invite 3-9:write_the_plan* 20-22:start 22-40:interview | plain=1 | The slow part is done long before the start
+SAY I move slow work to the time of the invitation. The interview then starts at once, and live I only choose from the plan or write one short follow-up. A hash of the CV and the job tells me if the plan is still valid.
+WATCH Preparing too early for people who never come. Look at the costs.
+NEXT The person changes the CV one minute before the start. What now?
+
+### Should code or the model make the decision? | E | Architecture,Scoring | 10
+ASK An AI reads interview answers. Which part does the model do, and which part does your code do?
+HINT Who is good at reading? Who is good at counting?
+- The model reads: "Does the answer name a real example? Quote it."
+- Code counts: points, limits, and rules like "two missing points means a review".
+- Code gives the same result each time, can be tested and can be explained.
+- You can change a limit without asking the model again.
+ROWS Task | Who
+| Understand the answer | Model
+| Find the quote | Model
+| Check that the quote is really there | Code
+| Add up the points | Code
+| Final decision | Person
+SAY The model turns free text into small facts with a quote. Code turns the facts into a result with clear rules. So I can test the rules, explain each result, and change them without a new model call.
+WATCH Asking the model for a score from 0 to 100. It cannot tell you why it is 71 and not 74.
+NEXT How do you check the quote in code when the model changes one word?
+
+### Make AI scoring fair | H | Fairness,Evaluation | 25
+ASK Your system scores job interviews. How do you find out if it treats groups differently?
+HINT Compare the results of the groups, and also the mistakes.
+- Compare how many people of each group pass. If one rate is below 80 percent of the best one, look closer.
+- Compare the mistakes as well: how often is a good person rejected in each group?
+- Check each step. Maybe the scoring is fair but the speech recognition is not.
+- Score only what the job needs. Not the accent, not how someone looks.
+- Test pairs: the same answer with another name must get the same score.
+ROWS | Group A | Group B
+| Pass | 50 of 100 | 35 of 100
+| Compared with the best | 100% | 70%: look closer
+| Word errors | 6% | 19%: maybe the reason
+SAY I compare pass rates and mistakes per group, and I do it for every step. In this table the reason may be the speech recognition, which is three times worse for group B. The score itself could be fine. A difference is a reason to look, not yet a proof.
+WATCH Drawing conclusions from ten people. With small groups, chance alone makes big differences.
+NEXT You may not store the group of a person. How can you still test?
+
+### How sure must you be before you accuse someone? | H | Fraud,Ethics | 25
+ASK A system flags possible cheating in online interviews. It is right in 95 percent of cases. Is that good?
+HINT How many people cheat at all? Do the sum for 1,000 people.
+- Say 1,000 people, and 20 of them cheat.
+- It finds 19 of the 20.
+- It also flags 5 percent of the 980 honest ones: 49 people.
+- So of 68 flagged people, 49 are honest.
+- A flag is therefore a reason for a person to look, never a verdict.
+ROWS | Cheats | Honest | All
+| Flagged | 19 | 49 | 68
+| Not flagged | 1 | 931 | 932
+DIAG bars | 19,49 | hi=0 | Of 68 flags, only 19 are right
+SAY When cheating is rare, most flags are wrong even with a good detector. Here 49 of 68 flagged people are honest. So I use several independent signs, show the evidence to a person, and let the candidate explain. The system never rejects someone alone.
+WATCH "95 percent correct" sounds like "95 percent of the flagged people cheat". It is something else.
+NEXT What would you change to get fewer false flags? What do you lose?
+
+### The reviewer disagrees with the AI | M | Human in the loop | 15
+ASK A person changes the result of the AI. What does your system do with that?
+HINT It is a decision, and also a lesson.
+- The decision of the person counts. Save who, when and why.
+- Keep the old result. Do not write over it.
+- Count how often it happens, and where: one type of question, one job, one reviewer?
+- Put these cases into the test set for the next prompt.
+- Let some people score without seeing the AI result, or they just agree with it.
+DIAG flow | AI result > person changes it > reason saved > test set > better prompt | | Each correction makes the next version better
+SAY The person has the last word, and both results are kept with the reason. I watch the share of changed results. If it rises for one type of question, I look at that prompt. The changed cases become tests.
+WATCH Zero disagreement is not a success. Maybe nobody looks any more.
+NEXT Two reviewers disagree with each other. Who is right?
+
+### Resume after a lost connection | M | State,Reliability | 20
+ASK The browser crashes in minute 12 of an interview. The person comes back. What must happen?
+HINT Where was the state: in the browser or on the server?
+- Save each finished turn on the server at once.
+- When the person comes back, load the state and repeat the last question.
+- Give each answer the id of its question. If it arrives twice, count it once.
+- Do not count the lost minutes as thinking time.
+- Decide how long someone can come back, for example 24 hours.
+DIAG flow | turn saved > crash > back again > load state > repeat last question | | At most one answer is lost
+SAY The state lives on the server and is saved after each turn. After a crash the person gets the last question again. Answers carry the id of the question, so one that was sent twice counts once. The gap is marked as a technical break.
+WATCH Two open tabs with the same interview. Only the newest one may go on.
+NEXT What if the crash happens while the answer is being saved?
+
+### Delete a person's recordings | M | Privacy | 15
+ASK A candidate wants all data deleted: audio, text, scores. What do you have to do?
+HINT Make a list of all places that hold a copy.
+- Audio and video files, the text, the scores, and the logs of model calls.
+- Copies: backups, search index, test sets, and the providers you use.
+- Set an automatic end date for everything from the start. Then most is gone anyway.
+- Keep a short note that the deletion was done, without the content.
+- Check first who is asking, and if a law makes you keep something.
+ROWS Place | Easy to forget?
+| Files and text | No
+| Logs with full prompts | Yes
+| Test set for the prompts | Yes
+| Data at the speech provider | Yes
+SAY I keep a list of all places that store personal data, and one function that deletes in all of them. Each kind of data has an end date from the start. I log that the deletion happened, not what was deleted.
+WATCH Deleting the row in the database and leaving the audio file.
+NEXT How do you handle the backups?

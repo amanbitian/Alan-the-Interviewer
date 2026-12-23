@@ -155,16 +155,18 @@ export const QuestionExplorer: React.FC<{
             options={Object.entries(topicLabels).map(([value, label]) => ({ value, label }))}
           />
         )}
-        <Select
-          allowClear
-          showSearch
-          size="large"
-          style={{ minWidth: 150 }}
-          placeholder="Company"
-          value={company}
-          onChange={reset(setCompany)}
-          options={companies.map((c) => ({ value: c, label: c }))}
-        />
+        {companies.length > 0 && (
+          <Select
+            allowClear
+            showSearch
+            size="large"
+            style={{ minWidth: 150 }}
+            placeholder="Company"
+            value={company}
+            onChange={reset(setCompany)}
+            options={companies.map((c) => ({ value: c, label: c }))}
+          />
+        )}
         <Select
           allowClear
           showSearch
@@ -206,7 +208,7 @@ export const QuestionExplorer: React.FC<{
           <span className="pr-q-tags">Technique</span>
           <span className="pr-q-diffcell">Difficulty</span>
           <span className="pr-q-time">Time</span>
-          <span className="pr-q-co">Asked at</span>
+          <span className="pr-q-co">{companies.length > 0 && 'Asked at'}</span>
           <span />
         </div>
         {pageItems.length === 0 && (

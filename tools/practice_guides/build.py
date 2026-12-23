@@ -5,6 +5,8 @@
     content/*.txt   Blind 75 / Blind 150 walkthroughs  -> frontend/src/pages/practice/guides
     lessons/*.txt   the lesson in each cheatsheet      -> frontend/src/pages/practice/lessons
     sql/*.txt       SQL question walkthroughs          -> frontend/src/pages/sql/guides
+    design/*.txt    system design and LLM topics       -> frontend/src/pages/design/topics
+                    (their lessons go to practice/lessons as well)
 
 Every Python solution is run against its TEST lines, every dry-run table is
 recorded from a real run, and every SQL result comes from the sample data, so
@@ -30,6 +32,15 @@ SQL walkthrough format:
            `=name` runs the solution up to that CTE; `=` is the full solution,
            and the last step must be that.
     DIAG / WATCH  as below
+
+Design topic format: `TOPIC label | colour | blurb`, then a lesson as above, then
+
+    ### Question title | E, M or H | tags | minutes
+    ASK    the question          HINT   one nudge
+    - a point of a good answer (one line each)
+    DIAG / ROWS   as above, in any order
+    SAY    a short answer to say out loud
+    WATCH  a common mistake      NEXT   what the interviewer asks next
 
 Walkthrough format (one block per question, `## id | title` starts a topic primer):
 
@@ -62,7 +73,9 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 PAGES = HERE.parents[1] / "frontend" / "src" / "pages"
 PRACTICE = PAGES / "practice"
-OUT = {"content": PRACTICE / "guides", "lessons": PRACTICE / "lessons", "sql": PAGES / "sql" / "guides"}
+OUT = {"content": PRACTICE / "guides", "lessons": PRACTICE / "lessons", "sql": PAGES / "sql" / "guides", "design": PAGES / "design" / "topics"}
+# The design topics, in the order a beginner should read them.
+DESIGN = ["design-basics", "design-data", "design-reliability", "design-cases", "llm-basics", "llm-rag", "llm-agents", "llm-production", "voice-ai"]
 SQL_ROWS = 5
 sys.path.insert(0, str(HERE.parents[1] / "backend"))
 
@@ -645,6 +658,11 @@ def sql_result(dataset: str, sql: str, limit: int = SQL_ROWS) -> dict:
     return {"head": list(columns), "rows": shown, "total": len(rows)}
 
 
+def split_cells(rest: str) -> list[str]:
+    """The cells of a ROWS or `|` line; a cell may be empty."""
+    return [c.strip() for c in re.split(r" \|(?= |$)", f" {rest}")]
+
+
 def build_lesson(text: str) -> dict:
     lesson: dict[str, Any] = {"blocks": []}
     out = lesson["blocks"]
@@ -678,9 +696,9 @@ def build_lesson(text: str) -> dict:
         elif key == "DIAG":
             out.append({"t": "diagram", "d": diagram(rest, {**ns, **final})})
         elif key == "ROWS":
-            out.append({"t": "table", "head": [c.strip() for c in rest.split(" | ")], "rows": []})
+            out.append({"t": "table", "head": split_cells(rest), "rows": []})
         elif key == "|":
-            row = [c.strip() for c in rest.split(" | ")]
+            row = split_cells(rest)
             if out[-1]["t"] != "table" or len(row) != len(out[-1]["head"]):
                 raise Bad(f"bad table row {line!r}")
             out[-1]["rows"].append(row)
@@ -773,6 +791,68 @@ def build_sql_guide(lines: list[str], q) -> dict:
     return g
 
 
+# ── system design and LLM topics ────────────────────────────────────────────
+def build_design_question(chunk: str) -> dict:
+    head, *lines = chunk.strip().split("\n")
+    title, level, tags, minutes = head.removeprefix("### ").split(" | ")
+    if level not in ("E", "M", "H"):
+        raise Bad(f"unknown difficulty {level!r}")
+    q: dict[str, Any] = {"title": title, "level": level, "tags": tags.split(","), "minutes": int(minutes), "points": [], "show": []}
+    for line in filter(str.strip, lines):
+        key, _, rest = line.partition(" ")
+        if key in ("ASK", "HINT", "SAY", "WATCH", "NEXT"):
+            if key.lower() in q:
+                raise Bad(f"{key} is written twice")
+            q[key.lower()] = rest.strip()
+        elif key == "-":
+            q["points"].append(rest.strip())
+        elif key == "DIAG":
+            q["show"].append({"t": "diagram", "d": diagram(rest, dict(HELPERS))})
+        elif key == "ROWS":
+            q["show"].append({"t": "table", "head": split_cells(rest), "rows": []})
+        elif key == "|" and q["show"] and q["show"][-1]["t"] == "table":
+            row = split_cells(rest)
+            if len(row) != len(q["show"][-1]["head"]):
+                raise Bad(f"bad table row {line!r}")
+            q["show"][-1]["rows"].append(row)
+        else:
+            raise Bad(f"cannot read {line!r}")
+    missing = [k for k in ("ask", "hint", "say", "watch", "next") if not q.get(k)]
+    if missing or len(q["points"]) < 3 or not q["show"]:
+        raise Bad(f"needs three points and a diagram or table; missing {missing}")
+    return q
+
+
+def build_design() -> tuple[dict, dict]:
+    """(topic files and their index, lessons by topic id)."""
+    files, lessons, metas, errors = {}, {}, [], []
+    found = {f.stem for f in (HERE / "design").glob("*.txt")}
+    if found != set(DESIGN):
+        errors.append(f"design topics missing or unknown: {sorted(found ^ set(DESIGN))}")
+    for topic in filter(found.__contains__, DESIGN):
+        text = (HERE / "design" / f"{topic}.txt").read_text(encoding="utf-8")
+        lesson, *chunks = re.split(r"^(?=### )", text, flags=re.M)
+        head, _, lesson = lesson.partition("\n")
+        try:
+            label, color, blurb = head.removeprefix("TOPIC ").split(" | ")
+            metas.append({"id": topic, "label": label, "color": color, "blurb": blurb})
+            lessons[topic] = build_lesson(lesson)
+        except Exception as e:  # noqa: BLE001 - list every problem at once
+            errors.append(f"design/{topic}: {type(e).__name__}: {e}")
+        questions = []
+        for chunk in chunks:
+            try:
+                questions.append(build_design_question(chunk))
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"design/{topic}: {chunk.splitlines()[0]}: {type(e).__name__}: {e}")
+        files[topic] = questions
+    titles = Counter(q["title"] for qs in files.values() for q in qs)
+    errors += [f"written twice: {t}" for t, n in titles.items() if n > 1]
+    if errors:
+        raise SystemExit("\n".join(errors))
+    return {**files, "index": metas}, lessons
+
+
 def build_extras() -> tuple[dict, dict]:
     """(lessons by topic id, SQL walkthroughs by topic id and question id)."""
     lessons, sql, errors = {}, defaultdict(dict), []
@@ -805,9 +885,9 @@ def build_extras() -> tuple[dict, dict]:
     return lessons, dict(sql)
 
 
-def render(files: dict, index: dict, lessons: dict, sql: dict) -> dict[Path, str]:
+def render(files: dict, index: dict, lessons: dict, sql: dict, design: dict) -> dict[Path, str]:
     """Path -> text of every generated file."""
-    groups = {"content": {**files, "index": index}, "lessons": lessons, "sql": sql}
+    groups = {"content": {**files, "index": index}, "lessons": lessons, "sql": sql, "design": design}
     return {
         OUT[group] / f"{name}.json": json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
         for group, items in groups.items()
@@ -818,15 +898,18 @@ def render(files: dict, index: dict, lessons: dict, sql: dict) -> dict[Path, str
 def main() -> None:
     files, index = build()
     lessons, sql = build_extras()
+    design, design_lessons = build_design()
+    lessons |= design_lessons
     for folder in OUT.values():
         folder.mkdir(exist_ok=True)
         for old in folder.glob("*.json"):
             old.unlink()
-    for path, text in render(files, index, lessons, sql).items():
+    for path, text in render(files, index, lessons, sql, design).items():
         path.write_text(text, encoding="utf-8", newline="\n")
     flags = [v[1] for v in index["guides"].values()]
     print(f"{len(flags)} walkthroughs ({sum(flags)} in Blind 75), {len(index['ids'])} questions tagged")
     print(f"{len(lessons)} lessons, {sum(map(len, sql.values()))} SQL walkthroughs")
+    print(f"{sum(len(v) for k, v in design.items() if k != 'index')} system design and LLM questions")
 
 
 if __name__ == "__main__":
