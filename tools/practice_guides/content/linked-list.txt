@@ -1,0 +1,397 @@
+## Linked lists
+WHAT Each node knows only the next node. There is no index: you walk from the head. Most questions are about changing `next` pointers in the right order.
+- Save `next` before you overwrite it.
+- Use a dummy node in front when the head itself may change.
+- Use a slow and a fast pointer to find the middle, a cycle, or the nth node from the end.
+DIAG list | dummy,1,2,3 | prev=0; cur=1 | A dummy node means the head is no longer a special case
+ROWS Tool | How it works | Used for
+| Dummy node | Fake node before the head | Merging, deleting
+| Slow and fast | 1 step and 2 steps | Middle, cycle
+| Gap of n | The front pointer starts n ahead | nth from the end
+| Reverse | Point each node to the previous one | Reorder, k-group
+CODE
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+END
+
+### reverse-linked-list | Reverse Linked List | 75
+EX 1 → 2 → 3 -> 3 → 2 → 1
+IDEA Walk through the list and turn each arrow around so that it points to the previous node.
+BRUTE Copy the values to a list and rebuild it backwards: O(n) extra memory.
+- Keep `prev` (the reversed part) and `cur` (the rest).
+- Save `cur.next`.
+- Point `cur.next` back to `prev`.
+- Move both forward. At the end, `prev` is the new head.
+DIAG list | 1,2,3 | prev=0; cur=1 | Node 2 is about to point back to node 1
+CODE
+def reverse_list(head):
+    prev, cur = None, head
+    while cur:
+        nxt = cur.next       # save the rest
+        cur.next = prev      # turn the arrow
+        prev = cur
+        cur = nxt
+    return prev
+END
+RUN vals(reverse_list(ll([1, 2, 3]))) == [3, 2, 1]
+TRACE >cur = nxt | Reversed part=prev | Still to do=cur
+TEST reverse_list(None) is None
+TIME O(n) | Each node is visited once
+SPACE O(1) | Three pointers
+WATCH If you do not save `cur.next` first, you lose the rest of the list.
+WATCH Return `prev`. At the end `cur` is None.
+
+### merge-two-sorted-lists | Merge Two Sorted Lists | 75
+EX 1 → 2 → 4 and 1 → 3 -> 1 → 1 → 2 → 3 → 4
+IDEA Both lists are sorted, so the next smallest node is always at the front of one of them. Take the smaller front and move on.
+BRUTE Collect all values, sort them and build a new list: O(n log n).
+- Create a dummy node, with `tail` pointing at it.
+- Attach the smaller of the two front nodes to `tail`.
+- Move forward in that list and move `tail`.
+- When one list ends, attach the rest of the other.
+DIAG list | dummy,1,1,2 | tail=3 | Next: compare 4 and 3, then attach 3
+CODE
+def merge_two_lists(a, b):
+    dummy = tail = ListNode()
+    while a and b:
+        if a.val <= b.val:
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next
+    tail.next = a or b           # the rest is already sorted
+    return dummy.next
+END
+RUN vals(merge_two_lists(ll([1, 2, 4]), ll([1, 3]))) == [1, 1, 2, 3, 4]
+TRACE if a.val <= b.val | a=a | b=b | Take="a" if a.val <= b.val else "b"
+TEST merge_two_lists(None, None) is None
+TEST vals(merge_two_lists(None, ll([1]))) == [1]
+TIME O(m + n) | Each node is attached once
+SPACE O(1) | The nodes are reused
+WATCH Return `dummy.next`, not `dummy`.
+
+### reorder-list | Reorder List | 75
+EX 1 → 2 → 3 → 4 → 5 -> 1 → 5 → 2 → 4 → 3
+IDEA The new order takes one node from the front, then one from the back. So reverse the second half and zip the two halves together.
+BRUTE Store all nodes in an array and use two pointers: O(n) extra memory.
+- Find the middle with a slow and a fast pointer.
+- Cut the list there and reverse the second half.
+- Take nodes from each half in turn.
+DIAG list | 1,2,3,4,5 | slow=2; fast=4 | When fast reaches the end, slow is in the middle
+DIAG flow | first: 1 → 2 → 3 > second reversed: 5 → 4 > zip: 1 → 5 → 2 → 4 → 3 | |
+CODE
+def reorder_list(head):
+    slow = fast = head                    # 1. find the middle
+    while fast.next and fast.next.next:
+        slow, fast = slow.next, fast.next.next
+    cur, prev = slow.next, None           # 2. reverse the second half
+    slow.next = None
+    while cur:
+        cur.next, prev, cur = prev, cur, cur.next
+    a, b = head, prev                     # 3. zip the halves
+    while b:
+        a_next, b_next = a.next, b.next
+        a.next, b.next = b, a_next
+        a, b = a_next, b_next
+END
+RUN vals(mut(reorder_list, ll([1, 2, 3, 4, 5]))) == [1, 5, 2, 4, 3]
+TRACE a_next, b_next = a.next | First half left=a | Second half left=b
+TEST vals(mut(reorder_list, ll([1, 2, 3, 4]))) == [1, 4, 2, 3]
+TEST vals(mut(reorder_list, ll([1]))) == [1]
+TIME O(n) | Three passes
+SPACE O(1) | Only pointers
+WATCH Cut the list with `slow.next = None`, or you create a cycle.
+WATCH In the one-line reversal, `cur.next` must be on the left before `cur`.
+
+### remove-nth-node-from-end-of-list | Remove Nth Node From End of List | 75
+EX 1 → 2 → 3 → 4 → 5, n = 2 -> 1 → 2 → 3 → 5
+IDEA Keep two pointers with a gap of n nodes. When the front one reaches the end, the back one is just before the node to delete.
+BRUTE Count the nodes first, then walk again to position length - n.
+- Put a dummy node before the head.
+- Move `fast` n steps from the head.
+- Move `slow` (from the dummy) and `fast` together until `fast` is None.
+- Skip one node: `slow.next = slow.next.next`.
+DIAG list | dummy,1,2,3,4,5 | slow=3; delete=4; hi=4 | fast has just left the list; slow stops right before node 4
+CODE
+def remove_nth_from_end(head, n):
+    dummy = ListNode(0, head)
+    slow, fast = dummy, head
+    for _ in range(n):
+        fast = fast.next
+    while fast:
+        slow = slow.next
+        fast = fast.next
+    slow.next = slow.next.next      # skip the node
+    return dummy.next
+END
+RUN vals(remove_nth_from_end(ll([1, 2, 3, 4, 5]), 2)) == [1, 2, 3, 5]
+TRACE slow = slow.next | slow at=slow.val if slow is not dummy else "dummy" | fast at=fast.val
+TEST remove_nth_from_end(ll([1]), 1) is None
+TEST vals(remove_nth_from_end(ll([1, 2]), 2)) == [2]
+TIME O(n) | One pass
+SPACE O(1) | Two pointers
+WATCH Without the dummy node, removing the head needs special code.
+
+### copy-list-with-random-pointer | Copy List with Random Pointer | 150
+EX a list where each node also has a random pointer -> a full copy that shares no nodes
+IDEA A random pointer can point to a node you have not copied yet. So create all the copies first, then connect them with a dict from old node to new node.
+BRUTE For each random pointer, count its position and walk to it: O(n²).
+- Pass 1: create a copy of each node and store `copy[old] = new`.
+- Pass 2: set `next` and `random` by looking up the old targets.
+- Store `copy[None] = None` so the end of the list needs no special case.
+DIAG graph | A>B B>C A>C:random C>A:random A'>B' B'>C' | pos=A:0:0,B:1.4:0.8,C:2.8:0,A':0:1.7,B':1.4:2.5,C':2.8:1.7; hi=A',B',C' | The dict links A to A', B to B', C to C'. The new random pointers use the same lookup
+CODE
+class Node:
+    def __init__(self, val, next=None, random=None):
+        self.val, self.next, self.random = val, next, random
+
+def copy_random_list(head):
+    copy = {None: None}
+    cur = head
+    while cur:                          # 1. create the nodes
+        copy[cur] = Node(cur.val)
+        cur = cur.next
+    cur = head
+    while cur:                          # 2. connect them
+        copy[cur].next = copy[cur.next]
+        copy[cur].random = copy[cur.random]
+        cur = cur.next
+    return copy[head]
+
+def demo():
+    a, b, c = Node("A"), Node("B"), Node("C")
+    a.next, b.next = b, c
+    a.random, c.random = c, a
+    return a, copy_random_list(a)
+END
+ROWS Pass | What happens | Dict
+| 1 | Create copies without links | A: A', B: B', C: C'
+| 2 at A | A'.next = copy[B], A'.random = copy[C] | same
+| 2 at B | B'.next = copy[C], B'.random = copy[None] | same
+| 2 at C | C'.next = copy[None], C'.random = copy[A] | same
+TEST (lambda p: p[1] is not p[0] and p[1].random.val == "C" and p[1].random is not p[0].random and p[1].next.next.random is p[1])(demo())
+TEST copy_random_list(None) is None
+TIME O(n) | Two passes
+SPACE O(n) | The dict
+WATCH Use the node itself as the key, not its value. Values can repeat.
+
+### add-two-numbers | Add Two Numbers | 150
+EX 2 → 4 → 3 (342) and 5 → 6 → 4 (465) -> 7 → 0 → 8 (807)
+IDEA The digits are stored in reverse, so the ones come first. Add them the way you do on paper, passing the carry forward.
+BRUTE Turn both lists into integers, add and convert back. Easy in Python, but it avoids the point of the question.
+- Take a digit from each list, or 0 if that list has ended.
+- Add both digits and the carry.
+- Store `total % 10`; the new carry is `total // 10`.
+- Continue while either list or a carry is left.
+DIAG grid | 2 4 3 / 5 6 4 / 7 0 8 | rows=a,b,sum; cols=ones,tens,hundreds; hi=2:0,2:1,2:2 | 4 + 6 = 10: write 0 and carry 1 to the next column
+CODE
+def add_two_numbers(a, b):
+    dummy = tail = ListNode()
+    carry = 0
+    while a or b or carry:
+        total = carry
+        if a:
+            total += a.val
+            a = a.next
+        if b:
+            total += b.val
+            b = b.next
+        carry, digit = divmod(total, 10)
+        tail.next = ListNode(digit)
+        tail = tail.next
+    return dummy.next
+END
+RUN vals(add_two_numbers(ll([2, 4, 3]), ll([5, 6, 4]))) == [7, 0, 8]
+TRACE tail.next = ListNode(digit) | total=total | digit=digit | carry=carry
+TEST vals(add_two_numbers(ll([9, 9]), ll([1]))) == [0, 0, 1]
+TIME O(max(m, n)) | One step per digit
+SPACE O(1) | Apart from the new list
+WATCH Keep `carry` in the loop condition, or 99 + 1 loses its last digit.
+
+### linked-list-cycle | Linked List Cycle | 75 | Linked List Cycle (Two Speed)
+EX 3 → 2 → 0 → 4, with 4 pointing back to 2 -> True
+IDEA On a circular track, a fast runner always catches a slow one. Move one pointer by 1 and the other by 2. If they meet, there is a cycle.
+BRUTE Store every visited node in a set: O(n) memory.
+- Start both pointers at the head.
+- Move `slow` one step and `fast` two steps.
+- If they are the same node, return True.
+- If `fast` reaches the end, there is no cycle.
+DIAG list | 3,2,0,4 | cycle=1; slow=1; fast=2 | After one move. fast goes around and catches slow
+CODE
+def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            return True
+    return False
+END
+RUN has_cycle(ll([3, 2, 0, 4], cycle=1)) == True
+TRACE if slow is fast | slow at=slow.val | fast at=fast.val | Same node?=slow is fast
+TEST has_cycle(ll([1, 2])) == False
+TEST has_cycle(None) == False
+TIME O(n) | fast gains one step on slow per move
+SPACE O(1) | Two pointers
+WATCH Compare nodes with `is`. Two different nodes can have equal values.
+WATCH Check both `fast` and `fast.next` before moving two steps.
+
+### find-the-duplicate-number | Find the Duplicate Number | 150
+EX nums = [1, 3, 4, 2, 2] -> 2
+IDEA Read each value as "go to that index". Two positions with the same value lead to the same place, which makes a cycle. The entrance of the cycle is the duplicate.
+BRUTE Use a set: O(n) memory. Sorting changes the array. Neither is allowed here.
+- Move `slow` one jump and `fast` two jumps until they meet.
+- Start a second pointer at index 0.
+- Move both one jump at a time.
+- They meet at the cycle entrance: the duplicate value.
+DIAG graph | 0>1 1>3 3>2 2>4 4>2 | hi=2; pos=0:0:0,1:1:0,3:2:0,2:3:0,4:4.2:0.8 | From index i go to nums[i]. Indices 3 and 4 both lead to 2
+CODE
+def find_duplicate(nums):
+    slow = fast = 0
+    while True:                      # 1. meet inside the cycle
+        slow = nums[slow]
+        fast = nums[nums[fast]]
+        if slow == fast:
+            break
+    start = 0
+    while start != slow:             # 2. walk to the entrance
+        start = nums[start]
+        slow = nums[slow]
+    return start
+END
+RUN find_duplicate([1, 3, 4, 2, 2]) == 2
+TRACE if slow == fast | slow=slow | fast=fast | Met?=slow == fast
+TEST find_duplicate([3, 1, 3, 4, 2]) == 3
+TEST find_duplicate([1, 1]) == 1
+TIME O(n) | Both phases are linear
+SPACE O(1) | Three variables, and the array is unchanged
+WATCH The meeting point is not always the answer. You need the second phase.
+WATCH Index 0 is a safe start because no value is 0, so nothing points back to it.
+
+### lru-cache | LRU Cache | 150 | Design an LRU Cache Class
+EX capacity 2: put(1,1), put(2,2), get(1) -> 1, put(3,3) removes key 2
+IDEA You need two things in O(1): finding a key (a dict) and moving it to "most recent" (a doubly linked list). Use both: the dict points to the list nodes.
+BRUTE Keep a list ordered by use. Moving an item costs O(n).
+- The list goes from oldest (left) to newest (right), with a dummy at both ends.
+- `get`: find the node, move it to the right end, return its value.
+- `put`: remove the old node if there is one, then add a new one at the right end.
+- If the cache is too big, remove the node after the left dummy.
+DIAG graph | L-2:oldest 2-1 1-R:newest | hi=1; pos=L:0:0,2:1.4:0,1:2.8:0,R:4.2:0 | After get(1), key 1 is the newest. Adding key 3 removes key 2
+CODE
+class Node:
+    def __init__(self, key=0, val=0):
+        self.key, self.val = key, val
+        self.prev = self.next = None
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.cap = capacity
+        self.map = {}                          # key -> node
+        self.left, self.right = Node(), Node() # dummies
+        self.left.next, self.right.prev = self.right, self.left
+
+    def _remove(self, node):
+        node.prev.next, node.next.prev = node.next, node.prev
+
+    def _add(self, node):                      # just before right
+        last = self.right.prev
+        last.next = self.right.prev = node
+        node.prev, node.next = last, self.right
+
+    def get(self, key):
+        if key not in self.map:
+            return -1
+        node = self.map[key]
+        self._remove(node)
+        self._add(node)                        # now the newest
+        return node.val
+
+    def put(self, key, value):
+        if key in self.map:
+            self._remove(self.map[key])
+        self.map[key] = Node(key, value)
+        self._add(self.map[key])
+        if len(self.map) > self.cap:
+            oldest = self.left.next
+            self._remove(oldest)
+            del self.map[oldest.key]
+END
+ROWS Call | Order, oldest to newest | Result
+| put(1, 1) | 1 | 
+| put(2, 2) | 1, 2 | 
+| get(1) | 2, 1 | 1
+| put(3, 3) | 1, 3 | key 2 is removed
+| get(2) | 1, 3 | -1
+TEST ops(LRUCache(2), ("put", 1, 1), ("put", 2, 2), ("get", 1), ("put", 3, 3), ("get", 2), ("get", 3)) == [None, None, 1, None, -1, 3]
+TEST ops(LRUCache(1), ("put", 1, 1), ("put", 1, 5), ("get", 1)) == [None, None, 5]
+TIME O(1) | Both get and put
+SPACE O(capacity) | The dict and the list
+WATCH Store the key inside the node. You need it to delete the dict entry when you evict.
+WATCH `OrderedDict` with `move_to_end` is a short version. Ask whether it is allowed.
+
+### merge-k-sorted-lists | Merge k Sorted Lists | 75
+EX [1 → 4, 1 → 3, 2 → 6] -> 1 → 1 → 2 → 3 → 4 → 6
+IDEA The next smallest node is one of the k front nodes. A min-heap of those fronts gives it in O(log k).
+BRUTE Merge the lists one after another: O(k · N).
+- Push the first node of each list into a heap.
+- Pop the smallest and attach it to the result.
+- Push the next node from the same list.
+- Repeat until the heap is empty.
+DIAG graph | 1>4 1'>3 2>6 | hi=1,1',2 | The heap holds only the current front of each list (highlighted)
+CODE
+import heapq
+
+def merge_k_lists(lists):
+    heap = [(node.val, i, node) for i, node in enumerate(lists) if node]
+    heapq.heapify(heap)
+    dummy = tail = ListNode()
+    while heap:
+        val, i, node = heapq.heappop(heap)
+        tail.next = tail = node
+        if node.next:
+            heapq.heappush(heap, (node.next.val, i, node.next))
+    return dummy.next
+END
+RUN vals(merge_k_lists([ll([1, 4]), ll([1, 3]), ll([2, 6])])) == [1, 1, 2, 3, 4, 6]
+TRACE tail.next = tail = node | Popped=val | From list=i | Heap after pop=sorted(v for v, _, _ in heap)
+TEST merge_k_lists([]) is None
+TEST merge_k_lists([None]) is None
+TIME O(N log k) | N nodes in total, k lists
+SPACE O(k) | The heap
+WATCH Add the list index `i` to the tuple. Without it, equal values make Python compare nodes, which raises an error.
+WATCH Merging the lists in pairs also gives O(N log k), with no heap.
+
+### reverse-nodes-in-k-group | Reverse Nodes in k-Group | 150
+EX 1 → 2 → 3 → 4 → 5, k = 2 -> 2 → 1 → 4 → 3 → 5
+IDEA Handle one group at a time: check that k nodes exist, reverse them, then connect the group to the parts before and after.
+BRUTE Copy the values to an array and reverse slices: O(n) extra memory.
+- `before` is the node just before the group (a dummy at first).
+- Walk k steps to find the last node of the group. If there are fewer, stop.
+- Reverse the group. Start `prev` at the node after the group, so the end links up by itself.
+- Connect `before` to the new front. The old first node becomes the next `before`.
+DIAG list | dummy,1,2,3,4,5 | before=0; first=1; kth=2; hi=1,2 | The first group is 1, 2. After the reversal, node 1 is the next `before`
+CODE
+def reverse_k_group(head, k):
+    dummy = before = ListNode(0, head)
+    while True:
+        kth = before
+        for _ in range(k):               # find the end of the group
+            kth = kth.next
+            if not kth:
+                return dummy.next        # too few nodes left
+        first, after = before.next, kth.next
+        prev, cur = after, first
+        while cur is not after:          # reverse the group
+            cur.next, prev, cur = prev, cur, cur.next
+        before.next = kth                # kth is now the front
+        before = first                   # first is now the last
+END
+RUN vals(reverse_k_group(ll([1, 2, 3, 4, 5]), 2)) == [2, 1, 4, 3, 5]
+TRACE >before = first | List so far=dummy.next | Next before=before.val
+TEST vals(reverse_k_group(ll([1, 2, 3]), 3)) == [3, 2, 1]
+TEST vals(reverse_k_group(ll([1, 2]), 3)) == [1, 2]
+TIME O(n) | Each node is visited twice
+SPACE O(1) | Only pointers
+WATCH Check that the whole group exists before you reverse it. A short last group stays as it is.

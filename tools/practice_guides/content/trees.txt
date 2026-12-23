@@ -1,0 +1,476 @@
+## Trees
+WHAT A tree node has a value and up to two children. Most solutions are one small recursive function: solve the left side, solve the right side, combine the two results.
+- Ask: "if I had the answers for both children, how would I get mine?"
+- Use DFS (recursion) for depth, paths and comparing.
+- Use BFS (a queue) for anything about levels.
+- In a BST, left < node < right, so an inorder walk is sorted.
+DIAG tree | 4,2,6,1,3,5,7 | hi=4 | This is a BST. Inorder (left, node, right) gives 1 2 3 4 5 6 7
+ROWS Walk | Order | Used for
+| Preorder | node, left, right | Copying, serializing
+| Inorder | left, node, right | Sorted order in a BST
+| Postorder | left, right, node | Height, diameter, path sums
+| Level order | row by row, with a queue | Levels, right side view
+CODE
+def height(node):
+    if not node:                 # empty tree
+        return 0
+    left = height(node.left)     # trust the recursion
+    right = height(node.right)
+    return 1 + max(left, right)  # combine
+END
+
+### invert-binary-tree | Invert Binary Tree | 75
+EX [4, 2, 7, 1, 3] -> [4, 7, 2, null, null, 3, 1]
+IDEA A mirrored tree has every left and right child swapped. Swap them at each node, and recursion does the rest.
+BRUTE There is no slower standard way. A queue also works: visit each node and swap.
+- If the node is empty, return None.
+- Invert the left subtree and the right subtree.
+- Swap them.
+- Return the node.
+DIAG tree | 4,2,7,1,3 | hi=2,7 | Before: 2 is on the left
+DIAG tree | 4,7,2,-,-,3,1 | hi=2,7 | After: every pair of children is swapped
+CODE
+def invert_tree(node):
+    if not node:
+        return None
+    left = invert_tree(node.left)
+    right = invert_tree(node.right)
+    node.left, node.right = right, left
+    return node
+END
+RUN tvals(invert_tree(tree([4, 2, 7, 1, 3]))) == [4, 7, 2, None, None, 3, 1]
+TRACE >node.left, node.right = right, left | node=node | New left=node.left | New right=node.right
+TEST invert_tree(None) is None
+TIME O(n) | Each node is visited once
+SPACE O(h) | Recursion depth; h is the height of the tree
+WATCH Do not write `node.left = invert(node.right)` and then use `node.left` again. It has already changed.
+
+### maximum-depth-of-binary-tree | Maximum Depth of Binary Tree | 75
+EX [3, 9, 20, null, null, 15, 7] -> 3
+IDEA The depth of a tree is 1 (this node) plus the depth of its deeper side.
+BRUTE BFS level by level and count the levels. Same cost, more code.
+- An empty tree has depth 0.
+- Get the depth of the left and right sides.
+- Return `1 + max(left, right)`.
+DIAG tree | 3,9,20,-,-,15,7 | hi=3,20,15 | One of the longest paths: 3 → 20 → 15
+CODE
+def max_depth(node):
+    if not node:
+        return 0
+    left = max_depth(node.left)
+    right = max_depth(node.right)
+    return 1 + max(left, right)
+END
+RUN max_depth(tree([3, 9, 20, None, None, 15, 7])) == 3
+TRACE return 1 + max(left, right) | node=node | left=left | right=right | returns=1 + max(left, right)
+TEST max_depth(None) == 0
+TIME O(n) | Each node is visited once
+SPACE O(h) | Recursion depth
+WATCH This counts nodes, not edges. A single node has depth 1.
+
+### diameter-of-binary-tree | Diameter of Binary Tree | 150
+EX [1, 2, 3, 4, 5] -> 3 (the path 4 → 2 → 1 → 3)
+IDEA The longest path through a node has length (left height + right height). Compute heights as usual, and record this sum at every node.
+BRUTE Call a height function at every node: O(n²).
+- Write a function that returns the height of a node.
+- Inside it, update `best` with `left + right`.
+- Return `1 + max(left, right)` to the parent.
+DIAG tree | 1,2,3,4,5 | hi=4,2,1,3 | At node 1: left height 2 + right height 1 = 3 edges
+CODE
+def diameter(root):
+    best = 0
+
+    def height(node):
+        nonlocal best
+        if not node:
+            return 0
+        left = height(node.left)
+        right = height(node.right)
+        best = max(best, left + right)   # path through this node
+        return 1 + max(left, right)      # path going up
+
+    height(root)
+    return best
+END
+RUN diameter(tree([1, 2, 3, 4, 5])) == 3
+TRACE return 1 + max(left, right) | node=node | left=left | right=right | best=best
+TEST diameter(tree([1])) == 0
+TIME O(n) | Each node is visited once
+SPACE O(h) | Recursion depth
+WATCH The longest path does not have to go through the root.
+WATCH The answer counts edges, not nodes.
+
+### balanced-binary-tree | Balanced Binary Tree | 150
+EX [1, 2, 2, 3, null, null, null, 4] -> False
+IDEA Check the balance while you compute the heights. Return -1 as a signal that something below is already unbalanced.
+BRUTE Compute both heights at every node: O(n²).
+- An empty tree has height 0.
+- If either side returns -1, return -1.
+- If the heights differ by more than 1, return -1.
+- Otherwise return the height.
+DIAG tree | 1,2,5,3,-,-,-,4 | hi=2,3,4 | Node 2 has left height 2 and right height 0: not balanced
+CODE
+def is_balanced(root):
+    def height(node):                 # -1 means "not balanced"
+        if not node:
+            return 0
+        left = height(node.left)
+        right = height(node.right)
+        if left == -1 or right == -1 or abs(left - right) > 1:
+            return -1
+        return 1 + max(left, right)
+
+    return height(root) != -1
+END
+RUN is_balanced(tree([1, 2, 5, 3, None, None, None, 4])) == False
+TRACE if left == -1 or right == -1 | node=node | left=left | right=right
+TEST is_balanced(tree([3, 9, 20, None, None, 15, 7])) == True
+TEST is_balanced(None) == True
+TIME O(n) | Each node is visited once
+SPACE O(h) | Recursion depth
+WATCH Checking only the root is not enough. Every node must be balanced.
+
+### same-tree | Same Tree | 75
+EX p = [1, 2, 3], q = [1, 2, 3] -> True
+IDEA Two trees are equal if the roots match, the left sides are equal and the right sides are equal.
+BRUTE Serialize both trees and compare the strings. It works but uses extra memory.
+- Both empty: True.
+- Only one empty, or different values: False.
+- Otherwise compare left with left and right with right.
+DIAG tree | 1,2,3 | hi=1 | Tree p
+DIAG tree | 1,2,4 | hi=1 | Tree q. The roots and left children match, but 3 ≠ 4
+CODE
+def is_same_tree(p, q):
+    if not p and not q:
+        return True
+    if not p or not q or p.val != q.val:
+        return False
+    return is_same_tree(p.left, q.left) and is_same_tree(p.right, q.right)
+END
+RUN is_same_tree(tree([1, 2, 3]), tree([1, 2, 4])) == False
+TRACE if not p and not q | p=p | q=q
+TEST is_same_tree(tree([1, 2]), tree([1, None, 2])) == False
+TEST is_same_tree(None, None) == True
+TIME O(n) | Each pair of nodes is compared once
+SPACE O(h) | Recursion depth
+WATCH Test for empty nodes before you read `.val`.
+
+### subtree-of-another-tree | Subtree of Another Tree | 75
+EX root = [3, 4, 5, 1, 2], sub = [4, 1, 2] -> True
+IDEA At every node ask: is the tree starting here the same as `sub`? You already know how to compare two trees.
+BRUTE This is the standard solution. Serializing both trees and searching for the text gives O(m + n).
+- If the main tree is empty, return False.
+- If the two trees are the same here, return True.
+- Otherwise search the left and the right side.
+DIAG tree | 3,4,5,1,2 | hi=4,1,2 | The tree under node 4 is exactly [4, 1, 2]
+CODE
+def is_same(a, b):
+    if not a or not b:
+        return a is b                 # both must be empty
+    return a.val == b.val and is_same(a.left, b.left) and is_same(a.right, b.right)
+
+def is_subtree(root, sub):
+    if not root:
+        return False
+    if is_same(root, sub):
+        return True
+    return is_subtree(root.left, sub) or is_subtree(root.right, sub)
+END
+RUN is_subtree(tree([3, 4, 5, 1, 2]), tree([4, 1, 2])) == True
+TRACE if is_same(root, sub) | Compare at node=root | with sub root=sub | Same?=is_same(root, sub)
+TEST is_subtree(tree([3, 4, 5, 1, 2, None, None, None, None, 0]), tree([4, 1, 2])) == False
+TIME O(m · n) | A comparison at every node, in the worst case
+SPACE O(h) | Recursion depth
+WATCH The match must go down to the leaves. One extra child under the matched part makes it False.
+
+### lowest-common-ancestor-of-a-binary-search-tree | Lowest Common Ancestor of a BST | 75
+EX root = [6, 2, 8, 0, 4, 7, 9], p = 2, q = 8 -> 6
+IDEA In a BST, small values are on the left and big values on the right. The first node that lies between p and q is where they split, and that is the answer.
+BRUTE Find the paths to p and q and compare them: O(h) extra memory.
+- Start at the root.
+- If both values are smaller than the node, go left.
+- If both are bigger, go right.
+- Otherwise they split here, or one of them is this node. Return it.
+DIAG tree | 6,2,8,0,4,7,9,-,-,3,5 | hi=2,3,5 | For p = 3 and q = 5: both are below 6, both are above 2, and they split at 4
+CODE
+def lowest_common_ancestor(root, p, q):
+    node = root
+    while node:
+        if p.val < node.val and q.val < node.val:
+            node = node.left
+        elif p.val > node.val and q.val > node.val:
+            node = node.right
+        else:
+            return node
+END
+RUN lowest_common_ancestor(tree([6, 2, 8, 0, 4, 7, 9, None, None, 3, 5]), TreeNode(3), TreeNode(5)).val == 4
+TRACE if p.val < node.val | node=node | p=p | q=q | Go="left" if max(p.val, q.val) < node.val else "right" if min(p.val, q.val) > node.val else "stop"
+TEST lowest_common_ancestor(tree([6, 2, 8]), TreeNode(2), TreeNode(8)).val == 6
+TEST lowest_common_ancestor(tree([2, 1]), TreeNode(2), TreeNode(1)).val == 2
+TIME O(h) | One path down the tree
+SPACE O(1) | No recursion needed
+WATCH This shortcut works only for a BST. A normal binary tree needs a full DFS.
+
+### binary-tree-level-order-traversal | Binary Tree Level Order Traversal | 75
+EX [3, 9, 20, null, null, 15, 7] -> [[3], [9, 20], [15, 7]]
+IDEA A queue visits nodes row by row. Before each row, the queue holds exactly that row, so its length tells you how many nodes to take.
+BRUTE DFS with a depth number also works: append each value to `out[depth]`.
+- Put the root in a queue.
+- Read the queue length: that is the size of this level.
+- Take out that many nodes, save their values and add their children.
+- Save the level and repeat.
+DIAG tree | 3,9,20,-,-,15,7 | hi=9,20 | Level 2: the queue holds 9 and 20, so take exactly 2 nodes
+CODE
+from collections import deque
+
+def level_order(root):
+    out = []
+    queue = deque([root] if root else [])
+    while queue:
+        level = []
+        for _ in range(len(queue)):     # only this level
+            node = queue.popleft()
+            level.append(node.val)
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+        out.append(level)
+    return out
+END
+RUN level_order(tree([3, 9, 20, None, None, 15, 7])) == [[3], [9, 20], [15, 7]]
+TRACE >out.append(level) | level=level | Queue for next level=queue
+TEST level_order(None) == []
+TIME O(n) | Each node enters the queue once
+SPACE O(n) | The widest level can hold about half of the nodes
+WATCH `range(len(queue))` is computed once, before the children are added. That is what separates the levels.
+
+### binary-tree-right-side-view | Binary Tree Right Side View | 150
+EX [1, 2, 3, null, 5, null, 4] -> [1, 3, 4]
+IDEA From the right you see the last node of every level. So do a level order walk and keep the last value of each level.
+BRUTE Save every level in full, then take the last items. Same idea, more memory.
+- BFS level by level.
+- The last node you take out of a level is the visible one.
+- Add its value to the answer.
+DIAG tree | 1,2,3,-,5,-,4 | hi=1,3,4 | The highlighted nodes are the last ones on their level
+CODE
+from collections import deque
+
+def right_side_view(root):
+    out = []
+    queue = deque([root] if root else [])
+    while queue:
+        for _ in range(len(queue)):
+            node = queue.popleft()
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+        out.append(node.val)       # last node of the level
+    return out
+END
+RUN right_side_view(tree([1, 2, 3, None, 5, None, 4])) == [1, 3, 4]
+TRACE >out.append(node.val) | Last node=node | out=out | Next level=queue
+TEST right_side_view(tree([1, 2])) == [1, 2]
+TEST right_side_view(None) == []
+TIME O(n) | Each node is visited once
+SPACE O(n) | The queue
+WATCH Following only the right children is wrong. A left branch can be deeper and still be visible.
+
+### count-good-nodes-in-binary-tree | Count Good Nodes in Binary Tree | 150
+EX [3, 1, 4, 3, null, 1, 5] -> 4
+IDEA A node is good if it is at least as large as everything above it. Carry the largest value of the path down with you.
+BRUTE For every node, walk its whole path from the root: O(n · h).
+- Start with the root's value as the maximum.
+- A node is good if `node.val >= biggest`.
+- Update the maximum and visit both children.
+- Add up the counts.
+DIAG tree | 3,1,4,3,-,1,5 | hi=3,4,5 | Good nodes: 3 (root), 3 (leaf), 4 and 5. Both 1s have a larger value above them
+CODE
+def good_nodes(root):
+    def dfs(node, biggest):
+        if not node:
+            return 0
+        good = 1 if node.val >= biggest else 0
+        biggest = max(biggest, node.val)
+        return good + dfs(node.left, biggest) + dfs(node.right, biggest)
+
+    return dfs(root, root.val)
+END
+RUN good_nodes(tree([3, 1, 4, 3, None, 1, 5])) == 4
+TRACE biggest = max(biggest, node.val) | node=node | Biggest above=biggest | Good?=bool(good)
+TEST good_nodes(tree([1])) == 1
+TIME O(n) | Each node is visited once
+SPACE O(h) | Recursion depth
+WATCH Equal values count as good, so use `>=`.
+
+### validate-binary-search-tree | Validate Binary Search Tree | 75
+EX [5, 1, 7, null, null, 4, 8] -> False (4 is in the right side of 5)
+IDEA Each node must fit in a range set by all its ancestors, not only its parent. Pass the range down and make it smaller at each step.
+BRUTE Do an inorder walk into a list and check that it is increasing: O(n) memory.
+- Start with the range (-∞, ∞).
+- If the value is not strictly inside the range, return False.
+- Going left: the upper limit becomes this value.
+- Going right: the lower limit becomes this value.
+DIAG tree | 5,1,7,-,-,4,8 | hi=4 | 4 < 7 looks fine, but 4 must also be larger than 5
+CODE
+def is_valid_bst(root):
+    def ok(node, low, high):
+        if not node:
+            return True
+        if not low < node.val < high:
+            return False
+        return ok(node.left, low, node.val) and ok(node.right, node.val, high)
+
+    return ok(root, float("-inf"), float("inf"))
+END
+RUN is_valid_bst(tree([5, 1, 7, None, None, 4, 8])) == False
+TRACE if not low < node.val < high | node=node | low=low | high=high | OK?=low < node.val < high
+TEST is_valid_bst(tree([2, 1, 3])) == True
+TEST is_valid_bst(tree([2, 2])) == False
+TIME O(n) | Each node is checked once
+SPACE O(h) | Recursion depth
+WATCH Comparing each node only with its children is the classic mistake.
+WATCH Equal values are not allowed, so both comparisons are strict.
+
+### kth-smallest-element-in-a-bst | Kth Smallest Element in a BST | 75
+EX [5, 3, 6, 2, 4, null, null, 1], k = 3 -> 3
+IDEA An inorder walk of a BST visits the values in sorted order. Stop at the kth one.
+BRUTE Collect all values into a list, then take index k - 1: always O(n).
+- Go left as far as possible, pushing nodes onto a stack.
+- Pop a node: it is the next smallest.
+- Reduce k. If it reaches 0, return this value.
+- Move to the right child and repeat.
+DIAG tree | 5,3,6,2,4,-,-,1 | hi=1,2,3 | The visiting order is 1, 2, 3, so the third is 3
+CODE
+def kth_smallest(root, k):
+    stack = []
+    node = root
+    while stack or node:
+        while node:                 # go left as far as possible
+            stack.append(node)
+            node = node.left
+        node = stack.pop()          # next smallest
+        k -= 1
+        if k == 0:
+            return node.val
+        node = node.right
+END
+RUN kth_smallest(tree([5, 3, 6, 2, 4, None, None, 1]), 3) == 3
+TRACE if k == 0 | Visit=node | k left=k | stack=stack
+TEST kth_smallest(tree([1, None, 2]), 2) == 2
+TIME O(h + k) | Down to the smallest, then k steps
+SPACE O(h) | The stack
+WATCH The loop needs `stack or node`. At the start the stack is empty, and later the node can be None.
+
+### construct-binary-tree-from-preorder-and-inorder-traversal | Construct Binary Tree from Preorder and Inorder | 75
+EX preorder = [3, 9, 20, 15, 7], inorder = [9, 3, 15, 20, 7] -> [3, 9, 20, null, null, 15, 7]
+IDEA The first preorder value is the root. Find it in inorder: everything on its left is the left subtree, and everything on its right is the right subtree.
+BRUTE The same recursion with list slices and `index()`: O(n²).
+- Store the position of each value in inorder.
+- Take the next preorder value as the root.
+- Build the left side from the inorder part before it.
+- Then build the right side from the part after it.
+DIAG array | 9,3,15,20,7 | hi=1; root=1; alt=0 | Inorder: 9 goes to the left of 3, and 15, 20, 7 go to the right
+DIAG tree | 3,9,20,-,-,15,7 | hi=3 | The result
+CODE
+def build_tree(preorder, inorder):
+    where = {v: i for i, v in enumerate(inorder)}
+    roots = iter(preorder)
+
+    def build(l, r):                    # uses inorder[l..r]
+        if l > r:
+            return None
+        node = TreeNode(next(roots))
+        m = where[node.val]
+        node.left = build(l, m - 1)     # left first
+        node.right = build(m + 1, r)
+        return node
+
+    return build(0, len(inorder) - 1)
+END
+RUN tvals(build_tree([3, 9, 20, 15, 7], [9, 3, 15, 20, 7])) == [3, 9, 20, None, None, 15, 7]
+TRACE node.left = build(l, m - 1) | root=node | Left part=inorder[l:m] | Right part=inorder[m+1:r+1]
+TEST tvals(build_tree([1, 2], [2, 1])) == [1, 2]
+TIME O(n) | Each value is placed once, with an O(1) lookup
+SPACE O(n) | The dict and the recursion
+WATCH Build the left side before the right. Preorder lists the whole left subtree first.
+WATCH This works only because all values are different.
+
+### binary-tree-maximum-path-sum | Binary Tree Maximum Path Sum | 75
+EX [-10, 9, 20, null, null, 15, 7] -> 42 (15 → 20 → 7)
+IDEA At each node ask two questions. What is the best path that bends here (left + node + right)? And what is the best path I can offer my parent (node + one side)?
+BRUTE Try every pair of end nodes: O(n²) or worse.
+- Write a DFS that returns the best path going down from a node.
+- If a side is negative, drop it: use 0.
+- Update the answer with `node + left + right`.
+- Return `node + max(left, right)`.
+DIAG tree | -10,9,20,-,-,15,7 | hi=15,20,7 | The best path bends at 20 and never touches the root
+CODE
+def max_path_sum(root):
+    best = float("-inf")
+
+    def gain(node):
+        nonlocal best
+        if not node:
+            return 0
+        left = max(gain(node.left), 0)       # drop a negative side
+        right = max(gain(node.right), 0)
+        best = max(best, node.val + left + right)
+        return node.val + max(left, right)   # only one side goes up
+
+    gain(root)
+    return best
+END
+RUN max_path_sum(tree([-10, 9, 20, None, None, 15, 7])) == 42
+TRACE return node.val + max(left, right) | node=node | left=left | right=right | Path that bends here=node.val + left + right | best=best
+TEST max_path_sum(tree([-3])) == -3
+TEST max_path_sum(tree([2, -1])) == 2
+TIME O(n) | Each node is visited once
+SPACE O(h) | Recursion depth
+WATCH Return only one side. A path cannot split and also continue up to the parent.
+WATCH Start `best` at -∞, because all the values may be negative.
+
+### serialize-and-deserialize-binary-tree | Serialize and Deserialize Binary Tree | 75
+EX [1, 2, 3, null, null, 4] -> "1,2,#,#,3,4,#,#,#" and back
+IDEA Write the tree in preorder and mark the empty children with #. With those marks, a single walk is enough to rebuild the exact shape.
+BRUTE Save both preorder and inorder. That fails when values repeat.
+- Serialize: write the node, then the left side, then the right side. Write `#` for an empty node.
+- Deserialize: read the values in the same order.
+- On `#`, return None.
+- Otherwise create a node, then read its left side and its right side.
+DIAG ntree | 1(2(#,#),3(4(#,#),#)) | | Read node, left, right: 1 2 # # 3 4 # # #
+CODE
+def serialize(root):
+    out = []
+
+    def write(node):
+        if not node:
+            out.append("#")
+            return
+        out.append(str(node.val))
+        write(node.left)
+        write(node.right)
+
+    write(root)
+    return ",".join(out)
+
+def deserialize(data):
+    tokens = iter(data.split(","))
+
+    def read():
+        token = next(tokens)
+        if token == "#":
+            return None
+        return TreeNode(int(token), read(), read())   # left, then right
+
+    return read()
+END
+RUN serialize(tree([1, 2, 3, None, None, 4])) == "1,2,#,#,3,4,#,#,#"
+TRACE if not node | Visit=node if node else "empty" | Written so far=" ".join(out) or "(nothing)"
+TEST tvals(deserialize("1,2,#,#,3,4,#,#,#")) == [1, 2, 3, None, None, 4]
+TEST deserialize(serialize(None)) is None
+TEST tvals(deserialize(serialize(tree([-1, None, -1])))) == [-1, None, -1]
+TIME O(n) | Each node is written and read once
+SPACE O(n) | The string
+WATCH Use a separator. Without it, 1 followed by 2 looks like 12.

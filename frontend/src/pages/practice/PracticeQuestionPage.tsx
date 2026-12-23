@@ -11,6 +11,7 @@ import {
   BookOutlined,
   BulbOutlined,
   LeftOutlined,
+  ReadOutlined,
   RightOutlined,
   StarFilled,
   StarOutlined,
@@ -20,7 +21,8 @@ import { python } from '@codemirror/lang-python';
 import { javascript } from '@codemirror/lang-javascript';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useThemeMode } from '@/theme';
-import { CheatsheetView, CompanyChips, DifficultyPill } from './components';
+import { Walkthrough } from './Walkthrough';
+import { CheatsheetView, CompanyChips, DifficultyPill, ListTags } from './components';
 import { fmtClock, useDeferredSave, usePracticeProgress, useQuestionTimer } from './progress';
 import { TOPIC_BY_ID, loadTopic } from './registry';
 import type { PracticeQuestion, PracticeTopic, Status } from './types';
@@ -45,6 +47,7 @@ export const PracticeQuestionPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const [lang, setLang] = useState<Lang>('python');
   const [code, setCode] = useState('');
   const [notes, setNotes] = useState('');
@@ -76,6 +79,7 @@ export const PracticeQuestionPage: React.FC = () => {
   // Load the saved draft and notes when the question changes.
   useEffect(() => {
     setShowHint(false);
+    setShowGuide(false);
     if (!q) return;
     const saved = latest.current.map[q.id];
     const l = (saved?.language as Lang | undefined) ?? 'python';
@@ -192,6 +196,7 @@ export const PracticeQuestionPage: React.FC = () => {
           </div>
           <div className="pr-meta-row">
             <DifficultyPill value={q.difficulty} />
+            <ListTags lists={q.lists} />
             <span className="pr-tag">{meta.label}</span>
             {q.tags.map((t) => (
               <span key={t} className="pr-tag">{t}</span>
@@ -204,16 +209,23 @@ export const PracticeQuestionPage: React.FC = () => {
           <div className="pr-section-label">Commonly asked at</div>
           <CompanyChips companies={q.companies} max={10} />
 
-          {q.hint && (
+          {(q.hint || q.guide) && (
             <>
               <div className="pr-section-label">Hint</div>
-              {showHint ? (
-                <div className="pr-hintbox">{q.hint}</div>
-              ) : (
-                <Button icon={<BulbOutlined />} onClick={() => setShowHint(true)}>
-                  Show a hint
-                </Button>
-              )}
+              {showHint && <div className="pr-hintbox">{q.hint}</div>}
+              <Space wrap style={{ marginTop: showHint ? 10 : 0 }}>
+                {q.hint && !showHint && (
+                  <Button icon={<BulbOutlined />} onClick={() => setShowHint(true)}>
+                    Show a hint
+                  </Button>
+                )}
+                {q.guide && (
+                  <Button icon={<ReadOutlined />} aria-expanded={showGuide} onClick={() => setShowGuide(!showGuide)}>
+                    {showGuide ? 'Hide the full walkthrough' : 'Show the full walkthrough'}
+                  </Button>
+                )}
+              </Space>
+              {q.guide && showGuide && <Walkthrough guide={q.guide} />}
             </>
           )}
 

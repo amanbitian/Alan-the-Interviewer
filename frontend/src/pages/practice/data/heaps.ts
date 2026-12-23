@@ -26,6 +26,7 @@ const rows: Row[] = [
   ['Maximum Performance of a Team', 'H', 'Heap,Sorting', 'Google,Amazon', 'Choose at most k engineers to maximise (sum of speeds) x (minimum efficiency).'],
   ['Design a Twitter Feed', 'M', 'Heap,Design', 'Amazon,Twitter,Google', 'Support postTweet, follow, unfollow and getNewsFeed returning the 10 most recent tweets from you and the people you follow.'],
   ['Heap Sort', 'M', 'Heapify', 'Amazon,Microsoft,Adobe', 'Sort an array using a binary heap: build in O(n), then extract repeatedly.'],
+  ['Minimum Interval to Include Each Query', 'H', 'Min-heap,Intervals,Offline queries', 'Google,Amazon', 'For each query point, return the size (right - left + 1) of the smallest interval that contains it, or -1 if there is none.', 'Answer the queries in sorted order with a heap of intervals keyed by size.'],
 ];
 
 const topic: PracticeTopic = {

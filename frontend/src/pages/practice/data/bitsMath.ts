@@ -26,6 +26,8 @@ const rows: Row[] = [
   ['Palindrome Number', 'E', 'Digits', 'Amazon,Microsoft', 'Decide whether an integer is a palindrome without converting to a string.'],
   ['Divide Two Integers', 'M', 'Bit shifts', 'Facebook,Amazon,Microsoft', 'Divide two integers without *, / or %, truncating toward zero.'],
   ['Max XOR of Two Numbers in an Array', 'M', 'Trie,Prefix set', 'Google,Amazon,Facebook', 'Find the maximum XOR of any two numbers in the array.'],
+  ['Plus One', 'E', 'Digits,Carry', 'Google,Amazon,Facebook', 'A number is stored as a list of digits, most significant first. Add one and return the digits.', 'Only a trailing 9 carries over.'],
+  ['Detect Squares', 'M', 'Geometry,Hash map,Design', 'Google,Amazon', 'Support add(point), where duplicates count separately, and count(point), which returns how many axis-aligned squares can be formed using the query point and three added points.', 'Choose the diagonal corner; the other two corners are then fixed.'],
 ];
 
 const topic: PracticeTopic = {

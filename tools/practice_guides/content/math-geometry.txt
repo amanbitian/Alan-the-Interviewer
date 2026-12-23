@@ -1,0 +1,272 @@
+## Math and matrix tricks
+WHAT These questions test careful index work more than algorithms. Draw a small example, find the rule, and then write the code.
+- A matrix must be rotated, walked in a spiral, or changed in place.
+- Numbers are stored digit by digit.
+- A number process may repeat for ever: look for a cycle.
+DIAG grid | 1 2 3 / 4 5 6 / 7 8 9 | hi=0:0,1:1,2:2; rows=r0,r1,r2; cols=c0,c1,c2 | Swapping (r, c) with (c, r) mirrors the matrix over the highlighted diagonal
+ROWS Task | Python
+| Last digit, and the rest | `n % 10`, `n // 10`
+| Both at once | `rest, digit = divmod(n, 10)`
+| Transpose | `list(zip(*m))`
+| Rotate clockwise (new matrix) | `list(zip(*m[::-1]))`
+| New grid without shared rows | `[[0] * cols for _ in range(rows)]`
+CODE
+m = [[1, 2], [3, 4]]
+rotated = [list(row) for row in zip(*m[::-1])]
+# [[3, 1], [4, 2]]
+END
+
+### rotate-image | Rotate Image | 75
+EX [[1, 2, 3], [4, 5, 6], [7, 8, 9]] -> [[7, 4, 1], [8, 5, 2], [9, 6, 3]]
+IDEA A clockwise turn is two simple mirrors: first swap rows with columns (transpose), then reverse each row.
+BRUTE Copy each cell into a new matrix at `[c][n - 1 - r]`: O(n²) extra memory.
+- For every cell above the diagonal, swap `m[r][c]` with `m[c][r]`.
+- Reverse every row.
+DIAG grid | 1 2 3 / 4 5 6 / 7 8 9 | hi=0:0,0:1,0:2 | Start
+DIAG grid | 1 4 7 / 2 5 8 / 3 6 9 | hi=0:0,1:0,2:0 | After the transpose
+DIAG grid | 7 4 1 / 8 5 2 / 9 6 3 | hi=0:2,1:2,2:2 | After reversing each row: the top row is now the right column
+CODE
+def rotate(m):
+    n = len(m)
+    for r in range(n):
+        for c in range(r + 1, n):        # above the diagonal only
+            m[r][c], m[c][r] = m[c][r], m[r][c]
+    for row in m:
+        row.reverse()
+END
+RUN mut(rotate, [[1, 2, 3], [4, 5, 6], [7, 8, 9]]) == [[7, 4, 1], [8, 5, 2], [9, 6, 3]]
+TRACE row.reverse() | Row after the transpose=row | Row reversed=row[::-1]
+TEST mut(rotate, [[1]]) == [[1]]
+TEST mut(rotate, [[1, 2], [3, 4]]) == [[3, 1], [4, 2]]
+TIME O(n²) | Each cell is moved twice
+SPACE O(1) | In place
+WATCH Start the inner loop at `r + 1`. If you swap every cell, each pair is swapped twice and nothing changes.
+
+### spiral-matrix | Spiral Matrix | 75 | Spiral Order of a Rectangle
+EX [[1, 2, 3], [4, 5, 6], [7, 8, 9]] -> [1, 2, 3, 6, 9, 8, 7, 4, 5]
+IDEA Keep four borders: top, bottom, left and right. Walk along one side, then move that border inward.
+BRUTE Walk with a direction and a visited matrix, turning at every obstacle: O(m · n) extra memory.
+- Go right along the top row, then `top += 1`.
+- Go down the right column, then `right -= 1`.
+- If rows are left, go left along the bottom row, then `bottom -= 1`.
+- If columns are left, go up the left column, then `left += 1`.
+DIAG grid | 1 2 3 / 8 9 4 / 7 6 5 | hi=0:0,0:1,0:2; alt=1:2,2:2 | The order of the visits: right, down, left, up, then the inside
+CODE
+def spiral_order(m):
+    out = []
+    top, bottom = 0, len(m) - 1
+    left, right = 0, len(m[0]) - 1
+    while top <= bottom and left <= right:
+        for c in range(left, right + 1):              # right
+            out.append(m[top][c])
+        top += 1
+        for r in range(top, bottom + 1):              # down
+            out.append(m[r][right])
+        right -= 1
+        if top <= bottom:
+            for c in range(right, left - 1, -1):      # left
+                out.append(m[bottom][c])
+            bottom -= 1
+        if left <= right:
+            for r in range(bottom, top - 1, -1):      # up
+                out.append(m[r][left])
+            left += 1
+    return out
+END
+RUN spiral_order([[1, 2, 3], [4, 5, 6], [7, 8, 9]]) == [1, 2, 3, 6, 9, 8, 7, 4, 5]
+ROWS Side | Cells added | Border that moves
+| Right along the top | 1 2 3 | top becomes 1
+| Down the right | 6 9 | right becomes 1
+| Left along the bottom | 8 7 | bottom becomes 1
+| Up the left | 4 | left becomes 1
+| Right along the top | 5 | top becomes 2, stop
+TEST spiral_order([[1, 2, 3, 4]]) == [1, 2, 3, 4]
+TEST spiral_order([[1], [2], [3]]) == [1, 2, 3]
+TEST spiral_order([[1, 2], [3, 4], [5, 6]]) == [1, 2, 4, 6, 5, 3]
+TIME O(m · n) | Each cell once
+SPACE O(1) | Apart from the output
+WATCH The two `if` checks matter. Without them, a single row or column is read twice.
+
+### set-matrix-zeroes | Set Matrix Zeroes | 75
+EX [[1, 1, 1], [1, 0, 1], [1, 1, 1]] -> [[1, 0, 1], [0, 0, 0], [1, 0, 1]]
+IDEA First find all zeros, then write. To avoid extra memory, use the first row and the first column as a notebook that says which columns and rows to clear.
+BRUTE Save the rows and columns to clear in two sets: O(m + n) memory. Start with this version.
+- Remember whether the first row or the first column has a zero of its own.
+- For every other zero, write 0 at the start of its row and its column.
+- Clear each inner cell whose row or column is marked.
+- Clear the first row and the first column last, if needed.
+DIAG grid | 1 0 1 / 0 0 1 / 1 1 1 | hi=0:1,1:0; alt=1:1 | The zero in the middle writes its two marks (highlighted)
+CODE
+def set_zeroes(m):
+    rows, cols = len(m), len(m[0])
+    first_row = 0 in m[0]
+    first_col = any(m[r][0] == 0 for r in range(rows))
+    for r in range(1, rows):                    # write the marks
+        for c in range(1, cols):
+            if m[r][c] == 0:
+                m[r][0] = m[0][c] = 0
+    for r in range(1, rows):                    # use the marks
+        for c in range(1, cols):
+            if m[r][0] == 0 or m[0][c] == 0:
+                m[r][c] = 0
+    if first_row:
+        m[0] = [0] * cols
+    if first_col:
+        for r in range(rows):
+            m[r][0] = 0
+END
+ROWS Step | Row 0 | Row 1 | Row 2
+| Start | 1 1 1 | 1 0 1 | 1 1 1
+| Write marks | 1 0 1 | 0 0 1 | 1 1 1
+| Use marks | 1 0 1 | 0 0 0 | 1 0 1
+TEST mut(set_zeroes, [[1, 1, 1], [1, 0, 1], [1, 1, 1]]) == [[1, 0, 1], [0, 0, 0], [1, 0, 1]]
+TEST mut(set_zeroes, [[0, 1, 2, 0], [3, 4, 5, 2], [1, 3, 1, 5]]) == [[0, 0, 0, 0], [0, 4, 5, 0], [0, 3, 1, 0]]
+TEST mut(set_zeroes, [[1, 0]]) == [[0, 0]]
+TIME O(m · n) | Two passes over the matrix
+SPACE O(1) | The marks live inside the matrix
+WATCH Do not clear cells while you are still searching. New zeros would clear everything.
+WATCH Clear the first row and column at the very end, because they hold the marks.
+
+### happy-number | Happy Number | 150
+EX n = 19 -> True (19 → 82 → 68 → 100 → 1)
+IDEA Repeat the step until you reach 1 or see a number again. A repeated number means you are in an endless loop.
+BRUTE The set solution is the normal one. A slow and a fast pointer do it with O(1) memory.
+- Write a function that adds the squares of the digits.
+- Keep a set of the numbers you have seen.
+- Stop at 1 (happy) or at a repeated number (not happy).
+DIAG graph | 19>82 82>68 68>100 100>1 | hi=1 | 19 is happy. For 2 the path runs into a loop: 4 → 16 → 37 → … → 4
+CODE
+def is_happy(n):
+    seen = set()
+    while n != 1 and n not in seen:
+        seen.add(n)
+        n = sum(int(d) ** 2 for d in str(n))
+    return n == 1
+END
+RUN is_happy(19) == True
+TRACE seen.add(n) | n=n | Next=" + ".join(d + "²" for d in str(n)) + " = " + str(sum(int(d) ** 2 for d in str(n)))
+TEST is_happy(2) == False
+TEST is_happy(1) == True
+TIME O(log n) | The number of digits; after the first steps the values stay below 243
+SPACE O(1) | The set stays small
+WATCH Without the check for repeated numbers, 2 loops for ever.
+
+### plus-one | Plus One | 150
+EX [1, 2, 9] -> [1, 3, 0]
+IDEA Adding 1 only changes the 9s at the end and the digit before them. A 9 becomes 0 and carries on; any other digit takes the 1 and you are done.
+BRUTE Turn the list into an integer, add 1 and split it again. It fails in languages with fixed-size integers.
+- Go from the last digit to the first.
+- If the digit is less than 9, add 1 and return.
+- If it is 9, make it 0 and continue.
+- If every digit was a 9, put a 1 in front.
+DIAG array | 1,2,9 | i=2; carry_to=1; hi=2 | 9 becomes 0, and the 1 moves to the next digit on the left
+CODE
+def plus_one(digits):
+    for i in range(len(digits) - 1, -1, -1):
+        if digits[i] < 9:
+            digits[i] += 1
+            return digits
+        digits[i] = 0            # 9 + 1 = 10, carry on
+    return [1] + digits          # 999 -> 1000
+END
+RUN plus_one([1, 9, 9]) == [2, 0, 0]
+TRACE if digits[i] < 9 | i=i | Digit=digits[i] | digits=digits | Stop here?=digits[i] < 9
+TEST plus_one([9, 9]) == [1, 0, 0]
+TEST plus_one([1, 2, 9]) == [1, 3, 0]
+TIME O(n) | In the worst case all the digits are 9
+SPACE O(1) | O(n) only when the number gets longer
+WATCH Do not forget the case where all digits are 9.
+
+### powx-n | Pow(x, n) | 150
+EX x = 2, n = 10 -> 1024
+IDEA Square the base and halve the exponent: 2¹⁰ = 4⁵. If the exponent is odd, take one factor out first. This needs only about log n steps.
+BRUTE Multiply x by itself n times: O(n). Too slow for n = 2 billion.
+- For a negative n, use 1 / x and -n.
+- While n is above 0: if n is odd, multiply the result by x.
+- Square x and halve n.
+DIAG flow | 2¹⁰ > 4⁵ > 4 · 16² > 4 · 256¹ > 1024 | | Each step halves the exponent
+CODE
+def my_pow(x, n):
+    if n < 0:
+        x, n = 1 / x, -n
+    result = 1
+    while n:
+        if n % 2:            # odd: take one factor out
+            result *= x
+        x *= x
+        n //= 2
+    return result
+END
+RUN my_pow(2, 10) == 1024
+TRACE if n % 2 | x=x | n=n | n is odd?=n % 2 == 1 | result before=result
+TEST my_pow(2, -2) == 0.25
+TEST my_pow(5, 0) == 1
+TIME O(log n) | n halves each time
+SPACE O(1) | Two variables
+WATCH Handle the negative exponent first. In Python, -5 // 2 is -3, and the loop would never end.
+
+### multiply-strings | Multiply Strings | 150
+EX "12" × "34" -> "408"
+IDEA Multiply the way you do on paper. The product of digit i and digit j always lands at positions i + j and i + j + 1.
+BRUTE `str(int(a) * int(b))`. This is exactly what the question does not allow.
+- Create a result list with `len(a) + len(b)` zeros.
+- Go through both strings from the end.
+- Add the product to position i + j + 1, and carry the tens to position i + j.
+- Join the digits and remove the zeros in front.
+DIAG grid | 0 0 0 8 / 0 0 6 0 / 0 0 4 0 / 0 3 0 0 / 0 4 0 8 | rows=2x4,2x3,1x4,1x3,sum; cols=0,1,2,3; hi=4:1,4:2,4:3 | 12 × 34: every small product goes to position i + j + 1
+CODE
+def multiply(a, b):
+    if a == "0" or b == "0":
+        return "0"
+    res = [0] * (len(a) + len(b))
+    for i in range(len(a) - 1, -1, -1):
+        for j in range(len(b) - 1, -1, -1):
+            total = int(a[i]) * int(b[j]) + res[i + j + 1]
+            res[i + j + 1] = total % 10
+            res[i + j] += total // 10        # carry
+    return "".join(map(str, res)).lstrip("0")
+END
+RUN multiply("12", "34") == "408"
+TRACE >res[i + j] += total // 10 | Digits=a[i] + " × " + b[j] | Position=i + j + 1 | total=total | res=res
+TEST multiply("123", "456") == "56088"
+TEST multiply("0", "52") == "0"
+TEST multiply("99", "99") == "9801"
+TIME O(m · n) | Every pair of digits
+SPACE O(m + n) | The result
+WATCH Handle "0" first, or `lstrip` returns an empty string.
+
+### detect-squares | Detect Squares | 150
+EX add (3,10), (11,2), (3,2); count((11,10)) -> 1
+IDEA The query point is one corner. Pick any added point as the opposite corner of the diagonal. The other two corners are then fixed, so just look up how many times they were added.
+BRUTE Try every group of three points: O(n³) per count.
+- Save how often each point was added.
+- For a query (x, y), go through every point (px, py).
+- It is a diagonal corner if `|px - x| == |py - y|` and the distance is not 0.
+- Add `count[(px, py)] * count[(x, py)] * count[(px, y)]`.
+DIAG grid | A . Q / . . . / D . B | hi=0:2; alt=2:0,0:0,2:2 | Q is the query and D the diagonal corner. A and B must be at the other two corners
+CODE
+from collections import Counter
+
+class DetectSquares:
+    def __init__(self):
+        self.points = Counter()
+
+    def add(self, point):
+        self.points[tuple(point)] += 1
+
+    def count(self, point):
+        x, y = point
+        total = 0
+        for (px, py), times in list(self.points.items()):
+            if px == x or abs(px - x) != abs(py - y):
+                continue                       # not a diagonal corner
+            total += times * self.points[(x, py)] * self.points[(px, y)]
+        return total
+END
+RUN ops(DetectSquares(), ("add", [3, 10]), ("add", [11, 2]), ("add", [3, 2]), ("count", [11, 10])) == [None, None, None, 1]
+TRACE if px == x or | Added point=(px, py) | Side in x=abs(px - x) | Side in y=abs(py - y) | Diagonal corner?=px != x and abs(px - x) == abs(py - y)
+TEST ops(DetectSquares(), ("add", [3, 10]), ("add", [11, 2]), ("add", [3, 2]), ("add", [11, 2]), ("count", [11, 10]), ("count", [14, 8]))[-2:] == [2, 0]
+TIME O(1) add, O(n) count | n is the number of different points
+SPACE O(n) | The counter
+WATCH Points can repeat, so multiply the counts.
+WATCH Skip points with the same x. A square must have an area.

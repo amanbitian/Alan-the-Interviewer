@@ -1,0 +1,288 @@
+## Hash maps and sets
+WHAT A dict or set finds a key in O(1) on average. Use one when you keep asking "have I seen this?" or "how many of these?". You spend memory to avoid a second loop.
+- You need to find a partner, a duplicate or a count.
+- The brute force has an inner loop that only searches.
+- Items must be grouped by something they share.
+DIAG flow | value x > hash(x) picks a slot > found in O(1) | | No scanning: the key itself tells Python where to look
+ROWS You need | Python tool | Example
+| Has it appeared? | `set()` | `if x in seen`
+| Where was it? | `dict` | `pos[x] = i`
+| How many times? | `Counter(a)` | `Counter("aab")["a"]` is 2
+| Group items | `defaultdict(list)` | `groups[key].append(x)`
+CODE
+seen = {}
+for i, x in enumerate([5, 8, 5]):
+    if x in seen:            # O(1) lookup
+        print("again at", i)
+    seen[x] = i              # remember it
+END
+
+### contains-duplicate | Contains Duplicate | 75
+EX nums = [1, 2, 3, 1] -> True
+IDEA A set remembers every value you have passed. If a value is already in the set, it is a duplicate.
+BRUTE Compare every pair of numbers: O(n²).
+- Start with an empty set `seen`.
+- For each number, check whether it is already in `seen`.
+- If it is, return True. If not, add it and move on.
+- If the loop ends, every value was unique: return False.
+DIAG array | 1,2,3,1 | hi=0,3; x=3 | At the last 1, the set already holds {1, 2, 3}
+CODE
+def contains_duplicate(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:
+            return True
+        seen.add(x)
+    return False
+END
+RUN contains_duplicate([1, 2, 3, 1]) == True
+TRACE if x in seen | x=x | seen=seen | In the set?=x in seen
+TEST contains_duplicate([1, 2]) == False
+TEST contains_duplicate([]) == False
+TIME O(n) | One pass, with an O(1) check each time
+SPACE O(n) | The set can hold every number
+WATCH Check before you add. If you add first, every number looks like a duplicate.
+WATCH `len(set(nums)) != len(nums)` also works, but it cannot stop early.
+
+### valid-anagram | Valid Anagram | 75
+EX s = "anagram", t = "nagaram" -> True
+IDEA Anagrams use the same letters the same number of times. So count the letters of one word and cancel them with the other.
+BRUTE Sort both words and compare: O(n log n).
+- If the lengths differ, return False.
+- Count each letter of `s`.
+- Go through `t` and use up one count per letter.
+- If a letter has no count left, return False.
+DIAG flow | count s: a3 n1 g1 r1 m1 > subtract t > all zero = anagram | |
+CODE
+from collections import Counter
+
+def is_anagram(s, t):
+    if len(s) != len(t):
+        return False
+    count = Counter(s)
+    for ch in t:
+        if count[ch] == 0:   # none left to use
+            return False
+        count[ch] -= 1
+    return True
+END
+RUN is_anagram("tea", "eat") == True
+TRACE if count[ch] == 0 | Letter of t=ch | Counts before=dict(count)
+TEST is_anagram("anagram", "nagaram") == True
+TEST is_anagram("rat", "car") == False
+TIME O(n) | Two passes over the letters
+SPACE O(1) | At most 26 letters are counted
+WATCH Without the length check, "ab" and "a" would wrongly match.
+WATCH `Counter(s) == Counter(t)` is the one-line version. Know both.
+
+### two-sum | Two Sum | 75
+EX nums = [2, 7, 11, 15], target = 9 -> [0, 1]
+IDEA For each number x, the partner you need is `target - x`. Keep the numbers you have passed in a dict, so you can find the partner instantly.
+BRUTE Try every pair with two loops: O(n²).
+- Make a dict that maps value to index.
+- For each number, compute `need = target - x`.
+- If `need` is in the dict, return both indices.
+- Otherwise store the number with its index and continue.
+DIAG array | 2,7,11,15 | hi=0,1; need=0; x=1 | At 7 we need 9 - 7 = 2, which is stored at index 0
+CODE
+def two_sum(nums, target):
+    pos = {}                      # value -> index
+    for i, x in enumerate(nums):
+        need = target - x
+        if need in pos:
+            return [pos[need], i]
+        pos[x] = i
+END
+RUN two_sum([2, 7, 11, 15], 9) == [0, 1]
+TRACE if need in pos | i=i | x=x | need=need | pos=pos | Found?=need in pos
+TEST two_sum([3, 3], 6) == [0, 1]
+TEST two_sum([3, 2, 4], 6) == [1, 2]
+TIME O(n) | One pass, with an O(1) lookup each time
+SPACE O(n) | The dict can hold every number
+WATCH Look up before you store. Otherwise a number can pair with itself.
+WATCH Return the indices, not the values.
+
+### group-anagrams | Group Anagrams | 75
+EX ["eat", "tea", "tan", "ate"] -> [["eat", "tea", "ate"], ["tan"]]
+IDEA All anagrams become the same word when you sort their letters. Use that sorted word as the dict key.
+BRUTE Compare every word with every other word: O(n² · k).
+- Make a dict of lists.
+- For each word, build the key by sorting its letters.
+- Append the word to the list for that key.
+- Return all the lists.
+DIAG ntree | key(aet*(eat,tea,ate),ant*(tan)) | | Words that share a key land in the same group
+CODE
+from collections import defaultdict
+
+def group_anagrams(words):
+    groups = defaultdict(list)
+    for w in words:
+        key = "".join(sorted(w))   # "tea" -> "aet"
+        groups[key].append(w)
+    return list(groups.values())
+END
+RUN group_anagrams(["eat", "tea", "tan", "ate"]) == [["eat", "tea", "ate"], ["tan"]]
+TRACE >groups[key].append(w) | word=w | key=key | groups=dict(groups)
+TEST group_anagrams([""]) == [[""]]
+TIME O(n · k log k) | n words, each of length k is sorted
+SPACE O(n · k) | Every word is stored once
+WATCH A list cannot be a dict key. Use a string or a tuple.
+WATCH A 26-letter count tuple as the key avoids sorting: O(n · k).
+
+### top-k-frequent-elements | Top K Frequent Elements | 75
+EX nums = [1, 1, 1, 2, 2, 3], k = 2 -> [1, 2]
+IDEA A number can appear at most n times. So make n + 1 buckets, where bucket f holds the numbers that appear f times, and read from the back.
+BRUTE Count, then sort by count: O(n log n).
+- Count every number.
+- Put each number in the bucket for its count.
+- Walk the buckets from the highest count down.
+- Collect numbers until you have k.
+DIAG array | -,3,2,1,-,-,- | hi=2,3 | The index is the count: 1 appears 3 times, 2 appears twice, 3 appears once
+CODE
+from collections import Counter
+
+def top_k_frequent(nums, k):
+    buckets = [[] for _ in range(len(nums) + 1)]
+    for x, freq in Counter(nums).items():
+        buckets[freq].append(x)
+    out = []
+    for freq in range(len(nums), 0, -1):   # highest count first
+        for x in buckets[freq]:
+            out.append(x)
+            if len(out) == k:
+                return out
+END
+RUN top_k_frequent([1, 1, 1, 2, 2, 3], 2) == [1, 2]
+TRACE for x in buckets[freq] | freq=freq | Bucket=buckets[freq] | out=out
+TEST top_k_frequent([1], 1) == [1]
+TIME O(n) | Counting and the bucket walk are both linear
+SPACE O(n) | Counts and buckets
+WATCH You need n + 1 buckets, because a count can equal n.
+WATCH A min-heap kept at size k also works, in O(n log k). Interviewers often ask for both.
+
+### product-of-array-except-self | Product of Array Except Self | 75
+EX nums = [1, 2, 3, 4] -> [24, 12, 8, 6]
+IDEA The answer at i is (product of everything to the left) × (product of everything to the right). Build each side in one pass.
+BRUTE Multiply all the others for every index: O(n²).
+- Go left to right. Store the product of the numbers before i.
+- Go right to left. Multiply in the product of the numbers after i.
+- Update the running product after using it, so nums[i] itself is left out.
+DIAG array | 1,2,3,4 | alt=0,1; hi=3; i=2 | At i = 2: left product 1·2 = 2, right product 4, answer 8
+CODE
+def product_except_self(nums):
+    n = len(nums)
+    out = [1] * n
+    left = 1
+    for i in range(n):
+        out[i] = left             # product of everything before i
+        left *= nums[i]
+    right = 1
+    for i in range(n - 1, -1, -1):
+        out[i] *= right           # times everything after i
+        right *= nums[i]
+    return out
+END
+RUN product_except_self([1, 2, 3, 4]) == [24, 12, 8, 6]
+TRACE >out[i] *= right | i=i | right=right | out=out
+TEST product_except_self([0, 2, 3]) == [6, 0, 0]
+TEST product_except_self([0, 0]) == [0, 0]
+TIME O(n) | Two passes
+SPACE O(1) | Only two extra variables; the output does not count
+WATCH Dividing the total product is not allowed, and it breaks when there is a zero.
+
+### valid-sudoku | Valid Sudoku | 150
+EX a 9 x 9 board with digits and "." -> True if no digit repeats in a row, column or 3 x 3 box
+IDEA Keep one set for each row, column and box. Each digit must be new in all three of its sets.
+BRUTE Scan every row, then every column, then every box. It works, but needs three separate passes.
+- Skip empty cells.
+- Find the box with `(r // 3, c // 3)`.
+- If the digit is already in its row, column or box set, return False.
+- Otherwise add it to all three.
+DIAG grid | 0,0 0,1 0,2 / 1,0 1,1 1,2 / 2,0 2,1 2,2 | hi=1:2 | Box numbers (r // 3, c // 3). Cell (4, 7) is in box (1, 2)
+CODE
+from collections import defaultdict
+
+def is_valid_sudoku(board):
+    rows, cols, boxes = defaultdict(set), defaultdict(set), defaultdict(set)
+    for r in range(9):
+        for c in range(9):
+            d = board[r][c]
+            if d == ".":
+                continue
+            box = (r // 3, c // 3)
+            if d in rows[r] or d in cols[c] or d in boxes[box]:
+                return False
+            rows[r].add(d)
+            cols[c].add(d)
+            boxes[box].add(d)
+    return True
+END
+RUN is_valid_sudoku(["53..7....", "6..195...", ".98....6."] + ["........."] * 6) == True
+TRACE if d in rows[r] | r=r | c=c | digit=d | box=box | Row so far=rows[r]
+TEST is_valid_sudoku(["5.......5"] + ["........."] * 8) == False
+TEST is_valid_sudoku(["5........", ".5......."] + ["........."] * 7) == False
+TIME O(81) = O(1) | The board size is fixed
+SPACE O(81) = O(1) | Each digit is stored three times
+WATCH You only check the digits already placed. The board does not have to be solvable.
+
+### encode-and-decode-strings | Encode and Decode Strings | 75
+EX ["hi", "a#b"] -> "2#hi3#a#b" -> ["hi", "a#b"]
+IDEA Any separator can also appear inside a word. So write the length first: the reader then knows exactly how many letters to take.
+BRUTE Join with a separator such as ",". This breaks as soon as a word contains ",".
+- Encode each word as `length + "#" + word`.
+- To decode, read digits up to the first `#`. That is the length.
+- Take exactly that many characters as the word.
+- Jump past the word and repeat.
+DIAG array | 2,#,h,i,3,#,a,#,b | hi=2,3; alt=6,7,8 | The # inside the second word is safe, because we count 3 characters
+CODE
+def encode(strs):
+    return "".join(f"{len(s)}#{s}" for s in strs)
+
+def decode(s):
+    out, i = [], 0
+    while i < len(s):
+        j = s.index("#", i)           # end of the length
+        size = int(s[i:j])
+        word = s[j + 1 : j + 1 + size]
+        out.append(word)
+        i = j + 1 + size              # start of the next word
+    return out
+END
+RUN decode("2#hi3#a#b") == ["hi", "a#b"]
+TRACE >out.append(word) | i=i | j=j | size=size | word=word
+TEST decode(encode(["", "#", "12#x"])) == ["", "#", "12#x"]
+TEST decode(encode([])) == []
+TIME O(n) | n is the total number of characters
+SPACE O(n) | The encoded string
+WATCH A length can have several digits, so search for the `#`. Do not read just one character.
+
+### longest-consecutive-sequence | Longest Consecutive Sequence | 75
+EX nums = [100, 4, 200, 1, 3, 2] -> 4 (the run 1, 2, 3, 4)
+IDEA Put all the numbers in a set. A run starts at x only if x - 1 is missing, so count upward only from those starts.
+BRUTE Sort and scan: O(n log n).
+- Build a set of the numbers.
+- For each number, skip it if `x - 1` is in the set.
+- Otherwise it starts a run: keep checking x + 1, x + 2 and so on.
+- Keep the longest length.
+DIAG array | 1,2,3,4,100,200 | hi=0; alt=1,2,3; start=0 | 1 starts a run because 0 is missing. 2, 3 and 4 are skipped as starts
+CODE
+def longest_consecutive(nums):
+    s = set(nums)
+    best = 0
+    for x in s:
+        if x - 1 in s:
+            continue              # not the start of a run
+        length = 1
+        while x + length in s:
+            length += 1
+        best = max(best, length)
+    return best
+END
+RUN longest_consecutive([100, 4, 200, 1, 3, 2]) == 4
+TRACE >best = max(best, length) | Start x=x | length=length | best=best
+TEST longest_consecutive([]) == 0
+TEST longest_consecutive([1, 1, 2]) == 2
+TIME O(n) | Each number is visited at most twice
+SPACE O(n) | The set
+WATCH Without the `x - 1` check, a long run makes this O(n²).
+WATCH Loop over the set, not the list, so duplicates are not repeated.

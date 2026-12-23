@@ -26,6 +26,9 @@ const rows: Row[] = [
   ['Best Time to Buy and Sell Stock with Cooldown', 'M', 'State machine DP', 'Amazon,Google,Facebook', 'Buy/sell as often as you like, but you must wait one day after selling. Maximise profit.'],
   ['Burst Balloons', 'H', 'Interval DP', 'Google,Amazon,Facebook', 'Bursting balloon i earns nums[i-1] * nums[i] * nums[i+1]. Maximise the total coins.', 'Choose the LAST balloon to burst in each range.'],
   ['Regular Expression Matching', 'H', '2D DP,Strings', 'Google,Facebook,Amazon,Microsoft', 'Implement matching with . (any char) and * (zero or more of the previous element).'],
+  ['Interleaving String', 'M', '2D DP,Strings', 'Google,Amazon,Microsoft', 'Decide whether s3 can be formed by interleaving s1 and s2, keeping the letter order of each.', 'State: how many letters of s1 and s2 are used.'],
+  ['Longest Increasing Path in a Matrix', 'H', 'DFS,Memoisation', 'Google,Facebook,Amazon', 'From any cell you can move up, down, left or right to a larger value. Return the length of the longest such path.', 'Cache the longest path that starts at each cell.'],
+  ['Distinct Subsequences', 'H', '2D DP,Strings', 'Google,Amazon,Bloomberg', 'Count how many different ways t can be formed by deleting letters from s without changing the order of the rest.', 'When the letters match, add the ways that use it and the ways that skip it.'],
 ];
 
 const topic: PracticeTopic = {

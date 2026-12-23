@@ -1,0 +1,241 @@
+## Stacks
+WHAT A stack is last in, first out. In Python it is just a list: `append` to push and `pop` to remove. Use it when the most recent item must be dealt with first.
+- Things open and close, or nest inside each other.
+- You need the next greater or next smaller value.
+- You must go back to the previous state.
+DIAG stack | push_a: a / push_b: a b / pop: a | | The last item in is the first item out
+ROWS Pattern | What the stack holds | Example
+| Matching | Open brackets | Valid Parentheses
+| Monotonic | Items still waiting for an answer | Daily Temperatures
+| Evaluate | Values not used yet | Reverse Polish Notation
+CODE
+def next_greater(a):
+    out, stack = [-1] * len(a), []
+    for i, x in enumerate(a):
+        while stack and a[stack[-1]] < x:
+            out[stack.pop()] = x     # x answers them
+        stack.append(i)              # i waits for its answer
+    return out
+END
+
+### valid-parentheses | Valid Parentheses | 75
+EX "{[()]}" -> True, "(]" -> False
+IDEA The bracket opened last must be closed first. That is exactly what a stack does.
+BRUTE Keep deleting "()", "[]" and "{}" until nothing changes: O(n²).
+- Push every opening bracket.
+- For a closing bracket, pop the top. It must be the matching opener.
+- If it does not match, or the stack is empty, return False.
+- At the end, the stack must be empty.
+DIAG stack | read_{: { / read_[: { [ / read_]: { / read_}: | | "{[]}": every closer matches the top of the stack
+CODE
+def is_valid(s):
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for ch in s:
+        if ch not in pairs:
+            stack.append(ch)
+        elif not stack or stack.pop() != pairs[ch]:
+            return False
+    return not stack
+END
+RUN is_valid("{[]}") == True
+TRACE if ch not in pairs | Read=ch | Stack before=stack
+TEST is_valid("(]") == False
+TEST is_valid("((") == False
+TEST is_valid("]") == False
+TIME O(n) | Each bracket is pushed and popped once
+SPACE O(n) | All brackets may be openers
+WATCH Check that the stack is not empty before you pop.
+WATCH Do not forget the last check: "((" never fails inside the loop.
+
+### min-stack | Min Stack | 150
+EX push 5, push 3, push 7, getMin -> 3, pop, pop, getMin -> 5
+IDEA Save the minimum together with each value. When you pop a value, its minimum goes away too, and the older one is back on top.
+BRUTE Scan the whole stack for the minimum: O(n) per call.
+- Store pairs `(value, minimum so far)`.
+- On push, the new minimum is `min(value, previous minimum)`.
+- `top` reads the value of the last pair.
+- `getMin` reads the minimum of the last pair.
+DIAG stack | push_5: 5,min5 / push_3: 5,min5 3,min3 / push_7: 5,min5 3,min3 7,min3 | | Each entry remembers the minimum at that moment
+CODE
+class MinStack:
+    def __init__(self):
+        self.stack = []              # (value, min so far)
+
+    def push(self, val):
+        low = min(val, self.stack[-1][1]) if self.stack else val
+        self.stack.append((val, low))
+
+    def pop(self):
+        self.stack.pop()
+
+    def top(self):
+        return self.stack[-1][0]
+
+    def getMin(self):
+        return self.stack[-1][1]
+END
+RUN ops(MinStack(), ("push", 5), ("push", 3), ("push", 7), ("getMin",)) == [None, None, None, 3]
+TRACE >self.stack.append((val, low)) | Push=val | low=low | Stack=self.stack
+TEST ops(MinStack(), ("push", 5), ("push", 3), ("pop",), ("getMin",), ("top",)) == [None, None, None, 5, 5]
+TIME O(1) | Every operation only touches the top
+SPACE O(n) | One extra number per value
+WATCH A single `min` variable is not enough: after popping the minimum, you cannot recover the previous one.
+
+### evaluate-reverse-polish-notation | Evaluate Reverse Polish Notation | 150
+EX ["2", "1", "+", "3", "*"] -> 9
+IDEA An operator always works on the two most recent values. Keep the values on a stack.
+BRUTE Rebuild the normal expression with brackets and parse it. Much more work.
+- If the token is a number, push it.
+- If it is an operator, pop two values.
+- The first one popped is the right-hand side.
+- Push the result. The last value left is the answer.
+DIAG stack | read_2: 2 / read_1: 2 1 / read_+: 3 / read_3: 3 3 / read_*: 9 | | The stack after each token
+CODE
+def eval_rpn(tokens):
+    stack = []
+    for t in tokens:
+        if t not in {"+", "-", "*", "/"}:
+            stack.append(int(t))
+            continue
+        b, a = stack.pop(), stack.pop()     # b was pushed last
+        if t == "+":
+            stack.append(a + b)
+        elif t == "-":
+            stack.append(a - b)
+        elif t == "*":
+            stack.append(a * b)
+        else:
+            stack.append(int(a / b))        # round towards zero
+    return stack[0]
+END
+RUN eval_rpn(["2", "1", "+", "3", "*"]) == 9
+TRACE if t not in | Token=t | Stack before=stack
+TEST eval_rpn(["4", "13", "5", "/", "+"]) == 6
+TEST eval_rpn(["-7", "2", "/"]) == -3
+TIME O(n) | Each token is handled once
+SPACE O(n) | The stack
+WATCH The order matters for - and /: it is `a - b`, where b was popped first.
+WATCH `//` rounds down, so -7 // 2 is -4. The question wants -3, so use `int(a / b)`.
+
+### generate-parentheses | Generate Parentheses | 150
+EX n = 2 -> ["(())", "()()"]
+IDEA Build the string one bracket at a time and only make legal moves. Then every finished string is valid.
+BRUTE Create all 2^(2n) strings and test each one.
+- You can add "(" while fewer than n are open.
+- You can add ")" only if it closes something: `closed < opened`.
+- When the length is 2n, save the string.
+- Undo the last bracket and try the other choice.
+DIAG ntree | start(<(<<(<<>(<<>>*)),<>(<><(<><>*)))) | | Every path from the top to the bottom is one valid answer
+CODE
+def generate_parenthesis(n):
+    out, path = [], []
+
+    def build(opened, closed):
+        if len(path) == 2 * n:
+            out.append("".join(path))
+            return
+        if opened < n:
+            path.append("(")
+            build(opened + 1, closed)
+            path.pop()                    # undo
+        if closed < opened:
+            path.append(")")
+            build(opened, closed + 1)
+            path.pop()
+
+    build(0, 0)
+    return out
+END
+RUN generate_parenthesis(2) == ["(())", "()()"]
+TRACE if len(path) == 2 * n | opened=opened | closed=closed | path="".join(path) or "(empty)"
+TEST generate_parenthesis(3) == ["((()))", "(()())", "(())()", "()(())", "()()()"]
+TIME O(4ⁿ / √n) | The number of valid strings (Catalan number), times their length
+SPACE O(n) | Depth of the recursion, not counting the output
+WATCH The rule is `closed < opened`, not `closed < n`. Otherwise you create strings like ")(".
+
+### daily-temperatures | Daily Temperatures | 150
+EX [73, 74, 75, 71, 69, 72, 76, 73] -> [1, 1, 4, 2, 1, 1, 0, 0]
+IDEA Keep the days that are still waiting for a warmer day on a stack. A warm day answers every colder day on top of the stack.
+BRUTE For each day, scan forward to a warmer one: O(n²).
+- Go through the days one by one.
+- While today is warmer than the day on top of the stack, pop it.
+- Its answer is `today - that day`.
+- Push today, which now waits for its own answer.
+DIAG bars | 73,74,75,71,69,72,76,73 | hi=5; alt=3,4; base=65 | 72 answers the two colder days waiting before it: 69 and 71
+CODE
+def daily_temperatures(temps):
+    out = [0] * len(temps)
+    stack = []                          # days waiting, temps going down
+    for i, t in enumerate(temps):
+        while stack and temps[stack[-1]] < t:
+            day = stack.pop()
+            out[day] = i - day
+        stack.append(i)
+    return out
+END
+RUN daily_temperatures([73, 74, 75, 71, 69, 72, 76]) == [1, 1, 4, 2, 1, 1, 0]
+TRACE >stack.append(i) | Day=i | Temp=t | Waiting temps=[temps[j] for j in stack] | out=out
+TEST daily_temperatures([30, 20]) == [0, 0]
+TIME O(n) | Each day is pushed and popped once
+SPACE O(n) | The stack
+WATCH Store the index, not the temperature. The answer is a distance in days.
+
+### car-fleet | Car Fleet | 150
+EX target = 12, position = [10, 8, 0, 5, 3], speed = [2, 4, 1, 1, 3] -> 3
+IDEA Work out when each car would arrive on an empty road. Start with the car closest to the target. A car behind that would arrive sooner gets stuck and joins the fleet ahead.
+BRUTE Simulate the road second by second. Slow, and it can miss the exact meeting point.
+- Sort the cars by position, closest to the target first.
+- Compute `time = (target - position) / speed`.
+- If a car needs more time than the fleet ahead, it starts a new fleet.
+- Otherwise it catches up and joins.
+DIAG flow | pos 10: 1h NEW > pos 8: 1h joins > pos 5: 7h NEW > pos 3: 3h joins > pos 0: 12h NEW | | From the front to the back: 3 fleets
+CODE
+def car_fleet(target, position, speed):
+    cars = sorted(zip(position, speed), reverse=True)   # front first
+    fleets = 0
+    slowest = 0                       # arrival time of the fleet ahead
+    for pos, spd in cars:
+        time = (target - pos) / spd
+        if time > slowest:            # cannot catch the fleet ahead
+            fleets += 1
+            slowest = time
+    return fleets
+END
+RUN car_fleet(12, [10, 8, 0, 5, 3], [2, 4, 1, 1, 3]) == 3
+TRACE if time > slowest | pos=pos | speed=spd | time=time | Fleet ahead=slowest | New fleet?=time > slowest
+TEST car_fleet(10, [3], [3]) == 1
+TEST car_fleet(100, [0, 2, 4], [4, 2, 1]) == 1
+TIME O(n log n) | Sorting
+SPACE O(n) | The sorted list
+WATCH Arriving at exactly the same time counts as one fleet, so use `>` and not `>=`.
+
+### largest-rectangle-in-histogram | Largest Rectangle in Histogram | 150
+EX [2, 1, 5, 6, 2, 3] -> 10
+IDEA A bar can stretch until it meets a shorter bar. Keep bars of increasing height on a stack. When a shorter bar arrives, the taller ones are finished, so compute their areas.
+BRUTE Expand left and right from every bar: O(n²).
+- The stack stores `(start, height)`: how far left this height reaches.
+- When a shorter bar arrives, pop each taller bar and compute its area.
+- The new bar can start where the last popped bar started.
+- At the end, the bars left on the stack stretch to the right edge.
+DIAG bars | 2,1,5,6,2,3 | hi=2,3; box=2,3,5 | Height 5 across two bars gives area 10
+CODE
+def largest_rectangle_area(heights):
+    stack = []                        # (start index, height)
+    best = 0
+    for i, h in enumerate(heights + [0]):    # the 0 empties the stack
+        start = i
+        while stack and stack[-1][1] >= h:
+            start, tall = stack.pop()
+            best = max(best, tall * (i - start))
+        stack.append((start, h))
+    return best
+END
+RUN largest_rectangle_area([2, 1, 5, 6, 2, 3]) == 10
+TRACE >stack.append((start, h)) | i=i | h=h | Stack=stack | best=best
+TEST largest_rectangle_area([2, 4]) == 4
+TEST largest_rectangle_area([1, 1]) == 2
+TIME O(n) | Each bar is pushed and popped once
+SPACE O(n) | The stack
+WATCH The new bar takes over the start of the bars it removed, because those bars were at least as tall.
+WATCH The extra 0 at the end forces every remaining bar to be measured.

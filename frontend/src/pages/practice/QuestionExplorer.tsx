@@ -6,12 +6,27 @@ import React, { useMemo, useState } from 'react';
 import { Button, Empty, Input, Pagination, Select } from 'antd';
 import { RightOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import { CompanyChips, DifficultyPill, StatusIcon } from './components';
+import { CompanyChips, DifficultyPill, ListTags, StatusIcon } from './components';
+import { STUDY_LISTS } from './lists';
 import type { ProgressMap } from './progress';
-import type { Difficulty, PracticeQuestion, Status } from './types';
+import type { Difficulty, PracticeQuestion, Status, StudyList } from './types';
 
 const ORDER: Record<Difficulty, number> = { Easy: 0, Medium: 1, Hard: 2 };
 const PAGE = 25;
+
+/**
+ * A study list has each problem once, but the bank repeats some under several
+ * topics. Keep the copy with the most progress, otherwise the first one.
+ */
+function oncePerProblem(questions: PracticeQuestion[], progress: ProgressMap): PracticeQuestion[] {
+  const rank = (x: PracticeQuestion) => ({ todo: 0, attempted: 1, solved: 2 })[progress[x.id]?.status ?? 'todo'];
+  const kept = new Map<string, PracticeQuestion>();
+  questions.forEach((x) => {
+    const seen = kept.get(x.guide);
+    if (!seen || rank(x) > rank(seen)) kept.set(x.guide, x);
+  });
+  return questions.filter((x) => kept.get(x.guide) === x);
+}
 
 type Sort = 'default' | 'easy' | 'hard' | 'time';
 
@@ -33,16 +48,24 @@ export const QuestionExplorer: React.FC<{
   const [topic, setTopic] = useState<string | undefined>();
   const [company, setCompany] = useState<string | undefined>();
   const [tag, setTag] = useState<string | undefined>();
+  const [list, setList] = useState<StudyList | undefined>();
   const [sort, setSort] = useState<Sort>('default');
   const [page, setPage] = useState(1);
 
   const companies = useMemo(() => [...new Set(questions.flatMap((x) => x.companies))].sort(), [questions]);
   const tags = useMemo(() => [...new Set(questions.flatMap((x) => x.tags))].sort(), [questions]);
 
+  const hasLists = useMemo(() => questions.some((x) => x.lists), [questions]);
+  const inList = useMemo(
+    () => (list ? oncePerProblem(questions.filter((x) => x.lists?.includes(list)), progress) : questions),
+    [questions, list, progress]
+  );
+  const listSolved = list ? inList.filter((x) => progress[x.id]?.status === 'solved').length : 0;
+
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    let out = questions.filter((x) => {
-      if (needle && !(`${x.title} ${x.tags.join(' ')} ${x.companies.join(' ')}`.toLowerCase().includes(needle))) return false;
+    let out = inList.filter((x) => {
+      if (needle && !(`${x.title} ${x.tags.join(' ')} ${x.companies.join(' ')} ${x.lists?.join(' ') ?? ''}`.toLowerCase().includes(needle))) return false;
       if (diff.length && !diff.includes(x.difficulty)) return false;
       if (topic && x.topicId !== topic) return false;
       if (company && !x.companies.includes(company)) return false;
@@ -57,7 +80,7 @@ export const QuestionExplorer: React.FC<{
     if (sort === 'hard') out = [...out].sort((a, b) => ORDER[b.difficulty] - ORDER[a.difficulty]);
     if (sort === 'time') out = [...out].sort((a, b) => a.minutes - b.minutes);
     return out;
-  }, [questions, q, diff, topic, company, tag, status, sort, progress]);
+  }, [inList, q, diff, topic, company, tag, status, sort, progress]);
 
   const pageItems = filtered.slice((page - 1) * PAGE, page * PAGE);
   const reset = <T,>(set: (v: T) => void) => (v: T) => {
@@ -83,6 +106,18 @@ export const QuestionExplorer: React.FC<{
           value={q}
           onChange={(e) => reset(setQ)(e.target.value)}
         />
+        {hasLists && (
+          <Select<StudyList>
+            allowClear
+            size="large"
+            style={{ minWidth: 140 }}
+            placeholder="Study list"
+            aria-label="Study list"
+            value={list}
+            onChange={reset(setList)}
+            options={STUDY_LISTS.map((l) => ({ value: l, label: l }))}
+          />
+        )}
         <Select<Difficulty[]>
           mode="multiple"
           maxTagCount="responsive"
@@ -157,6 +192,13 @@ export const QuestionExplorer: React.FC<{
         </Button>
       </div>
 
+      {list && (
+        <p className="pr-list-progress">
+          <b>{list}</b>{singleTopic ? ' in this topic' : ''}: {listSolved} of {inList.length} solved. Each question has a full
+          walkthrough in its hint section.
+        </p>
+      )}
+
       <div className="pr-list-card">
         <div className="pr-q-row pr-q-head" role="row">
           <span />
@@ -187,6 +229,11 @@ export const QuestionExplorer: React.FC<{
             <div className="pr-q-title">
               {x.title}
               {!singleTopic && <small>{topicLabels[x.topicId]}</small>}
+              {x.lists && (
+                <div className="pr-title-lists">
+                  <ListTags lists={x.lists} />
+                </div>
+              )}
             </div>
             <div className="pr-q-tags">
               {x.tags.slice(0, 2).map((t) => (

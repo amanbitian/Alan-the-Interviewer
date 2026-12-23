@@ -1,7 +1,7 @@
 import React from 'react';
 import { Tooltip } from 'antd';
 import { CheckCircleFilled, ClockCircleFilled, MinusCircleOutlined } from '@ant-design/icons';
-import type { Cheatsheet, Difficulty, Status } from './types';
+import type { Cheatsheet, Difficulty, Status, StudyList } from './types';
 import './practice.css';
 
 export const DifficultyPill: React.FC<{ value: Difficulty }> = ({ value }) => (
@@ -29,6 +29,21 @@ export const StatusIcon: React.FC<{ status: Status }> = ({ status }) => {
     </Tooltip>
   );
 };
+
+const LIST_INFO: Record<StudyList, string> = {
+  'Blind 75': 'One of the Blind 75, the classic short list of interview questions',
+  'Blind 150': 'One of the Blind 150 (also called NeetCode 150), which includes all of Blind 75',
+};
+
+export const ListTags: React.FC<{ lists?: StudyList[] }> = ({ lists }) => (
+  <>
+    {lists?.map((l) => (
+      <Tooltip key={l} title={LIST_INFO[l]}>
+        <span className={`pr-tag pr-list-tag${l === 'Blind 75' ? ' pr-list-75' : ''}`}>{l}</span>
+      </Tooltip>
+    ))}
+  </>
+);
 
 /** Company logos are not bundled: show up to `max` names as small chips plus a +N. */
 export const CompanyChips: React.FC<{ companies: string[]; max?: number }> = ({ companies, max = 3 }) => {

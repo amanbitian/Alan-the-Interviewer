@@ -26,6 +26,10 @@ const rows: Row[] = [
   ['Evaluate Division', 'M', 'Weighted graph,DFS', 'Google,Amazon,Facebook', 'Given equations like a / b = 2.0, answer queries like a / c.'],
   ['Accounts Merge', 'M', 'Union-Find', 'Facebook,Amazon,Google', 'Merge accounts that share at least one email address.'],
   ['Number of Provinces', 'M', 'Union-Find,DFS', 'Amazon,Google,Microsoft', 'Given an adjacency matrix of cities, count the groups of directly or indirectly connected cities.'],
+  ['Walls and Gates', 'M', 'Multi-source BFS', 'Facebook,Google,Amazon', 'A grid holds walls (-1), gates (0) and empty rooms (2147483647). Fill each empty room with the distance to its nearest gate, in place. Leave unreachable rooms unchanged.', 'Start one BFS from all the gates together.'],
+  ['Reconstruct Itinerary', 'H', 'Eulerian path,DFS', 'Google,Amazon,Uber', 'Given airline tickets as [from, to] pairs, use every ticket exactly once in a trip starting at JFK. If several trips work, return the one that is smallest in alphabetical order.', 'Fly the smallest ticket first; record an airport only when it has no tickets left.'],
+  ['Min Cost to Connect All Points', 'M', 'Minimum spanning tree,Prim', 'Amazon,Google,Microsoft', 'Connecting two points on a plane costs their Manhattan distance. Return the lowest total cost that connects all the points.', 'This is a minimum spanning tree: keep adding the nearest unconnected point.'],
+  ['Swim in Rising Water', 'H', 'Dijkstra,Heap', 'Google,Amazon,Uber', 'In an n x n grid of heights, you can step on a cell at time t only if its height is at most t. Return the earliest time you can get from the top-left to the bottom-right cell.', 'Dijkstra, where the cost of a path is its highest cell.'],
 ];
 
 const topic: PracticeTopic = {

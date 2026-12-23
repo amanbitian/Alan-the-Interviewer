@@ -1,0 +1,337 @@
+## Backtracking
+WHAT Build an answer one choice at a time. If a choice does not work, or after it was fully explored, undo it and try the next one. It is DFS over a tree of choices.
+- The question asks for all combinations, subsets, permutations or boards.
+- The input is small (n up to about 20).
+- You can see early that a partial answer cannot work.
+DIAG ntree | [](1(12(123*),13*),2(23*),3*) | | Choices for [1, 2, 3]. Each node is one partial answer
+ROWS Problem type | Next choices start at | Repeats?
+| Subsets, combinations | `i + 1` | No number is used twice
+| Combinations with reuse | `i` | The same number is allowed again
+| Permutations | Every unused number | Order matters
+| Input has duplicates | Sort, skip equal neighbours | Avoids equal answers
+CODE
+def subsets(nums):
+    out, path = [], []
+    def go(start):
+        out.append(path[:])          # save a copy
+        for i in range(start, len(nums)):
+            path.append(nums[i])     # choose
+            go(i + 1)                # explore
+            path.pop()               # undo
+    go(0)
+    return out
+END
+
+### subsets | Subsets | 150
+EX nums = [1, 2, 3] -> [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+IDEA Every partial answer is already a valid subset, so save each one. Only add numbers to the right of the last one, so no subset appears twice.
+BRUTE Count from 0 to 2ⁿ - 1 and use the bits as yes/no choices. Same cost.
+- Save a copy of the current path.
+- Loop over the numbers from `start`.
+- Add the number, recurse with `i + 1`, then remove it.
+DIAG ntree | [](1(12(123),13),2(23),3) | | Every node is an answer: 8 nodes, 8 subsets
+CODE
+def subsets(nums):
+    out, path = [], []
+
+    def go(start):
+        out.append(path[:])
+        for i in range(start, len(nums)):
+            path.append(nums[i])
+            go(i + 1)
+            path.pop()
+
+    go(0)
+    return out
+END
+RUN subsets([1, 2, 3]) == [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+TRACE out.append(path[:]) | start=start | Save path=path | Next choices=nums[start:]
+TEST subsets([0]) == [[], [0]]
+TIME O(n · 2ⁿ) | 2ⁿ subsets, and copying each one costs up to n
+SPACE O(n) | Recursion depth, not counting the output
+WATCH Save `path[:]`, not `path`. Otherwise every saved item is the same list, which is empty at the end.
+
+### combination-sum | Combination Sum | 75
+EX candidates = [2, 3, 6, 7], target = 7 -> [[2, 2, 3], [7]]
+IDEA Keep adding numbers until you reach the target. You can reuse a number, so recurse with the same index; never go back to earlier ones, or you get [2, 3] and [3, 2].
+BRUTE Create every possible list and filter it. The number of lists explodes.
+- Track how much is left to reach the target.
+- If it is 0, save a copy of the path.
+- Sort first. If a number is larger than what is left, stop the loop.
+- Add the number, recurse with `i` (not `i + 1`), then remove it.
+DIAG ntree | 7_left(+2:_5_left(+2:_3_left(+3:_0_left*),+3:_2_left),+3:_4_left,+7:_0_left*) | | Part of the choice tree. A leaf with 0 left is an answer
+CODE
+def combination_sum(candidates, target):
+    candidates.sort()
+    out, path = [], []
+
+    def go(start, left):
+        if left == 0:
+            out.append(path[:])
+            return
+        for i in range(start, len(candidates)):
+            if candidates[i] > left:
+                break                       # the rest are bigger too
+            path.append(candidates[i])
+            go(i, left - candidates[i])     # i: may reuse it
+            path.pop()
+
+    go(0, target)
+    return out
+END
+RUN combination_sum([2, 3, 6, 7], 7) == [[2, 2, 3], [7]]
+TRACE if left == 0 | path=path | left=left | Answer?=left == 0
+TEST combination_sum([2], 1) == []
+TEST combination_sum([2, 3, 5], 8) == [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+TIME O(n^(T/m)) | T is the target and m the smallest number: the tree is at most T/m deep
+SPACE O(T/m) | Recursion depth
+WATCH Passing `i + 1` forbids reuse. Passing 0 creates the same combination in different orders.
+
+### permutations | Permutations | 150
+EX nums = [1, 2, 3] -> 6 orders, from [1, 2, 3] to [3, 2, 1]
+IDEA Fill the positions one by one. For each position, try every number that is not used yet.
+BRUTE `itertools.permutations(nums)`. Know it, but interviewers want the recursion.
+- If the path has all the numbers, save a copy.
+- Loop over all numbers and skip the used ones.
+- Mark the number as used, recurse, then undo both changes.
+DIAG ntree | [](1(12(123*),13(132*)),2(21(213*),23(231*)),3(31(312*),32(321*))) | | 3 choices, then 2, then 1: 3! = 6 leaves
+CODE
+def permute(nums):
+    out, path = [], []
+    used = [False] * len(nums)
+
+    def go():
+        if len(path) == len(nums):
+            out.append(path[:])
+            return
+        for i, x in enumerate(nums):
+            if used[i]:
+                continue
+            used[i] = True
+            path.append(x)
+            go()
+            path.pop()
+            used[i] = False
+
+    go()
+    return out
+END
+RUN permute([1, 2, 3]) == [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+TRACE if len(path) == len(nums) | path=path | Unused=[x for x, u in zip(nums, used) if not u]
+TEST permute([1]) == [[1]]
+TIME O(n · n!) | n! orders, and copying each one costs n
+SPACE O(n) | Path, used flags and recursion
+WATCH Undo both things: the path and the used flag.
+
+### subsets-ii | Subsets II | 150 | Subsets II (With Duplicates)
+EX nums = [1, 2, 2] -> [[], [1], [1, 2], [1, 2, 2], [2], [2, 2]]
+IDEA Sort first, so equal numbers are neighbours. At the same position of the answer, use each value only once.
+BRUTE Make all subsets and remove the duplicates with a set of tuples.
+- Sort the numbers.
+- Do the normal Subsets recursion.
+- In the loop, skip `nums[i]` if it equals `nums[i - 1]` and `i > start`.
+DIAG ntree | [](1(12(122),12_skip*),2(22),2_skip*) | | A second 2 at the same level would repeat a branch, so skip it
+CODE
+def subsets_with_dup(nums):
+    nums.sort()
+    out, path = [], []
+
+    def go(start):
+        out.append(path[:])
+        for i in range(start, len(nums)):
+            if i > start and nums[i] == nums[i - 1]:
+                continue                 # same value, same level
+            path.append(nums[i])
+            go(i + 1)
+            path.pop()
+
+    go(0)
+    return out
+END
+RUN subsets_with_dup([1, 2, 2]) == [[], [1], [1, 2], [1, 2, 2], [2], [2, 2]]
+TRACE if i > start | path=path | start=start | i=i | nums[i]=nums[i] | Skip?=i > start and nums[i] == nums[i - 1]
+TEST subsets_with_dup([0]) == [[], [0]]
+TIME O(n · 2ⁿ) | In the worst case all values are different
+SPACE O(n) | Recursion depth
+WATCH The condition is `i > start`, not `i > 0`. Otherwise [2, 2] can never be built.
+
+### combination-sum-ii | Combination Sum II | 150
+EX candidates = [10, 1, 2, 7, 6, 1, 5], target = 8 -> [[1, 1, 6], [1, 2, 5], [1, 7], [2, 6]]
+IDEA This is Combination Sum with two changes: each number is used once (`i + 1`), and equal numbers at the same level are skipped.
+BRUTE Create all subsets, keep those with the right sum and remove duplicates: O(2ⁿ · n).
+- Sort the numbers.
+- Stop the loop when a number is larger than what is left.
+- Skip a number equal to the one before it at the same level.
+- Recurse with `i + 1`.
+DIAG array | 1,1,2,5,6,7,10 | hi=0,1,4 | Sorted. 1 + 1 + 6 = 8 is allowed: the two 1s are used at different levels
+CODE
+def combination_sum2(candidates, target):
+    candidates.sort()
+    out, path = [], []
+
+    def go(start, left):
+        if left == 0:
+            out.append(path[:])
+            return
+        for i in range(start, len(candidates)):
+            if candidates[i] > left:
+                break
+            if i > start and candidates[i] == candidates[i - 1]:
+                continue
+            path.append(candidates[i])
+            go(i + 1, left - candidates[i])
+            path.pop()
+
+    go(0, target)
+    return out
+END
+RUN combination_sum2([1, 1, 2, 3], 4) == [[1, 1, 2], [1, 3]]
+TRACE if left == 0 | path=path | left=left | Numbers still allowed=candidates[start:]
+TEST combination_sum2([10, 1, 2, 7, 6, 1, 5], 8) == [[1, 1, 6], [1, 2, 5], [1, 7], [2, 6]]
+TIME O(n · 2ⁿ) | Each number is taken or not taken
+SPACE O(n) | Recursion depth
+WATCH Sorting is required for the skip to work.
+
+### word-search | Word Search | 75
+EX board = [A B C E / S F C S / A D E E], word = "ABCCED" -> True
+IDEA Try every cell as a start. From there, follow the word letter by letter into the four neighbours, and mark the cells you use.
+BRUTE This is the standard solution. The speed comes from stopping at the first wrong letter.
+- If all the letters are matched, return True.
+- If the cell is outside, or the letter is wrong, return False.
+- Mark the cell with "#", so it is not used twice.
+- Try the 4 neighbours for the next letter, then restore the cell.
+DIAG grid | A B C E / S F C S / A D E E | hi=0:0,0:1,0:2,1:2,2:2,2:1 | The path A → B → C → C → E → D
+CODE
+def exist(board, word):
+    rows, cols = len(board), len(board[0])
+
+    def dfs(r, c, i):
+        if i == len(word):
+            return True
+        if not (0 <= r < rows and 0 <= c < cols) or board[r][c] != word[i]:
+            return False
+        board[r][c] = "#"                # used
+        found = (dfs(r + 1, c, i + 1) or dfs(r - 1, c, i + 1)
+                 or dfs(r, c + 1, i + 1) or dfs(r, c - 1, i + 1))
+        board[r][c] = word[i]            # restore
+        return found
+
+    return any(dfs(r, c, 0) for r in range(rows) for c in range(cols))
+END
+RUN exist([list("ABCE"), list("SFCS"), list("ADEE")], "ABCCED") == True
+TRACE board[r][c] = "#" | Cell=(r, c) | Matches=word[i] | So far=word[:i+1]
+TEST exist([list("ABCE"), list("SFCS"), list("ADEE")], "ABCB") == False
+TEST exist([["a"]], "a") == True
+TIME O(m · n · 3^L) | From each cell there are 3 new directions for each of L letters
+SPACE O(L) | Recursion depth
+WATCH Restore the cell after the search, or other starting points see a damaged board.
+WATCH Check `i == len(word)` first, before you check the borders.
+
+### palindrome-partitioning | Palindrome Partitioning | 150
+EX s = "aab" -> [["a", "a", "b"], ["aa", "b"]]
+IDEA Cut off a first piece that is a palindrome, then solve the rest of the string in the same way.
+BRUTE Try all 2^(n-1) ways to cut, then test every piece.
+- Start at position `start`.
+- Try every end position. If `s[start:end]` is a palindrome, add it to the path.
+- Recurse from `end`, then remove the piece.
+- When `start` reaches the end of the string, save the path.
+DIAG ntree | aab(a/ab(a/a/b*),aa/b*,aab_no) | | A / shows a cut. "aab" is not a palindrome, so that branch stops
+CODE
+def partition(s):
+    out, path = [], []
+
+    def go(start):
+        if start == len(s):
+            out.append(path[:])
+            return
+        for end in range(start + 1, len(s) + 1):
+            piece = s[start:end]
+            if piece == piece[::-1]:       # palindrome
+                path.append(piece)
+                go(end)
+                path.pop()
+
+    go(0)
+    return out
+END
+RUN partition("aab") == [["a", "a", "b"], ["aa", "b"]]
+TRACE if piece == piece[::-1] | path=path | piece=piece | Palindrome?=piece == piece[::-1]
+TEST partition("a") == [["a"]]
+TIME O(n · 2ⁿ) | Up to 2^(n-1) ways to cut
+SPACE O(n) | Recursion depth
+WATCH `end` must be able to reach `len(s)`, so the range goes to `len(s) + 1`.
+
+### letter-combinations-of-a-phone-number | Letter Combinations of a Phone Number | 150
+EX digits = "23" -> ["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"]
+IDEA Each digit offers 3 or 4 letters. Pick one letter for the first digit, then do the same for the next digit.
+BRUTE Nested loops, one per digit. But you do not know how many digits there are, so use recursion.
+- Store which letters belong to each digit.
+- At position i, loop over the letters of `digits[i]`.
+- Add the letter, recurse to i + 1, remove the letter.
+- When every digit is used, save the word.
+DIAG ntree | start(a(ad*,ae*,af*),b(bd*,be*,bf*),c(cd*,ce*,cf*)) | | "23": three letters for 2, then three letters for 3
+CODE
+def letter_combinations(digits):
+    if not digits:
+        return []
+    keys = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+            "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+    out, path = [], []
+
+    def go(i):
+        if i == len(digits):
+            out.append("".join(path))
+            return
+        for ch in keys[digits[i]]:
+            path.append(ch)
+            go(i + 1)
+            path.pop()
+
+    go(0)
+    return out
+END
+RUN letter_combinations("23") == ["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"]
+TRACE if i == len(digits) | i=i | path="".join(path) or "(empty)" | Next letters=keys[digits[i]] if i < len(digits) else "done: save"
+TEST letter_combinations("") == []
+TIME O(n · 4ⁿ) | At most 4 letters per digit
+SPACE O(n) | Recursion depth
+WATCH For an empty input return [], not [""].
+
+### n-queens | N-Queens | 150
+EX n = 4 -> 2 boards, such as .Q.. / ...Q / Q... / ..Q.
+IDEA Place one queen per row. A cell is attacked if its column or one of its two diagonals is taken, and three sets answer that in O(1).
+BRUTE Place the queens anywhere and test the board at the end. Far too many boards.
+- On a "\" diagonal, `row - col` is always the same. On a "/" diagonal, `row + col` is the same.
+- Go row by row and try every column.
+- If the column and both diagonals are free, place the queen and go to the next row.
+- Afterwards, remove the queen from the sets.
+DIAG grid | . Q . . / . . . Q / Q . . . / . . Q . | hi=0:1,1:3,2:0,3:2; rows=0,1,2,3; cols=0,1,2,3 | One of the two solutions for n = 4
+CODE
+def solve_n_queens(n):
+    out = []
+    queens = []                             # queens[row] = column
+    cols, down, up = set(), set(), set()
+
+    def place(row):
+        if row == n:
+            out.append(["." * c + "Q" + "." * (n - c - 1) for c in queens])
+            return
+        for c in range(n):
+            if c in cols or row - c in down or row + c in up:
+                continue
+            cols.add(c); down.add(row - c); up.add(row + c)
+            queens.append(c)
+            place(row + 1)
+            queens.pop()
+            cols.remove(c); down.remove(row - c); up.remove(row + c)
+
+    place(0)
+    return out
+END
+RUN solve_n_queens(4)[0] == [".Q..", "...Q", "Q...", "..Q."]
+TRACE if row == n | Row to fill=row | Queens placed at columns=queens | Free columns=[c for c in range(n) if c not in cols and row - c not in down and row + c not in up]
+TEST len(solve_n_queens(4)) == 2 and len(solve_n_queens(8)) == 92
+TEST solve_n_queens(1) == [["Q"]]
+TIME O(n!) | Each row has fewer free columns than the one before
+SPACE O(n) | The sets and the recursion
+WATCH Remove exactly what you added: the column and both diagonals.

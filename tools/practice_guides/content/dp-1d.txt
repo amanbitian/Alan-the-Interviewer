@@ -1,0 +1,361 @@
+## Dynamic programming with one variable
+WHAT Solve small versions of the problem first, save the answers, and build bigger answers from them. If the answer for i depends only on a few earlier answers, one list (or two variables) is enough.
+- The question asks "how many ways", "the minimum / maximum" or "is it possible".
+- A plain recursion solves the same smaller problem many times.
+- You make one choice at a time: take or skip, one step or two.
+DIAG ntree | f<4>(f<3>(f<2>*(f<1>,f<0>),f<1>),f<2>*(f<1>,f<0>)) | | f(2) is needed twice. Save it, and compute it once
+ROWS Step | Question to ask | Climbing Stairs
+| 1. State | What does dp[i] mean? | Ways to reach step i
+| 2. Rule | How do I get it from smaller answers? | dp[i-1] + dp[i-2]
+| 3. Base | Which answers are obvious? | dp[0] = dp[1] = 1
+| 4. Order | What must be ready first? | Left to right
+| 5. Answer | Which cell do I return? | dp[n]
+CODE
+from functools import cache
+
+def ways(n):
+    @cache                       # memoization: save every answer
+    def f(i):
+        if i <= 1:
+            return 1             # base
+        return f(i - 1) + f(i - 2)   # rule
+    return f(n)
+END
+
+### climbing-stairs | Climbing Stairs | 75
+EX n = 5 -> 8 (steps of 1 or 2)
+IDEA Your last move came from one step below or two steps below. So ways(n) = ways(n-1) + ways(n-2). These are the Fibonacci numbers.
+BRUTE Recursion that tries 1 and 2 at every step: O(2ⁿ).
+- There is 1 way to stand at step 0 and 1 way to reach step 1.
+- Each new step is the sum of the previous two.
+- You only need the last two numbers, not a list.
+DIAG array | 1,1,2,3,5,8 | alt=3,4; hi=5 | Ways to reach steps 0 to 5. 8 = 5 + 3
+CODE
+def climb_stairs(n):
+    a, b = 1, 1                 # ways for steps 0 and 1
+    for _ in range(n - 1):
+        a, b = b, a + b
+    return b
+END
+RUN climb_stairs(5) == 8
+TRACE >a, b = b, a + b | Two steps below=a | This step=b
+TEST climb_stairs(1) == 1 and climb_stairs(2) == 2
+TIME O(n) | One loop
+SPACE O(1) | Two variables
+WATCH Check the start values with n = 1 and n = 2. Most mistakes happen there.
+
+### min-cost-climbing-stairs | Min Cost Climbing Stairs | 150
+EX cost = [10, 15, 20] -> 15
+IDEA To stand on a step, you pay its cost plus the cheaper way to reach it from one or two steps below. The top is just after the last step.
+BRUTE Recursion that tries both moves: O(2ⁿ).
+- You can start on step 0 or step 1 for free.
+- The cost to leave step i is `cost[i] + min(previous two)`.
+- The top can be reached from either of the last two steps.
+DIAG array | 10,15,20,top | hi=1; start=1 | Start on 15, pay 15, jump two steps to the top
+CODE
+def min_cost_climbing_stairs(cost):
+    a = b = 0                          # paid for the last two steps
+    for c in cost:
+        a, b = b, c + min(a, b)
+    return min(a, b)
+END
+RUN min_cost_climbing_stairs([10, 15, 20]) == 15
+TRACE >a, b = b, c + min(a, b) | Step cost=c | a=a | b (paid to leave this step)=b
+TEST min_cost_climbing_stairs([1, 100, 1, 1, 1, 100, 1, 1, 100, 1]) == 6
+TIME O(n) | One loop
+SPACE O(1) | Two variables
+WATCH The goal is after the last step, so the answer is the smaller of the last two values.
+
+### house-robber | House Robber | 75
+EX nums = [2, 7, 9, 3, 1] -> 12 (2 + 9 + 1)
+IDEA At each house you choose. Rob it and add the best from two houses back, or skip it and keep the best from the previous house.
+BRUTE Try every set of houses that are not neighbours: O(2ⁿ).
+- Rule: `best[i] = max(best[i-1], best[i-2] + nums[i])`.
+- Keep only the last two best values.
+- Update them house by house.
+DIAG array | 2,7,9,3,1 | hi=0,2,4 | Rob houses 0, 2 and 4 for 12
+CODE
+def rob(nums):
+    two_back = one_back = 0
+    for money in nums:
+        best = max(one_back, two_back + money)   # skip or rob
+        two_back, one_back = one_back, best
+    return one_back
+END
+RUN rob([2, 7, 9, 3, 1]) == 12
+TRACE two_back, one_back = one_back, best | money=money | Skip=one_back | Rob=two_back + money | best=best
+TEST rob([2, 1, 1, 2]) == 4
+TEST rob([5]) == 5
+TIME O(n) | One loop
+SPACE O(1) | Two variables
+WATCH Taking every second house is wrong. In [2, 1, 1, 2] the best is the first and the last house.
+
+### house-robber-ii | House Robber II | 75 | House Robber II (Circular)
+EX nums = [2, 3, 2] -> 3 (houses in a circle)
+IDEA The first and the last house are neighbours, so you can never rob both. Solve the normal problem twice: once without the last house and once without the first.
+BRUTE Try every valid set of houses: O(2ⁿ).
+- Write the normal House Robber as a helper.
+- Run it on `nums[:-1]` and on `nums[1:]`.
+- Return the larger result.
+- With only one house, return its value.
+DIAG graph | 2-7 7-9 9-3 3-1 1-2 | pos=2:1:0,7:2:0.8,9:1.6:1.8,3:0.4:1.8,1:0:0.8; hi=2,1 | [2, 7, 9, 3, 1] in a circle: 2 and 1 are neighbours now
+CODE
+def rob_circle(nums):
+    def rob(houses):
+        two_back = one_back = 0
+        for money in houses:
+            two_back, one_back = one_back, max(one_back, two_back + money)
+        return one_back
+
+    if len(nums) == 1:
+        return nums[0]
+    return max(rob(nums[:-1]), rob(nums[1:]))
+END
+ROWS Houses | Without the last | Without the first | Answer
+| [2, 3, 2] | rob [2, 3] = 3 | rob [3, 2] = 3 | 3
+| [1, 2, 3, 1] | rob [1, 2, 3] = 4 | rob [2, 3, 1] = 3 | 4
+| [2, 7, 9, 3, 1] | rob [2, 7, 9, 3] = 11 | rob [7, 9, 3, 1] = 10 | 11
+TEST rob_circle([2, 3, 2]) == 3 and rob_circle([1, 2, 3, 1]) == 4
+TEST rob_circle([2, 7, 9, 3, 1]) == 11
+TEST rob_circle([5]) == 5
+TIME O(n) | Two passes
+SPACE O(n) | The slices; use index ranges for O(1)
+WATCH With one house, both slices are empty. Handle it separately.
+
+### longest-palindromic-substring | Longest Palindromic Substring | 75
+EX "babad" -> "bab" ("aba" is also correct)
+IDEA Every palindrome has a centre. Stand on each centre and expand to both sides while the letters match.
+BRUTE Test every substring: O(n³).
+- There are two kinds of centres: a letter (odd length) and a gap between letters (even length).
+- From each centre, move `l` left and `r` right while the letters are equal.
+- Save the longest piece.
+DIAG array | b,a,b,a,d | l=0; centre=1; r=2; hi=0,1,2 | Centre a: b and b match, so "bab" is a palindrome
+CODE
+def longest_palindrome(s):
+    best = ""
+    for i in range(len(s)):
+        for l, r in ((i, i), (i, i + 1)):        # odd, even
+            while l >= 0 and r < len(s) and s[l] == s[r]:
+                l -= 1
+                r += 1
+            if r - l - 1 > len(best):
+                best = s[l + 1 : r]              # one step back
+    return best
+END
+RUN longest_palindrome("babad") == "bab"
+TRACE if r - l - 1 > len(best) | i=i | Found here=s[l+1:r] or "(none)" | best before=best or "(none)"
+TEST longest_palindrome("cbbd") == "bb"
+TEST longest_palindrome("a") == "a"
+TIME O(n²) | 2n centres, each expands up to n
+SPACE O(1) | Only indices and the best piece
+WATCH Do not forget the even centres, or "abba" is missed.
+WATCH When the loop stops, l and r are one step too far. The palindrome is `s[l+1:r]`.
+
+### palindromic-substrings | Palindromic Substrings | 75
+EX "aaa" -> 6 (three "a", two "aa", one "aaa")
+IDEA The same as Longest Palindromic Substring: expand from every centre. Each successful step is one more palindrome.
+BRUTE Test every substring: O(n³).
+- For each index, expand from the odd and the even centre.
+- Add 1 for every step where the two ends match.
+- Return the total.
+DIAG array | a,a,a | l=0; centre=1; r=2; hi=0,1,2 | The middle centre gives "a" and then "aaa": 2 palindromes
+CODE
+def count_substrings(s):
+    count = 0
+    for i in range(len(s)):
+        for l, r in ((i, i), (i, i + 1)):
+            while l >= 0 and r < len(s) and s[l] == s[r]:
+                count += 1
+                l -= 1
+                r += 1
+    return count
+END
+RUN count_substrings("aaa") == 6
+TRACE >count += 1 | Centre i=i | Palindrome=s[l:r+1] | count=count
+TEST count_substrings("abc") == 3
+TIME O(n²) | 2n centres, each expands up to n
+SPACE O(1) | A counter and two indices
+WATCH Equal text at different positions counts separately.
+
+### decode-ways | Decode Ways | 75
+EX "226" -> 3 (2 2 6, 22 6, 2 26)
+IDEA Look at the end of the string. The last letter came from one digit or from two digits. Add the ways of both, if they are valid.
+BRUTE Recursion that takes 1 or 2 digits each time: O(2ⁿ).
+- `one` is the number of ways up to the previous digit; `two` is up to the digit before it.
+- If this digit is not 0, add `one`.
+- If the last two digits make 10 to 26, add `two`.
+- Move forward.
+DIAG ntree | 226(2/26(2/2/6*,2/26*),22/6*) | | A / shows a cut. Three leaves, three ways
+CODE
+def num_decodings(s):
+    two, one = 0, 1                    # one: the empty string has 1 way
+    for i, d in enumerate(s):
+        ways = 0
+        if d != "0":
+            ways += one                # d alone
+        if i > 0 and "10" <= s[i - 1 : i + 1] <= "26":
+            ways += two                # d with the digit before
+        two, one = one, ways
+    return one
+END
+RUN num_decodings("226") == 3
+TRACE two, one = one, ways | Digit=d | Alone OK?=d != "0" | Pair=s[i-1:i+1] if i else "-" | ways=ways
+TEST num_decodings("06") == 0
+TEST num_decodings("10") == 1
+TEST num_decodings("12") == 2
+TEST num_decodings("30") == 0
+TIME O(n) | One loop
+SPACE O(1) | Two variables
+WATCH 0 never stands alone. It only works in 10 and 20.
+WATCH "06" is not 6, so a pair must be at least "10".
+
+### coin-change | Coin Change | 75
+EX coins = [1, 2, 5], amount = 11 -> 3 (5 + 5 + 1)
+IDEA Suppose the last coin is c. Then you need 1 + the best answer for `amount - c`. Try every coin as the last one.
+BRUTE Recursion that tries every coin at every step: exponential.
+- `dp[a]` is the fewest coins for amount a. `dp[0] = 0`; the rest start at ∞.
+- For each amount from 1 up, try every coin that fits.
+- `dp[a] = min(dp[a], dp[a - coin] + 1)`.
+- If the final value is still ∞, return -1.
+DIAG array | =dp | hi=6; alt=1,4,5 | dp for amounts 0 to 6 with coins 1, 2, 5. dp[6] = 1 + min(dp[5], dp[4], dp[1]) = 2
+CODE
+def coin_change(coins, amount):
+    dp = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a:
+                dp[a] = min(dp[a], dp[a - c] + 1)
+    return dp[amount] if dp[amount] < float("inf") else -1
+END
+RUN coin_change([1, 2, 5], 6) == 2
+TRACE for c in coins | a=a | dp before=dp
+TEST coin_change([1, 2, 5], 11) == 3
+TEST coin_change([2], 3) == -1
+TEST coin_change([1], 0) == 0
+TIME O(amount · coins) | Two nested loops
+SPACE O(amount) | The dp list
+WATCH Always taking the biggest coin fails. For coins [1, 3, 4] and 6, greedy gives 4 + 1 + 1, but 3 + 3 is better.
+
+### maximum-product-subarray | Maximum Product Subarray | 75
+EX nums = [2, 3, -2, 4, -1] -> 48 (the whole array)
+IDEA A negative number turns the smallest product into the largest one. So keep both the largest and the smallest product that end at each position.
+BRUTE Compute the product of every subarray: O(n²).
+- For each number x there are three choices: x alone, x × the old high, x × the old low.
+- The new high is the largest of the three; the new low is the smallest.
+- Update the best answer with the high.
+DIAG array | 2,3,-2,4,-1 | hi=0,1,2,3,4 | The second negative makes the product positive again: 48
+CODE
+def max_product(nums):
+    best = high = low = nums[0]
+    for x in nums[1:]:
+        options = (x, x * high, x * low)
+        high, low = max(options), min(options)
+        best = max(best, high)
+    return best
+END
+RUN max_product([2, 3, -2, 4, -1]) == 48
+TRACE >best = max(best, high) | x=x | high=high | low=low | best=best
+TEST max_product([2, 3, -2, 4]) == 6
+TEST max_product([-2, 0, -1]) == 0
+TEST max_product([-2]) == -2
+TIME O(n) | One pass
+SPACE O(1) | Three variables
+WATCH Compute the new high and the new low from the old values, at the same time.
+WATCH A zero resets everything. The choice "x alone" handles that.
+
+### word-break | Word Break | 75
+EX s = "leetcode", words = ["leet", "code"] -> True
+IDEA The first i letters can be split if some word ends exactly at i, and everything before that word can be split too.
+BRUTE Try every cut with plain recursion: O(2ⁿ).
+- `dp[i]` means: the first i letters can be split. `dp[0]` is True.
+- For each i, try every word.
+- If the word ends at i and `dp[i - len(word)]` is True, then `dp[i]` is True.
+- Return `dp[len(s)]`.
+DIAG array | T,F,F,F,T,F,F,F,T | hi=0,4,8 | dp for "leetcode": True at 0, after "leet" (4) and after "code" (8)
+CODE
+def word_break(s, words):
+    dp = [True] + [False] * len(s)
+    for i in range(1, len(s) + 1):
+        for w in words:
+            if s[:i].endswith(w) and dp[i - len(w)]:
+                dp[i] = True
+                break
+    return dp[len(s)]
+END
+RUN word_break("catdog", ["cat", "dog", "do"]) == True
+TRACE for w in words | i=i | First i letters=s[:i] | Splits known to work=[j for j, ok in enumerate(dp) if ok]
+TEST word_break("leetcode", ["leet", "code"]) == True
+TEST word_break("catsandog", ["cats", "dog", "sand", "and", "cat"]) == False
+TIME O(n · w · L) | n letters, w words of length up to L (`s[:i]` adds a copy; use `s.startswith(w, i - len(w))` to avoid it)
+SPACE O(n) | The dp list
+WATCH Taking the longest word first fails. You must check all the words.
+
+### longest-increasing-subsequence | Longest Increasing Subsequence | 75
+EX nums = [10, 9, 2, 5, 3, 7, 101, 18] -> 4 (2, 3, 7, 18)
+IDEA `dp[i]` is the length of the longest increasing subsequence that ends at i. Put nums[i] after any smaller earlier number.
+BRUTE Try every subsequence: O(2ⁿ).
+- Every number alone has length 1.
+- For each i, look at all earlier j with `nums[j] < nums[i]`.
+- `dp[i] = max(dp[i], dp[j] + 1)`. The answer is the largest dp value.
+- Faster: keep `tails`, where `tails[k]` is the smallest last value of a subsequence of length k + 1. Place each number with binary search.
+DIAG array | 10,9,2,5,3,7,101,18 | hi=2,4,5,7 | One longest subsequence: 2, 3, 7, 18
+CODE
+def length_of_lis(nums):                      # O(n²), easy to explain
+    dp = [1] * len(nums)
+    for i in range(len(nums)):
+        for j in range(i):
+            if nums[j] < nums[i]:
+                dp[i] = max(dp[i], dp[j] + 1)
+    return max(dp)
+
+from bisect import bisect_left
+
+def length_of_lis_fast(nums):                 # O(n log n)
+    tails = []
+    for x in nums:
+        i = bisect_left(tails, x)
+        if i == len(tails):
+            tails.append(x)                   # a longer one
+        else:
+            tails[i] = x                      # a smaller ending
+    return len(tails)
+END
+RUN length_of_lis_fast([10, 9, 2, 5, 3, 7, 101, 18]) == 4
+TRACE i = bisect_left(tails, x) | x=x | tails before=tails | Action="append" if not tails or x > tails[-1] else "replace " + str(next(t for t in tails if t >= x))
+TEST length_of_lis([10, 9, 2, 5, 3, 7, 101, 18]) == 4
+TEST length_of_lis([7, 7]) == 1 and length_of_lis_fast([7, 7]) == 1
+TIME O(n log n) | Or O(n²) for the simple version
+SPACE O(n) | dp or tails
+WATCH `tails` is not the subsequence itself. Only its length is correct.
+WATCH The answer is `max(dp)`, not `dp[-1]`.
+
+### partition-equal-subset-sum | Partition Equal Subset Sum | 150
+EX nums = [1, 5, 11, 5] -> True (11 and 1 + 5 + 5)
+IDEA If one group adds up to half of the total, the other group does too. So the question is: can some numbers add up to total / 2?
+BRUTE Put each number in group A or B: O(2ⁿ).
+- If the total is odd, return False.
+- Keep a set of all sums you can make. At the start it is {0}.
+- For each number, add it to every sum in the set.
+- If half of the total appears, return True.
+DIAG flow | {0} > 1: {0, 1} > 5: {0, 1, 5, 6} > 11: … 11 found | | The sums you can make after each number. Half of 22 is 11
+CODE
+def can_partition(nums):
+    total = sum(nums)
+    if total % 2:
+        return False
+    half = total // 2
+    sums = {0}
+    for x in nums:
+        sums |= {s + x for s in sums if s + x <= half}
+        if half in sums:
+            return True
+    return False
+END
+RUN can_partition([1, 5, 11, 5]) == True
+TRACE if half in sums | x=x | half=half | Possible sums=sums
+TEST can_partition([1, 2, 3, 5]) == False
+TEST can_partition([2, 2]) == True
+TIME O(n · half) | The set has at most half + 1 sums
+SPACE O(half) | The set
+WATCH Build the new sums from the old set only, so a number is not used twice.
+WATCH With a dp list instead of a set, loop from high to low for the same reason.

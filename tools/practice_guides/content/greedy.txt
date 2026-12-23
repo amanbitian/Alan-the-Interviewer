@@ -1,0 +1,244 @@
+## Greedy
+WHAT Make the best choice you can see right now and never go back. It is fast and short, but it is only correct when a local best choice can never hurt later. Always be ready to explain why.
+- One pass, or a sort and one pass, seems to be enough.
+- You track one thing: how far you can reach, how much is left, or when the last item ended.
+- If you find a small counterexample, use dynamic programming instead.
+DIAG array | 2,3,1,1,4 | i=1; reach=4; hi=1; alt=2,3,4 | From index 1 you can reach index 4. You only need the farthest reach, not every path
+ROWS Greedy idea | What you track | Example
+| Farthest reach | `far = max(far, i + jump)` | Jump Game
+| Drop a bad start | Reset when the sum is negative | Maximum Subarray, Gas Station
+| Smallest first | Sorted values and counts | Hand of Straights
+| Range of options | Lowest and highest possible | Valid Parenthesis String
+CODE
+def best_sum(nums):                 # reset when the past only hurts
+    best = cur = nums[0]
+    for x in nums[1:]:
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    return best
+END
+
+### maximum-subarray | Maximum Subarray | 75 | Maximum Subarray (Greedy View)
+EX nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4] -> 6 (4, -1, 2, 1)
+IDEA If the sum so far is negative, it can only make the next part worse. Throw it away and start again at the current number.
+BRUTE Sum every subarray: O(n²).
+- `cur` is the best sum that ends at the current number.
+- For each x choose: extend (`cur + x`) or start new (`x`).
+- Save the best value of `cur`.
+DIAG array | -2,1,-3,4,-1,2,1,-5,4 | hi=3,4,5,6 | The best part is 4 - 1 + 2 + 1 = 6
+CODE
+def max_sub_array(nums):
+    best = cur = nums[0]
+    for x in nums[1:]:
+        cur = max(x, cur + x)      # start new, or extend
+        best = max(best, cur)
+    return best
+END
+RUN max_sub_array([-2, 1, -3, 4, -1, 2, 1, -5, 4]) == 6
+TRACE >best = max(best, cur) | x=x | cur=cur | best=best
+TEST max_sub_array([-3, -1, -2]) == -1
+TEST max_sub_array([5]) == 5
+TIME O(n) | One pass (Kadane's algorithm)
+SPACE O(1) | Two variables
+WATCH Start with `nums[0]`, not 0. If all the numbers are negative, the answer is negative.
+
+### jump-game | Jump Game | 75
+EX nums = [2, 3, 1, 1, 4] -> True; [3, 2, 1, 0, 4] -> False
+IDEA Go backwards. The goal starts at the last index. If you can jump from i to the goal, then reaching i is enough, so i becomes the new goal.
+BRUTE Try every jump with recursion: O(2ⁿ).
+- Set `goal` to the last index.
+- Go from right to left.
+- If `i + nums[i] >= goal`, move the goal to i.
+- At the end, the goal must be index 0.
+DIAG array | 3,2,1,0,4 | goal=4; hi=3 | Nothing gets past the 0 at index 3, so the goal never moves: False
+CODE
+def can_jump(nums):
+    goal = len(nums) - 1
+    for i in range(len(nums) - 1, -1, -1):
+        if i + nums[i] >= goal:
+            goal = i
+    return goal == 0
+END
+RUN can_jump([2, 3, 1, 1, 4]) == True
+TRACE if i + nums[i] >= goal | i=i | Farthest from i=i + nums[i] | goal=goal | Move goal?=i + nums[i] >= goal
+TEST can_jump([3, 2, 1, 0, 4]) == False
+TEST can_jump([0]) == True
+TIME O(n) | One pass
+SPACE O(1) | One variable
+WATCH nums[i] is the longest jump. You may also jump less.
+
+### jump-game-ii | Jump Game II | 150
+EX nums = [2, 3, 1, 1, 4] -> 2 (index 0 → 1 → 4)
+IDEA Think of BFS levels. All the places you can reach with the same number of jumps form one range. Find the farthest place reachable from that range: that is the next range.
+BRUTE Dynamic programming over all pairs: O(n²).
+- `end` is the last index you can reach with the current number of jumps.
+- While walking, update `far` with `i + nums[i]`.
+- When you arrive at `end`, you must jump: add 1 and set `end = far`.
+- Stop before the last index.
+DIAG array | 2,3,1,1,4 | alt=1,2; hi=3,4; start=0 | 1 jump reaches indices 1 and 2. 2 jumps reach 3 and 4
+CODE
+def jump(nums):
+    jumps = end = far = 0
+    for i in range(len(nums) - 1):       # not the last index
+        far = max(far, i + nums[i])
+        if i == end:                     # this level is finished
+            jumps += 1
+            end = far
+    return jumps
+END
+RUN jump([2, 3, 1, 1, 4]) == 2
+TRACE if i == end | i=i | far=far | end=end | Jump now?=i == end
+TEST jump([0]) == 0
+TEST jump([1, 1, 1]) == 2
+TIME O(n) | One pass
+SPACE O(1) | Three variables
+WATCH If you include the last index, you may count one jump too many.
+
+### gas-station | Gas Station | 150
+EX gas = [1, 2, 3, 4, 5], cost = [3, 4, 5, 1, 2] -> 3
+IDEA If you start at A and run empty before B, then no station between A and B is a good start either: you arrived at each of them with some gas and still failed. So jump straight to the station after the failure.
+BRUTE Simulate a full circle from every station: O(n²).
+- If the total gas is less than the total cost, return -1.
+- Walk through the stations and add `gas - cost` to the tank.
+- If the tank goes below 0, the next station is the new start and the tank is 0.
+- The last start you chose is the answer.
+DIAG array | -2,-2,-2,3,3 | start=3; hi=3,4 | gas - cost at each station. The tank first stays positive from index 3
+CODE
+def can_complete_circuit(gas, cost):
+    if sum(gas) < sum(cost):
+        return -1
+    start = tank = 0
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]
+        if tank < 0:                # no start up to i works
+            start = i + 1
+            tank = 0
+    return start
+END
+RUN can_complete_circuit([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]) == 3
+TRACE if tank < 0 | i=i | gas - cost=gas[i] - cost[i] | tank=tank | start before=start
+TEST can_complete_circuit([2, 3, 4], [3, 4, 3]) == -1
+TIME O(n) | One pass
+SPACE O(1) | Two variables
+WATCH The total check is needed. It guarantees that the last start really works for the whole circle.
+
+### hand-of-straights | Hand of Straights | 150
+EX hand = [1, 2, 3, 6, 2, 3, 4, 7, 8], size = 3 -> True
+IDEA The smallest card can only be the first card of a group. So start a group there, take the next cards, and repeat.
+BRUTE Try every way to form the groups: exponential.
+- If the number of cards does not divide by the group size, return False.
+- Count each card.
+- Go through the cards from small to large.
+- If c cards of this value are left, they start c groups. Take c of each of the next values, or fail.
+DIAG flow | 1 2 3 > 2 3 4 > 6 7 8 | | Always start with the smallest card that is left
+CODE
+from collections import Counter
+
+def is_n_straight_hand(hand, size):
+    if len(hand) % size:
+        return False
+    count = Counter(hand)
+    for card in sorted(count):
+        c = count[card]              # c groups must start here
+        if c == 0:
+            continue
+        for x in range(card, card + size):
+            if count[x] < c:
+                return False
+            count[x] -= c
+    return True
+END
+RUN is_n_straight_hand([1, 2, 3, 6, 2, 3, 4, 7, 8], 3) == True
+TRACE if c == 0 | card=card | Groups that start here=c | Cards left={k: v for k, v in sorted(count.items()) if v}
+TEST is_n_straight_hand([1, 2, 3, 4, 5], 4) == False
+TEST is_n_straight_hand([1, 2, 4], 3) == False
+TIME O(n log n) | Sorting the different cards
+SPACE O(n) | The counts
+WATCH `sorted(count)` makes a copy of the keys, so changing the counts in the loop is safe.
+
+### merge-triplets-to-form-target-triplet | Merge Triplets to Form Target Triplet | 150
+EX triplets = [[2, 5, 3], [1, 8, 4], [1, 7, 5]], target = [2, 7, 5] -> True
+IDEA Merging keeps the larger value, so a value above the target can never be repaired. Ignore those triplets. Among the others, check that each target value appears in its position.
+BRUTE Try every subset of triplets: O(2ⁿ).
+- Skip any triplet with a value greater than the target.
+- For the rest, note every position where the value equals the target.
+- If all three positions are found, return True.
+DIAG grid | 2 5 3 / 1 8 4 / 1 7 5 | hi=0:0,2:1,2:2; alt=1:1; cols=2,7,5; rows=ok,skip,ok | The target is on top. Row 2 is skipped because 8 > 7
+CODE
+def merge_triplets(triplets, target):
+    found = set()
+    for t in triplets:
+        if any(t[i] > target[i] for i in range(3)):
+            continue                      # can never be used
+        for i in range(3):
+            if t[i] == target[i]:
+                found.add(i)
+    return len(found) == 3
+END
+RUN merge_triplets([[2, 5, 3], [1, 8, 4], [1, 7, 5]], [2, 7, 5]) == True
+TRACE if any(t[i] > target[i] | Triplet=t | Too big?=any(a > b for a, b in zip(t, target)) | Positions found before=found
+TEST merge_triplets([[3, 4, 5], [4, 5, 6]], [3, 2, 5]) == False
+TIME O(n) | Three checks per triplet
+SPACE O(1) | At most three positions
+WATCH You can merge all the usable triplets. None of them goes above the target, so they do no harm.
+
+### partition-labels | Partition Labels | 150
+EX "ababcbacadefegdehijhklij" -> [9, 7, 8]
+IDEA A part must include the last position of every letter in it. While you walk, push the end of the part to the farthest last position. When you reach that end, cut.
+BRUTE Test every cut and check for shared letters: O(n²).
+- Save the last index of each letter.
+- For each letter, `end = max(end, last[letter])`.
+- When `i == end`, close the part and save its size.
+- The next part starts at i + 1.
+DIAG array | a,b,a,c,d,c | hi=0,1,2; alt=3,4,5; end=2; i=2 | The last a is at 2 and the last b at 1, so the first part is "aba"
+CODE
+def partition_labels(s):
+    last = {ch: i for i, ch in enumerate(s)}
+    out = []
+    start = end = 0
+    for i, ch in enumerate(s):
+        end = max(end, last[ch])
+        if i == end:                    # nothing inside appears later
+            out.append(end - start + 1)
+            start = i + 1
+    return out
+END
+RUN partition_labels("abacdc") == [3, 3]
+TRACE if i == end | i=i | Letter=ch | Its last index=last[ch] | end=end | Cut?=i == end
+TEST partition_labels("ababcbacadefegdehijhklij") == [9, 7, 8]
+TIME O(n) | Two passes
+SPACE O(1) | At most 26 letters
+WATCH The dict comprehension keeps the last index, because later positions replace earlier ones.
+
+### valid-parenthesis-string | Valid Parenthesis String | 150
+EX "(*))" -> True (the * works as "(")
+IDEA A star can mean three things, so you do not know the exact number of open brackets. Track the range of possible numbers: from `low` to `high`.
+BRUTE Replace every star with each of its 3 meanings: O(3ⁿ).
+- "(": both low and high go up by 1.
+- ")": both go down by 1.
+- "*": low goes down (it is a ")") and high goes up (it is a "(").
+- If high is below 0, there are too many ")". Low never goes below 0. At the end, low must be 0.
+DIAG flow | ( : 1–1 > * : 0–2 > ) : 0–1 > ) : 0–0 | | The range of possible open brackets. It ends with 0 possible: valid
+CODE
+def check_valid_string(s):
+    low = high = 0                    # possible open brackets
+    for ch in s:
+        if ch == "(":
+            low, high = low + 1, high + 1
+        elif ch == ")":
+            low, high = low - 1, high - 1
+        else:
+            low, high = low - 1, high + 1
+        if high < 0:
+            return False              # too many ")"
+        low = max(low, 0)
+    return low == 0
+END
+RUN check_valid_string("(*))") == True
+TRACE >low = max(low, 0) | Read=ch | low=low | high=high
+TEST check_valid_string("(*)") == True
+TEST check_valid_string(")(") == False
+TEST check_valid_string("((*") == False
+TIME O(n) | One pass
+SPACE O(1) | Two variables
+WATCH Raise low back to 0. A negative low only means that one star should not be a ")".

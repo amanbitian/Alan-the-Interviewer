@@ -564,7 +564,7 @@
 }
 @media (max-width: 1000px) {
   .pr-solve-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .pr-panel {
@@ -634,4 +634,311 @@
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--pr-line);
+}
+
+/* study lists */
+.pr-list-tag {
+  font-weight: 600;
+  color: #1971c2;
+  background: color-mix(in srgb, #1971c2 14%, transparent);
+}
+.pr-list-tag.pr-list-75 {
+  color: #7048e8;
+  background: color-mix(in srgb, #7048e8 14%, transparent);
+}
+[data-theme='dark'] .pr-list-tag {
+  color: #74c0fc;
+}
+[data-theme='dark'] .pr-list-tag.pr-list-75 {
+  color: #b197fc;
+}
+.pr-title-lists {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.pr-list-progress {
+  margin: 0 0 12px;
+  color: var(--alan-muted);
+}
+
+/* walkthrough */
+.gd-tabs {
+  margin-top: 12px;
+}
+.gd-title {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.gd-text {
+  margin: 0;
+  line-height: 1.6;
+}
+.gd-muted {
+  margin-top: 8px;
+  color: var(--alan-muted);
+  font-size: 12.5px;
+}
+.gd-example {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--pr-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.gd-example b {
+  margin-right: 6px;
+  color: var(--pr-accent);
+}
+.gd-code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--pr-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+.gd-scroll {
+  overflow-x: auto;
+}
+.gd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.gd-table th,
+.gd-table td {
+  padding: 7px 10px;
+  border: 1px solid var(--pr-line);
+  text-align: left;
+  vertical-align: top;
+}
+.gd-table th {
+  background: var(--pr-soft);
+  font-weight: 600;
+}
+.gd-table td {
+  font-variant-numeric: tabular-nums;
+}
+.gd-codebox {
+  position: relative;
+  border: 1px solid var(--pr-line);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.gd-copy {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  right: 10px;
+}
+
+/* walkthrough diagrams */
+.gd {
+  margin: 12px 0 0;
+  padding: 14px;
+  border: 1px solid var(--pr-line);
+  border-radius: 12px;
+}
+.gd figcaption {
+  margin-top: 10px;
+  color: var(--alan-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.gd-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  width: max-content;
+}
+.gd-flow {
+  width: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 8px;
+}
+.gd-cell-col {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.gd-cell {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 7px;
+  border: 1px solid var(--pr-line);
+  border-radius: 7px;
+  background: var(--pr-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.gd .is-alt {
+  background: color-mix(in srgb, #f59f00 24%, transparent);
+  border-color: #f59f00;
+}
+.gd .is-hi {
+  background: color-mix(in srgb, var(--pr-accent) 26%, transparent);
+  border-color: var(--pr-accent);
+  font-weight: 700;
+}
+.gd-ptr {
+  color: var(--alan-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.gd-index {
+  color: var(--alan-muted);
+  font-size: 11px;
+}
+.gd-arrow {
+  align-self: flex-end;
+  height: 32px;
+  line-height: 32px;
+  color: var(--alan-muted);
+  white-space: nowrap;
+}
+.gd-step {
+  padding: 6px 10px;
+  border: 1px solid var(--pr-line);
+  border-radius: 8px;
+  background: var(--pr-soft);
+  font-size: 13px;
+}
+.gd-grid {
+  border-spacing: 3px;
+  border-collapse: separate;
+}
+.gd-grid .gd-cell {
+  width: 100%;
+}
+.gd-grid th {
+  padding: 0 6px;
+  color: var(--alan-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.gd-bars {
+  display: flex;
+  width: max-content;
+}
+.gd-bar-col {
+  width: 34px;
+  text-align: center;
+  font-size: 12px;
+}
+.gd-bar-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100px;
+  border-bottom: 1px solid var(--alan-muted);
+}
+.gd-bar {
+  margin: 0 4px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--alan-muted) 45%, transparent);
+}
+.gd .gd-bar.is-hi {
+  background: var(--pr-accent);
+}
+.gd .gd-bar.is-alt {
+  background: #f59f00;
+}
+.gd-water {
+  margin: 0 4px;
+  background: color-mix(in srgb, #339af0 45%, transparent);
+}
+.gd-box {
+  position: absolute;
+  inset: auto 0 0;
+  background: color-mix(in srgb, #339af0 28%, transparent);
+}
+.gd-intervals {
+  display: grid;
+  grid-template-columns: max-content minmax(160px, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.gd-track {
+  position: relative;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--pr-soft);
+}
+.gd-span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--alan-muted) 55%, transparent);
+}
+.gd .gd-span.is-hi {
+  background: var(--pr-accent);
+}
+.gd-stacks {
+  gap: 14px;
+}
+.gd-stack {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.gd-stack-box {
+  display: grid;
+  gap: 3px;
+  min-width: 44px;
+  padding: 4px;
+  border: 2px solid var(--pr-line);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  justify-items: center;
+}
+.gd-stack-label {
+  color: var(--alan-muted);
+  font-size: 12px;
+}
+.gd-svg {
+  display: block;
+}
+.gd-svg marker path {
+  fill: var(--alan-muted);
+}
+.gd-edge {
+  fill: none;
+  stroke: var(--alan-muted);
+  stroke-width: 1.4;
+}
+.gd-svg text {
+  fill: var(--alan-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.gd-svg .gd-edge-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  stroke: var(--pr-card);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.gd-node rect {
+  fill: var(--pr-soft);
+  stroke: var(--pr-line);
+}
+.gd-node.is-hi rect {
+  fill: color-mix(in srgb, var(--pr-accent) 26%, var(--pr-card));
+  stroke: var(--pr-accent);
 }

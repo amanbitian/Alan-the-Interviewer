@@ -1,7 +1,10 @@
 /** Shared types for the Coding practice and SQL practice sections. */
+import { studyInfo } from './lists';
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 export type Status = 'todo' | 'attempted' | 'solved';
+/** "Blind 150" is the NeetCode 150, which contains all of Blind 75. */
+export type StudyList = 'Blind 75' | 'Blind 150';
 
 export interface PracticeQuestion {
   /** `<topicId>-<n>`; stable, used as the progress key. */
@@ -18,6 +21,10 @@ export interface PracticeQuestion {
   statement: string;
   /** One nudge, shown on demand. */
   hint?: string;
+  /** Well-known lists that contain this problem. */
+  lists?: StudyList[];
+  /** Id of the full walkthrough; the same problem in another topic shares it. */
+  guide?: string;
 }
 
 export interface CheatPattern {
@@ -72,8 +79,9 @@ const MINUTES: Record<Difficulty, number> = { Easy: 20, Medium: 35, Hard: 50 };
 export function rowsToQuestions(topicId: string, rows: Row[]): PracticeQuestion[] {
   return rows.map(([title, d, tags, companies, statement, hint], i) => {
     const difficulty = DIFF[d];
+    const id = `${topicId}-${i + 1}`;
     return {
-      id: `${topicId}-${i + 1}`,
+      id,
       topicId,
       title,
       difficulty,
@@ -82,6 +90,7 @@ export function rowsToQuestions(topicId: string, rows: Row[]): PracticeQuestion[
       minutes: MINUTES[difficulty],
       statement,
       hint,
+      ...studyInfo(id),
     };
   });
 }

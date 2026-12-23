@@ -1,0 +1,257 @@
+## Binary search
+WHAT Look at the middle and throw away the half that cannot contain the answer. A million items need only about 20 steps.
+- The data is sorted, or sorted and then rotated.
+- The question asks for O(log n).
+- You want the smallest value that works, and "works" flips from no to yes once.
+DIAG array | 1,3,5,7,9,11,13 | L=0; M=3; R=6; alt=0,1,2,3; hi=4,5,6 | Searching for 11: the middle is 7, so the left half is thrown away
+ROWS Form | Loop | Result
+| Find an exact value | `while l <= r` | Return `m` when equal
+| Find the first that works | `while l < r`, `r = m` | `l` is the answer
+| Python built-in | `bisect_left(a, x)` | First index with `a[i] >= x`
+CODE
+def first_true(lo, hi, works):     # works: no no no yes yes
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if works(mid):
+            hi = mid               # mid may be the answer
+        else:
+            lo = mid + 1           # mid is not the answer
+    return lo
+END
+
+### binary-search | Binary Search | 150
+EX nums = [-1, 0, 3, 5, 9, 12], target = 9 -> 4
+IDEA The array is sorted, so the middle value tells you which half to keep.
+BRUTE Check every number: O(n).
+- Keep a search range `[l, r]`.
+- Look at the middle index `m`.
+- If the value is too small, search right: `l = m + 1`.
+- If it is too big, search left: `r = m - 1`.
+- If the range becomes empty, return -1.
+DIAG array | -1,0,3,5,9,12 | L=3; M=4; R=5; alt=0,1,2; hi=4 | Second step: the left half is gone and the middle is 9
+CODE
+def search(nums, target):
+    l, r = 0, len(nums) - 1
+    while l <= r:
+        m = (l + r) // 2
+        if nums[m] == target:
+            return m
+        if nums[m] < target:
+            l = m + 1
+        else:
+            r = m - 1
+    return -1
+END
+RUN search([-1, 0, 3, 5, 9, 12], 9) == 4
+TRACE if nums[m] == target | l=l | m=m | r=r | nums[m]=nums[m]
+TEST search([-1, 0, 3], 2) == -1
+TEST search([5], 5) == 0
+TIME O(log n) | The range halves each step
+SPACE O(1) | Three indices
+WATCH Use `<=`. With `<`, a range of one item is never checked.
+WATCH Always move past `m` (`m + 1` or `m - 1`), or the loop may never end.
+
+### search-a-2d-matrix | Search a 2D Matrix | 150
+EX matrix = [[1, 3, 5], [10, 11, 16], [23, 30, 34]], target = 11 -> True
+IDEA Each row starts above the end of the previous row. So the whole matrix is one long sorted list, cut into rows.
+BRUTE Check every cell: O(m · n).
+- Pretend there is one list of `rows × cols` items.
+- Do a normal binary search on positions 0 to rows·cols - 1.
+- Turn a position into a cell: `row = m // cols`, `col = m % cols`.
+DIAG grid | 1 3 5 / 10 11 16 / 23 30 34 | hi=1:1; rows=0,1,2; cols=0,1,2 | Position 4 is row 4 // 3 = 1, column 4 % 3 = 1
+CODE
+def search_matrix(matrix, target):
+    rows, cols = len(matrix), len(matrix[0])
+    l, r = 0, rows * cols - 1
+    while l <= r:
+        m = (l + r) // 2
+        x = matrix[m // cols][m % cols]
+        if x == target:
+            return True
+        if x < target:
+            l = m + 1
+        else:
+            r = m - 1
+    return False
+END
+RUN search_matrix([[1, 3, 5], [10, 11, 16], [23, 30, 34]], 23) == True
+TRACE if x == target | l=l | m=m | r=r | cell=(m // cols, m % cols) | x=x
+TEST search_matrix([[1, 3, 5], [10, 11, 16]], 4) == False
+TEST search_matrix([[1]], 1) == True
+TIME O(log(m · n)) | One binary search over all cells
+SPACE O(1) | A few variables
+WATCH Divide by the number of columns, not the number of rows.
+
+### koko-eating-bananas | Koko Eating Bananas | 150
+EX piles = [3, 6, 7, 11], h = 8 -> 4 bananas per hour
+IDEA If speed k is fast enough, every higher speed is too. So the answers go no, no, yes, yes, and you can binary search for the first yes.
+BRUTE Try speed 1, 2, 3 and so on: O(max pile · n).
+- The speed is between 1 and the largest pile.
+- For a speed k, a pile takes `ceil(pile / k)` hours.
+- If the total fits in h hours, try slower speeds (keep k as a candidate).
+- If not, try faster speeds.
+DIAG array | no,no,no,yes,yes,yes,yes | hi=3; answer=3; alt=0,1,2 | Speeds 1 to 7. Find the first "yes": speed 4
+CODE
+def min_eating_speed(piles, h):
+    l, r = 1, max(piles)
+    while l < r:
+        k = (l + r) // 2
+        hours = sum((p + k - 1) // k for p in piles)   # round up
+        if hours <= h:
+            r = k            # works, maybe slower also works
+        else:
+            l = k + 1        # too slow
+    return l
+END
+RUN min_eating_speed([3, 6, 7, 11], 8) == 4
+TRACE if hours <= h | l=l | r=r | Speed k=k | hours=hours | In time?=hours <= h
+TEST min_eating_speed([30, 11, 23, 4, 20], 5) == 30
+TIME O(n log M) | M is the largest pile
+SPACE O(1) | A few variables
+WATCH Round the hours up. `(p + k - 1) // k` does this without float errors.
+WATCH Set `r = k`, not `k - 1`, because k itself may be the answer.
+
+### find-minimum-in-rotated-sorted-array | Find Minimum in Rotated Sorted Array | 75
+EX nums = [4, 5, 6, 7, 0, 1, 2] -> 0
+IDEA A rotated array is two sorted parts. Compare the middle with the last item. If the middle is bigger, the drop (and the minimum) is to its right.
+BRUTE Scan for the smallest: O(n).
+- Compare `nums[m]` with `nums[r]`.
+- If `nums[m] > nums[r]`, the minimum is to the right: `l = m + 1`.
+- Otherwise the minimum is m or to its left: `r = m`.
+- When l meets r, that is the minimum.
+DIAG bars | 4,5,6,7,0,1,2 | hi=4 | Two rising parts. The minimum is where the drop happens
+CODE
+def find_min(nums):
+    l, r = 0, len(nums) - 1
+    while l < r:
+        m = (l + r) // 2
+        if nums[m] > nums[r]:
+            l = m + 1        # the drop is to the right
+        else:
+            r = m            # m may be the minimum
+    return nums[l]
+END
+RUN find_min([4, 5, 6, 7, 0, 1, 2]) == 0
+TRACE if nums[m] > nums[r] | l=l | m=m | r=r | nums[m]=nums[m] | nums[r]=nums[r]
+TEST find_min([1, 2, 3]) == 1
+TEST find_min([2, 1]) == 1
+TIME O(log n) | The range halves each step
+SPACE O(1) | Three indices
+WATCH Compare with the right end, not the left. Comparing with the left fails when the array is not rotated.
+
+### search-in-rotated-sorted-array | Search in Rotated Sorted Array | 75
+EX nums = [4, 5, 6, 7, 0, 1, 2], target = 0 -> 4
+IDEA Cut a rotated array in the middle and at least one half is properly sorted. A sorted half tells you at once whether the target is inside it.
+BRUTE Scan the array: O(n).
+- If `nums[m]` is the target, return m.
+- Find the sorted half: the left one is sorted if `nums[l] <= nums[m]`.
+- If the target lies within the sorted half, search there.
+- Otherwise search the other half.
+DIAG array | 4,5,6,7,0,1,2 | L=0; M=3; R=6; alt=0,1,2,3; hi=4 | The left half 4..7 is sorted and cannot hold 0, so go right
+CODE
+def search(nums, target):
+    l, r = 0, len(nums) - 1
+    while l <= r:
+        m = (l + r) // 2
+        if nums[m] == target:
+            return m
+        if nums[l] <= nums[m]:                  # left half is sorted
+            if nums[l] <= target < nums[m]:
+                r = m - 1
+            else:
+                l = m + 1
+        else:                                   # right half is sorted
+            if nums[m] < target <= nums[r]:
+                l = m + 1
+            else:
+                r = m - 1
+    return -1
+END
+RUN search([4, 5, 6, 7, 0, 1, 2], 0) == 4
+TRACE if nums[m] == target | l=l | m=m | r=r | nums[m]=nums[m] | Sorted half="left" if nums[l] <= nums[m] else "right"
+TEST search([4, 5, 6, 7, 0, 1, 2], 3) == -1
+TEST search([3, 1], 1) == 1
+TIME O(log n) | The range halves each step
+SPACE O(1) | Three indices
+WATCH Use `nums[l] <= nums[m]` with the equals sign. With two items, l and m are the same index.
+
+### time-based-key-value-store | Time Based Key Value Store | 150 | Time-Based Key-Value Store; Time-Based Lookup
+EX set(a, x, 1), set(a, y, 4), get(a, 3) -> "x"
+IDEA Timestamps for a key always arrive in increasing order, so each list is already sorted. Use binary search to find the last one that is not after the query.
+BRUTE Scan the key's list on every get: O(n).
+- Keep a dict: key -> list of `(timestamp, value)`.
+- `set` appends to the end of the list.
+- `get` finds how many timestamps are ≤ the query, with `bisect_right`.
+- The item just before that position is the answer. If there is none, return "".
+DIAG array | 1:x,4:y,7:z | hi=0; answer=0; bisect=1 | get(a, 3): bisect_right gives position 1, so the answer is at position 0
+CODE
+from bisect import bisect_right
+from collections import defaultdict
+
+class TimeMap:
+    def __init__(self):
+        self.times = defaultdict(list)
+        self.values = defaultdict(list)
+
+    def set(self, key, value, timestamp):
+        self.times[key].append(timestamp)
+        self.values[key].append(value)
+
+    def get(self, key, timestamp):
+        i = bisect_right(self.times[key], timestamp)   # items <= timestamp
+        return self.values[key][i - 1] if i else ""
+END
+ROWS Query time | bisect_right on [1, 4, 7] | Answer
+| 0 | 0 | "" (nothing yet)
+| 3 | 1 | x
+| 4 | 2 | y (exact match)
+| 9 | 3 | z (the latest)
+TEST ops(TimeMap(), ("set", "a", "x", 1), ("set", "a", "y", 4), ("set", "a", "z", 7), ("get", "a", 0), ("get", "a", 3), ("get", "a", 4), ("get", "a", 9), ("get", "b", 1))[3:] == ["", "x", "y", "z", ""]
+TIME O(1) set, O(log n) get | n is the number of values for that key
+SPACE O(n) | Every value is kept
+WATCH Use `bisect_right`, not `bisect_left`, so that an exact match counts.
+WATCH If timestamps could arrive out of order, you would have to insert in sorted order.
+
+### median-of-two-sorted-arrays | Median of Two Sorted Arrays | 150
+EX a = [1, 3], b = [2] -> 2.0
+IDEA The median splits all the numbers into a small half and a big half. Choose how many numbers the shorter array gives to the small half; the other array gives the rest. Binary search that choice.
+BRUTE Merge both arrays and take the middle: O(m + n).
+- Search on the shorter array, `a`. Take `i` items from a and `j = half - i` from b.
+- The cut is right when a's left ≤ b's right and b's left ≤ a's right.
+- If a's left is too big, take fewer from a. Otherwise take more.
+- Odd total: the median is the largest item on the left. Even: average it with the smallest on the right.
+DIAG array | 1,3,8,9,|,15 | alt=0,1,2,3; hi=3,5 | a = [1, 3, 8, 9, 15]: 4 items go to the small half
+DIAG array | 7,11,|,18,19,21,25 | alt=0,1; hi=1,3 | b gives 2 items. 9 ≤ 18 and 11 ≤ 15, so the cut is right. Median = max(9, 11) = 11
+CODE
+def find_median(a, b):
+    if len(a) > len(b):
+        a, b = b, a                         # a is the shorter one
+    total = len(a) + len(b)
+    half = (total + 1) // 2
+    inf = float("inf")
+    l, r = 0, len(a)
+    while True:
+        i = (l + r) // 2                    # taken from a
+        j = half - i                        # taken from b
+        a_left = a[i - 1] if i > 0 else -inf
+        a_right = a[i] if i < len(a) else inf
+        b_left = b[j - 1] if j > 0 else -inf
+        b_right = b[j] if j < len(b) else inf
+        if a_left > b_right:
+            r = i - 1                       # too many from a
+        elif b_left > a_right:
+            l = i + 1                       # too few from a
+        elif total % 2:
+            return float(max(a_left, b_left))
+        else:
+            return (max(a_left, b_left) + min(a_right, b_right)) / 2
+END
+RUN find_median([1, 3, 8, 9, 15], [7, 11, 18, 19, 21, 25]) == 11.0
+TRACE if a_left > b_right | i=i | j=j | a_left=a_left | a_right=a_right | b_left=b_left | b_right=b_right
+TEST find_median([1, 3], [2]) == 2.0
+TEST find_median([1, 2], [3, 4]) == 2.5
+TEST find_median([], [1]) == 1.0
+TIME O(log(min(m, n))) | Binary search on the shorter array
+SPACE O(1) | A few variables
+WATCH Use -∞ and ∞ when one side of a cut is empty. This removes all the special cases.
+WATCH Always search the shorter array, or `j` can become negative.

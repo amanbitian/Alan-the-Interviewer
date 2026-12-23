@@ -26,6 +26,7 @@ const rows: Row[] = [
   ['Multiply Strings', 'M', 'Math,Simulation', 'Facebook,Amazon,Microsoft', 'Multiply two non-negative integers given as strings without converting them to integers.', 'Digit i times digit j lands in position i + j + 1.'],
   ['Longest Common Subsequence of Two Strings', 'M', 'DP', 'Google,Amazon,Microsoft', 'Return the length of the longest subsequence (not necessarily contiguous) common to two strings.'],
   ['Edit Distance', 'H', 'DP', 'Google,Amazon,Microsoft,Facebook', 'Return the minimum number of insert, delete and replace operations to turn one word into another.', 'dp[i][j] from the three neighbours.'],
+  ['Encode and Decode Strings', 'M', 'Design,Length prefix', 'Google,Facebook,Amazon,Microsoft', 'Write encode(strs), which packs a list of strings into one string, and decode(s), which restores the exact list. The strings can contain any character, including your separator.', 'Write the length of each word before it, such as 4#code.'],
 ];
 
 const topic: PracticeTopic = {

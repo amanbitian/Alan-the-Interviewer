@@ -1,0 +1,505 @@
+## Graphs
+WHAT A graph is a set of nodes joined by edges. A grid is a graph too: each cell is a node and its neighbours are up, down, left and right. DFS goes deep first; BFS spreads out in rings.
+- Counting groups or areas: use DFS or BFS from every unvisited node.
+- Fewest steps without weights: use BFS.
+- "Must come before": use topological sort.
+- "Are these two connected?" while edges arrive: use union-find.
+DIAG graph | A-B A-C B-D C-D D-E | hi=B,C | BFS from A visits A, then B and C (distance 1), then D, then E
+ROWS Tool | Data structure | Best for
+| DFS | Recursion or a stack | Areas, cycles, paths
+| BFS | `deque` | Shortest path in steps
+| Topological sort | In-degree count and a queue | Course order
+| Union-find | Parent array | Groups, extra edges
+CODE
+from collections import deque
+
+def bfs(graph, start):
+    seen = {start}                 # mark when you add it
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        for nxt in graph[node]:
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+    return seen
+END
+
+### number-of-islands | Number of Islands | 75
+EX grid = [1 1 0 / 0 1 0 / 0 0 1] -> 2
+IDEA Every time you find land you have not visited, it is a new island. Sink the whole island, so you never count it again.
+BRUTE There is no slower standard way. Union-find also works, but it is longer.
+- Scan every cell.
+- On a "1", add 1 to the count and start a DFS.
+- The DFS changes "1" to "0" and visits the 4 neighbours.
+- It stops at water and at the border.
+DIAG grid | 1 1 0 / 0 1 0 / 0 0 1 | hi=0:0,0:1,1:1; alt=2:2 | Two islands. Cells that touch only at a corner are not connected
+CODE
+def num_islands(grid):
+    rows, cols = len(grid), len(grid[0])
+
+    def sink(r, c):
+        if not (0 <= r < rows and 0 <= c < cols) or grid[r][c] != "1":
+            return
+        grid[r][c] = "0"
+        sink(r + 1, c)
+        sink(r - 1, c)
+        sink(r, c + 1)
+        sink(r, c - 1)
+
+    count = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == "1":
+                count += 1
+                sink(r, c)
+    return count
+END
+RUN num_islands([list("110"), list("010"), list("001")]) == 2
+TRACE >grid[r][c] = "0" | Island=count | Sink cell=(r, c) | Grid now=" / ".join("".join(x) for x in grid)
+TEST num_islands([list("000")]) == 0
+TIME O(m · n) | Each cell is visited a few times
+SPACE O(m · n) | Recursion depth, if everything is land
+WATCH The grid usually holds the strings "1" and "0", not numbers.
+WATCH If you may not change the input, use a `seen` set.
+
+### clone-graph | Clone Graph | 75
+EX a square 1 - 2 - 3 - 4 - 1 -> the same shape, made of new nodes
+IDEA Keep a dict from each old node to its copy. It gives you the copy when you need it, and it stops you from walking in circles.
+BRUTE Copying without a dict never ends, because the graph has cycles.
+- If the node already has a copy, return it.
+- Otherwise create the copy and store it right away.
+- Then copy each neighbour with the same function.
+DIAG graph | 1-2 2-3 3-4 4-1 | pos=1:0:0,2:1:0,3:1:1,4:0:1; hi=1 | From 1 we go to 2, 3, 4 and back to 1, which is already in the dict
+CODE
+class Node:
+    def __init__(self, val, neighbors=None):
+        self.val = val
+        self.neighbors = neighbors or []
+
+def clone_graph(node):
+    copies = {}
+
+    def clone(old):
+        if old in copies:
+            return copies[old]
+        new = Node(old.val)
+        copies[old] = new                # store BEFORE the neighbours
+        for n in old.neighbors:
+            new.neighbors.append(clone(n))
+        return new
+
+    return clone(node) if node else None
+
+def square():
+    a, b, c, d = (Node(i) for i in (1, 2, 3, 4))
+    a.neighbors, b.neighbors = [b, d], [a, c]
+    c.neighbors, d.neighbors = [b, d], [a, c]
+    return a
+END
+RUN clone_graph(square()).val == 1
+TRACE if old in copies | Visit=old.val | Already copied=[n.val for n in copies] | Action="use the copy" if old in copies else "create"
+TEST (lambda a: (lambda b: b is not a and [n.val for n in b.neighbors] == [2, 4] and b.neighbors[0].neighbors[0] is b)(clone_graph(a)))(square())
+TEST clone_graph(None) is None
+TIME O(V + E) | Each node and each edge once
+SPACE O(V) | The dict and the recursion
+WATCH Store the copy before you visit the neighbours. Otherwise a cycle causes endless recursion.
+
+### max-area-of-island | Max Area of Island | 150
+EX grid = [1 1 0 / 0 1 0 / 1 0 0] -> 3
+IDEA The same walk as Number of Islands, but the DFS returns how many cells it visited.
+BRUTE There is no slower standard way.
+- The DFS returns 0 for water, visited cells and cells outside the grid.
+- Otherwise it marks the cell and returns 1 + the four neighbours.
+- Run it from every cell and keep the largest result.
+DIAG grid | 1 1 0 / 0 1 0 / 1 0 0 | hi=0:0,0:1,1:1; alt=2:0 | Areas 3 and 1, so the answer is 3
+CODE
+def max_area_of_island(grid):
+    rows, cols = len(grid), len(grid[0])
+
+    def area(r, c):
+        if not (0 <= r < rows and 0 <= c < cols) or grid[r][c] == 0:
+            return 0
+        grid[r][c] = 0                  # visited
+        return 1 + area(r + 1, c) + area(r - 1, c) + area(r, c + 1) + area(r, c - 1)
+
+    return max(area(r, c) for r in range(rows) for c in range(cols))
+END
+RUN max_area_of_island([[1, 1, 0], [0, 1, 0], [1, 0, 0]]) == 3
+TRACE >grid[r][c] = 0 | Cell=(r, c) | Grid now=" / ".join("".join(map(str, x)) for x in grid)
+TEST max_area_of_island([[0, 0]]) == 0
+TIME O(m · n) | Each cell counts once
+SPACE O(m · n) | Recursion depth in the worst case
+WATCH Mark the cell before the recursive calls, or two neighbours keep calling each other.
+
+### pacific-atlantic-water-flow | Pacific Atlantic Water Flow | 75
+EX heights = [1 2 3 / 8 9 4 / 7 6 5] -> cells that reach both oceans
+IDEA Turn the question around. Start at the oceans and walk uphill. A cell reached from both oceans can send water to both.
+BRUTE From every cell, search for a way down to both oceans: O((m · n)²).
+- The Pacific touches the top and left edges; the Atlantic touches the bottom and right edges.
+- From each ocean's edge cells, DFS to neighbours that are at least as high.
+- Collect the cells reached from each ocean in a set.
+- The answer is the overlap of the two sets.
+DIAG grid | 1 2 3 / 8 9 4 / 7 6 5 | hi=0:2,1:0,1:1,1:2,2:0,2:1,2:2 | Highlighted cells reach both oceans
+CODE
+def pacific_atlantic(heights):
+    rows, cols = len(heights), len(heights[0])
+
+    def climb(r, c, seen):
+        seen.add((r, c))
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nr, nc = r + dr, c + dc
+            if (0 <= nr < rows and 0 <= nc < cols and (nr, nc) not in seen
+                    and heights[nr][nc] >= heights[r][c]):
+                climb(nr, nc, seen)
+
+    pacific, atlantic = set(), set()
+    for r in range(rows):
+        climb(r, 0, pacific)
+        climb(r, cols - 1, atlantic)
+    for c in range(cols):
+        climb(0, c, pacific)
+        climb(rows - 1, c, atlantic)
+    return [list(cell) for cell in sorted(pacific & atlantic)]
+END
+ROWS Cell (height) | Reached from the Pacific | Reached from the Atlantic | Answer
+| (0, 0) = 1 | yes, top edge | no | no
+| (0, 2) = 3 | yes, top edge | yes, right edge | yes
+| (1, 1) = 9 | yes, uphill from 8 | yes, uphill from 4 | yes
+| (2, 0) = 7 | yes, left edge | yes, bottom edge | yes
+TEST pacific_atlantic([[1, 2, 3], [8, 9, 4], [7, 6, 5]]) == [[0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+TEST pacific_atlantic([[1]]) == [[0, 0]]
+TIME O(m · n) | Each cell is visited at most once per ocean
+SPACE O(m · n) | The two sets
+WATCH You walk uphill, so the condition is `>=`. Water also flows between equal heights.
+
+### surrounded-regions | Surrounded Regions | 150
+EX [X X X X / X O O X / X X O X / X O X X] -> the middle O's become X; the O on the bottom edge stays
+IDEA It is hard to prove that a region is surrounded. It is easy to find the safe ones: every O connected to the border. Mark those first, then flip the rest.
+BRUTE For each region, check whether it touches the border, then flip it. More bookkeeping.
+- From every O on the border, DFS and mark connected O's as "S" (safe).
+- Scan the board. Every O that is left is surrounded: change it to X.
+- Change every S back to O.
+DIAG grid | X X X X / X O O X / X X O X / X O X X | hi=3:1; alt=1:1,1:2,2:2 | The highlighted O touches the border and is safe. The other three are captured
+CODE
+def solve(board):
+    rows, cols = len(board), len(board[0])
+
+    def keep(r, c):
+        if not (0 <= r < rows and 0 <= c < cols) or board[r][c] != "O":
+            return
+        board[r][c] = "S"
+        keep(r + 1, c)
+        keep(r - 1, c)
+        keep(r, c + 1)
+        keep(r, c - 1)
+
+    for r in range(rows):
+        keep(r, 0)
+        keep(r, cols - 1)
+    for c in range(cols):
+        keep(0, c)
+        keep(rows - 1, c)
+    flip = {"O": "X", "S": "O", "X": "X"}
+    for r in range(rows):
+        for c in range(cols):
+            board[r][c] = flip[board[r][c]]
+END
+ROWS Step | Row 0 | Row 1 | Row 2 | Row 3
+| Start | XXXX | XOOX | XXOX | XOXX
+| Mark safe | XXXX | XOOX | XXOX | XSXX
+| Flip | XXXX | XXXX | XXXX | XOXX
+TEST ["".join(r) for r in mut(solve, [list("XXXX"), list("XOOX"), list("XXOX"), list("XOXX")])] == ["XXXX", "XXXX", "XXXX", "XOXX"]
+TEST mut(solve, [["O"]]) == [["O"]]
+TIME O(m · n) | Each cell is visited a few times
+SPACE O(m · n) | Recursion depth in the worst case
+WATCH Start from the border, not from the middle.
+
+### rotting-oranges | Rotting Oranges | 150 | Rotting Oranges (Queue BFS)
+EX grid = [2 1 1 / 1 1 0 / 0 1 1] -> 4 minutes
+IDEA All rotten oranges spread at the same time. Put them all in the queue at the start; each BFS round is one minute.
+BRUTE Scan the whole grid every minute: O((m · n)²).
+- Collect all rotten oranges and count the fresh ones.
+- Each minute, process everything that is in the queue now.
+- Rot the fresh neighbours, reduce the count, and add them to the queue.
+- At the end, if fresh oranges are left, return -1.
+DIAG grid | 0 1 2 / 1 2 - / - 3 4 | hi=0:0 | The minute at which each orange rots. The last one takes 4
+CODE
+from collections import deque
+
+def oranges_rotting(grid):
+    rows, cols = len(grid), len(grid[0])
+    queue, fresh = deque(), 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 2:
+                queue.append((r, c))
+            elif grid[r][c] == 1:
+                fresh += 1
+    minutes = 0
+    while queue and fresh:
+        minutes += 1
+        for _ in range(len(queue)):            # one minute
+            r, c = queue.popleft()
+            for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 1:
+                    grid[nr][nc] = 2
+                    fresh -= 1
+                    queue.append((nr, nc))
+    return -1 if fresh else minutes
+END
+RUN oranges_rotting([[2, 1, 1], [1, 1, 0], [0, 1, 1]]) == 4
+TRACE minutes += 1 | Minutes passed=minutes | Newly rotten=queue | Fresh left=fresh
+TEST oranges_rotting([[2, 1, 1], [0, 1, 1], [1, 0, 1]]) == -1
+TEST oranges_rotting([[0, 2]]) == 0
+TIME O(m · n) | Each orange rots once
+SPACE O(m · n) | The queue
+WATCH Loop while `queue and fresh`. Without `fresh`, you count one minute too many.
+
+### walls-and-gates | Walls and Gates | 150
+EX rooms with INF, walls (-1) and gates (0) -> each room holds the distance to its nearest gate
+IDEA Do not search from every room. Start from all gates together: the first time BFS reaches a room is by the shortest way.
+BRUTE A BFS from each empty room: O((m · n)²).
+- Put every gate in the queue.
+- Take a cell. Any neighbour that is still INF gets `distance + 1`.
+- Add that neighbour to the queue.
+- Rooms that are never reached stay INF.
+DIAG grid | 3 -1 0 1 / 2 2 1 -1 / 1 -1 2 -1 / 0 -1 3 4 | hi=0:2,3:0 | Distances spread out from the two gates (highlighted). -1 is a wall
+CODE
+from collections import deque
+
+INF = 2147483647
+
+def walls_and_gates(rooms):
+    rows, cols = len(rooms), len(rooms[0])
+    queue = deque((r, c) for r in range(rows) for c in range(cols) if rooms[r][c] == 0)
+    while queue:
+        r, c = queue.popleft()
+        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= nr < rows and 0 <= nc < cols and rooms[nr][nc] == INF:
+                rooms[nr][nc] = rooms[r][c] + 1
+                queue.append((nr, nc))
+END
+RUN mut(walls_and_gates, [[INF, -1, 0], [INF, INF, INF]]) == [[4, -1, 0], [3, 2, 1]]
+TRACE for nr, nc in | Take cell=(r, c) | Distance=rooms[r][c] | Waiting=queue
+TEST mut(walls_and_gates, [[INF, -1, 0, INF], [INF, INF, INF, -1], [INF, -1, INF, -1], [0, -1, INF, INF]]) == [[3, -1, 0, 1], [2, 2, 1, -1], [1, -1, 2, -1], [0, -1, 3, 4]]
+TEST mut(walls_and_gates, [[INF]]) == [[INF]]
+TIME O(m · n) | Each room is filled once
+SPACE O(m · n) | The queue
+WATCH Changing only INF cells does two jobs: it skips walls, and it stops you from visiting a room twice.
+
+### course-schedule | Course Schedule | 75
+EX 2 courses, [[1, 0], [0, 1]] -> False (each needs the other)
+IDEA You can finish every course unless there is a cycle. Keep taking courses that have no open prerequisites; if some are left at the end, they are stuck in a cycle.
+BRUTE From each course, follow the prerequisites and look for a loop: O(V · (V + E)).
+- Count how many prerequisites each course has (its in-degree).
+- Put the courses with 0 in a queue.
+- Take a course and reduce the count of the courses that depend on it. A count of 0 joins the queue.
+- If you took every course, return True.
+DIAG graph | 0>1 0>2 1>3 2>3 | hi=0 | An arrow means "comes before". Only course 0 has no prerequisites
+CODE
+from collections import defaultdict, deque
+
+def can_finish(n, prerequisites):
+    unlocks = defaultdict(list)
+    need = [0] * n                        # open prerequisites
+    for course, before in prerequisites:
+        unlocks[before].append(course)
+        need[course] += 1
+    queue = deque(c for c in range(n) if need[c] == 0)
+    taken = 0
+    while queue:
+        c = queue.popleft()
+        taken += 1
+        for nxt in unlocks[c]:
+            need[nxt] -= 1
+            if need[nxt] == 0:
+                queue.append(nxt)
+    return taken == n
+END
+RUN can_finish(4, [[1, 0], [2, 0], [3, 1], [3, 2]]) == True
+TRACE taken += 1 | Take course=c | need before=need | Waiting=queue
+TEST can_finish(2, [[1, 0], [0, 1]]) == False
+TEST can_finish(1, []) == True
+TIME O(V + E) | Each course and each rule once
+SPACE O(V + E) | The graph
+WATCH Read the pair carefully: `[a, b]` means b comes before a.
+
+### course-schedule-ii | Course Schedule II | 150
+EX 4 courses, [[1, 0], [2, 0], [3, 1], [3, 2]] -> [0, 1, 2, 3]
+IDEA The same as Course Schedule, but write down the order in which you take the courses. That order is a topological sort.
+BRUTE Again and again, scan for a course whose prerequisites are done: O(V · E).
+- Count the open prerequisites of each course.
+- Start with the courses that need nothing.
+- Take a course, add it to the order and unlock the next ones.
+- If some courses were never taken, there is a cycle: return [].
+DIAG flow | 0 > 1 > 2 > 3 | | One valid order. 0, 2, 1, 3 is valid too
+CODE
+from collections import defaultdict, deque
+
+def find_order(n, prerequisites):
+    unlocks = defaultdict(list)
+    need = [0] * n
+    for course, before in prerequisites:
+        unlocks[before].append(course)
+        need[course] += 1
+    queue = deque(c for c in range(n) if need[c] == 0)
+    order = []
+    while queue:
+        c = queue.popleft()
+        order.append(c)
+        for nxt in unlocks[c]:
+            need[nxt] -= 1
+            if need[nxt] == 0:
+                queue.append(nxt)
+    return order if len(order) == n else []
+END
+RUN find_order(4, [[1, 0], [2, 0], [3, 1], [3, 2]]) == [0, 1, 2, 3]
+TRACE >order.append(c) | Take=c | order=order | Unlocks=unlocks[c]
+TEST find_order(2, [[1, 0], [0, 1]]) == []
+TIME O(V + E) | Each course and each rule once
+SPACE O(V + E) | The graph
+WATCH Return an empty list if there is a cycle, not a partial order.
+
+### redundant-connection | Redundant Connection | 150
+EX edges = [[1, 2], [1, 3], [2, 3]] -> [2, 3]
+IDEA Add the edges one by one. If both ends are already connected, the new edge closes a loop, so it is the extra one. Union-find answers "already connected?" very fast.
+BRUTE Before adding each edge, run a DFS to see if the ends are connected: O(n²).
+- At the start, every node is its own group.
+- `find(x)` follows the parents up to the leader of the group.
+- For each edge, find both leaders.
+- Same leader: return this edge. Different: join the two groups.
+DIAG graph | 1-2 1-3 2-3:extra | pos=1:0:0,2:1:0,3:0.5:1; hi=2,3 | After the first two edges, 2 and 3 are already in one group
+CODE
+def find_redundant_connection(edges):
+    parent = list(range(len(edges) + 1))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]    # shorten the path
+            x = parent[x]
+        return x
+
+    for a, b in edges:
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return [a, b]                    # already connected
+        parent[ra] = rb
+END
+RUN find_redundant_connection([[1, 2], [1, 3], [2, 3]]) == [2, 3]
+TRACE if ra == rb | Edge=(a, b) | Leader of a=ra | Leader of b=rb | Same group?=ra == rb
+TEST find_redundant_connection([[1, 2], [2, 3], [3, 4], [1, 4], [1, 5]]) == [1, 4]
+TIME O(n · α(n)) | Almost O(1) per edge when you also join by size
+SPACE O(n) | The parent list
+WATCH Join the leaders (`parent[ra] = rb`), not the nodes themselves.
+
+### number-of-connected-components-in-an-undirected-graph | Number of Connected Components in an Undirected Graph | 75 | Number of Connected Components
+EX n = 5, edges = [[0, 1], [1, 2], [3, 4]] -> 2
+IDEA Start with n separate groups. Each edge that joins two different groups makes the number of groups one smaller.
+BRUTE DFS from every unvisited node and count the starts. It has the same speed, O(V + E).
+- Give every node its own group and set `groups = n`.
+- For each edge, find the leaders of both ends.
+- If they differ, join them and subtract 1.
+- Return the number of groups.
+DIAG graph | 0-1 1-2 3-4 | hi=0,1,2; pos=0:0:0,1:1:0,2:2:0,3:0:1,4:1:1 | Two groups: {0, 1, 2} and {3, 4}
+CODE
+def count_components(n, edges):
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    groups = n
+    for a, b in edges:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+            groups -= 1
+    return groups
+END
+RUN count_components(5, [[0, 1], [1, 2], [3, 4]]) == 2
+TRACE if ra != rb | Edge=(a, b) | Leaders=(ra, rb) | Join?=ra != rb | Groups before=groups
+TEST count_components(3, []) == 3
+TEST count_components(3, [[0, 1], [1, 2], [0, 2]]) == 1
+TIME O(V + E · α(V)) | Union-find is almost O(1) per edge
+SPACE O(V) | The parent list
+WATCH Nodes without edges also count as components.
+WATCH "Number of Provinces" is the same idea, but its input is a matrix. Each 1 at `m[i][j]` is an edge between i and j.
+
+### graph-valid-tree | Graph Valid Tree | 75
+EX n = 5, edges = [[0, 1], [0, 2], [0, 3], [1, 4]] -> True
+IDEA A tree is connected and has no cycle. With n nodes, that means exactly n - 1 edges, and no edge may close a loop.
+BRUTE DFS with a parent check for cycles, then check that every node was visited. The same speed.
+- If there are not exactly n - 1 edges, return False.
+- Join the ends of each edge with union-find.
+- If both ends are already in one group, there is a cycle: return False.
+- Otherwise it is a tree.
+DIAG graph | 0-1 0-2 0-3 1-4 | hi=0 | 5 nodes, 4 edges and no loop: a valid tree
+CODE
+def valid_tree(n, edges):
+    if len(edges) != n - 1:
+        return False
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for a, b in edges:
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return False                # this edge closes a loop
+        parent[ra] = rb
+    return True
+END
+RUN valid_tree(5, [[0, 1], [0, 2], [0, 3], [1, 4]]) == True
+TRACE if ra == rb | Edge=(a, b) | Leaders=(ra, rb) | Loop?=ra == rb
+TEST valid_tree(4, [[0, 1], [1, 2], [2, 0]]) == False
+TEST valid_tree(1, []) == True
+TIME O(n · α(n)) | One union per edge
+SPACE O(n) | The parent list
+WATCH n - 1 edges alone is not enough: a triangle plus a lonely node has 4 nodes and 3 edges.
+
+### word-ladder | Word Ladder | 150
+EX hit -> cog using [hot, dot, dog, lot, log, cog] -> 5 (hit, hot, dot, dog, cog)
+IDEA Words are nodes, and words that differ in one letter are neighbours. The shortest chain is a shortest path, so use BFS.
+BRUTE Compare every pair of words to build the edges: O(n² · L). Too slow for long lists.
+- Put the word list in a set. If the end word is missing, return 0.
+- BFS from the start word, one level at a time.
+- For each word, change each position to every letter a-z.
+- If the new word is in the set, remove it from the set and add it to the queue.
+DIAG graph | hit>hot hot>dot hot>lot dot>dog lot>log dog>cog log>cog | hi=hit,hot,dot,dog,cog | BFS reaches cog on level 5
+CODE
+from collections import deque
+
+def ladder_length(begin, end, words):
+    left = set(words)                      # words not used yet
+    if end not in left:
+        return 0
+    queue, steps = deque([begin]), 1
+    while queue:
+        for _ in range(len(queue)):
+            word = queue.popleft()
+            if word == end:
+                return steps
+            for i in range(len(word)):
+                for ch in "abcdefghijklmnopqrstuvwxyz":
+                    new = word[:i] + ch + word[i + 1:]
+                    if new in left:
+                        left.remove(new)   # visited
+                        queue.append(new)
+        steps += 1
+    return 0
+END
+RUN ladder_length("hit", "cog", ["hot", "dot", "dog", "lot", "log", "cog"]) == 5
+TRACE if word == end | Level=steps | word=word | Waiting=queue | Unused words=left
+TEST ladder_length("hit", "cog", ["hot", "dot"]) == 0
+TIME O(n · L² · 26) | n words of length L; building each new word costs L
+SPACE O(n · L) | The set and the queue
+WATCH The answer counts words, not changes, so start at 1.
+WATCH Remove a word when you add it to the queue, not when you take it out.

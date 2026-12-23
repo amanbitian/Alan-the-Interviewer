@@ -1,0 +1,194 @@
+## Intervals
+WHAT An interval is a pair [start, end]. Sort the intervals, and any overlap is always between neighbours. Then one pass solves most questions.
+- Meetings, bookings, ranges or time slots.
+- Two intervals a and b overlap when `a.start < b.end` and `b.start < a.end`.
+- Ask whether touching ends, such as [1, 2] and [2, 3], count as an overlap.
+DIAG intervals | 1-4:A 3-6*:B 8-10:C | | A and B overlap from 3 to 4. C is separate
+ROWS Goal | Sort by | Then
+| Merge | Start | Extend the last interval
+| Keep as many as possible | End | Take it if it starts after the last end
+| Count rooms | Start, plus a min-heap of ends | Reuse the room that is free first
+CODE
+def overlaps(a, b):
+    return a[0] < b[1] and b[0] < a[1]
+END
+
+### insert-interval | Insert Interval | 75
+EX [[1, 3], [6, 9]], new = [2, 5] -> [[1, 5], [6, 9]]
+IDEA The list is already sorted, so there are three parts: intervals before the new one, intervals that overlap it, and intervals after it.
+BRUTE Add the new interval, sort, and merge everything: O(n log n).
+- Copy all intervals that end before the new one starts.
+- While an interval starts before the new one ends, merge it: smallest start, largest end.
+- Add the merged interval.
+- Copy the rest.
+DIAG intervals | 1-3:1–3 6-9:6–9 2-5*:new | | The new interval overlaps only [1, 3]
+CODE
+def insert(intervals, new):
+    out = []
+    i, n = 0, len(intervals)
+    while i < n and intervals[i][1] < new[0]:       # before
+        out.append(intervals[i])
+        i += 1
+    while i < n and intervals[i][0] <= new[1]:      # overlap
+        new = [min(new[0], intervals[i][0]), max(new[1], intervals[i][1])]
+        i += 1
+    out.append(new)
+    return out + intervals[i:]                      # after
+END
+ROWS Interval (new = [4, 8]) | Where it is | new / out
+| [1, 2] | before | out = [[1, 2]]
+| [3, 5] | overlaps | new = [3, 8]
+| [6, 7] | overlaps | new = [3, 8]
+| [8, 10] | overlaps (touches) | new = [3, 10]
+| [12, 16] | after | out = [[1, 2], [3, 10], [12, 16]]
+TEST insert([[1, 3], [6, 9]], [2, 5]) == [[1, 5], [6, 9]]
+TEST insert([[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]], [4, 8]) == [[1, 2], [3, 10], [12, 16]]
+TEST insert([], [5, 7]) == [[5, 7]]
+TIME O(n) | One pass, no sorting needed
+SPACE O(n) | The output
+WATCH Touching intervals are merged here, so the second loop uses `<=`.
+
+### merge-intervals | Merge Intervals | 75
+EX [[1, 3], [2, 6], [8, 10]] -> [[1, 6], [8, 10]]
+IDEA After sorting by start, an interval can only overlap the last one in your result. Either extend that one or start a new one.
+BRUTE Compare every pair again and again until nothing changes: O(n²) or worse.
+- Sort by start.
+- If the interval starts after the last end, add it to the result.
+- Otherwise it overlaps: the last end becomes the larger of the two ends.
+DIAG intervals | 1-3 2-6 8-10 | | Before
+DIAG intervals | 1-6* 8-10 | | After
+CODE
+def merge(intervals):
+    intervals.sort()
+    out = [intervals[0][:]]
+    for start, end in intervals[1:]:
+        if start <= out[-1][1]:                    # overlap
+            out[-1][1] = max(out[-1][1], end)
+        else:
+            out.append([start, end])
+    return out
+END
+RUN merge([[1, 3], [2, 6], [8, 10], [9, 12]]) == [[1, 6], [8, 12]]
+TRACE if start <= out[-1][1] | Interval=[start, end] | Last in result=out[-1] | Overlap?=start <= out[-1][1]
+TEST merge([[1, 4], [4, 5]]) == [[1, 5]]
+TEST merge([[1, 4], [2, 3]]) == [[1, 4]]
+TIME O(n log n) | Sorting
+SPACE O(n) | The output
+WATCH Use `max` for the end. In [1, 4] and [2, 3], the second interval ends earlier.
+
+### non-overlapping-intervals | Non-overlapping Intervals | 75
+EX [[1, 2], [2, 3], [3, 4], [1, 3]] -> 1 (remove [1, 3])
+IDEA Removing the fewest means keeping the most. Always keep the interval that ends first, because it leaves the most room for the others.
+BRUTE Try every subset: O(2ⁿ).
+- Sort by end.
+- If the interval starts at or after the last kept end, keep it.
+- Otherwise it overlaps: count one removal.
+DIAG intervals | 1-2* 1-3 2-3* 3-4* | | Kept intervals are highlighted. [1, 3] is removed
+CODE
+def erase_overlap_intervals(intervals):
+    intervals.sort(key=lambda x: x[1])      # by end
+    removed = 0
+    last_end = float("-inf")
+    for start, end in intervals:
+        if start >= last_end:
+            last_end = end                  # keep it
+        else:
+            removed += 1
+    return removed
+END
+RUN erase_overlap_intervals([[1, 2], [2, 3], [3, 4], [1, 3]]) == 1
+TRACE if start >= last_end | Interval=[start, end] | last_end=last_end | Keep?=start >= last_end
+TEST erase_overlap_intervals([[1, 2], [1, 2], [1, 2]]) == 2
+TEST erase_overlap_intervals([[1, 100], [2, 3], [4, 5]]) == 1
+TIME O(n log n) | Sorting
+SPACE O(1) | Apart from the sort
+WATCH Sorting by start and keeping the first one fails: [1, 100] would remove everything else.
+WATCH Touching intervals do not overlap here, so use `>=`.
+
+### meeting-rooms | Meeting Rooms | 75 | Meeting Rooms (Attend All)
+EX [[0, 30], [5, 10], [15, 20]] -> False
+IDEA Sort the meetings by start time. If any two meetings overlap, then two neighbours overlap too, so compare only neighbours.
+BRUTE Compare every pair: O(n²).
+- Sort by start.
+- For each neighbouring pair, check whether the next one starts before the previous one ends.
+- If so, return False.
+DIAG intervals | 0-30:0–30 5-10*:5–10 15-20*:15–20 | | The long meeting overlaps both of the others
+CODE
+def can_attend_meetings(meetings):
+    meetings.sort()
+    for a, b in zip(meetings, meetings[1:]):
+        if b[0] < a[1]:              # b starts before a ends
+            return False
+    return True
+END
+RUN can_attend_meetings([[7, 10], [2, 4], [10, 11]]) == True
+TRACE if b[0] < a[1] | Previous=a | Next=b | Clash?=b[0] < a[1]
+TEST can_attend_meetings([[0, 30], [5, 10], [15, 20]]) == False
+TEST can_attend_meetings([]) == True
+TIME O(n log n) | Sorting
+SPACE O(1) | Apart from the sort
+WATCH A meeting that starts exactly when another ends is fine, so use `<`.
+
+### meeting-rooms-ii | Meeting Rooms II | 75
+EX [[0, 30], [5, 10], [15, 20]] -> 2
+IDEA Handle the meetings by start time. If the room that becomes free first is already free, reuse it. If not, you need a new room.
+BRUTE For each meeting, count how many others are running when it starts: O(n²).
+- Sort by start.
+- Keep a min-heap with the end times of the rooms in use.
+- If the smallest end time is at or before this start, pop it (reuse the room).
+- Push this meeting's end time. The largest heap size is the answer.
+DIAG intervals | 0-30*:Room_1 5-10:Room_2 15-20:Room_2 | | The third meeting reuses room 2
+CODE
+import heapq
+
+def min_meeting_rooms(meetings):
+    meetings.sort()
+    ends = []                               # end times of rooms in use
+    for start, end in meetings:
+        if ends and ends[0] <= start:
+            heapq.heappop(ends)             # this room is free
+        heapq.heappush(ends, end)
+    return len(ends)
+END
+RUN min_meeting_rooms([[0, 30], [5, 10], [15, 20]]) == 2
+TRACE >heapq.heappush(ends, end) | Meeting=[start, end] | Room end times=sorted(ends) | Rooms=len(ends)
+TEST min_meeting_rooms([[7, 10], [2, 4]]) == 1
+TEST min_meeting_rooms([]) == 0
+TIME O(n log n) | Sorting and heap operations
+SPACE O(n) | The heap
+WATCH Each step pops at most one room, so the heap never shrinks. That is why its final size is the maximum.
+
+### minimum-interval-to-include-each-query | Minimum Interval to Include Each Query | 150
+EX intervals = [[1, 4], [2, 4], [3, 6], [4, 4]], queries = [2, 3, 4, 5] -> [3, 3, 1, 4]
+IDEA Answer the queries from small to large. As the query grows, intervals only start (add them to a heap) or end (remove them). The smallest one that is still open sits on top.
+BRUTE For each query, check every interval: O(n · q).
+- Sort the intervals by start, and go through the queries in sorted order.
+- Push every interval that starts at or before the query as `(size, end)`.
+- Pop from the top while that interval ends before the query.
+- The top is the smallest interval that contains the query. If the heap is empty, the answer is -1.
+DIAG intervals | 1-4 2-4 3-6* 4-4 | | For query 5, only [3, 6] is still open: size 4
+CODE
+import heapq
+
+def min_interval(intervals, queries):
+    intervals.sort()
+    answer = {}
+    heap = []                                    # (size, end)
+    i = 0
+    for q in sorted(queries):
+        while i < len(intervals) and intervals[i][0] <= q:
+            l, r = intervals[i]
+            heapq.heappush(heap, (r - l + 1, r))
+            i += 1
+        while heap and heap[0][1] < q:           # already ended
+            heapq.heappop(heap)
+        answer[q] = heap[0][0] if heap else -1
+    return [answer[q] for q in queries]          # original order
+END
+RUN min_interval([[1, 4], [2, 4], [3, 6], [4, 4]], [2, 3, 4, 5]) == [3, 3, 1, 4]
+TRACE >answer[q] = heap[0][0] | Query=q | Heap (size, end)=sorted(heap) | Answer=answer[q]
+TEST min_interval([[2, 3], [2, 5], [1, 8], [20, 25]], [2, 19, 5, 22]) == [2, -1, 4, 6]
+TIME O(n log n + q log q) | Sorting, and each interval enters and leaves the heap once
+SPACE O(n + q) | The heap and the answers
+WATCH Return the answers in the original order of the queries.
+WATCH You only need to remove ended intervals from the top. Hidden ones do no harm.

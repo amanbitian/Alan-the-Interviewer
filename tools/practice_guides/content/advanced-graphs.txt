@@ -1,0 +1,240 @@
+## Weighted graphs
+WHAT When edges have different costs, plain BFS is not enough. Dijkstra always continues from the cheapest place reached so far, using a min-heap.
+- "Cheapest", "fastest" or "lowest effort" with weights: Dijkstra.
+- "At most k steps": Bellman-Ford, one round per step.
+- "Connect everything for the lowest total": minimum spanning tree.
+- "Find an order from rules": topological sort.
+DIAG graph | A>B:4 A>C:1 C>B:2 B>D:1 | hi=A,C,B,D; pos=A:0:0,C:1.2:0.9,B:2.4:0,D:3.6:0 | The best way to B is A → C → B with cost 3, not the direct edge with cost 4
+ROWS Algorithm | Use it when | Cost
+| BFS | All edges cost the same | O(V + E)
+| Dijkstra | Costs are 0 or more | O(E log V)
+| Bellman-Ford | Limited steps, or negative costs | O(k · E)
+| Prim | Connect all nodes cheaply | O(E log V)
+CODE
+import heapq
+
+def dijkstra(graph, start):          # graph[a] = [(b, cost), ...]
+    done = {}
+    heap = [(0, start)]
+    while heap:
+        dist, node = heapq.heappop(heap)
+        if node in done:
+            continue                 # an older, longer way
+        done[node] = dist            # final
+        for nxt, cost in graph[node]:
+            if nxt not in done:
+                heapq.heappush(heap, (dist + cost, nxt))
+    return done
+END
+
+### reconstruct-itinerary | Reconstruct Itinerary | 150
+EX [[JFK, KUL], [JFK, NRT], [NRT, JFK]] -> [JFK, NRT, JFK, KUL]
+IDEA Always fly to the alphabetically smallest airport. If you get stuck, that airport must be the end of the trip. So write an airport down only when it has no tickets left, and reverse the list at the end.
+BRUTE Try every order of the tickets with backtracking: exponential.
+- Sort the destinations of each airport.
+- From an airport, use up its smallest ticket and go there first.
+- When an airport has no tickets left, add it to the route.
+- Reverse the route.
+DIAG graph | JFK>KUL JFK>NRT NRT>JFK | hi=KUL; pos=JFK:1.2:0,KUL:2.4:0,NRT:0:0 | KUL comes first in the alphabet, but it is a dead end. So it goes last in the trip
+CODE
+from collections import defaultdict
+
+def find_itinerary(tickets):
+    flights = defaultdict(list)
+    for a, b in sorted(tickets, reverse=True):
+        flights[a].append(b)            # the smallest is at the end
+    route = []
+
+    def fly(airport):
+        while flights[airport]:
+            fly(flights[airport].pop()) # use the ticket
+        route.append(airport)           # stuck: nothing left here
+
+    fly("JFK")
+    return route[::-1]
+END
+RUN find_itinerary([["JFK", "KUL"], ["JFK", "NRT"], ["NRT", "JFK"]]) == ["JFK", "NRT", "JFK", "KUL"]
+TRACE >route.append(airport) | No tickets left at=airport | route (backwards)=route
+TEST find_itinerary([["MUC", "LHR"], ["JFK", "MUC"], ["SFO", "SJC"], ["LHR", "SFO"]]) == ["JFK", "MUC", "LHR", "SFO", "SJC"]
+TIME O(E log E) | Sorting the tickets
+SPACE O(E) | Tickets and recursion
+WATCH Add the airport after the loop, not before. This order is what handles the dead ends.
+WATCH Two tickets can be the same, so use a list and not a set.
+
+### min-cost-to-connect-all-points | Min Cost to Connect All Points | 150
+EX points = [[0, 0], [2, 2], [3, 10], [5, 2], [7, 0]] -> 20
+IDEA Grow one connected group. At each step, add the outside point that is cheapest to reach from the group. This is Prim's algorithm.
+BRUTE Try all ways to connect the points. The number of trees is far too large.
+- Start with point 0. For every point, keep the cheapest distance to the group.
+- Pick the outside point with the smallest distance and add its cost.
+- Use the new point to improve the distances of the others.
+- Repeat until all the points are inside.
+DIAG graph | A-B:4 B-D:3 D-E:4 B-C:9 | pos=A:0:1,B:1.2:1,D:2.4:1,E:3.6:1,C:1.2:0; hi=A | A(0,0), B(2,2), C(3,10), D(5,2), E(7,0). Total 4 + 3 + 4 + 9 = 20
+CODE
+def min_cost_connect_points(points):
+    n = len(points)
+    dist = [float("inf")] * n        # cheapest way into the group
+    dist[0] = 0
+    inside = [False] * n
+    total = 0
+    for _ in range(n):
+        i = min((j for j in range(n) if not inside[j]), key=lambda j: dist[j])
+        inside[i] = True
+        total += dist[i]
+        x, y = points[i]
+        for j, (a, b) in enumerate(points):
+            if not inside[j]:
+                dist[j] = min(dist[j], abs(x - a) + abs(y - b))
+    return total
+END
+RUN min_cost_connect_points([[0, 0], [2, 2], [3, 10], [5, 2], [7, 0]]) == 20
+TRACE x, y = points[i] | Add point=points[i] | Cost=dist[i] | total=total
+TEST min_cost_connect_points([[0, 0]]) == 0
+TIME O(n²) | Every pair is looked at once. That is ideal when all points can connect
+SPACE O(n) | Two lists
+WATCH `dist` is the distance to the group, not to the starting point. That is the difference from Dijkstra.
+
+### network-delay-time | Network Delay Time | 150
+EX times = [[2, 1, 1], [2, 3, 1], [3, 4, 1]], n = 4, k = 2 -> 2
+IDEA The signal reaches every node by its shortest path. Find all shortest distances with Dijkstra; the answer is the largest one.
+BRUTE Bellman-Ford: relax all edges n - 1 times, O(V · E).
+- Build a graph: node -> list of (neighbour, time).
+- Pop the node with the smallest time from the heap.
+- The first time a node is popped, its time is final.
+- If every node was reached, return the largest time. Otherwise return -1.
+DIAG graph | 2>1:1 2>3:1 3>4:1 | hi=2 | The signal starts at 2, reaches 1 and 3 at time 1, and 4 at time 2
+CODE
+import heapq
+from collections import defaultdict
+
+def network_delay_time(times, n, k):
+    graph = defaultdict(list)
+    for a, b, t in times:
+        graph[a].append((b, t))
+    done = {}
+    heap = [(0, k)]
+    while heap:
+        time, node = heapq.heappop(heap)
+        if node in done:
+            continue
+        done[node] = time
+        for nxt, t in graph[node]:
+            if nxt not in done:
+                heapq.heappush(heap, (time + t, nxt))
+    return max(done.values()) if len(done) == n else -1
+END
+RUN network_delay_time([[2, 1, 1], [2, 3, 1], [3, 4, 1]], 4, 2) == 2
+TRACE >done[node] = time | node=node | time=time | Final times=done | Heap=sorted(heap)
+TEST network_delay_time([[1, 2, 1]], 2, 2) == -1
+TEST network_delay_time([[1, 2, 5], [1, 3, 1], [3, 2, 1]], 3, 1) == 2
+TIME O(E log V) | One heap operation per edge
+SPACE O(V + E) | The graph and the heap
+WATCH A node can be in the heap several times. Skip it if it is already done.
+
+### swim-in-rising-water | Swim in Rising Water | 150
+EX grid = [0 2 / 1 3] -> 3
+IDEA The cost of a path is its highest cell, because you must wait for the water to reach it. Use Dijkstra with `max` instead of `+`.
+BRUTE For each time t, run a DFS to test whether you can get through: O(n⁴). Binary search on t makes it O(n² log n).
+- Start with the top-left cell in the heap.
+- Pop the cell with the lowest path cost.
+- If it is the bottom-right cell, return the cost.
+- For each new neighbour, push `max(cost, its height)`.
+DIAG grid | 0 1 2 / 8 7 3 / 6 5 4 | hi=0:0,0:1,0:2,1:2,2:2 | The path 0 → 1 → 2 → 3 → 4 has a highest cell of 4, so the answer is 4
+CODE
+import heapq
+
+def swim_in_water(grid):
+    n = len(grid)
+    heap = [(grid[0][0], 0, 0)]          # (highest so far, row, col)
+    seen = {(0, 0)}
+    while heap:
+        cost, r, c = heapq.heappop(heap)
+        if r == c == n - 1:
+            return cost
+        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= nr < n and 0 <= nc < n and (nr, nc) not in seen:
+                seen.add((nr, nc))
+                heapq.heappush(heap, (max(cost, grid[nr][nc]), nr, nc))
+END
+RUN swim_in_water([[0, 1, 2], [8, 7, 3], [6, 5, 4]]) == 4
+TRACE if r == c == n - 1 | Pop cell=(r, c) | Time needed=cost | Heap (time, row, col)=sorted(heap)
+TEST swim_in_water([[0, 2], [1, 3]]) == 3
+TEST swim_in_water([[0]]) == 0
+TIME O(n² log n) | Each cell enters the heap once
+SPACE O(n²) | The heap and the seen set
+WATCH Do not add the heights. You only wait for the highest one.
+
+### alien-dictionary | Alien Dictionary | 75
+EX ["wrt", "wrf", "er", "ett", "rftt"] -> "wertf"
+IDEA Compare each word with the next one. The first position where they differ gives you one rule: this letter comes before that one. Then sort the letters by the rules (topological sort).
+BRUTE Try every order of the letters: O(26!).
+- Create a node for every letter.
+- For each pair of neighbouring words, find the first different letter and add one edge.
+- If the longer word comes first and starts with the shorter one, the input is invalid.
+- Take letters with no open rules one by one. If some are left, there is a cycle: return "".
+DIAG graph | w>e e>r r>t t>f | hi=w | wrt/wrf: t→f. wrf/er: w→e. er/ett: r→t. ett/rftt: e→r
+CODE
+from collections import deque
+
+def alien_order(words):
+    after = {ch: set() for w in words for ch in w}
+    need = {ch: 0 for ch in after}
+    for a, b in zip(words, words[1:]):
+        for x, y in zip(a, b):
+            if x != y:
+                if y not in after[x]:
+                    after[x].add(y)
+                    need[y] += 1
+                break                    # only the first difference counts
+        else:
+            if len(a) > len(b):          # "abc" before "ab"
+                return ""
+    queue = deque(ch for ch in need if need[ch] == 0)
+    order = []
+    while queue:
+        ch = queue.popleft()
+        order.append(ch)
+        for nxt in after[ch]:
+            need[nxt] -= 1
+            if need[nxt] == 0:
+                queue.append(nxt)
+    return "".join(order) if len(order) == len(need) else ""
+END
+RUN alien_order(["wrt", "wrf", "er", "ett", "rftt"]) == "wertf"
+TRACE >order.append(ch) | Take=ch | Order so far="".join(order) | It unlocks=after[ch]
+TEST alien_order(["z", "x", "z"]) == ""
+TEST alien_order(["abc", "ab"]) == ""
+TEST alien_order(["z"]) == "z"
+TIME O(C) | C is the total number of letters in all the words
+SPACE O(1) | At most 26 letters and 26² rules
+WATCH Stop at the first difference. The letters after it tell you nothing.
+WATCH Do not count the same rule twice, or a letter never becomes free.
+
+### cheapest-flights-within-k-stops | Cheapest Flights Within K Stops | 150
+EX flights 0→1 (100), 1→2 (100), 0→2 (500), from 0 to 2, k = 1 -> 200
+IDEA k stops means at most k + 1 flights. Do k + 1 rounds. In each round, every known price may be extended by one more flight.
+BRUTE DFS over all routes with at most k stops: exponential.
+- Set the price of the start to 0 and all others to ∞.
+- In each round, copy the prices first.
+- For each flight, see if (old price of the start + cost) is cheaper.
+- After k + 1 rounds, read the price of the destination.
+DIAG graph | 0>1:100 1>2:100 0>2:500 | pos=0:0:0,1:1.5:0.9,2:3:0; hi=0,2 | With 0 stops the price is 500. With 1 stop it is 200
+CODE
+def find_cheapest_price(n, flights, src, dst, k):
+    price = [float("inf")] * n
+    price[src] = 0
+    for _ in range(k + 1):                # one more flight per round
+        new = price[:]                    # do not mix rounds
+        for a, b, cost in flights:
+            new[b] = min(new[b], price[a] + cost)
+        price = new
+    return price[dst] if price[dst] < float("inf") else -1
+END
+RUN find_cheapest_price(3, [[0, 1, 100], [1, 2, 100], [0, 2, 500]], 0, 2, 1) == 200
+TRACE >price = new | Prices after this round=price
+TEST find_cheapest_price(3, [[0, 1, 100], [1, 2, 100], [0, 2, 500]], 0, 2, 0) == 500
+TEST find_cheapest_price(2, [], 0, 1, 1) == -1
+TIME O(k · E) | Every flight in every round
+SPACE O(n) | Two price lists
+WATCH Read from the old copy. If you read from `new`, one round can use two flights.
+WATCH Plain Dijkstra fails here: a cheap route with too many stops can hide a valid one.

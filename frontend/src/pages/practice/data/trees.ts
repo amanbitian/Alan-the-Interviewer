@@ -26,6 +26,9 @@ const rows: Row[] = [
   ['Delete Node in a BST', 'M', 'BST', 'Amazon,Microsoft,Google', 'Delete a key from a BST, keeping it a valid BST.', 'Replace a two-child node with its inorder successor.'],
   ['Count Complete Tree Nodes', 'M', 'Binary search,Tree', 'Amazon,Google,Microsoft', 'Count the nodes of a complete binary tree in less than O(n).'],
   ['Vertical Order Traversal', 'H', 'BFS,Hash map', 'Amazon,Facebook,Google,Microsoft', 'Return nodes grouped by column from left to right, top to bottom within a column.'],
+  ['Count Good Nodes in Binary Tree', 'M', 'DFS,Path max', 'Microsoft,Amazon,Facebook', 'A node is good if no node on the path from the root to it has a larger value. Count the good nodes.', 'Carry the largest value seen so far down the path.'],
+  ['Implement Trie (Prefix Tree)', 'M', 'Trie,Design', 'Google,Amazon,Microsoft,Facebook', 'Build a class with insert(word), search(word) for whole words, and startsWith(prefix).', 'Each node holds a dict of children and an end-of-word flag.'],
+  ['Design Add and Search Words Data Structure', 'M', 'Trie,DFS', 'Facebook,Amazon,Google', 'Support addWord(word) and search(word), where a dot in the search word matches any single letter.', 'Use a trie; on a dot, try every child.'],
 ];
 
 const topic: PracticeTopic = {

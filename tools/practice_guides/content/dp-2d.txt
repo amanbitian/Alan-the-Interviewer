@@ -1,0 +1,360 @@
+## Dynamic programming with two variables
+WHAT Some problems need two numbers to describe where you are: a row and a column, a position in each of two strings, or an item and the room left. Save the answers in a table and fill it so that every cell you need is ready.
+- Two strings: `dp[i][j]` is about the first i letters and the first j letters.
+- A grid: `dp[r][c]` is about reaching that cell.
+- Items with a limit: `dp[i][room]`.
+DIAG grid | 1 1 1 / 1 2 3 / 1 3 6 | hi=2:2; alt=1:2,2:1 | A cell is built from its neighbours: 6 = 3 (above) + 3 (left)
+ROWS Type | State | Typical rule
+| Grid paths | dp[r][c] | above + left
+| Two strings, letters equal | dp[i][j] | Uses dp[i-1][j-1]
+| Two strings, letters differ | dp[i][j] | Best of dp[i-1][j] and dp[i][j-1]
+| Range of a list | dp[l][r] | Try every middle point
+CODE
+def lcs(a, b):
+    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[-1][-1]
+END
+
+### unique-paths | Unique Paths | 75
+EX m = 3, n = 4 -> 10 (moves: right or down)
+IDEA You enter a cell from above or from the left. So paths(cell) = paths(above) + paths(left).
+BRUTE Recursion that tries right and down: O(2^(m+n)).
+- The first row and the first column have only 1 path each.
+- Every other cell is the sum of the cell above and the cell on the left.
+- One row is enough: `row[c]` still holds the value from above when you add the left one.
+DIAG grid | 1 1 1 1 / 1 2 3 4 / 1 3 6 10 | hi=2:3; alt=1:3,2:2 | 10 = 4 (above) + 6 (left)
+CODE
+def unique_paths(m, n):
+    row = [1] * n
+    for _ in range(m - 1):
+        for c in range(1, n):
+            row[c] += row[c - 1]        # above + left
+    return row[-1]
+END
+RUN unique_paths(3, 4) == 10
+TRACE >row[c] += row[c - 1] | c=c | row=row
+TEST unique_paths(1, 5) == 1
+TEST unique_paths(3, 7) == 28
+TIME O(m · n) | Each cell once
+SPACE O(n) | One row
+WATCH There is also a formula: C(m + n - 2, m - 1). Mention it, but show the dp.
+
+### longest-common-subsequence | Longest Common Subsequence | 75 | Longest Common Subsequence of Two Strings
+EX "abcde", "ace" -> 3 ("ace")
+IDEA Compare the last letters. If they are equal, use them and shorten both strings. If not, drop the last letter of one string or the other and keep the better result.
+BRUTE Create every subsequence of one string and test it: O(2ⁿ).
+- `dp[i][j]` is the answer for the first i letters of a and the first j letters of b.
+- Row 0 and column 0 are 0 (an empty string).
+- Letters equal: diagonal value + 1.
+- Letters differ: the larger of the cell above and the cell on the left.
+DIAG grid | =dp | rows=-,a,b,c,d,e; cols=-,a,c,e; hi=1:1,3:2,5:3 | The highlighted cells are the matches a, c and e
+CODE
+def longest_common_subsequence(a, b):
+    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[-1][-1]
+END
+RUN longest_common_subsequence("abcde", "ace") == 3
+TRACE for j in range(1, len(b) + 1) | i=i | Letter of a=a[i - 1] | Row above=dp[i - 1]
+TEST longest_common_subsequence("abc", "def") == 0
+TIME O(m · n) | Each cell once
+SPACE O(m · n) | O(n) if you keep only two rows
+WATCH `dp[i]` belongs to letter `a[i - 1]`, because row 0 is the empty string.
+
+### best-time-to-buy-and-sell-stock-with-cooldown | Best Time to Buy and Sell Stock with Cooldown | 150
+EX prices = [1, 2, 3, 0, 2] -> 3 (buy, sell, rest, buy, sell)
+IDEA Each day you are in one of three states: you hold a share, you sold today, or you are free. Track the best profit for each state.
+BRUTE Try buy, sell and wait on each day: O(2ⁿ).
+- hold: keep holding, or buy today while you are free.
+- sold: sell the share you were holding.
+- free: stay free, or you sold yesterday and the cooldown is over.
+- The answer is the better of sold and free.
+DIAG graph | free>hold:buy hold>sold:sell sold>free:rest | pos=free:0:0,hold:1.8:0,sold:0.9:1.2; hi=hold | After selling you must pass through a rest day
+CODE
+def max_profit(prices):
+    hold, sold, free = float("-inf"), 0, 0
+    for p in prices:
+        hold, sold, free = (
+            max(hold, free - p),      # keep, or buy
+            hold + p,                 # sell today
+            max(free, sold),          # rest
+        )
+    return max(sold, free)
+END
+RUN max_profit([1, 2, 3, 0, 2]) == 3
+TRACE hold, sold, free = ( | Price today=p | hold before=hold | sold before=sold | free before=free
+TEST max_profit([1]) == 0
+TEST max_profit([5, 4, 3]) == 0
+TIME O(n) | One pass
+SPACE O(1) | Three variables
+WATCH Update all three at once. The right side must use yesterday's values.
+
+### coin-change-ii | Coin Change II | 150
+EX amount = 5, coins = [1, 2, 5] -> 4 ways
+IDEA Add the coins one kind at a time. That way 1 + 2 and 2 + 1 are counted only once.
+BRUTE Recursion with take or skip for each coin: exponential.
+- `dp[a]` is the number of ways to make amount a. `dp[0] = 1`: take nothing.
+- For each coin, go through the amounts from low to high.
+- `dp[a] += dp[a - coin]`: all the ways that use this coin.
+DIAG grid | 1 1 1 1 1 1 / 1 1 2 2 3 3 / 1 1 2 2 3 4 | rows=+1,+2,+5; cols=0,1,2,3,4,5; hi=2:5; alt=1:5,2:0 | After adding coin 5: dp[5] = 3 + dp[0] = 4
+CODE
+def change(amount, coins):
+    dp = [1] + [0] * amount
+    for c in coins:
+        for a in range(c, amount + 1):
+            dp[a] += dp[a - c]
+    return dp[amount]
+END
+RUN change(5, [1, 2, 5]) == 4
+TRACE for a in range(c, amount + 1) | Coin=c | a=locals().get("a", c) | dp=dp
+TEST change(3, [2]) == 0
+TEST change(0, [7]) == 1
+TIME O(amount · coins) | Two nested loops
+SPACE O(amount) | One list
+WATCH The coin loop must be outside. With the amount loop outside you count orders, not combinations.
+
+### target-sum | Target Sum | 150
+EX nums = [1, 1, 1, 1, 1], target = 3 -> 5 ways
+IDEA Each number is added or subtracted. Many choices lead to the same total, so keep a dict from total to number of ways.
+BRUTE Try every combination of signs: O(2ⁿ).
+- Start with one way to have total 0.
+- For each number, every known total leads to `total + x` and `total - x`.
+- Add up the ways that reach the same total.
+- Return the number of ways for the target.
+DIAG ntree | 0(+1(+2,0*),-1(0*,-2)) | | For [1, 1]: two different paths reach 0, so ways[0] = 2
+CODE
+from collections import defaultdict
+
+def find_target_sum_ways(nums, target):
+    ways = {0: 1}                          # total -> number of ways
+    for x in nums:
+        new = defaultdict(int)
+        for total, count in ways.items():
+            new[total + x] += count
+            new[total - x] += count
+        ways = new
+    return ways.get(target, 0)
+END
+RUN find_target_sum_ways([1, 1, 1], 1) == 3
+TRACE >ways = new | x=x | Ways per total=dict(sorted(ways.items()))
+TEST find_target_sum_ways([1, 1, 1, 1, 1], 3) == 5
+TEST find_target_sum_ways([1], 2) == 0
+TIME O(n · S) | S is the sum of the numbers: there are at most 2S + 1 totals
+SPACE O(S) | The dict
+WATCH Write into a new dict. Changing the old one while you loop over it breaks the result.
+WATCH A 0 counts twice, because +0 and -0 are different choices.
+
+### interleaving-string | Interleaving String | 150
+EX s1 = "ab", s2 = "cd", s3 = "acbd" -> True
+IDEA If you have used i letters of s1 and j letters of s2, you have built i + j letters of s3. So (i, j) is all you need to remember.
+BRUTE At each step take from s1 or s2: O(2^(m+n)).
+- If the lengths do not add up, return False.
+- `dp[i][j]` is True if the first i and j letters can build the first i + j letters of s3.
+- From above: the last letter came from s1 and matches.
+- From the left: the last letter came from s2 and matches.
+DIAG grid | T F F / T T F / F T T | rows=-,a,b; cols=-,c,d; hi=0:0,1:0,1:1,2:1,2:2 | Go down to take from "ab", go right to take from "cd": a, c, b, d
+CODE
+def is_interleave(s1, s2, s3):
+    m, n = len(s1), len(s2)
+    if m + n != len(s3):
+        return False
+    dp = [[False] * (n + 1) for _ in range(m + 1)]
+    dp[0][0] = True
+    for i in range(m + 1):
+        for j in range(n + 1):
+            if i > 0 and s1[i - 1] == s3[i + j - 1] and dp[i - 1][j]:
+                dp[i][j] = True
+            if j > 0 and s2[j - 1] == s3[i + j - 1] and dp[i][j - 1]:
+                dp[i][j] = True
+    return dp[m][n]
+END
+RUN is_interleave("ab", "cd", "acbd") == True
+TRACE for j in range(n + 1) | From s1=s1[:i] or "-" | From s2=s2[:locals().get("j", 0)] or "-" | Row=dp[i]
+TEST is_interleave("aabcc", "dbbca", "aadbbcbcac") == True
+TEST is_interleave("aabcc", "dbbca", "aadbbbaccc") == False
+TEST is_interleave("", "", "") == True
+TIME O(m · n) | Each cell once
+SPACE O(m · n) | One row is enough if asked
+WATCH Two pointers alone fail when both strings offer the same letter. You need to try both.
+
+### longest-increasing-path-in-a-matrix | Longest Increasing Path in a Matrix | 150
+EX matrix = [9 9 4 / 6 6 8 / 2 1 1] -> 4 (1, 2, 6, 9)
+IDEA The longest path from a cell is 1 + the best among its larger neighbours. Save the answer for each cell, so it is computed only once.
+BRUTE A DFS from every cell without saving: exponential.
+- `path(r, c)` is the longest increasing path that starts there.
+- Look at the 4 neighbours and only move to larger values.
+- Cache the result.
+- The answer is the largest value over all cells.
+DIAG grid | 9 9 4 / 6 6 8 / 2 1 1 | hi=0:0,1:0,2:0,2:1 | The path 1 → 2 → 6 → 9
+DIAG grid | 1 1 2 / 2 2 1 / 3 4 2 | hi=2:1 | The saved answers: the longest path from each cell
+CODE
+from functools import cache
+
+def longest_increasing_path(matrix):
+    rows, cols = len(matrix), len(matrix[0])
+
+    @cache
+    def path(r, c):
+        best = 1
+        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= nr < rows and 0 <= nc < cols and matrix[nr][nc] > matrix[r][c]:
+                best = max(best, 1 + path(nr, nc))
+        return best
+
+    return max(path(r, c) for r in range(rows) for c in range(cols))
+END
+RUN longest_increasing_path([[9, 9, 4], [6, 6, 8], [2, 1, 1]]) == 4
+TRACE return best | Cell=(r, c) | Value=matrix[r][c] | Longest path from here=best
+TEST longest_increasing_path([[3, 4, 5], [3, 2, 6], [2, 2, 1]]) == 4
+TEST longest_increasing_path([[1]]) == 1
+TIME O(m · n) | Each cell is computed once
+SPACE O(m · n) | The cache
+WATCH You do not need a visited set: values always increase, so you can never come back.
+
+### distinct-subsequences | Distinct Subsequences | 150
+EX s = "rabbbit", t = "rabbit" -> 3
+IDEA Look at the last letters. You can always skip the letter of s. If the letters match, you can also use it. Add both counts.
+BRUTE Try to keep or delete each letter of s: O(2ⁿ).
+- `dp[j]` is the number of ways to build the first j letters of t.
+- `dp[0] = 1`: the empty string can always be built, in one way.
+- For each letter of s, go through t from right to left.
+- If the letters match, `dp[j] += dp[j - 1]`.
+DIAG array | r,a,b,b,b,i,t | alt=2,3,4 | "rabbit" needs two of the three b's: 3 ways to choose them
+CODE
+def num_distinct(s, t):
+    dp = [1] + [0] * len(t)
+    for ch in s:
+        for j in range(len(t), 0, -1):     # right to left
+            if t[j - 1] == ch:
+                dp[j] += dp[j - 1]
+    return dp[len(t)]
+END
+RUN num_distinct("babb", "bab") == 2
+TRACE for j in range(len(t), 0, -1) | Letter of s=ch | dp=dp
+TEST num_distinct("rabbbit", "rabbit") == 3
+TEST num_distinct("babgbag", "bag") == 5
+TEST num_distinct("a", "b") == 0
+TIME O(m · n) | Each pair of letters once
+SPACE O(n) | One row
+WATCH Go from right to left. Otherwise one letter of s is used twice.
+
+### edit-distance | Edit Distance | 150
+EX "horse" -> "ros" takes 3 operations
+IDEA Compare the last letters. If they are equal, nothing to do. If not, pay 1 and choose the best of replace, delete and insert.
+BRUTE Recursion with three choices at each step: O(3ⁿ).
+- `dp[i][j]` is the cost to turn the first i letters of a into the first j letters of b.
+- First column: delete i letters. First row: insert j letters.
+- Letters equal: copy the diagonal value.
+- Otherwise: 1 + the smallest of diagonal (replace), above (delete) and left (insert).
+DIAG grid | =dp | rows=-,h,o,r,s,e; cols=-,r,o,s; hi=5:3 | The bottom-right cell is the answer
+CODE
+def min_distance(a, b):
+    m, n = len(a), len(b)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(m + 1):
+        dp[i][0] = i                       # delete everything
+    for j in range(n + 1):
+        dp[0][j] = j                       # insert everything
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1]
+            else:
+                dp[i][j] = 1 + min(dp[i - 1][j - 1],   # replace
+                                   dp[i - 1][j],       # delete
+                                   dp[i][j - 1])       # insert
+    return dp[m][n]
+END
+RUN min_distance("horse", "ros") == 3
+ROWS Move in the table | Meaning
+| Diagonal, letters equal | Keep the letter, cost 0
+| Diagonal, letters differ | Replace the letter, cost 1
+| From above | Delete a letter of a, cost 1
+| From the left | Insert a letter of b, cost 1
+TEST min_distance("", "ab") == 2
+TEST min_distance("intention", "execution") == 5
+TIME O(m · n) | Each cell once
+SPACE O(m · n) | Two rows are enough if asked
+WATCH Fill the first row and the first column. Leaving them at 0 is a common bug.
+
+### burst-balloons | Burst Balloons | 150
+EX nums = [3, 1, 5, 8] -> 167
+IDEA Do not ask which balloon bursts first. Ask which one bursts last in a range. Then its neighbours are the borders of the range, and the left and right parts are independent.
+BRUTE Try every order of bursting: O(n!).
+- Add a 1 at both ends.
+- `best(l, r)` is the most coins from the balloons strictly between l and r.
+- Choose balloon k as the last one: `a[l] * a[k] * a[r]` plus the best of both sides.
+- Try every k and cache the result.
+DIAG array | 1,3,1,5,8,1 | l=0; last=4; r=5; hi=4 | If 8 is the last one in the full range, its neighbours are the two 1s: 1 · 8 · 1
+CODE
+from functools import cache
+
+def max_coins(nums):
+    a = [1] + nums + [1]
+
+    @cache
+    def best(l, r):                      # balloons between l and r
+        top = 0
+        for k in range(l + 1, r):        # k bursts last
+            coins = a[l] * a[k] * a[r]
+            top = max(top, best(l, k) + coins + best(k, r))
+        return top
+
+    return best(0, len(a) - 1)
+END
+ROWS Order for [3, 1, 5, 8] | Coins | Total
+| Burst 1 (between 3 and 5) | 3 · 1 · 5 = 15 | 15
+| Burst 5 (between 3 and 8) | 3 · 5 · 8 = 120 | 135
+| Burst 3 (between 1 and 8) | 1 · 3 · 8 = 24 | 159
+| Burst 8 (last) | 1 · 8 · 1 = 8 | 167
+TEST max_coins([3, 1, 5, 8]) == 167
+TEST max_coins([1, 5]) == 10
+TIME O(n³) | n² ranges, and n choices for the last balloon
+SPACE O(n²) | The cache
+WATCH The borders l and r are not burst inside their own range. That is why the range is open.
+
+### regular-expression-matching | Regular Expression Matching | 150
+EX s = "aab", p = "c*a*b" -> True
+IDEA Read the pattern from the left. If a star follows the current character, you have two options: use it zero times, or match one letter and stay on the same pattern.
+BRUTE The same recursion without a cache: exponential.
+- `match(i, j)`: does `s[i:]` match `p[j:]`?
+- First check whether the current letters fit: they are equal, or the pattern has ".".
+- With a star next: skip two pattern characters, or (if the letters fit) move one letter in s.
+- Without a star: the letters must fit, and both move by one.
+DIAG flow | c* zero times > a* matches a > a* matches a > a* stops > b matches b | | "aab" against "c*a*b"
+CODE
+from functools import cache
+
+def is_match(s, p):
+    @cache
+    def match(i, j):
+        if j == len(p):
+            return i == len(s)
+        fits = i < len(s) and p[j] in (s[i], ".")
+        if j + 1 < len(p) and p[j + 1] == "*":
+            return match(i, j + 2) or (fits and match(i + 1, j))
+        return fits and match(i + 1, j + 1)
+
+    return match(0, 0)
+END
+RUN is_match("aab", "c*a*b") == True
+TRACE if j + 1 < len(p) | Text left=s[i:] or "(empty)" | Pattern left=p[j:] | Letters fit?=fits
+TEST is_match("aa", "a") == False
+TEST is_match("ab", ".*") == True
+TEST is_match("", "a*") == True
+TEST is_match("mississippi", "mis*is*p*.") == False
+TIME O(m · n) | Each pair (i, j) once
+SPACE O(m · n) | The cache
+WATCH The star belongs to the character before it. "a*" means zero or more a's.
+WATCH When the text ends, the pattern may still match: "a*b*" matches "".

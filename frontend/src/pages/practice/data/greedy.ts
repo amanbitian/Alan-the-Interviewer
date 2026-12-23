@@ -26,6 +26,7 @@ const rows: Row[] = [
   ['Hand of Straights', 'M', 'Counting,Sorting', 'Amazon,Google', 'Decide whether cards can be rearranged into groups of W consecutive values.'],
   ['Fractional Knapsack', 'M', 'Sort by ratio', 'Amazon,Microsoft,Adobe', 'Items have value and weight and can be split. Maximise value in a knapsack of given capacity.'],
   ['Job Sequencing with Deadlines', 'M', 'Sort by profit', 'Amazon,Microsoft,Flipkart', 'Each job takes one unit of time, has a deadline and a profit. Choose a schedule that maximises profit.'],
+  ['Merge Triplets to Form Target Triplet', 'M', 'Filtering', 'Google,Amazon', 'Merging two triplets keeps the larger value at each position. Decide whether some merges of the given triplets produce the target triplet exactly.', 'Ignore every triplet that has a value above the target.'],
 ];
 
 const topic: PracticeTopic = {

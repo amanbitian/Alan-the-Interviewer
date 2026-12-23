@@ -1,0 +1,212 @@
+## Sliding window
+WHAT Keep a window [l, r] over a string or array. The right edge moves forward to add items; the left edge moves forward to repair the window. Nothing is recounted.
+- The question asks about a contiguous substring or subarray.
+- It says "longest", "shortest" or "at most k".
+- You can update the window cheaply when one item enters or leaves.
+DIAG array | a,b,c,a,b,b | L=1; R=3; hi=1,2,3 | The window is "bca". R adds letters; L drops them
+ROWS Goal | When to move L | When to update the answer
+| Longest valid window | While it is invalid | After the repair
+| Shortest valid window | While it is valid | Before each shrink
+| Fixed size k | When the size passes k | When the size is k
+CODE
+def longest_unique(s):
+    window, l, best = set(), 0, 0
+    for r, ch in enumerate(s):
+        while ch in window:          # invalid: shrink
+            window.remove(s[l])
+            l += 1
+        window.add(ch)               # valid again
+        best = max(best, r - l + 1)
+    return best
+END
+
+### best-time-to-buy-and-sell-stock | Best Time to Buy and Sell Stock | 75
+EX prices = [7, 1, 5, 3, 6, 4] -> 5 (buy at 1, sell at 6)
+IDEA If you sell today, the best day to buy was the cheapest day so far. So you only need to remember the lowest price.
+BRUTE Try every buy and sell pair: O(n²).
+- Keep the lowest price seen so far.
+- For each price, compute the profit from selling today.
+- Keep the best profit.
+- Then update the lowest price.
+DIAG bars | 7,1,5,3,6,4 | hi=1,4 | Buy at 1 on day 1, sell at 6 on day 4
+CODE
+def max_profit(prices):
+    low = prices[0]
+    best = 0
+    for p in prices:
+        best = max(best, p - low)   # sell today
+        low = min(low, p)           # or buy today
+    return best
+END
+RUN max_profit([7, 1, 5, 3, 6, 4]) == 5
+TRACE >low = min(low, p) | price=p | low=low | best=best
+TEST max_profit([7, 6, 4]) == 0
+TIME O(n) | One pass
+SPACE O(1) | Two variables
+WATCH `max(prices) - min(prices)` is wrong: the lowest price may come after the highest.
+
+### longest-substring-without-repeating-characters | Longest Substring Without Repeating Characters | 75
+EX "abcabcbb" -> 3 ("abc")
+IDEA Grow the window to the right. When a letter repeats, jump the left edge to just after its previous position.
+BRUTE Check every substring: O(n³), or O(n²) with a set.
+- Store the last index of each letter.
+- If the letter was last seen inside the window, move `l` past it.
+- Save the letter's new index.
+- The window length is `r - l + 1`. Keep the largest.
+DIAG array | a,b,c,a,b,c,b,b | L=1; R=3; hi=1,2,3 | The second a pushes L past the first a
+CODE
+def length_of_longest_substring(s):
+    last = {}                 # letter -> last index
+    l = best = 0
+    for r, ch in enumerate(s):
+        if ch in last and last[ch] >= l:
+            l = last[ch] + 1
+        last[ch] = r
+        best = max(best, r - l + 1)
+    return best
+END
+RUN length_of_longest_substring("abcab") == 3
+TRACE >best = max(best, r - l + 1) | r=r | letter=ch | l=l | Window=s[l:r+1] | best=best
+TEST length_of_longest_substring("abcabcbb") == 3
+TEST length_of_longest_substring("abba") == 2
+TEST length_of_longest_substring("") == 0
+TIME O(n) | Each letter is processed once
+SPACE O(k) | k is the number of different letters
+WATCH The check `last[ch] >= l` matters. In "abba", the old a is already outside the window.
+
+### longest-repeating-character-replacement | Longest Repeating Character Replacement | 75
+EX s = "AABABBA", k = 1 -> 4
+IDEA In a window, keep the most common letter and replace the rest. The window is valid when (length - highest count) ≤ k.
+BRUTE Test every substring: O(n²).
+- Add the right letter to the counts.
+- Track the highest count of any single letter.
+- If more than k letters need replacing, move `l` right by one.
+- The answer is the largest window.
+DIAG array | A,A,B,A,B,B,A | L=0; R=3; hi=0,1,3; alt=2 | "AABA" has 3 A's, so only 1 letter must change
+CODE
+from collections import defaultdict
+
+def character_replacement(s, k):
+    count = defaultdict(int)
+    l = top = best = 0
+    for r, ch in enumerate(s):
+        count[ch] += 1
+        top = max(top, count[ch])        # most common letter
+        if (r - l + 1) - top > k:        # too many to replace
+            count[s[l]] -= 1
+            l += 1
+        best = max(best, r - l + 1)
+    return best
+END
+RUN character_replacement("AABABBA", 1) == 4
+TRACE >best = max(best, r - l + 1) | r=r | Window=s[l:r+1] | top=top | best=best
+TEST character_replacement("ABAB", 2) == 4
+TIME O(n) | Both edges only move forward
+SPACE O(1) | At most 26 counts
+WATCH `top` is never reduced. That is fine: only a higher `top` can give a longer answer.
+WATCH So the window shown in the table can be invalid for a moment. It keeps its size but never sets a wrong record.
+
+### permutation-in-string | Permutation in String | 150
+EX s1 = "ab", s2 = "eidbaooo" -> True ("ba")
+IDEA A permutation has the same letter counts. Slide a window of length len(s1) over s2 and compare the counts.
+BRUTE Generate every permutation of s1: O(n!).
+- Count the letters of `s1`.
+- Add each new letter of `s2` to the window counts.
+- When the window is too long, remove the leftmost letter.
+- If both counts match, return True.
+DIAG array | e,i,d,b,a,o,o,o | L=3; R=4; hi=3,4 | The window "ba" has the same counts as "ab"
+CODE
+from collections import Counter
+
+def check_inclusion(s1, s2):
+    need, window = Counter(s1), Counter()
+    k = len(s1)
+    for r, ch in enumerate(s2):
+        window[ch] += 1
+        if r >= k:
+            out = s2[r - k]          # the letter that leaves
+            window[out] -= 1
+            if window[out] == 0:
+                del window[out]
+        if window == need:
+            return True
+    return False
+END
+RUN check_inclusion("ab", "eidbaooo") == True
+TRACE if window == need | r=r | Window=s2[max(0, r-k+1):r+1] | Counts=dict(window) | Match?=window == need
+TEST check_inclusion("ab", "eidboaoo") == False
+TEST check_inclusion("abc", "ab") == False
+TIME O(26 · n) = O(n) | Comparing two counts costs at most 26 steps
+SPACE O(1) | At most 26 letters
+WATCH The window has a fixed size, so remove exactly one letter each time you add one.
+
+### minimum-window-substring | Minimum Window Substring | 75
+EX s = "ADOBECODEBANC", t = "ABC" -> "BANC"
+IDEA Grow the window until it holds every letter of t. Then shrink it from the left while it is still valid, saving the shortest one.
+BRUTE Check every substring: O(n²) or worse.
+- Count the letters you need from `t`.
+- `missing` is how many needed letters are not in the window yet.
+- Move `r` right. When `missing` reaches 0, the window is valid.
+- Save the window, drop the left letter, and repeat while it is valid.
+DIAG array | A,D,O,B,E,C,O,D,E,B,A,N,C | L=9; R=12; hi=9,10,12 | "BANC" is the shortest window that holds A, B and C
+CODE
+from collections import Counter
+
+def min_window(s, t):
+    need = Counter(t)
+    missing = len(t)
+    l, best = 0, ""
+    for r, ch in enumerate(s):
+        if need[ch] > 0:
+            missing -= 1
+        need[ch] -= 1                  # below 0 means a spare
+        while missing == 0:            # valid: try to shrink
+            window = s[l : r + 1]
+            if not best or len(window) < len(best):
+                best = window
+            need[s[l]] += 1
+            if need[s[l]] > 0:         # we dropped a needed letter
+                missing += 1
+            l += 1
+    return best
+END
+RUN min_window("ADOBECODEBANC", "ABC") == "BANC"
+TRACE need[s[l]] += 1 | l=l | r=r | Valid window=window | best=best
+TEST min_window("a", "aa") == ""
+TEST min_window("aa", "aa") == "aa"
+TIME O(n) | Each edge crosses the string once (saving start and length instead of slices keeps this strict)
+SPACE O(k) | Counts of the different letters
+WATCH `t` can repeat letters: "AA" needs two A's. The counts handle this; a set does not.
+
+### sliding-window-maximum | Sliding Window Maximum | 150
+EX nums = [1, 3, -1, -3, 5, 3, 6, 7], k = 3 -> [3, 3, 5, 5, 6, 7]
+IDEA If a newer number is bigger, the older smaller ones can never be the maximum again. Keep a deque of indices whose values go down; the front is always the maximum.
+BRUTE Take the max of each window: O(n · k).
+- Remove smaller values from the back of the deque.
+- Add the current index at the back.
+- Remove the front if it has left the window.
+- Once the first window is full, the front value is the answer.
+DIAG array | 1,3,-1,-3,5,3,6,7 | L=1; R=3; hi=1; alt=2,3 | The deque holds 3, -1, -3. The front, 3, is the maximum
+CODE
+from collections import deque
+
+def max_sliding_window(nums, k):
+    dq = deque()                         # indices, values decreasing
+    out = []
+    for i, x in enumerate(nums):
+        while dq and nums[dq[-1]] <= x:
+            dq.pop()                     # x beats them
+        dq.append(i)
+        if dq[0] == i - k:
+            dq.popleft()                 # left the window
+        if i >= k - 1:
+            out.append(nums[dq[0]])
+    return out
+END
+RUN max_sliding_window([1, 3, -1, -3, 5, 3], 3) == [3, 3, 5, 5]
+TRACE if i >= k - 1 | i=i | x=x | Deque values=[nums[j] for j in dq] | out so far=out
+TEST max_sliding_window([1, 3, -1, -3, 5, 3, 6, 7], 3) == [3, 3, 5, 5, 6, 7]
+TEST max_sliding_window([1], 1) == [1]
+TIME O(n) | Each index enters and leaves the deque once
+SPACE O(k) | At most k indices
+WATCH Store indices, not values. You need them to know when the front has left the window.

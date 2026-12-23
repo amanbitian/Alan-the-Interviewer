@@ -1,0 +1,283 @@
+## Heaps
+WHAT A heap always gives you the smallest item in O(1) and removes it in O(log n). It does not keep everything sorted, and that is why it is cheap.
+- The question says "k largest", "k smallest" or "k closest".
+- You repeatedly need the current smallest or largest item while items change.
+- You merge several sorted sources.
+DIAG tree | 1,3,2,7,4,5 | hi=1 | A min-heap: every parent is smaller than its children. As a list: [1, 3, 2, 7, 4, 5]
+ROWS You need | heapq call | Cost
+| Turn a list into a heap | `heapify(a)` | O(n)
+| Add an item | `heappush(a, x)` | O(log n)
+| Remove the smallest | `heappop(a)` | O(log n)
+| Look at the smallest | `a[0]` | O(1)
+| A max-heap | Store `-x` | same
+CODE
+import heapq
+
+def k_largest(nums, k):
+    heap = []
+    for x in nums:
+        heapq.heappush(heap, x)
+        if len(heap) > k:
+            heapq.heappop(heap)     # drop the smallest
+    return heap                     # the k largest remain
+END
+
+### kth-largest-element-in-a-stream | Kth Largest Element in a Stream | 150
+EX k = 3, start [4, 5, 8, 2]: add(3) -> 4, add(5) -> 5, add(10) -> 5
+IDEA Keep only the k largest numbers in a min-heap. The smallest of those is the kth largest overall, and it sits on top.
+BRUTE Sort everything after each add: O(n log n) per call.
+- Push the starting numbers and cut the heap down to k items.
+- On `add`, push the new number.
+- If the heap has more than k items, pop the smallest.
+- The top of the heap is the answer.
+DIAG tree | 4,5,8 | hi=4 | The 3 largest of [4, 5, 8, 2]. The top, 4, is the 3rd largest
+CODE
+import heapq
+
+class KthLargest:
+    def __init__(self, k, nums):
+        self.k = k
+        self.heap = []
+        for x in nums:
+            self.add(x)
+
+    def add(self, val):
+        heapq.heappush(self.heap, val)
+        if len(self.heap) > self.k:
+            heapq.heappop(self.heap)
+        return self.heap[0]
+END
+RUN ops(KthLargest(3, [4, 5, 8, 2]), ("add", 3), ("add", 5), ("add", 10)) == [4, 5, 5]
+TRACE return self.heap[0] | add=val | Heap (sorted)=sorted(self.heap) | Smallest kept=self.heap[0]
+TEST ops(KthLargest(1, []), ("add", -3), ("add", -2)) == [-3, -2]
+TIME O(log k) per add | One push and one pop
+SPACE O(k) | The heap
+WATCH Use a min-heap for the k largest. It feels backwards, but you need to throw away the smallest one.
+
+### last-stone-weight | Last Stone Weight | 150
+EX stones = [2, 7, 4, 1, 8, 1] -> 1
+IDEA You always need the two heaviest stones, and the set keeps changing. That is a max-heap.
+BRUTE Sort the list again after every smash: O(n² log n).
+- Python only has a min-heap, so store the weights as negative numbers.
+- Pop the two heaviest stones.
+- If they differ, push the difference back.
+- Repeat until at most one stone is left.
+DIAG flow | 8 and 7 → 1 > 4 and 2 → 2 > 2 and 1 → 1 > 1 and 1 → gone > 1 is left | |
+CODE
+import heapq
+
+def last_stone_weight(stones):
+    heap = [-s for s in stones]          # negative = max-heap
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        a = -heapq.heappop(heap)
+        b = -heapq.heappop(heap)
+        if a > b:
+            heapq.heappush(heap, -(a - b))
+    return -heap[0] if heap else 0
+END
+RUN last_stone_weight([2, 7, 4, 1, 8, 1]) == 1
+TRACE if a > b | Heaviest=a | Second=b | Push back=a - b if a > b else "nothing" | Others=sorted((-x for x in heap), reverse=True)
+TEST last_stone_weight([2, 2]) == 0
+TEST last_stone_weight([1]) == 1
+TIME O(n log n) | At most n smashes, O(log n) each
+SPACE O(n) | The heap
+WATCH Be careful with the signs: push `-(a - b)`, and return `-heap[0]`.
+WATCH The heap can end up empty. Return 0 in that case.
+
+### k-closest-points-to-origin | K Closest Points to Origin | 150
+EX points = [[1, 3], [-2, 2]], k = 1 -> [[-2, 2]]
+IDEA Keep the k closest points in a max-heap. When a closer point arrives, the farthest one on top falls out.
+BRUTE Sort all points by distance: O(n log n). Simple, and often good enough.
+- Use the squared distance x² + y². The square root does not change the order.
+- Push `(-distance, point)`, so the farthest point is on top.
+- If the heap has more than k points, pop the farthest.
+- The points left are the answer.
+DIAG array | (-2 2),(1 3),(3 3) | hi=0,1; alt=2 | Squared distances 8, 10, 18. For k = 2 the point (3, 3) is dropped
+CODE
+import heapq
+
+def k_closest(points, k):
+    heap = []
+    for x, y in points:
+        dist = x * x + y * y
+        heapq.heappush(heap, (-dist, x, y))
+        if len(heap) > k:
+            heapq.heappop(heap)          # remove the farthest
+    return [[x, y] for _, x, y in heap]
+END
+RUN sorted(k_closest([[3, 3], [1, 3], [-2, 2]], 2)) == [[-2, 2], [1, 3]]
+TRACE if len(heap) > k | Point=(x, y) | dist=dist | Heap distances=sorted(-d for d, _, _ in heap) | Too many?=len(heap) > k
+TEST k_closest([[1, 3], [-2, 2]], 1) == [[-2, 2]]
+TIME O(n log k) | Each point costs one push and maybe one pop
+SPACE O(k) | The heap
+WATCH Skip the square root. It is slower and can add rounding errors.
+WATCH `heapq.nsmallest(k, points, key=...)` does the same in one line.
+
+### kth-largest-element-in-an-array | Kth Largest Element in an Array | 150
+EX nums = [3, 2, 1, 5, 6, 4], k = 2 -> 5
+IDEA You do not need the whole array sorted. Keep a min-heap with the k largest numbers; its top is the answer.
+BRUTE Sort and take `nums[-k]`: O(n log n).
+- Push each number.
+- When the heap has more than k numbers, pop the smallest.
+- At the end, the top is the kth largest.
+- Follow-up: quickselect. Split around a random pivot and continue only in the part that holds the answer.
+DIAG tree | 5,6 | hi=5 | For k = 2 the heap ends with 5 and 6. The top is the 2nd largest
+CODE
+import heapq
+
+def find_kth_largest(nums, k):
+    heap = []
+    for x in nums:
+        heapq.heappush(heap, x)
+        if len(heap) > k:
+            heapq.heappop(heap)
+    return heap[0]
+
+# Follow-up: quickselect, O(n) on average
+import random
+
+def quickselect(nums, k):
+    pivot = random.choice(nums)
+    big = [x for x in nums if x > pivot]
+    same = [x for x in nums if x == pivot]
+    if k <= len(big):
+        return quickselect(big, k)
+    if k <= len(big) + len(same):
+        return pivot
+    small = [x for x in nums if x < pivot]
+    return quickselect(small, k - len(big) - len(same))
+END
+RUN find_kth_largest([3, 2, 1, 5, 6, 4], 2) == 5
+TRACE if len(heap) > k | x=x | Heap after push=sorted(heap) | Pop=heap[0] if len(heap) > k else "-"
+TEST quickselect([3, 2, 1, 5, 6, 4], 2) == 5
+TEST find_kth_largest([1, 1, 1], 2) == 1 and quickselect([1, 1, 1], 2) == 1
+TIME O(n log k) heap, O(n) average quickselect | Quickselect can reach O(n²) with bad pivots, so the pivot is random
+SPACE O(k) heap | This simple quickselect uses O(n)
+WATCH "kth largest" counts duplicates. In [5, 5, 4], the 2nd largest is 5.
+
+### task-scheduler | Task Scheduler | 150
+EX tasks = [A, A, A, B, B, B], n = 2 -> 8 (A B _ A B _ A B)
+IDEA The most frequent task sets the pace. Place its copies with gaps of n between them, and fill the gaps with the other tasks.
+BRUTE Simulate the time with a max-heap and a waiting queue. It works, but needs more code.
+- Let `top` be the highest count. There are `top - 1` full blocks of size `n + 1`.
+- After them comes one last row: every task that has the highest count.
+- So the frame needs `(top - 1) * (n + 1) + ties` slots.
+- If there are more tasks than slots, no idle time is needed. The answer is the larger of the two.
+DIAG grid | A B _ / A B _ / A B - | hi=2:0,2:1; alt=0:2,1:2 | (3 - 1) blocks × 3 slots + 2 tied tasks = 8. The _ slots are idle
+CODE
+from collections import Counter
+
+def least_interval(tasks, n):
+    counts = Counter(tasks).values()
+    top = max(counts)
+    ties = sum(1 for c in counts if c == top)
+    frame = (top - 1) * (n + 1) + ties
+    return max(frame, len(tasks))
+END
+ROWS Tasks | n | top | ties | frame | Answer
+| AAABBB | 2 | 3 | 2 | 2·3 + 2 = 8 | 8
+| AAABBB | 0 | 3 | 2 | 2·1 + 2 = 4 | 6 (all tasks, no idle)
+| AAAB | 2 | 3 | 1 | 2·3 + 1 = 7 | 7
+TEST least_interval(list("AAABBB"), 2) == 8
+TEST least_interval(list("AAABBB"), 0) == 6
+TEST least_interval(list("AAAB"), 2) == 7
+TIME O(n) | Counting the tasks
+SPACE O(1) | At most 26 counts
+WATCH Do not forget `max(..., len(tasks))`. With many different tasks, the gaps overflow and nothing is idle.
+
+### design-twitter | Design Twitter | 150 | Design a Twitter Feed
+EX user 1 follows 2; getNewsFeed(1) -> the 10 newest tweets of users 1 and 2
+IDEA Every user's tweets are already in time order. So the news feed is "merge k sorted lists": use a heap and stop after 10.
+BRUTE Collect every tweet of everyone you follow and sort them: slow for active users.
+- Store tweets per user as `(time, id)` and follows as sets.
+- For the feed, push the newest tweet of each followed user (and yourself).
+- Pop the newest, then push the next older tweet of the same user.
+- Stop at 10 tweets.
+DIAG graph | me_t9>me_t4 u2_t8>u2_t7 u3_t5>u3_t1 | hi=me_t9,u2_t8,u3_t5 | The heap holds the newest tweet of each user. After t9 is popped, t4 goes in
+CODE
+import heapq
+from collections import defaultdict
+
+class Twitter:
+    def __init__(self):
+        self.time = 0
+        self.tweets = defaultdict(list)      # user -> [(time, id)]
+        self.follows = defaultdict(set)
+
+    def postTweet(self, user, tweet):
+        self.time += 1
+        self.tweets[user].append((self.time, tweet))
+
+    def follow(self, user, other):
+        self.follows[user].add(other)
+
+    def unfollow(self, user, other):
+        self.follows[user].discard(other)
+
+    def getNewsFeed(self, user):
+        heap = []
+        for u in self.follows[user] | {user}:
+            if self.tweets[u]:
+                i = len(self.tweets[u]) - 1          # newest
+                time, tweet = self.tweets[u][i]
+                heap.append((-time, tweet, u, i))
+        heapq.heapify(heap)
+        feed = []
+        while heap and len(feed) < 10:
+            _, tweet, u, i = heapq.heappop(heap)
+            feed.append(tweet)
+            if i > 0:                                # next older one
+                time, older = self.tweets[u][i - 1]
+                heapq.heappush(heap, (-time, older, u, i - 1))
+        return feed
+END
+ROWS Call | State | Result
+| postTweet(1, 5) | user 1: [5] | 
+| getNewsFeed(1) | only user 1 | [5]
+| follow(1, 2) | 1 follows {2} | 
+| postTweet(2, 6) | user 2: [6] | 
+| getNewsFeed(1) | merge [5] and [6] | [6, 5]
+| unfollow(1, 2) | 1 follows {} | 
+| getNewsFeed(1) | only user 1 | [5]
+TEST ops(Twitter(), ("postTweet", 1, 5), ("getNewsFeed", 1), ("follow", 1, 2), ("postTweet", 2, 6), ("getNewsFeed", 1), ("unfollow", 1, 2), ("getNewsFeed", 1)) == [None, [5], None, None, [6, 5], None, [5]]
+TEST (lambda t: [t.postTweet(1, i) for i in range(12)] and t.getNewsFeed(1))(Twitter()) == list(range(11, 1, -1))
+TIME O(k) to build the feed heap | k followed users, then 10 pops at O(log k)
+SPACE O(tweets + follows) | Everything is stored
+WATCH Include your own tweets in the feed.
+WATCH Use `discard`, not `remove`: unfollowing someone you do not follow must not fail.
+
+### find-median-from-data-stream | Find Median from Data Stream | 75
+EX add 5, add 2, median -> 3.5, add 9, median -> 5
+IDEA You only need the middle values. Keep the smaller half in a max-heap and the larger half in a min-heap; the median is at the tops.
+BRUTE Insert each number into a sorted list: O(n) per add.
+- `small` is a max-heap (negative values); `large` is a min-heap.
+- Push the new number to `small`, then move the biggest of `small` to `large`.
+- If `large` has more items, move its smallest back to `small`.
+- Odd count: the median is the top of `small`. Even count: average both tops.
+DIAG array | 2,3,5,8,9 | alt=0,1,2; hi=2; small_top=2; large_top=3 | small = {2, 3, 5}, large = {8, 9}. Median = 5
+CODE
+import heapq
+
+class MedianFinder:
+    def __init__(self):
+        self.small = []      # max-heap: the lower half, negated
+        self.large = []      # min-heap: the upper half
+
+    def addNum(self, num):
+        heapq.heappush(self.small, -num)
+        heapq.heappush(self.large, -heapq.heappop(self.small))
+        if len(self.large) > len(self.small):
+            heapq.heappush(self.small, -heapq.heappop(self.large))
+
+    def findMedian(self):
+        if len(self.small) > len(self.large):
+            return -self.small[0]
+        return (-self.small[0] + self.large[0]) / 2
+END
+RUN ops(MedianFinder(), ("addNum", 5), ("findMedian",), ("addNum", 2), ("findMedian",), ("addNum", 9), ("findMedian",)) == [None, 5, None, 3.5, None, 5]
+TRACE if len(self.small) > len(self.large) | Lower half=sorted(-x for x in self.small) | Upper half=sorted(self.large) | Median=-self.small[0] if len(self.small) > len(self.large) else (-self.small[0] + self.large[0]) / 2
+TEST ops(MedianFinder(), ("addNum", -1), ("addNum", -2), ("findMedian",))[-1] == -1.5
+TIME O(log n) add, O(1) median | A few heap moves per add
+SPACE O(n) | Every number is stored
+WATCH Always pass the number through both heaps. That guarantees every value in `small` is ≤ every value in `large`.

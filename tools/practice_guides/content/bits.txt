@@ -1,0 +1,194 @@
+## Bit manipulation
+WHAT Every integer is a row of 0s and 1s. A few operators work on all bits at the same time, so you can count, compare or combine without extra memory.
+- "Appears once" or "is missing": think XOR.
+- "Without extra memory" or "without + and -".
+- You count or move single bits.
+DIAG grid | 0 1 1 0 / 0 0 1 1 / 0 0 1 0 / 0 1 1 1 / 0 1 0 1 | rows=6,3,&,OR,^; cols=8,4,2,1; hi=4:1,4:3 | 6 and 3 in binary, and the results of 6 & 3, 6 OR 3 and 6 ^ 3
+ROWS Trick | What it does | Example
+| `n & 1` | Reads the last bit | 5 & 1 = 1 (odd)
+| `n >> 1` | Drops the last bit (halves n) | 5 >> 1 = 2
+| `n & (n - 1)` | Removes the lowest 1 | 12 & 11 = 8
+| `a ^ a` | Equal numbers cancel out | 7 ^ 7 = 0
+| `1 << i` | A number with only bit i set | 1 << 3 = 8
+CODE
+n = 13                     # 0b1101
+bits = bin(n)              # '0b1101'
+last = n & 1               # 1
+bit2 = (n >> 2) & 1        # 1
+END
+
+### single-number | Single Number | 150
+EX nums = [4, 1, 2, 1, 2] -> 4
+IDEA XOR of two equal numbers is 0, and the order does not matter. XOR all the numbers together: the pairs cancel and the single one is left.
+BRUTE Count with a dict: O(n) memory.
+- Start with 0.
+- XOR every number into the result.
+- Return the result.
+DIAG flow | 4 ^ 1 ^ 2 ^ 1 ^ 2 > 4 ^ (1 ^ 1) ^ (2 ^ 2) > 4 ^ 0 ^ 0 > 4 | |
+CODE
+def single_number(nums):
+    result = 0
+    for x in nums:
+        result ^= x
+    return result
+END
+RUN single_number([4, 1, 2, 1, 2]) == 4
+TRACE >result ^= x | x=x | result=result | result in binary=format(result, "03b")
+TEST single_number([7]) == 7
+TIME O(n) | One pass
+SPACE O(1) | One variable
+WATCH This works only if every other number appears an even number of times.
+
+### number-of-1-bits | Number of 1 Bits | 75
+EX n = 11 (1011) -> 3
+IDEA `n & (n - 1)` removes the lowest 1. Count how often you can do that before n becomes 0.
+BRUTE Check all 32 bits with `n & 1` and `n >> 1`. Always 32 steps.
+- While n is not 0, set `n = n & (n - 1)`.
+- Add 1 to the count each time.
+DIAG grid | 1 1 0 0 / 1 0 1 1 / 1 0 0 0 | rows=12,11,&; cols=8,4,2,1; hi=0:1 | 12 & 11 = 8: the lowest 1 of 12 is gone
+CODE
+def hamming_weight(n):
+    count = 0
+    while n:
+        n &= n - 1         # remove the lowest 1
+        count += 1
+    return count
+END
+RUN hamming_weight(11) == 3
+TRACE n &= n - 1 | n=n | Binary=format(n, "04b") | n - 1=format(n - 1, "04b") | count=count
+TEST hamming_weight(0) == 0
+TEST hamming_weight(128) == 1
+TIME O(number of 1s) | At most 32 steps
+SPACE O(1) | One counter
+WATCH `bin(n).count("1")` is correct too, but be ready to show the bit trick.
+
+### counting-bits | Counting Bits | 75
+EX n = 5 -> [0, 1, 1, 2, 1, 2]
+IDEA Removing the last bit of i gives `i >> 1`, a smaller number that you have already solved. Add the last bit back: `bits[i] = bits[i >> 1] + (i & 1)`.
+BRUTE Count the bits of each number on its own: O(n log n).
+- `bits[0] = 0`.
+- For each i from 1 to n, look up `bits[i >> 1]`.
+- Add 1 if i is odd.
+DIAG grid | 1 0 1 / 0 1 0 | rows=5,2; cols=4,2,1; hi=0:2 | 5 is 101. Without its last bit it is 10, which is 2. So bits[5] = bits[2] + 1
+CODE
+def count_bits(n):
+    bits = [0] * (n + 1)
+    for i in range(1, n + 1):
+        bits[i] = bits[i >> 1] + (i & 1)
+    return bits
+END
+RUN count_bits(5) == [0, 1, 1, 2, 1, 2]
+TRACE >bits[i] = bits[i >> 1] | i=i | Binary=format(i, "03b") | i >> 1=i >> 1 | Last bit=i & 1 | bits[i]=bits[i]
+TEST count_bits(0) == [0]
+TIME O(n) | One step per number
+SPACE O(1) | Apart from the output
+WATCH Put brackets around `(i & 1)`. In Python, + is done before &.
+
+### reverse-bits | Reverse Bits | 75
+EX 00000000000000000000000000001011 -> 11010000000000000000000000000000
+IDEA Take the last bit of n and add it to the end of the result, 32 times. The first bit you take ends up in front.
+BRUTE Turn it into a 32-letter string, reverse it and convert back. It works, but it is not the point.
+- Shift the result left by 1 to make room.
+- Add the last bit of n.
+- Shift n right by 1.
+- Do this exactly 32 times.
+DIAG flow | n = 1011, res = 0 > 101, 1 > 10, 11 > 1, 110 > 0, 1101 | | The first four steps with n = 11 (left: n, right: the result)
+CODE
+def reverse_bits(n):
+    res = 0
+    for _ in range(32):
+        res = (res << 1) | (n & 1)     # add the last bit of n
+        n >>= 1
+    return res
+END
+RUN reverse_bits(11) == 0b11010000000000000000000000000000
+TRACE >n >>= 1 | n left=format(n, "b") | Result=format(res, "b")
+TEST reverse_bits(0) == 0
+TEST reverse_bits(reverse_bits(43261596)) == 43261596
+TIME O(1) | Always 32 steps
+SPACE O(1) | One variable
+WATCH Do not stop when n becomes 0. The zeros in front also have to move.
+
+### missing-number | Missing Number | 75
+EX nums = [3, 0, 1] -> 2
+IDEA You know what the sum of 0 to n should be. The difference from the real sum is the missing number.
+BRUTE Put the numbers in a set and test 0 to n: O(n) memory.
+- The expected sum is `n * (n + 1) // 2`.
+- Subtract the real sum.
+- XOR version: XOR all the indices and all the values. Everything cancels except the missing number.
+DIAG array | 0,1,?,3 | hi=2 | Expected 0 + 1 + 2 + 3 = 6. Real sum 4. Missing: 2
+CODE
+def missing_number(nums):
+    n = len(nums)
+    return n * (n + 1) // 2 - sum(nums)
+
+def missing_number_xor(nums):
+    result = len(nums)
+    for i, x in enumerate(nums):
+        result ^= i ^ x
+    return result
+END
+RUN missing_number_xor([3, 0, 1]) == 2
+TRACE >result ^= i ^ x | i=i | x=x | result=result
+TEST missing_number([3, 0, 1]) == 2
+TEST missing_number([0, 1]) == 2 and missing_number_xor([0, 1]) == 2
+TEST missing_number([1]) == 0
+TIME O(n) | One pass
+SPACE O(1) | One variable
+WATCH In the XOR version, start with n, because the indices only go up to n - 1.
+
+### sum-of-two-integers | Sum of Two Integers | 75 | Sum of Two Integers (No + or -)
+EX a = 5, b = 3 -> 8
+IDEA Split the addition in two. XOR adds the bits without carrying. AND finds the places that carry, and a left shift moves the carry to the next place. Repeat until there is no carry.
+BRUTE Add bit by bit with a carry variable, over 32 positions. It is fine, just longer.
+- `a ^ b` is the sum without the carry.
+- `(a & b) << 1` is the carry.
+- Repeat with these two values until the carry is 0.
+- Python integers have no size limit, so cut everything to 32 bits with a mask.
+DIAG grid | 0 1 0 1 / 0 0 1 1 / 0 1 1 0 / 0 0 1 0 | rows=a=5,b=3,a^b,carry; cols=8,4,2,1; hi=3:2 | First round: the sum without carry is 6 and the carry is 2
+CODE
+def get_sum(a, b):
+    mask = 0xFFFFFFFF                      # keep 32 bits
+    while b & mask:
+        a, b = a ^ b, (a & b) << 1         # sum, carry
+    a &= mask
+    # a value above 2^31 - 1 stands for a negative number
+    return a if a <= 0x7FFFFFFF else ~(a ^ mask)
+END
+RUN get_sum(5, 3) == 8
+TRACE a, b = a ^ b | a=a | b (carry)=b | a ^ b=a ^ b | (a & b) << 1=(a & b) << 1
+TEST get_sum(-1, 1) == 0
+TEST get_sum(-5, -7) == -12
+TEST get_sum(-12, 8) == -4
+TIME O(1) | At most 32 rounds
+SPACE O(1) | Two variables
+WATCH The mask is only needed in Python. Without it, negative numbers loop for ever.
+
+### reverse-integer | Reverse Integer | 150 | Reverse an Integer
+EX x = -123 -> -321
+IDEA Take the last digit with % 10 and add it to the end of the result with × 10. Return 0 if the result does not fit in 32 bits.
+BRUTE `int(str(x)[::-1])` with special code for the sign. Short, but interviewers prefer the math.
+- Save the sign and work with the positive number.
+- While digits are left: `rest, digit = divmod(rest, 10)` and `res = res * 10 + digit`.
+- Put the sign back.
+- If the result is outside -2³¹ to 2³¹ - 1, return 0.
+DIAG flow | 123, 0 > 12, 3 > 1, 32 > 0, 321 | | Left: what remains. Right: the result so far
+CODE
+def reverse(x):
+    sign = -1 if x < 0 else 1
+    rest, res = abs(x), 0
+    while rest:
+        rest, digit = divmod(rest, 10)
+        res = res * 10 + digit
+    res *= sign
+    return res if -2**31 <= res <= 2**31 - 1 else 0
+END
+RUN reverse(-123) == -321
+TRACE >res = res * 10 + digit | digit=digit | rest=rest | res=res
+TEST reverse(120) == 21
+TEST reverse(1534236469) == 0
+TEST reverse(0) == 0
+TIME O(log x) | One step per digit
+SPACE O(1) | Two variables
+WATCH In Python, -123 % 10 is 7, not 3. That is why we remove the sign first.
+WATCH If only 32-bit variables are allowed, check the limit before you multiply by 10.
