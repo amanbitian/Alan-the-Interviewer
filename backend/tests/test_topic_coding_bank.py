@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from alan.tech.bank.coding import CODING_PROBLEMS
-from alan.tech.bank.role_coding import ROLE_CODING_PROBLEMS
-from alan.tech.bank.sql_coding import SQL_CODING_PROBLEMS
-from alan.tech.bank.topic_coding import TOPIC_CODING_PROBLEMS
-from alan.tech.constants import CODING_TOPICS, normalize_coding_topics, problem_coding_topics
-from alan.tech.problem_bank import _expected_from_reference, choose_from_pool, validate_problem
-from alan.tech.resolver import normalize_tech_config
-from alan.tech.sandbox import Sandbox, TestCase
+from buddy.tech.bank.coding import CODING_PROBLEMS
+from buddy.tech.bank.role_coding import ROLE_CODING_PROBLEMS
+from buddy.tech.bank.sql_coding import SQL_CODING_PROBLEMS
+from buddy.tech.bank.topic_coding import TOPIC_CODING_PROBLEMS
+from buddy.tech.constants import CODING_TOPICS, normalize_coding_topics, problem_coding_topics
+from buddy.tech.problem_bank import _expected_from_reference, choose_from_pool, validate_problem
+from buddy.tech.resolver import normalize_tech_config
+from buddy.tech.sandbox import Sandbox, TestCase
 
 ALL_CODING = CODING_PROBLEMS + ROLE_CODING_PROBLEMS + TOPIC_CODING_PROBLEMS + SQL_CODING_PROBLEMS
 
@@ -52,7 +52,7 @@ def test_both_references_pass_every_test_in_the_sandbox(problem, language):
                                    "binary_search", "greedy", "two_pointers", "hashing"])
 def test_requested_topics_have_a_problem_for_every_level(topic):
     # Within one step of each level's target difficulty (the selection's own tolerance).
-    from alan.tech.constants import LEVEL_DIFFICULTY
+    from buddy.tech.constants import LEVEL_DIFFICULTY
 
     diffs = {p["difficulty"] for p in ALL_CODING if topic in problem_coding_topics(p["topics"])}
     for level, (target, *_rest) in LEVEL_DIFFICULTY.items():
@@ -114,8 +114,8 @@ def test_earlier_listed_topic_first_and_seen_problems_skipped():
 
 
 # ── per-candidate topics and the short coding round ──────────────────────────
-from alan.services.alan import coding_round  # noqa: E402
-from alan.services.alan.difficulty_layers import apply_layers  # noqa: E402
+from buddy.services.buddy import coding_round  # noqa: E402
+from buddy.services.buddy.difficulty_layers import apply_layers  # noqa: E402
 
 
 def test_candidate_topics_replace_the_challenge_topics():

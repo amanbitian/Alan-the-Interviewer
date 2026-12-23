@@ -107,31 +107,31 @@ def _targets_case(r: random.Random, i: int) -> dict:
 _PY_DRIVER = r'''
 import json, sys
 from datetime import datetime
-from alan.db import db_session, init_db
+from buddy.db import db_session, init_db
 init_db()
 from sqlalchemy import func, select
-from alan.container import Container
-from alan.models.alan import (AlanEvidence, AlanFinalReport, AlanInterviewSession, AlanInterviewSummary,
-    AlanProfileSnapshot, AlanRiskFlag, AlanTrackScore)
-from alan.models.platform import Dv2ChallengeSubmit
-import alan.services.alan.post_session_pipeline_service as pss
-from alan.services.alan.evidence_extraction_service import EvidenceExtractionService
-from alan.services.alan.brain_scoring_pipeline import BrainScoringPipeline
-from alan.services.alan.domain_scoring_pipeline import DomainScoringPipeline
-from alan.services.alan.routing_engine_service import RoutingEngineService
-from alan.services.alan.report_assembler_service import ReportAssemblerService
-from alan.services.alan.interview_summary_service import InterviewSummaryService
-from alan.services.alan.dyte_service import DyteService
-from alan.services.alan.audit_log_service import AuditLogService
-from alan.services.alan.alan_mixpanel_service import AlanMixpanelService
+from buddy.container import Container
+from buddy.models.buddy import (BuddyEvidence, BuddyFinalReport, BuddyInterviewSession, BuddyInterviewSummary,
+    BuddyProfileSnapshot, BuddyRiskFlag, BuddyTrackScore)
+from buddy.models.platform import Dv2ChallengeSubmit
+import buddy.services.buddy.post_session_pipeline_service as pss
+from buddy.services.buddy.evidence_extraction_service import EvidenceExtractionService
+from buddy.services.buddy.brain_scoring_pipeline import BrainScoringPipeline
+from buddy.services.buddy.domain_scoring_pipeline import DomainScoringPipeline
+from buddy.services.buddy.routing_engine_service import RoutingEngineService
+from buddy.services.buddy.report_assembler_service import ReportAssemblerService
+from buddy.services.buddy.interview_summary_service import InterviewSummaryService
+from buddy.services.buddy.dyte_service import DyteService
+from buddy.services.buddy.audit_log_service import AuditLogService
+from buddy.services.buddy.buddy_mixpanel_service import BuddyMixpanelService
 
 cases = json.load(sys.stdin)
 results = []
 
 def add_session(s, d, submit_id=1):
-    snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum=d["id"])
+    snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum=d["id"])
     s.add(snap); s.flush()
-    s.add(AlanInterviewSession(id=d["id"], user_id=1, profile_snapshot_id=snap.id, submit_id=submit_id,
+    s.add(BuddyInterviewSession(id=d["id"], user_id=1, profile_snapshot_id=snap.id, submit_id=submit_id,
           track_challenge_id=1, status=d["status"], interview_type=d.get("interviewType"),
           dyte_meeting_id=d.get("dyteMeetingId"), recommended_action=d.get("recommendedAction"),
           recommendation_reason=d.get("recommendationReason")))
@@ -139,28 +139,28 @@ def add_session(s, d, submit_id=1):
 
 def add_rows(s, sid, n_evidence=0, n_scores=0, report=False, summary=False, flags=()):
     for k in range(n_evidence):
-        s.add(AlanEvidence(session_id=sid, evidence_id=f"e{k}", claim_id="c", source_type="t", snippet="x",
+        s.add(BuddyEvidence(session_id=sid, evidence_id=f"e{k}", claim_id="c", source_type="t", snippet="x",
                            direction="supports", strength=1))
     for k in range(n_scores):
-        s.add(AlanTrackScore(session_id=sid, dimension=f"d{k}", status="unclear", score=3, confidence=0.5,
+        s.add(BuddyTrackScore(session_id=sid, dimension=f"d{k}", status="unclear", score=3, confidence=0.5,
                              summary="x", top_evidence=[], top_concerns=[]))
     if report:
-        s.add(AlanFinalReport(session_id=sid, schema_version="x", report={}, generated_at=datetime(2026, 1, 1)))
+        s.add(BuddyFinalReport(session_id=sid, schema_version="x", report={}, generated_at=datetime(2026, 1, 1)))
     if summary:
-        s.add(AlanInterviewSummary(session_id=sid, summary_data={}, generated_at=datetime(2026, 1, 1)))
+        s.add(BuddyInterviewSummary(session_id=sid, summary_data={}, generated_at=datetime(2026, 1, 1)))
     for f in flags:
-        s.add(AlanRiskFlag(session_id=sid, flag=f, severity="high", description="d"))
+        s.add(BuddyRiskFlag(session_id=sid, flag=f, severity="high", description="d"))
 
 def read_state(sid):
     with db_session() as s:
-        row = s.get(AlanInterviewSession, sid)
+        row = s.get(BuddyInterviewSession, sid)
         cnt = lambda m: int(s.scalar(select(func.count()).select_from(m).where(m.session_id == sid)) or 0)
         return {
             "session": None if row is None else {"status": row.status, "recommendedAction": row.recommended_action,
                                                  "recommendationReason": row.recommendation_reason},
-            "evidence": cnt(AlanEvidence), "trackScores": cnt(AlanTrackScore), "report": cnt(AlanFinalReport) > 0,
-            "summary": cnt(AlanInterviewSummary) > 0,
-            "riskFlags": sorted(s.scalars(select(AlanRiskFlag.flag).where(AlanRiskFlag.session_id == sid)).all()),
+            "evidence": cnt(BuddyEvidence), "trackScores": cnt(BuddyTrackScore), "report": cnt(BuddyFinalReport) > 0,
+            "summary": cnt(BuddyInterviewSummary) > 0,
+            "riskFlags": sorted(s.scalars(select(BuddyRiskFlag.flag).where(BuddyRiskFlag.session_id == sid)).all()),
         }
 
 for case in cases:
@@ -175,12 +175,12 @@ for case in cases:
             b = case.get("scoring") or {}
             with db_session() as s:
                 if b.get("writesScores"):
-                    s.execute(AlanTrackScore.__table__.delete().where(AlanTrackScore.session_id == session_id))
+                    s.execute(BuddyTrackScore.__table__.delete().where(BuddyTrackScore.session_id == session_id))
                     add_rows(s, session_id, n_scores=4)
-                if b.get("writesReport") and s.scalars(select(AlanFinalReport).where(AlanFinalReport.session_id == session_id)).first() is None:
+                if b.get("writesReport") and s.scalars(select(BuddyFinalReport).where(BuddyFinalReport.session_id == session_id)).first() is None:
                     add_rows(s, session_id, report=True)
                 if b.get("setsAction"):
-                    row = s.get(AlanInterviewSession, session_id)
+                    row = s.get(BuddyInterviewSession, session_id)
                     row.recommended_action = b["setsAction"]; row.recommendation_reason = "scored"
                 add_rows(s, session_id, flags=b.get("writesFlags") or [])
         return type(kind, (), {"run": staticmethod(run)})()
@@ -194,7 +194,7 @@ for case in cases:
             log.append(["routing", session_id]); fail("routing")
             if case.get("routingSetsAction"):
                 with db_session() as s:
-                    s.get(AlanInterviewSession, session_id).recommended_action = "recruiter_review"
+                    s.get(BuddyInterviewSession, session_id).recommended_action = "recruiter_review"
     class Report:
         def assemble(self, session_id):
             log.append(["report", session_id]); fail("report")
@@ -218,7 +218,7 @@ for case in cases:
     for cls, inst in [(EvidenceExtractionService, Evidence()), (BrainScoringPipeline, scoring("brain")),
                       (DomainScoringPipeline, scoring("domain")), (RoutingEngineService, Routing()),
                       (ReportAssemblerService, Report()), (InterviewSummaryService, Summary()),
-                      (DyteService, Dyte()), (AuditLogService, Audit()), (AlanMixpanelService, Mp())]:
+                      (DyteService, Dyte()), (AuditLogService, Audit()), (BuddyMixpanelService, Mp())]:
         Container.set(cls, inst)
     pss.record_post_session_pipeline = lambda **kw: metrics.append(["recordPostSessionPipeline",
                                                                {k: v for k, v in kw.items() if k != "durationMs"}])
@@ -279,7 +279,7 @@ for case in cases:
     out = {"log": log, "metrics": metrics, "error": error}
     if case["method"] == "rescoreTargets":
         with db_session() as s:
-            out["sessions"] = sorted([[x["id"], s.get(AlanInterviewSession, x["id"]).status] for x in st["sessions"]])
+            out["sessions"] = sorted([[x["id"], s.get(BuddyInterviewSession, x["id"]).status] for x in st["sessions"]])
     else:
         out["state"] = read_state(sid)
     results.append(out)
@@ -304,7 +304,7 @@ def _order_free_targets(log: list) -> list:
 
 
 def _python_run(cases: list[dict], tmp_path: Path) -> list[dict]:
-    env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{tmp_path / 'pss.db'}", "PYTHONPATH": str(BACKEND)}
+    env = {**os.environ, "BUDDY_DATABASE_URL": f"sqlite:///{tmp_path / 'pss.db'}", "PYTHONPATH": str(BACKEND)}
     proc = subprocess.run([sys.executable, "-c", _PY_DRIVER], input=json.dumps(cases), capture_output=True,
                           text=True, cwd=BACKEND, env=env)
     assert proc.returncode == 0, proc.stderr[-4000:]
@@ -341,7 +341,7 @@ def _ts_comparable(case: dict, ts: dict) -> dict:
 
 @requires_ts
 def test_post_session_pipeline_matches_typescript(tmp_path):
-    from alan.queues import ALAN_POST_SESSION_JOB_QUEUE
+    from buddy.queues import BUDDY_POST_SESSION_JOB_QUEUE
     from tests.parity.shim_bridge import shim_call_batch
 
     r = random.Random(77)
@@ -355,7 +355,7 @@ def test_post_session_pipeline_matches_typescript(tmp_path):
         exp = normalize(_ts_comparable(case, ts))
         for e in exp["log"]:
             if e[0] == "enqueue":
-                e[1] = ALAN_POST_SESSION_JOB_QUEUE
+                e[1] = BUDDY_POST_SESSION_JOB_QUEUE
         got = normalize(py)
         if case["method"] == "rescoreTargets":
             got["log"] = _order_free_targets(got["log"])

@@ -1,0 +1,64 @@
+SHORT A join puts two tables side by side and connects the rows that belong together.
+LIKE You have a class list with student numbers and a mark list with student numbers. To see names next to marks, you match the numbers.
+== Why there are several tables
+Each fact is stored once. The department name is in `departments`. The employee row holds only the department's number, a so-called foreign key.
+DIAG graph | Ana>Sales:dept_1 Ben>Sales:dept_1 Cy Legal | pos=Ana:0:0,Ben:0:1,Cy:0:2,Sales:2:0.5,Legal:2:2; hi=Sales | Left: employees. Right: departments. Cy has no department and Legal has no people
+ROWS Word | Meaning
+| Primary key | The unique number of a row, usually `id`
+| Foreign key | A column that points to the id of another table
+| Alias | A short nickname for a table: `employees e`
+| ON | The rule that says which rows belong together
+== The four joins
+The only difference is what happens to rows without a partner.
+DIAG grid | yes no no / yes yes no / yes no yes / yes yes yes | rows=JOIN,LEFT JOIN,RIGHT JOIN,FULL JOIN; cols=matches,left only,right only; hi=0:0,1:0,2:0,3:0; alt=1:1,2:2,3:1,3:2 | Amber: rows without a partner that are kept. The missing side is NULL
+SQL company
+SELECT e.name, d.name AS department
+FROM employees e
+JOIN departments d ON d.id = e.dept_id
+END
+SQL company
+SELECT e.name, d.name AS department
+FROM employees e
+LEFT JOIN departments d ON d.id = e.dept_id
+ORDER BY d.name
+END
+The second query also shows employees without a department. Their department is NULL.
+TIP Put the table you want to keep completely first, and use LEFT JOIN. Then you never need RIGHT JOIN.
+== Find rows without a partner
+"Customers who never ordered" means: join, then keep the rows where nothing was found.
+DIAG flow | all customers > LEFT JOIN orders > keep rows where the order is NULL | | This is called an anti join
+SQL shop
+SELECT c.name
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL
+END
+== A table joined to itself
+A manager is also an employee. Use the table twice with two nicknames, as if you had two copies.
+SQL company
+SELECT e.name AS employee, m.name AS manager
+FROM employees e
+JOIN employees m ON m.id = e.manager_id
+END
+For pairs, add `a.id < b.id`. Then nobody is paired with themselves, and each pair comes once.
+== Rows can multiply
+One order with 3 items becomes 3 rows after the join. If you count now, you count the order three times.
+DIAG ntree | order_5(item_1*,item_2*,item_3*) | | One row on the left, three rows after the join
+SQL shop
+SELECT COUNT(*) AS joined_rows, COUNT(DISTINCT o.id) AS orders
+FROM orders o
+JOIN order_items i ON i.order_id = o.id
+END
+WARN Before you add up or count after a join, ask: "can one row match several?"
+== ON or WHERE?
+With LEFT JOIN, this matters a lot. A rule for the right table belongs in ON.
+ROWS Rule for the right table | What happens to customers without a match
+| In ON | They stay, with NULL
+| In WHERE | They disappear, because NULL is not equal to anything
+== Which join do I pick?
+ROWS The question says | Try
+| "With their ...", both must exist | JOIN
+| "All ..., including those without" | LEFT JOIN
+| "Never", "no", "without" | LEFT JOIN with IS NULL, or NOT EXISTS
+| "Compared with their manager", "pairs" | Join the table to itself
+| "Everything from both sides" | FULL OUTER JOIN

@@ -1,0 +1,55 @@
+### Above the Company Average
+IDEA First you need one number: the average. Then you compare every row with it. A query in brackets can deliver that number.
+- The average :: One row, one value. :: SELECT AVG(salary) AS average FROM employees
+- Compare :: Put that query in brackets where the number would go. :: =
+WATCH `WHERE salary > AVG(salary)` is an error. `WHERE` looks at one row at a time and knows no average.
+
+### Second Highest Salary
+IDEA The second highest is the highest of everything below the highest.
+- The highest :: The top value. :: SELECT MAX(salary) AS highest FROM employees
+- Everything below it :: All people with the top salary are gone, even if there are several. :: SELECT salary FROM employees WHERE salary < (SELECT MAX(salary) FROM employees) ORDER BY salary DESC
+- The highest of those :: `MAX` always returns one row, and it is NULL when nothing is left. :: =
+DIAG array | 210,210,140,120,90 | alt=0,1; hi=2 | The amber values tie for first place. The blue one is the second highest
+WATCH `ORDER BY salary DESC LIMIT 1 OFFSET 1` gives the top salary again when two people share it.
+
+### Above Their Department's Average
+IDEA Every row needs a different average: the one of its own department. The inner query uses the outer row's `dept_id`, so it is worked out again for each row.
+- Average per department :: These are the values to compare with. :: SELECT dept_id, AVG(salary) AS average FROM employees GROUP BY dept_id
+- Compare with your own :: `x.dept_id = e.dept_id` links the inner query to the current outer row. :: =
+DIAG flow | take one employee e > average of e's department > is e.salary higher? > next employee | | A correlated subquery works like a loop inside a loop
+WATCH The inner table needs its own nickname (`x`). Without it, `dept_id = dept_id` compares a column with itself.
+
+### Highest Paid in Each Department
+IDEA Two steps: find the top salary of each department, then find who earns exactly that in that department.
+- Top salary per department :: One row per department. :: SELECT dept_id, MAX(salary) AS top FROM employees GROUP BY dept_id
+- Who earns it :: Match on both columns together: department and salary. Ties are all kept. :: =
+WATCH `SELECT dept_id, name, MAX(salary) ... GROUP BY dept_id` does not say whose name you get. Most databases refuse it.
+WATCH Matching on the salary alone is wrong. Another department may have someone with the same salary.
+
+### Returned Something, Never Cancelled
+IDEA Two separate yes/no questions about each customer: is there a returned order? Is there a cancelled order?
+- Has a return :: `EXISTS` is true as soon as one row is found. :: SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'returned')
+- And no cancellation :: `NOT EXISTS` removes customers with a cancelled order. :: =
+WATCH `WHERE status = 'returned' AND status <> 'cancelled'` looks at one order at a time. It cannot see the customer's other orders.
+
+### Latest Order per Customer
+IDEA The latest order is the one with no newer order from the same customer.
+- Orders of each customer :: See the dates in order. :: SELECT customer_id, id, order_date FROM orders ORDER BY customer_id, order_date DESC, id DESC
+- No newer one exists :: For every order, look for a later one. If there is none, this is the latest. On the same date, the higher id is newer. :: =
+WATCH `MAX(order_date)` alone cannot separate two orders on the same day. You need the id as well.
+WATCH `ROW_NUMBER()` solves this too. You will meet it in the ranking topic.
+
+### Department With the Largest Payroll
+IDEA Total the salaries per department, find the largest total, and keep the departments that reach it.
+- Payroll per department :: One total per department. :: SELECT d.name, SUM(e.salary) AS payroll FROM departments d JOIN employees e ON e.dept_id = d.id GROUP BY d.id, d.name ORDER BY payroll DESC
+- The largest total :: The maximum of the totals. :: SELECT MAX(total) AS largest FROM (SELECT SUM(salary) AS total FROM employees WHERE dept_id IS NOT NULL GROUP BY dept_id) AS t
+- Who reaches it :: Compare each group's total with that number, in `HAVING`. :: =
+WATCH `ORDER BY payroll DESC LIMIT 1` hides a tie.
+WATCH Leave out employees without a department in the inner query, or their group could be the largest.
+
+### Customers Who Outspend the Average
+IDEA You need the spend per customer twice: once to list it and once to average it. A CTE (`WITH name AS (...)`) gives that step a name so you can reuse it.
+- Spend per customer :: One row per customer with completed orders. :: =spend
+- Their average :: One number from the same step. :: SELECT AVG(total) AS average FROM (SELECT SUM(oi.quantity * oi.unit_price) AS total FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'completed' GROUP BY o.customer_id) AS t
+- Above average :: Compare, and join `customers` to get the name. :: =
+WATCH The average is over customers, not over orders. Group by customer first.

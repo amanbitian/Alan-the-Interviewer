@@ -1,6 +1,6 @@
 /**
- * B6 (docs/local-alan-roadmap.md): admin sign-in, shown when the backend runs
- * with auth enabled (`ALAN_AUTH_DISABLED=false`). The admin layout sends users
+ * B6 (docs/local-buddy-roadmap.md): admin sign-in, shown when the backend runs
+ * with auth enabled (`BUDDY_AUTH_DISABLED=false`). The admin layout sends users
  * here after a 401 (see AppLayout). Uses the existing `/api/local/login` flow
  * and stores the token exactly like `loginAs` (localStorage, admin role).
  * With auth disabled (the local default) nobody is sent here; opening it
@@ -17,7 +17,7 @@ const { Title, Text } = Typography;
 function safeNext(next: string | null): string {
   // Only same-origin app paths; never bounce back to /login.
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/login')) {
-    return '/admin/alan/sessions';
+    return '/admin/buddy/sessions';
   }
   return next;
 }
@@ -46,8 +46,8 @@ export const LoginPage: React.FC = () => {
     const onChanged = () => {
       if (getAuth('admin')) navigate(next, { replace: true });
     };
-    window.addEventListener('alan-auth-changed', onChanged);
-    return () => window.removeEventListener('alan-auth-changed', onChanged);
+    window.addEventListener('buddy-auth-changed', onChanged);
+    return () => window.removeEventListener('buddy-auth-changed', onChanged);
   }, [expired, next, navigate]);
 
   const onFinish = async (values: { email: string; password?: string }) => {
@@ -73,13 +73,13 @@ export const LoginPage: React.FC = () => {
         alignItems: 'center',
         justifyContent: 'center',
         padding: 16,
-        background: 'var(--alan-bg)',
+        background: 'var(--buddy-bg)',
       }}
     >
       <Card style={{ width: '100%', maxWidth: 400 }}>
-        <div className="alan-brand" style={{ paddingLeft: 0 }}>
-          <div className="alan-brand-mark">A</div>
-          <span>Alan Local</span>
+        <div className="buddy-brand" style={{ paddingLeft: 0 }}>
+          <div className="buddy-brand-mark">B</div>
+          <span>Interview Buddy</span>
         </div>
         <Title level={4} style={{ marginTop: 8 }}>
           Sign in
@@ -100,7 +100,7 @@ export const LoginPage: React.FC = () => {
             type="info"
             showIcon
             message="Auth is disabled on this server"
-            description="No sign-in is needed (ALAN_AUTH_DISABLED=true)."
+            description="No sign-in is needed (BUDDY_AUTH_DISABLED=true)."
             action={
               <Button size="small" onClick={() => navigate(next, { replace: true })}>
                 Continue

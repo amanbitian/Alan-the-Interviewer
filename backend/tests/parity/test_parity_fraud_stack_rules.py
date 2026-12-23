@@ -42,15 +42,15 @@ from typing import Any, Callable, Optional
 import pytest
 from pydantic import TypeAdapter
 
-from alan.services.alan.brain import m5_scorecard_writer as sw
-from alan.services.alan.brain.prompt_store import SystemPromptConfig
-from alan.services.alan.brain.scoring import fraud_stack_rules as fr
-from alan.services.alan.brain.scoring import liveness_scorer as lv
-from alan.services.alan.brain.scoring import m5_tiered_rules as tr
-from alan.services.alan.brain.scoring import scorecard_post_process as pp
-from alan.services.alan.brain.scoring.m5_aggregator import JS_UNDEFINED, js_object_keys
-from alan.services.alan.brain.types import fraud_stack as fs
-from alan.services.alan.brain.types._zod import safe_parse
+from buddy.services.buddy.brain import m5_scorecard_writer as sw
+from buddy.services.buddy.brain.prompt_store import SystemPromptConfig
+from buddy.services.buddy.brain.scoring import fraud_stack_rules as fr
+from buddy.services.buddy.brain.scoring import liveness_scorer as lv
+from buddy.services.buddy.brain.scoring import m5_tiered_rules as tr
+from buddy.services.buddy.brain.scoring import scorecard_post_process as pp
+from buddy.services.buddy.brain.scoring.m5_aggregator import JS_UNDEFINED, js_object_keys
+from buddy.services.buddy.brain.types import fraud_stack as fs
+from buddy.services.buddy.brain.types._zod import safe_parse
 from tests.parity import m5_gen as g
 from tests.parity.m5_bridge import js_normalize
 from tests.parity.ts_bridge import HARNESS, _bundle, requires_ts, ts_call

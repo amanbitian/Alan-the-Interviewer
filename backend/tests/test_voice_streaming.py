@@ -1,7 +1,7 @@
 """voice/stream_producer.py: the loop behind the voice server's /synthesize_stream.
 
 It is loaded from its file because voice/ is a separate program (its own
-environment, run as a script), not part of the `alan` package. No model, GPU or
+environment, run as a script), not part of the `buddy` package. No model, GPU or
 torch is needed: pieces are faked as bytes."""
 from __future__ import annotations
 

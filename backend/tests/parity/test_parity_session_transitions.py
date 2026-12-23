@@ -17,8 +17,8 @@ import subprocess
 
 import pytest
 
-from alan.errors import UnprocessableEntityError
-from alan.services.alan.types.enums import SessionStatus
+from buddy.errors import UnprocessableEntityError
+from buddy.services.buddy.types.enums import SessionStatus
 from tests.parity.ts_bridge import VE_ROOT
 
 SRC = VE_ROOT / "server/services/alan/SessionService.ts"
@@ -72,7 +72,7 @@ process.stdout.write(JSON.stringify({ out, term }));
     proc = subprocess.run(["node", "-e", script], input=json.dumps(pairs), capture_output=True, text=True, check=True)
     ts = json.loads(proc.stdout)
 
-    from alan.services.alan.session_service import SessionService
+    from buddy.services.buddy.session_service import SessionService
 
     svc = SessionService.__new__(SessionService)  # pure methods: no collaborators needed
     for (a, b), expected in zip(pairs, ts["out"]):

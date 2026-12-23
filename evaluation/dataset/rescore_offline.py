@@ -8,7 +8,7 @@ answer to the bank question itself, the background model's score for the same
 answer text from the grader replay (the re-scorer prompt sees only role,
 question and answer, so it is the same judgement). Probe answers keep their live
 score. Writes a copy of every <id>-results.json with `questionBank` and the
-verdict recomputed by Alan's own code (question_bank.py, answer_rescorer.combine).
+verdict recomputed by Buddy's own code (question_bank.py, answer_rescorer.combine).
 """
 from __future__ import annotations
 
@@ -24,11 +24,11 @@ from types import SimpleNamespace as NS
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-os.environ.setdefault("ALAN_FIDELITY_MODE", "improved")
+os.environ.setdefault("BUDDY_FIDELITY_MODE", "improved")
 
-from alan.services.alan.brain.answer_rescorer import combine  # noqa: E402
-from alan.services.alan.brain.question_bank import BANK_PASS_SCORE, bank_decision, stage_scores  # noqa: E402
-from alan.services.alan.domain_scoring_pipeline import DomainScoringPipeline  # noqa: E402
+from buddy.services.buddy.brain.answer_rescorer import combine  # noqa: E402
+from buddy.services.buddy.brain.question_bank import BANK_PASS_SCORE, bank_decision, stage_scores  # noqa: E402
+from buddy.services.buddy.domain_scoring_pipeline import DomainScoringPipeline  # noqa: E402
 
 
 def main():

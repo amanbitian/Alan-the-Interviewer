@@ -1,0 +1,17 @@
+from __future__ import annotations
+
+from typing import Optional
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from buddy.models.buddy.buddy_timeline_node import BuddyTimelineNode
+from buddy.repositories.buddy._base import BaseRepository
+
+
+class BuddyTimelineNodeRepository(BaseRepository[BuddyTimelineNode]):
+    model = BuddyTimelineNode
+
+    def find_by_session(self, db: Session, session_id: str) -> list[BuddyTimelineNode]:
+        stmt = select(BuddyTimelineNode).where(BuddyTimelineNode.session_id == session_id)
+        return list(db.scalars(stmt).all())

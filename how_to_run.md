@@ -3,7 +3,7 @@
 This file is written for a Claude agent (or a person) setting Alan_tech up on a local machine. Read it top to
 bottom once; sections 3 to 6 are the ones you act on.
 
-Alan_tech is a local build of the Alan AI interviewer: a FastAPI backend (`backend/`), a React UI
+Alan_tech is a local build of the Buddy AI interviewer: a FastAPI backend (`backend/`), a React UI
 (`frontend/`), SQLite under `data/`, and a local LLM server that you provide. It serves the API and the UI
 together on **http://127.0.0.1:8100**.
 
@@ -34,7 +34,7 @@ verify full interviews on the models and hardware you plan to use.
 |---|---|---|
 | **AMD dual GPU** | The machine has two AMD GPUs served by the Dual GPU Studio gateway ([repo](https://github.com/amanbitian/AMD-RCOM-configuration-for-dual-GPU-for-LLM)) | 5 |
 | **Ollama** | One GPU, or a Mac | 6 |
-| Any other OpenAI-compatible server | LM Studio, llama.cpp `llama-server`, vLLM | 6 (set `ALAN_LLM_BASE_URL`) |
+| Any other OpenAI-compatible server | LM Studio, llama.cpp `llama-server`, vLLM | 6 (set `BUDDY_LLM_BASE_URL`) |
 
 In every mode the browser talks only to Alan_tech, and only Alan_tech talks to the model server.
 
@@ -42,7 +42,7 @@ In every mode the browser talks only to Alan_tech, and only Alan_tech talks to t
 
 - Python 3.11 or newer, Node.js 18 or newer with npm.
 - A Chromium browser (Chrome or Edge) for the interview room. Speech recognition runs on this server
-  (local Whisper, section 7.5) and Alan's voice is one installed on the computer, so neither needs the
+  (local Whisper, section 7.5) and Buddy's voice is one installed on the computer, so neither needs the
   internet. If Whisper is not installed, Chrome's own recognition is used, and that does need the internet.
 - For AMD mode: the Dual GPU Studio service running with two models loaded (section 5).
 - For Ollama mode: Ollama installed and the model pulled (section 6).
@@ -103,7 +103,7 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 Start the server (after configuring `.env`, sections 5 or 6):
 
 ```powershell
-.\.venv-win\Scripts\python.exe -m uvicorn alan.main:app --app-dir backend --host 127.0.0.1 --port 8100
+.\.venv-win\Scripts\python.exe -m uvicorn buddy.main:app --app-dir backend --host 127.0.0.1 --port 8100
 ```
 
 The `whisper` extra installs local speech recognition (section 7.5). Its model (about 145 MB) is
@@ -112,8 +112,8 @@ downloaded on the first server start; ask the user before that download.
 `.env` in the project root is read automatically on every start. Do not copy a `.venv` from another
 machine; create it on the machine that runs it.
 
-On Windows the coding rounds must use Docker: set `ALAN_TECH_SANDBOX=docker` (the AMD profile does this
-by default through `ALAN_AMD_SANDBOX`). The local runner relies on a macOS-only sandbox.
+On Windows the coding rounds must use Docker: set `BUDDY_TECH_SANDBOX=docker` (the AMD profile does this
+by default through `BUDDY_AMD_SANDBOX`). The local runner relies on a macOS-only sandbox.
 
 ## 4. Run the tests before the first interview
 
@@ -209,16 +209,16 @@ Append the lines of [.env.amd.example](.env.amd.example) to the end of `.env` (d
 When a name appears twice in `.env`, the **last** one wins, so appending is enough. The ones that matter:
 
 ```text
-ALAN_LLM_RUNTIME=amd_dual_gpu
-ALAN_AMD_GATEWAY_URL=http://127.0.0.1:8090
-ALAN_AMD_FAST_LANE=9070xt
-ALAN_AMD_BACKGROUND_LANE=r9700
-ALAN_LLM_NUM_CTX_FAST=8192
-ALAN_LLM_NUM_CTX=32768
-ALAN_AMD_SUPPRESS_THINKING=true
+BUDDY_LLM_RUNTIME=amd_dual_gpu
+BUDDY_AMD_GATEWAY_URL=http://127.0.0.1:8090
+BUDDY_AMD_FAST_LANE=9070xt
+BUDDY_AMD_BACKGROUND_LANE=r9700
+BUDDY_LLM_NUM_CTX_FAST=8192
+BUDDY_LLM_NUM_CTX=32768
+BUDDY_AMD_SUPPRESS_THINKING=true
 ```
 
-`ALAN_LLM_NUM_CTX_FAST` and `ALAN_LLM_NUM_CTX` are the **minimum** context each lane must have been
+`BUDDY_LLM_NUM_CTX_FAST` and `BUDDY_LLM_NUM_CTX` are the **minimum** context each lane must have been
 loaded with. If the startup check says a lane needs a larger context, reload that model with more; do
 not lower the number to get past the check unless the user accepts shorter interviews being the limit.
 
@@ -231,13 +231,13 @@ answering):
 ./run.sh --check-amd
 ```
 
-From the project root in PowerShell, with `ALAN_LLM_RUNTIME=amd_dual_gpu` in `.env`:
+From the project root in PowerShell, with `BUDDY_LLM_RUNTIME=amd_dual_gpu` in `.env`:
 
 ```powershell
-.\.venv-win\Scripts\python.exe -m alan.amd_runtime
+.\.venv-win\Scripts\python.exe -m buddy.amd_runtime
 ```
 
-The JSON result shows `"ready": true` when both lanes pass. On Windows, start Alan with the PowerShell
+The JSON result shows `"ready": true` when both lanes pass. On Windows, start Buddy with the PowerShell
 command in section 3. On Linux or macOS, start it with:
 
 ```bash
@@ -278,13 +278,13 @@ ollama pull qwen2.5:7b-instruct
 `.env` (these are the defaults in `.env.example`):
 
 ```text
-ALAN_LLM_BASE_URL=http://localhost:11434/v1
-ALAN_LLM_MODEL=qwen2.5:7b-instruct
-ALAN_LLM_FAST_MODEL=qwen2.5:7b-instruct
-ALAN_LLM_NUM_CTX=16384
-ALAN_LLM_NUM_CTX_MAX=32768
-ALAN_LLM_KEEP_ALIVE=-1
-ALAN_LLM_WARM_UP=true
+BUDDY_LLM_BASE_URL=http://localhost:11434/v1
+BUDDY_LLM_MODEL=qwen2.5:7b-instruct
+BUDDY_LLM_FAST_MODEL=qwen2.5:7b-instruct
+BUDDY_LLM_NUM_CTX=16384
+BUDDY_LLM_NUM_CTX_MAX=32768
+BUDDY_LLM_KEEP_ALIVE=-1
+BUDDY_LLM_WARM_UP=true
 ```
 
 ```bash
@@ -293,18 +293,18 @@ ALAN_LLM_WARM_UP=true
 
 What the last three settings do:
 
-- `ALAN_LLM_KEEP_ALIVE=-1` keeps the model loaded between a candidate's answers. In the recorded
+- `BUDDY_LLM_KEEP_ALIVE=-1` keeps the model loaded between a candidate's answers. In the recorded
   sessions without it, most turns took 30 to 40 seconds because the model was reloaded and re-read the
   evaluator prompt; warm turns took 9 to 12 seconds.
-- `ALAN_LLM_WARM_UP=true` primes the evaluator prompt when a plan is ready and when an interview starts.
+- `BUDDY_LLM_WARM_UP=true` primes the evaluator prompt when a plan is ready and when an interview starts.
   When a plan is ready it also primes the follow-up writer's prompt, and it does that first, so a server
   that keeps only one prompt per model still ends up holding the evaluator's. In the one recorded
   follow-up, 9.7 s of the 10.5 s call was the model re-reading that prompt. Not measured since.
-- `ALAN_LLM_NUM_CTX_MAX` lets one over-long call use a larger window instead of a silently truncated
+- `BUDDY_LLM_NUM_CTX_MAX` lets one over-long call use a larger window instead of a silently truncated
   prompt. Ollama reloads the model when the window changes, so only the rare oversized call pays.
 
 On Ollama you can give the live path a smaller, faster model than planning and scoring by setting
-`ALAN_LLM_FAST_MODEL` to a different tag, or pin a model per prompt in **AI Prompts**.
+`BUDDY_LLM_FAST_MODEL` to a different tag, or pin a model per prompt in **AI Prompts**.
 
 ## 7. Which model for which task
 
@@ -360,20 +360,20 @@ How to choose:
 
 ### 7.3 Ollama: starting points
 
-| Machine | `ALAN_LLM_FAST_MODEL` | `ALAN_LLM_MODEL` | Notes |
+| Machine | `BUDDY_LLM_FAST_MODEL` | `BUDDY_LLM_MODEL` | Notes |
 |---|---|---|---|
 | 16 GB Mac or one 12 to 16 GB GPU | `qwen2.5:7b-instruct` | same | The measured baseline: about 10 s per warm turn, 90 s plan, 4 to 5 minutes scoring |
-| 24 GB or more | a 7B to 8B instruct model | a 14B-class instruct model | Using two different tags lets the live path keep its own smaller window (`ALAN_LLM_NUM_CTX_FAST`) |
+| 24 GB or more | a 7B to 8B instruct model | a 14B-class instruct model | Using two different tags lets the live path keep its own smaller window (`BUDDY_LLM_NUM_CTX_FAST`) |
 
 Pull only what fits in memory together with a 16,384-token context. If you use a reasoning model for
-planning and scoring, leave `ALAN_LLM_THINK_CALL_TYPES` at its default so live calls are sent
+planning and scoring, leave `BUDDY_LLM_THINK_CALL_TYPES` at its default so live calls are sent
 `think: false`.
 
 ### 7.4 The image checks (face, background, screen)
 
-They are **off** unless `ALAN_LLM_VISION_MODEL` is set, and they need a model that can read images.
+They are **off** unless `BUDDY_LLM_VISION_MODEL` is set, and they need a model that can read images.
 
-- Ollama: pull a vision model and set `ALAN_LLM_VISION_MODEL` to its tag, then restart.
+- Ollama: pull a vision model and set `BUDDY_LLM_VISION_MODEL` to its tag, then restart.
 - AMD mode: every call goes to the lane's loaded model, and the GPU service loads models **without**
   their vision projector by default (`no_mmproj = true`). Leave the image checks off unless the
   background lane's model is a vision model loaded with its projector. A text-only model would be asked
@@ -381,19 +381,19 @@ They are **off** unless `ALAN_LLM_VISION_MODEL` is set, and they need a model th
 
 The rest of the fraud stack (location check, scorecard, rules) is text-only and runs in every mode.
 
-### 7.5 Speech recognition and Alan's voice
+### 7.5 Speech recognition and Buddy's voice
 
 Speech recognition is a third model, separate from the two LLMs. It is Whisper (the `faster-whisper`
 package), it runs on the CPU of the machine that runs Alan_tech, and it does not use either GPU lane.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `ALAN_STT_PROVIDER` | `auto` | `auto`: Whisper on this server when `faster-whisper` is installed, otherwise the browser's own recognition. `whisper`: the same, stated explicitly. `client`: browser only |
-| `ALAN_WHISPER_MODEL` | `small.en` | Which Whisper model. See the table below |
-| `ALAN_WHISPER_PRELOAD` | `true` | Load the model when the server starts, so the first answer does not wait for it |
-| `ALAN_WHISPER_DEVICE` | `auto` | `auto`, `cpu` or `cuda`. The installed engine supports NVIDIA CUDA and the CPU, so on the AMD machine this is the CPU |
-| `ALAN_WHISPER_CPU_THREADS` | `0` | CPU threads for recognition; `0` leaves it to the library |
-| `ALAN_WHISPER_VOCABULARY` | `true` | Tell Whisper which names to expect (tools, employers), taken from each session's interview plan. See "Vocabulary hint" below |
+| `BUDDY_STT_PROVIDER` | `auto` | `auto`: Whisper on this server when `faster-whisper` is installed, otherwise the browser's own recognition. `whisper`: the same, stated explicitly. `client`: browser only |
+| `BUDDY_WHISPER_MODEL` | `small.en` | Which Whisper model. See the table below |
+| `BUDDY_WHISPER_PRELOAD` | `true` | Load the model when the server starts, so the first answer does not wait for it |
+| `BUDDY_WHISPER_DEVICE` | `auto` | `auto`, `cpu` or `cuda`. The installed engine supports NVIDIA CUDA and the CPU, so on the AMD machine this is the CPU |
+| `BUDDY_WHISPER_CPU_THREADS` | `0` | CPU threads for recognition; `0` leaves it to the library |
+| `BUDDY_WHISPER_VOCABULARY` | `true` | Tell Whisper which names to expect (tools, employers), taken from each session's interview plan. See "Vocabulary hint" below |
 
 Why local recognition is the default: Chrome's built-in recognition sends the microphone audio to an
 online service. Without Whisper, an interview on a machine with no internet has no transcript at all.
@@ -415,7 +415,7 @@ online service. Without Whisper, an interview on a machine with no internet has 
   cd backend && ../.venv/bin/python -m scripts.check_speech
   ```
 
-- **Vocabulary hint** (`ALAN_WHISPER_VOCABULARY`, on by default). A small Whisper model spells
+- **Vocabulary hint** (`BUDDY_WHISPER_VOCABULARY`, on by default). A small Whisper model spells
   unfamiliar names by sound: on a test clip `base.en` wrote "Kubernetes" as "Cuban eats". With the
   setting on, the names in the session's interview plan (tools, employers, products from the résumé and
   the job description) are passed to Whisper as words to expect. Nothing is downloaded and recognition
@@ -429,8 +429,8 @@ online service. Without Whisper, an interview on a machine with no internet has 
   ```
 
   `--vocabulary "Kafka, Kubernetes"` gives the names by hand instead. The Health page shows whether
-  the hint is on. Code: `backend/alan/services/alan/speech_vocabulary.py`.
-- Alan's voice is the browser's speech synthesis. A voice installed on the computer is preferred over a
+  the hint is on. Code: `backend/buddy/services/buddy/speech_vocabulary.py`.
+- Buddy's voice is the browser's speech synthesis. A voice installed on the computer is preferred over a
   network voice (Chrome's "Google ..." voices), because a network voice starts late and does not work
   offline. The device check names the voice in use and warns when it is a network one.
 
@@ -545,8 +545,8 @@ talking. Treat the first real interview as the measurement, and read these three
    "I am ready to start my interview". The screen shows the words that were heard, whether this server
    or the browser recognised them, and how long it took. Continue stays disabled until the sentence is
    understood.
-3. **After the interview**: Sessions → the session → Debug → Latency & Metrics → **Silence before Alan
-   replies**. One row per reply: the total silence from the candidate's last word to Alan's first, and
+3. **After the interview**: Sessions → the session → Debug → Latency & Metrics → **Silence before Buddy
+   replies**. One row per reply: the total silence from the candidate's last word to Buddy's first, and
    its parts (waiting for the answer to end, speech recognition, model, voice starting).
 
 The same numbers, read-only, for the most recent session:
@@ -559,7 +559,7 @@ How to read it:
 
 - Total silence under 3 s feels like a conversation; over 6 s feels broken.
 - "Waiting for the answer to end" is about 2.4 s by design (the pause that proves the candidate has
-  finished; `ALAN_TURN_PROFILE`, all three profiles land between 2.2 and 2.4 s). The total cannot be
+  finished; `BUDDY_TURN_PROFILE`, all three profiles land between 2.2 and 2.4 s). The total cannot be
   lower than that plus the model time.
 - Speech recognition should be well under 1 s for a normal answer. If it is not, the CPU is busy or the
   Whisper model is too large for it.
@@ -572,42 +572,42 @@ How to read it:
 | Start-up fails with "AMD dual-GPU preflight failed: ..." | The message names it: gateway not reachable, not a Two models deployment, a lane not loaded, context too small, or a capped reasoning budget | Fix that one thing in the GPU dashboard, re-run `--check-amd` |
 | "... needs context_window >= 32768; reload it with that budget" | Background model loaded with a smaller context | Reload that lane with 32,768 (ask the user first) |
 | "Reload lane ... in Coding-agent mode" | Model was loaded in Evaluation mode | Reload it under the Coding agent workload |
-| Interview keeps saying it could not understand, or follow-ups never happen | The evaluator's JSON is failing to parse, often an empty answer from a model that is still thinking | Check `m4_*` rows for `is_error` and empty responses. Try a non-reasoning model on the fast lane. As a diagnostic only, `ALAN_AMD_SUPPRESS_THINKING=false` shows whether the opt-out is what the model objects to |
+| Interview keeps saying it could not understand, or follow-ups never happen | The evaluator's JSON is failing to parse, often an empty answer from a model that is still thinking | Check `m4_*` rows for `is_error` and empty responses. Try a non-reasoning model on the fast lane. As a diagnostic only, `BUDDY_AMD_SUPPRESS_THINKING=false` shows whether the opt-out is what the model objects to |
 | HTTP 400 from the gateway mentioning context size | A prompt longer than the lane's context | Reload the background lane with a larger context; do not shorten prompts |
 | HTTP 503 from the gateway | The lane is busy or being reloaded | Alan_tech retries; if it persists, check the dashboard for a deployment in progress |
 | "Plan in progress" for many minutes | Planning is slow on this model (a domain plan is about 4,000 tokens of output) | Check the `m1_domain` row's latency; consider a faster background model or the Light depth |
-| Every turn takes 30 s or more on Ollama | The model is being reloaded between turns | Confirm `ALAN_LLM_KEEP_ALIVE=-1`; check nothing else is using Ollama with a different model or context size |
-| Log line "prompt ... would not fit ... using num_ctx=..." (Ollama) | An over-long prompt; Alan_tech enlarged the window for that call | Expected for long interviews. If it happens on every call, raise `ALAN_LLM_NUM_CTX` |
+| Every turn takes 30 s or more on Ollama | The model is being reloaded between turns | Confirm `BUDDY_LLM_KEEP_ALIVE=-1`; check nothing else is using Ollama with a different model or context size |
+| Log line "prompt ... would not fit ... using num_ctx=..." (Ollama) | An over-long prompt; Alan_tech enlarged the window for that call | Expected for long interviews. If it happens on every call, raise `BUDDY_LLM_NUM_CTX` |
 | The Challenges page has no difficulty or depth selectors | The UI bundle is older than the code | `REBUILD_UI=1 ./run.sh`, or `npm run build` in `frontend/` |
 | Image checks show "not checked" | No vision model configured | Section 7.4; this is the default |
 | "Old Word .doc files cannot be read" on upload | The file is the old binary Word format | Open it in Word, save as `.docx` or PDF, upload that |
 | "No text could be extracted" on upload | A scanned PDF or an empty document | Paste the text instead, or export a text PDF |
-| Health page says speech recognition is "browser" | `faster-whisper` is not installed, or `ALAN_STT_PROVIDER=client` | `pip install -e ".[dev,whisper]"` in the project's `.venv`, set `ALAN_STT_PROVIDER=auto`, restart |
-| Whisper model shows "failed to load" on the Health page | The model was never downloaded and there is no network, or the name in `ALAN_WHISPER_MODEL` is wrong | Start once with a network (ask the user first), or fix the name. Until then the browser's recognition is used |
-| Speech test says "Alan could not make out any words" | Wrong microphone selected, microphone muted, or (browser-only mode) no internet | Pick the right microphone in the browser's site settings; check the Health page says recognition is on this server |
-| Alan says "I didn't catch that" after a clear answer | Nothing was transcribed for that turn | Check the session's "Heard by" column (section 9.1) and the server log lines starting `[AlanStt]` |
+| Health page says speech recognition is "browser" | `faster-whisper` is not installed, or `BUDDY_STT_PROVIDER=client` | `pip install -e ".[dev,whisper]"` in the project's `.venv`, set `BUDDY_STT_PROVIDER=auto`, restart |
+| Whisper model shows "failed to load" on the Health page | The model was never downloaded and there is no network, or the name in `BUDDY_WHISPER_MODEL` is wrong | Start once with a network (ask the user first), or fix the name. Until then the browser's recognition is used |
+| Speech test says "Buddy could not make out any words" | Wrong microphone selected, microphone muted, or (browser-only mode) no internet | Pick the right microphone in the browser's site settings; check the Health page says recognition is on this server |
+| Buddy says "I didn't catch that" after a clear answer | Nothing was transcribed for that turn | Check the session's "Heard by" column (section 9.1) and the server log lines starting `[BuddyStt]` |
 | The device check shows "a network voice" | The computer has no installed English voice | Install one in the operating system's speech settings, then reload the page |
 | Long silence before every reply | Read the parts in section 9.1 | Large "Model": use a faster live model. Large "Speech recognition": smaller Whisper model or more CPU. Large "Voice starting": a network voice |
-| Coding round: "sandbox" or runner errors on Linux or Windows | Docker is not running or the images are missing | Start Docker, pull the two runner images, keep `ALAN_TECH_SANDBOX=docker` |
-| Refuses to listen on a non-loopback address | Safety check: remote access needs auth on and `ALAN_ALLOW_REMOTE=true` | Use `127.0.0.1`, or configure auth first (README) |
+| Coding round: "sandbox" or runner errors on Linux or Windows | Docker is not running or the images are missing | Start Docker, pull the two runner images, keep `BUDDY_TECH_SANDBOX=docker` |
+| Refuses to listen on a non-loopback address | Safety check: remote access needs auth on and `BUDDY_ALLOW_REMOTE=true` | Use `127.0.0.1`, or configure auth first (README) |
 
 ## 11. Where things are
 
 | What | Where |
 |---|---|
-| Settings and their meaning | `.env.example`, `.env.amd.example`, `backend/alan/config.py` |
-| LLM client: routing, retries, lanes, keep-alive, warm-up | `backend/alan/services/alan/brain/brain_llm_client.py` |
-| AMD readiness check | `backend/alan/amd_runtime.py` |
-| Difficulty and depth | `backend/alan/services/alan/brain/interview_tuning.py` |
-| Résumé and job description file reading | `backend/alan/api/document_text.py` |
-| Question planning | `backend/alan/services/alan/brain/plan_generator.py` |
-| Speech recognition (Whisper) | `backend/alan/services/alan/speech_to_text_service.py` |
+| Settings and their meaning | `.env.example`, `.env.amd.example`, `backend/buddy/config.py` |
+| LLM client: routing, retries, lanes, keep-alive, warm-up | `backend/buddy/services/buddy/brain/brain_llm_client.py` |
+| AMD readiness check | `backend/buddy/amd_runtime.py` |
+| Difficulty and depth | `backend/buddy/services/buddy/brain/interview_tuning.py` |
+| Résumé and job description file reading | `backend/buddy/api/document_text.py` |
+| Question planning | `backend/buddy/services/buddy/brain/plan_generator.py` |
+| Speech recognition (Whisper) | `backend/buddy/services/buddy/speech_to_text_service.py` |
 | Speech recognition speed check | `backend/scripts/check_speech.py` |
-| Per-reply audio timing | `backend/alan/services/alan/local_turn_timing_service.py`, table `alan_local_turn_timings` |
+| Per-reply audio timing | `backend/buddy/services/buddy/local_turn_timing_service.py`, table `alan_local_turn_timings` |
 | Microphone capture and end-of-answer detection | `frontend/src/lib/answerCapture.ts` |
-| Alan's voice | `frontend/src/lib/tts.ts` |
-| Live interview logic | `backend/alan/services/alan/brain/brain_orchestrator.py` |
+| Buddy's voice | `frontend/src/lib/tts.ts` |
+| Live interview logic | `backend/buddy/services/buddy/brain/brain_orchestrator.py` |
 | Prompts as shipped | `backend/prompts/defaults/*.md` (edit live copies in the AI Prompts admin) |
 | Database and uploaded media | `data/alan.db`, `data/media/` |
-| What differs from the hosted original | `docs/alan-vetting-vs-local.md` |
+| What differs from the hosted original | `docs/buddy-vetting-vs-local.md` |
 | What is left to tune or fix later | `toDo.md` |

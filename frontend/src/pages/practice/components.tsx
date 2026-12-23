@@ -1,7 +1,7 @@
 import React from 'react';
 import { Tooltip } from 'antd';
 import { CheckCircleFilled, ClockCircleFilled, MinusCircleOutlined } from '@ant-design/icons';
-import type { Cheatsheet, Difficulty, Status, StudyList } from './types';
+import type { Difficulty, Status, StudyList } from './types';
 import './practice.css';
 
 export const DifficultyPill: React.FC<{ value: Difficulty }> = ({ value }) => (
@@ -100,76 +100,5 @@ export const ProgressRing: React.FC<{
 export const Bar: React.FC<{ value: number; total: number; color: string }> = ({ value, total, color }) => (
   <div className="pr-bar">
     <div className="pr-bar-fill" style={{ width: `${total ? (value / total) * 100 : 0}%`, background: color }} />
-  </div>
-);
-
-/** The topic guide: used on the topic page and in the in-question drawer. */
-export const CheatsheetView: React.FC<{ sheet: Cheatsheet; color: string }> = ({ sheet, color }) => (
-  <div className="pr-sheet" style={{ ['--pr-accent' as string]: color }}>
-    <p className="pr-sheet-summary">{sheet.summary}</p>
-
-    <section className="pr-sheet-block">
-      <h3>When to use this topic</h3>
-      <ul className="pr-list">
-        {sheet.recognise.map((x) => (
-          <li key={x}>{x}</li>
-        ))}
-      </ul>
-    </section>
-
-    <section className="pr-sheet-block">
-      <h3>Approaches and templates</h3>
-      <div className="pr-pattern-grid">
-        {sheet.patterns.map((p) => (
-          <div key={p.name} className="pr-pattern">
-            <div className="pr-pattern-name">{p.name}</div>
-            <div className="pr-pattern-idea">{p.idea}</div>
-            {p.code && <pre className="pr-code">{p.code}</pre>}
-          </div>
-        ))}
-      </div>
-    </section>
-
-    <section className="pr-sheet-block">
-      <h3>Methods worth knowing</h3>
-      <div className="pr-table">
-        {sheet.methods.map(([call, what]) => (
-          <div key={call} className="pr-table-row">
-            <code>{call}</code>
-            <span>{what}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-
-    <section className="pr-sheet-block">
-      <h3>Complexity cheat table</h3>
-      <div className="pr-table">
-        {sheet.complexity.map(([op, cost]) => (
-          <div key={op} className="pr-table-row">
-            <span>{op}</span>
-            <code>{cost}</code>
-          </div>
-        ))}
-      </div>
-    </section>
-
-    <section className="pr-sheet-block">
-      <h3>Common pitfalls</h3>
-      <ul className="pr-list pr-list-warn">
-        {sheet.pitfalls.map((x) => (
-          <li key={x}>{x}</li>
-        ))}
-      </ul>
-    </section>
-
-    <section className="pr-sheet-block">
-      <h3>Suggested order</h3>
-      <ol className="pr-steps">
-        {sheet.roadmap.map((x) => (
-          <li key={x}>{x}</li>
-        ))}
-      </ol>
-    </section>
   </div>
 );

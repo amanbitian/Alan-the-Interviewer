@@ -13,7 +13,7 @@ import random
 
 import pytest
 
-from alan.services.alan.brain import json_repair as jr
+from buddy.services.buddy.brain import json_repair as jr
 from tests.parity.ts_bridge import normalize, requires_ts, ts_call_batch
 
 

@@ -76,7 +76,7 @@ export default function MockSetupPage() {
       <div>
         <Typography.Title level={3} style={{ margin: '0 0 8px' }}>Mock Interview</Typography.Title>
         <Typography.Text type="secondary">
-          Choose a topic, practice out loud with Alan, and get feedback on your answers.
+          Choose a topic, practice out loud with Buddy, and get feedback on your answers.
         </Typography.Text>
       </div>
       {recent && !location.state?.setup && <Link to={`/interview/mock/${recent}`}>Open last practice session</Link>}

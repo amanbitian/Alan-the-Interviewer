@@ -2,13 +2,13 @@
 against TS-derived expectations:
 
 * ReviewerService            (server/services/alan/ReviewerService.ts)
-* AlanAiPromptService        (server/services/admin/AlanAiPromptService/index.ts)
-* AlanPolicyService / AlanPromptLibraryService (inline route logic of
+* BuddyAiPromptService        (server/services/admin/AlanAiPromptService/index.ts)
+* BuddyPolicyService / BuddyPromptLibraryService (inline route logic of
   server/router/api/admin/alan/{policies,prompts}/index.ts)
-* alan_interview use cases   (server/services/alan_interview/**)
+* buddy_interview use cases   (server/services/alan_interview/**)
 
 The DB is seeded and every service call is made in a SUBPROCESS (so
-`ALAN_DATABASE_URL` is set before `alan.db` is imported and no other test
+`BUDDY_DATABASE_URL` is set before `buddy.db` is imported and no other test
 module's engine is touched); the subprocess prints one JSON document of
 results, and the expectations below are worked out by hand from the TS — the
 derivations are in the comments.
@@ -33,18 +33,18 @@ SCRIPT = textwrap.dedent(
     import json, sys, traceback
     from datetime import datetime as D
 
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
-    from alan.models.alan import (AlanInterviewSession, AlanInterviewTurn, AlanLlmCall, AlanProfileSnapshot,
-                                  AlanRiskFlag, AlanReviewerDisposition, AlanMediaArtifact, AlanLivenessResult,
-                                  AlanAiModel, AlanAuditLog)
-    from alan.models.platform import (Dv2ChallengeSubmit, Ms2Job, UserListV4, Dv2Challenge, Dv2ChallengeType,
+    from buddy.models.buddy import (BuddyInterviewSession, BuddyInterviewTurn, BuddyLlmCall, BuddyProfileSnapshot,
+                                  BuddyRiskFlag, BuddyReviewerDisposition, BuddyMediaArtifact, BuddyLivenessResult,
+                                  BuddyAiModel, BuddyAuditLog)
+    from buddy.models.platform import (Dv2ChallengeSubmit, Ms2Job, UserListV4, Dv2Challenge, Dv2ChallengeType,
                                       Dv2TrackChallenge, Dv2TrackChallengeSession, VideoRecording)
-    from alan.services.alan.reviewer_service import ReviewerService
-    from alan.services.admin.alan_ai_prompt_service import AlanAiPromptService
-    from alan.services.admin.alan_policy_service import AlanPolicyService
-    from alan.services.admin.alan_prompt_library_service import AlanPromptLibraryService
-    from alan.services.admin.alan_monitoring_service.sql_fragments import llm_call_cost_usd
+    from buddy.services.buddy.reviewer_service import ReviewerService
+    from buddy.services.admin.buddy_ai_prompt_service import BuddyAiPromptService
+    from buddy.services.admin.buddy_policy_service import BuddyPolicyService
+    from buddy.services.admin.buddy_prompt_library_service import BuddyPromptLibraryService
+    from buddy.services.admin.buddy_monitoring_service.sql_fragments import llm_call_cost_usd
 
     out = {}
 
@@ -63,10 +63,10 @@ SCRIPT = textwrap.dedent(
                    Ms2Job(id=7, public_title="Engineer")])
         s.add_all([Dv2ChallengeSubmit(submit_id=101, user_id=1, challenge_id=1, job_id=7),
                    Dv2ChallengeSubmit(submit_id=102, user_id=2, challenge_id=1, job_id=None)])
-        snap = AlanProfileSnapshot(user_id=1, source_types=["resume"], raw_profile={"name": "Alice"}, checksum="c")
+        snap = BuddyProfileSnapshot(user_id=1, source_types=["resume"], raw_profile={"name": "Alice"}, checksum="c")
         s.add(snap); s.flush()
         def sess(sid, user, created, submit, **kw):
-            s.add(AlanInterviewSession(id=sid, user_id=user, profile_snapshot_id=snap.id, submit_id=submit,
+            s.add(BuddyInterviewSession(id=sid, user_id=user, profile_snapshot_id=snap.id, submit_id=submit,
                                        track_challenge_id=50, created_at=created, **kw))
         sess(S1, 1, D(2026, 10, 1, 10), 101, status="completed", completed_at=D(2026, 10, 1, 10, 30),
              started_at=D(2026, 10, 1, 10, 0, 5), duration_seconds=600)
@@ -77,37 +77,37 @@ SCRIPT = textwrap.dedent(
         sess(S4, 2, D(2026, 9, 1), 999, status="created")
         s.flush()
         s.add_all([
-            AlanInterviewTurn(session_id=S1, sequence_num=1, role="interviewer", content_text="Q1?",
+            BuddyInterviewTurn(session_id=S1, sequence_num=1, role="interviewer", content_text="Q1?",
                               started_at=D(2026, 10, 1, 10, 0, 6)),
-            AlanInterviewTurn(session_id=S1, sequence_num=2, role="candidate", content_text="hello",
+            BuddyInterviewTurn(session_id=S1, sequence_num=2, role="candidate", content_text="hello",
                               answer_duration_ms=30000, started_at=D(2026, 10, 1, 10, 0, 10),
-                              audio_gcs_path="alan/s1/a2.webm"),
-            AlanInterviewTurn(session_id=S1, sequence_num=3, role="interviewer", content_text=None,
-                              episode_video_offset_ms=777, tts_audio_gcs_path="alan/s1/tts/3.mp3"),
-            AlanInterviewTurn(session_id=S1, sequence_num=4, role="candidate", content_text="wörld\U0001F600",
+                              audio_gcs_path="buddy/s1/a2.webm"),
+            BuddyInterviewTurn(session_id=S1, sequence_num=3, role="interviewer", content_text=None,
+                              episode_video_offset_ms=777, tts_audio_gcs_path="buddy/s1/tts/3.mp3"),
+            BuddyInterviewTurn(session_id=S1, sequence_num=4, role="candidate", content_text="wörld\U0001F600",
                               answer_duration_ms=45000, started_at=D(2026, 10, 1, 10, 0, 1)),
         ])
         for ct, model, i, c, o in [("m4_evaluator", "gpt-4o", 1000, 200, 300),
                                    ("m4_evaluator", "gpt-4o-mini", 5000, None, 100),
                                    ("m1_plan", "unknown-model", 20000, 0, 4000)]:
-            s.add(AlanLlmCall(session_id=S1, call_type=ct, provider="openai", model=model, request={},
+            s.add(BuddyLlmCall(session_id=S1, call_type=ct, provider="openai", model=model, request={},
                               input_tokens=i, cache_read_input_tokens=c, output_tokens=o))
-        s.add_all([AlanRiskFlag(session_id=S1, flag="a", severity="low", description="d"),
-                   AlanRiskFlag(session_id=S1, flag="b", severity="low", description="d"),
-                   AlanRiskFlag(session_id=S2, flag="c", severity="low", description="d"),
-                   AlanReviewerDisposition(session_id=S1, reviewer_user_id=9, action="approve_proceed")])
-        live = AlanLivenessResult(session_id=S1, challenge_type="periodic_presence_check", outcome="detected",
+        s.add_all([BuddyRiskFlag(session_id=S1, flag="a", severity="low", description="d"),
+                   BuddyRiskFlag(session_id=S1, flag="b", severity="low", description="d"),
+                   BuddyRiskFlag(session_id=S2, flag="c", severity="low", description="d"),
+                   BuddyReviewerDisposition(session_id=S1, reviewer_user_id=9, action="approve_proceed")])
+        live = BuddyLivenessResult(session_id=S1, challenge_type="periodic_presence_check", outcome="detected",
                                   created_at=D(2026, 10, 1, 10, 1, 5, 400000))
         s.add(live); s.flush()
         s.add_all([
-            AlanMediaArtifact(session_id=S1, type="snapshot", gcs_bucket="local",
-                              gcs_path="alan/s1/face_snapshots/1790000000123-abc.jpg", mime_type="image/jpeg",
+            BuddyMediaArtifact(session_id=S1, type="snapshot", gcs_bucket="local",
+                              gcs_path="buddy/s1/face_snapshots/1790000000123-abc.jpg", mime_type="image/jpeg",
                               liveness_result_id=live.id, sequence_num=1, size_bytes=2048,
                               created_at=D(2026, 10, 1, 10, 1, 6)),
-            AlanMediaArtifact(session_id=S1, type="snapshot", gcs_bucket="local", gcs_path="legacy.jpg",
+            BuddyMediaArtifact(session_id=S1, type="snapshot", gcs_bucket="local", gcs_path="legacy.jpg",
                               mime_type="image/jpeg", created_at=D(2026, 10, 1, 9, 59, 59, 500000)),
-            AlanMediaArtifact(session_id=S3, type="snapshot", gcs_bucket="local",
-                              gcs_path="alan/s3/face_snapshots/99999999999999999-x.jpg", mime_type="image/jpeg",
+            BuddyMediaArtifact(session_id=S3, type="snapshot", gcs_bucket="local",
+                              gcs_path="buddy/s3/face_snapshots/99999999999999999-x.jpg", mime_type="image/jpeg",
                               created_at=D(2026, 10, 3, 8, 1)),
         ])
 
@@ -141,26 +141,26 @@ SCRIPT = textwrap.dedent(
     call("disp_ok", lambda: rs.record_disposition(S2, 5, {"action": "reject", "notes": "n" * 199 + "\U0001F600xyz"}).action)
     def audit_notes():
         with db_session() as s:
-            row = s.query(AlanAuditLog).filter(AlanAuditLog.session_id == S2,
-                                               AlanAuditLog.action == "disposition.submitted").one()
+            row = s.query(BuddyAuditLog).filter(BuddyAuditLog.session_id == S2,
+                                               BuddyAuditLog.action == "disposition.submitted").one()
             return row.payload if hasattr(row, "payload") else row.details
     call("disp_audit", audit_notes)
     out["llm_costs"] = [llm_call_cost_usd("gpt-4o", 1000, 200, 300), llm_call_cost_usd("gpt-4o-mini", 5000, None, 100),
                         llm_call_cost_usd("unknown-model", 20000, 0, 4000)]
 
-    # ── AlanAiPromptService ────────────────────────────────────────────────
+    # ── BuddyAiPromptService ────────────────────────────────────────────────
     with db_session() as s:
-        s.add(Dv2ChallengeType(challenge_type_id=9, type_name="Alan", type_key="ALAN_INTERVIEW"))
+        s.add(Dv2ChallengeType(challenge_type_id=9, type_name="Buddy", type_key="ALAN_INTERVIEW"))
         s.add_all([Dv2Challenge(challenge_id=5, challenge_type_id=9, challenge_name="gamma", active=1),
                    Dv2Challenge(challenge_id=6, challenge_type_id=9, challenge_name="Beta", active=1),
                    Dv2Challenge(challenge_id=7, challenge_type_id=9, challenge_name="alpha", active=1),
                    Dv2Challenge(challenge_id=8, challenge_type_id=9, challenge_name="inactive", active=0),
-                   AlanAiModel(id=1, model_name="gpt-4o", provider="openai", is_active=1),
-                   AlanAiModel(id=2, model_name="Claude-x", provider="Anthropic", is_active=1),
-                   AlanAiModel(id=3, model_name="b-model", provider="anthropic", is_active=1),
-                   AlanAiModel(id=4, model_name="off", provider="openai", is_active=0)])
-    ps = AlanAiPromptService()
-    call("challenges", lambda: [c["challengeName"] for c in ps.get_alan_challenges()])
+                   BuddyAiModel(id=1, model_name="gpt-4o", provider="openai", is_active=1),
+                   BuddyAiModel(id=2, model_name="Claude-x", provider="Anthropic", is_active=1),
+                   BuddyAiModel(id=3, model_name="b-model", provider="anthropic", is_active=1),
+                   BuddyAiModel(id=4, model_name="off", provider="openai", is_active=0)])
+    ps = BuddyAiPromptService()
+    call("challenges", lambda: [c["challengeName"] for c in ps.get_buddy_challenges()])
     call("models", lambda: [m["modelName"] for m in ps.get_models()["models"]])
     call("create_v1", lambda: ps.create_prompt({"promptKey": "m1_plan", "version": "1", "content": "c1"}, 3)["prompt"])
     call("create_dup", lambda: ps.create_prompt({"promptKey": "m1_plan", "version": "1", "content": "x"}, 3))
@@ -194,22 +194,22 @@ SCRIPT = textwrap.dedent(
     call("copy_3", lambda: ps.copy_prompts({"targetChallengeId": 5, "overwrite": True, "activeOnly": False}, 3))
 
     # ── policies / prompt library ──────────────────────────────────────────
-    pol = AlanPolicyService()
+    pol = BuddyPolicyService()
     call("pol_1", lambda: pol.create_policy({"rulesetId": "r", "rules": {"a": 1}}, 4)["policy"])
     call("pol_2", lambda: pol.create_policy({"rulesetId": "r", "rules": {}, "isActive": True}, 4)["policy"]["version"])
     call("pol_3", lambda: pol.create_policy({"rulesetId": "other", "rules": {}, "isActive": True, "version": 7}, 4)["policy"]["version"])
     call("pol_list", lambda: [(p["rulesetId"], p["version"], p["isActive"]) for p in pol.list_policies()["policies"]])
-    lib = AlanPromptLibraryService()
+    lib = BuddyPromptLibraryService()
     call("lib_1", lambda: lib.create_prompt({"promptId": "p", "interviewStage": "b", "goal": "g", "promptText": "t",
                                              "expectedSignalTypes": ["x"]})["prompt"])
     call("lib_2", lambda: lib.create_prompt({"promptId": "p", "interviewStage": "A", "goal": "g", "promptText": "t",
                                              "expectedSignalTypes": [], "isActive": False})["prompt"])
     call("lib_list", lambda: [(p["interviewStage"], p["version"], p["isActive"]) for p in lib.list_prompts()["prompts"]])
 
-    # ── alan_interview ─────────────────────────────────────────────────────
-    from alan.services.alan_interview import _platform
-    from alan.services.alan_interview.fetch_user_alan_interview_status_use_case import FetchUserAlanInterviewStatusUseCase
-    from alan.services.alan_interview.get_test_status_use_case import AlanInterviewGetTestStatusUseCase
+    # ── buddy_interview ─────────────────────────────────────────────────────
+    from buddy.services.buddy_interview import _platform
+    from buddy.services.buddy_interview.fetch_user_buddy_interview_status_use_case import FetchUserBuddyInterviewStatusUseCase
+    from buddy.services.buddy_interview.get_test_status_use_case import BuddyInterviewGetTestStatusUseCase
     with db_session() as s:
         s.add_all([Dv2ChallengeSubmit(submit_id=301, user_id=1, challenge_id=5, challenge_duration=None),
                    Dv2TrackChallenge(track_challenge_id=401, user_id=1, challenge_id=5, submit_id=301,
@@ -228,8 +228,8 @@ SCRIPT = textwrap.dedent(
     call("status_null_solution", lambda: status_for(5, 1))
     call("status_in_progress", lambda: {k: v for k, v in status_for(6, 1).items() if k != "timePassedInSec"})
     call("status_todo", lambda: status_for(7, 1))
-    call("fetch_status", lambda: FetchUserAlanInterviewStatusUseCase().run(1, {"ids": [5, 6, 7, 5]}))
-    call("test_status_401", lambda: AlanInterviewGetTestStatusUseCase().run(401, 1))
+    call("fetch_status", lambda: FetchUserBuddyInterviewStatusUseCase().run(1, {"ids": [5, 6, 7, 5]}))
+    call("test_status_401", lambda: BuddyInterviewGetTestStatusUseCase().run(401, 1))
 
     print("@@JSON@@" + json.dumps(out, default=str))
     '''
@@ -238,14 +238,14 @@ SCRIPT = textwrap.dedent(
 
 @pytest.fixture(scope="module")
 def results():
-    tmp = tempfile.mkdtemp(prefix="alan-reviewer-admin-")
+    tmp = tempfile.mkdtemp(prefix="buddy-reviewer-admin-")
     env = dict(os.environ)
     env.update(
         {
-            "ALAN_DATABASE_URL": f"sqlite:///{tmp}/alan.db",
-            "ALAN_DATA_DIR": tmp,
-            "ALAN_SKIP_SEED": "1",
-            "ALAN_DISABLE_SWEEPER": "1",
+            "BUDDY_DATABASE_URL": f"sqlite:///{tmp}/alan.db",
+            "BUDDY_DATA_DIR": tmp,
+            "BUDDY_SKIP_SEED": "1",
+            "BUDDY_DISABLE_SWEEPER": "1",
             "MATCHING_SERVICE_BASE_URL": "https://match.example.com/",
             "PYTHONPATH": str(BACKEND),
         }
@@ -265,7 +265,7 @@ S1, S2, S3, S4 = (
 )
 
 # sql-fragments.ts constants (verified bit-identical by test_parity_monitoring_rates).
-from alan.services.admin.alan_monitoring_service.sql_fragments import (  # noqa: E402
+from buddy.services.admin.buddy_monitoring_service.sql_fragments import (  # noqa: E402
     RTK_RECORDING_COST_PER_SECOND,
     RTK_VIDEO_COST_PER_SECOND,
     STT_INPUT_COST_PER_SECOND,
@@ -367,7 +367,7 @@ def test_get_session(results):
     listed = {s["sessionId"]: s for s in ok(results, "list_default")["sessions"]}[S1]
     assert item == listed
     e = err(results, "get_session_missing")
-    assert e["status"] == 404 and e["msg"] == "Alan session 99999999-9999-4999-8999-999999999999 not found"
+    assert e["status"] == 404 and e["msg"] == "Buddy session 99999999-9999-4999-8999-999999999999 not found"
 
 
 def test_cost_breakdown(results):
@@ -405,7 +405,7 @@ def test_cost_breakdown(results):
 def test_face_snapshots(results):
     r = ok(results, "faces_s1")
     snaps = {s["gcsPath"]: s for s in r["snapshots"]}
-    a1 = snaps["alan/s1/face_snapshots/1790000000123-abc.jpg"]
+    a1 = snaps["buddy/s1/face_snapshots/1790000000123-abc.jpg"]
     # capturedAt = new Date(1790000000123).toISOString()
     assert a1["capturedAt"] == datetime.fromtimestamp(1790000000.123, tz=timezone.utc).strftime(
         "%Y-%m-%dT%H:%M:%S.123Z"
@@ -431,7 +431,7 @@ def test_transcript(results):
     # questionText of a candidate turn = interviewer turn at sequenceNum - 1 (`?? null`)
     assert t[2]["questionText"] == "Q1?" and t[4]["questionText"] is None
     assert t[2]["answerText"] == "hello" and t[1]["answerText"] is None
-    assert t[2]["audioPlaybackUrl"] == "alan/s1/a2.webm" and t[3]["audioPlaybackUrl"] == "alan/s1/tts/3.mp3"
+    assert t[2]["audioPlaybackUrl"] == "buddy/s1/a2.webm" and t[3]["audioPlaybackUrl"] == "buddy/s1/tts/3.mp3"
 
 
 def test_profile_snapshot(results):
@@ -451,8 +451,8 @@ def test_dispositions(results):
     assert payload["notes"] == "n" * 199 + "\ud83d"
 
 
-# ── AlanAiPromptService ──────────────────────────────────────────────────────
-def test_alan_challenges_and_models_sorting(results):
+# ── BuddyAiPromptService ──────────────────────────────────────────────────────
+def test_buddy_challenges_and_models_sorting(results):
     # ORDER BY challengeName ASC under a case-insensitive collation; inactive excluded
     assert ok(results, "challenges") == ["alpha", "Beta", "gamma"]
     # ORDER BY provider ASC, modelName ASC (ci): anthropic/Anthropic tie → model b-model < Claude-x
@@ -529,7 +529,7 @@ def test_prompt_library(results):
     assert [tuple(x) for x in ok(results, "lib_list")] == [("A", 2, False), ("b", 1, True)]
 
 
-# ── alan_interview ───────────────────────────────────────────────────────────
+# ── buddy_interview ───────────────────────────────────────────────────────────
 def test_challenge_status_for_user(results):
     st = ok(results, "status_null_solution")
     # solution_submitted NULL: `null == false` is false → COMPLETED; duration NULL → `null * 60` = 0

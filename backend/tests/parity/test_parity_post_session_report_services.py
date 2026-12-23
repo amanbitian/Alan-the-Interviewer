@@ -317,7 +317,7 @@ def gen_spec(rng: random.Random, i: int, service: str) -> dict:
 
 def run_py(specs: list[dict]) -> list[dict]:
     with tempfile.TemporaryDirectory() as tmp:
-        env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{tmp}/parity.db"}
+        env = {**os.environ, "BUDDY_DATABASE_URL": f"sqlite:///{tmp}/parity.db"}
         proc = subprocess.run(
             [sys.executable, "-m", "tests.parity.post_session_report_driver"],
             input=json.dumps(specs), capture_output=True, text=True, cwd=BACKEND, env=env,
@@ -330,7 +330,7 @@ def run_py(specs: list[dict]) -> list[dict]:
 def assert_same(spec: dict, ts: dict, py: dict) -> None:
     ctx = f"{spec['service']} {spec['sessionId']}"
     assert ("error" in ts) == ("error" in py), (ctx, ts.get("error"), py.get("error"))
-    if "error" in ts and ts["error"].startswith(("Session ", "[Alan")):
+    if "error" in ts and ts["error"].startswith(("Session ", "[Buddy")):
         assert py["error"].split(": ", 1)[1] == ts["error"], ctx
     assert normalize(py.get("result")) == ts.get("result"), ctx
     assert py["brainCalls"] == ts["brainCalls"], ctx

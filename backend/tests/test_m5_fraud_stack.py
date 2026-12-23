@@ -23,16 +23,16 @@ from typing import Any, Optional
 
 import pytest
 
-from alan.services.alan.brain import m5_scorecard_writer as writer_mod
-from alan.services.alan.brain.m5_scorecard_writer import (
+from buddy.services.buddy.brain import m5_scorecard_writer as writer_mod
+from buddy.services.buddy.brain.m5_scorecard_writer import (
     M5_SCORECARD_MAX_TOKENS,
     M5_SUMMARY_PROMPT_KEY,
     M5ScorecardWriter,
     build_scorecard_user_message,
 )
-from alan.services.alan.brain.prompt_store import SystemPromptConfig
-from alan.services.alan.brain.scoring import scorecard_post_process as post_mod
-from alan.services.alan.brain.scoring.fraud_stack_rules import (
+from buddy.services.buddy.brain.prompt_store import SystemPromptConfig
+from buddy.services.buddy.brain.scoring import scorecard_post_process as post_mod
+from buddy.services.buddy.brain.scoring.fraud_stack_rules import (
     FRAUD_STACK_RULE_IDS,
     TIER4_BUSINESS_NAMES,
     apply_fraud_stack_verdict_rules,
@@ -44,14 +44,14 @@ from alan.services.alan.brain.scoring.fraud_stack_rules import (
     tier4_escalation_bullets,
     tier4_fraud_pipelines,
 )
-from alan.services.alan.brain.scoring.m5_tiered_rules import (
+from buddy.services.buddy.brain.scoring.m5_tiered_rules import (
     VERDICT_SEVERITY,
     aggregate,
     combine_tiers,
     max_severity,
     skipped_tier,
 )
-from alan.services.alan.brain.scoring.scorecard_post_process import (
+from buddy.services.buddy.brain.scoring.scorecard_post_process import (
     INCOMPLETE_SCORECARD_HEADLINE,
     INCOMPLETE_SCORECARD_MODEL,
     SCORECARD_CATEGORY_TO_DIMENSION,
@@ -60,8 +60,8 @@ from alan.services.alan.brain.scoring.scorecard_post_process import (
     build_incomplete_scorecard,
     project_scorecard,
 )
-from alan.services.alan.brain.types._zod import parse, safe_parse
-from alan.services.alan.brain.types.fraud_stack import (
+from buddy.services.buddy.brain.types._zod import parse, safe_parse
+from buddy.services.buddy.brain.types.fraud_stack import (
     TIER4_FRAUD_VERDICTS,
     TIER4_PIPELINES,
     M5ScorecardSchema,
@@ -94,7 +94,7 @@ def problem_block() -> dict[str, Any]:
     )
 
 
-AUDIO_NOT_CONFIGURED = "Reality Defender API key not configured (ALAN_REALITY_DEFENDER_API_KEY)."
+AUDIO_NOT_CONFIGURED = "Reality Defender API key not configured (BUDDY_REALITY_DEFENDER_API_KEY)."
 
 
 def tier4_block(overall: str = "REAL", reason: str = "all pipelines passed", **pipelines: Any) -> dict[str, Any]:
@@ -595,7 +595,7 @@ class TestM5ScorecardWriter:
     def test_agreeing_scorecard_is_stamped_and_not_snapped(self, frozen_clock, caplog):
         brain = FakeBrain("```json\n" + json.dumps(MODEL_CARD) + "\n```")
         store = FakePromptStore(PROMPT)
-        with caplog.at_level(logging.WARNING, logger="alan.m5_scorecard_writer"):
+        with caplog.at_level(logging.WARNING, logger="buddy.m5_scorecard_writer"):
             out = M5ScorecardWriter(brain=brain, prompt_store=store).write(copy.deepcopy(ARGS))  # type: ignore[arg-type]
 
         assert store.calls == [("m5_scorer_summary", 77)]
@@ -642,7 +642,7 @@ class TestM5ScorecardWriter:
 
     def test_disagreeing_scorecard_is_snapped_to_the_locked_verdict(self, frozen_clock, caplog):
         brain = FakeBrain(json.dumps(MODEL_CARD), model="gpt-5.4-fallback")
-        with caplog.at_level(logging.WARNING, logger="alan.m5_scorecard_writer"):
+        with caplog.at_level(logging.WARNING, logger="buddy.m5_scorecard_writer"):
             out = M5ScorecardWriter(brain=brain, prompt_store=FakePromptStore(PROMPT)).write(  # type: ignore[arg-type]
                 {**copy.deepcopy(ARGS), "lockedVerdict": "FAKE"}
             )

@@ -29,7 +29,7 @@ export function readOwnQuestions(raw: unknown): ReviewQuestion[] | null {
 }
 
 /** Back to the saved shape: no empty questions or points, and no `points` key
- * when there are none (Alan then prepares them when the role is saved). An
+ * when there are none (Buddy then prepares them when the role is saved). An
  * empty "what if" is kept: it means none for this question. */
 export function cleanOwnQuestions(list: ReviewQuestion[]): Record<string, unknown>[] {
   return list
@@ -45,8 +45,8 @@ export function cleanOwnQuestions(list: ReviewQuestion[]): Record<string, unknow
 }
 
 /**
- * The questions Alan will ask for this role, with the points a strong answer
- * makes and the follow-up for each. Alan's own list is shown read-only until
+ * The questions Buddy will ask for this role, with the points a strong answer
+ * makes and the follow-up for each. Buddy's own list is shown read-only until
  * the recruiter takes it over; from then on it is the role's fixed list. Edits
  * are saved with the form.
  */
@@ -65,7 +65,7 @@ export const QuestionReview: React.FC<{
   const ownRef = useRef(own);
   ownRef.current = own;
 
-  // Alan's list belongs to this job description, domain and difficulty.
+  // Buddy's list belongs to this job description, domain and difficulty.
   const basis = JSON.stringify([
     Boolean(own), jobDescription.trim(), config.domain_interview?.domain, config.interview_tuning, config.question_bank_count,
   ]);
@@ -126,15 +126,15 @@ export const QuestionReview: React.FC<{
       (r) => {
         if (r.status === 'writing') return;
         const points = r.questions[0]?.points;
-        // The question may have been edited or moved while Alan was writing.
+        // The question may have been edited or moved while Buddy was writing.
         const at = (ownRef.current ?? []).findIndex((q) => q.question.trim() === question);
         if (r.status === 'ready' && points?.length) {
           if (at >= 0) patch(at, { points, whatIf: r.questions[0].whatIf ?? null });
           stop();
         } else if (r.status === 'ready') {
-          stop('Alan has no points for this question. Questions about the candidate’s own work get live follow-ups; you can still add points yourself.');
+          stop('Buddy has no points for this question. Questions about the candidate’s own work get live follow-ups; you can still add points yourself.');
         } else {
-          stop('Alan could not write the points. Check that the model is running, then try again.');
+          stop('Buddy could not write the points. Check that the model is running, then try again.');
         }
       },
       stop
@@ -172,7 +172,7 @@ export const QuestionReview: React.FC<{
                   onChange={(e) => patch(i, { competency: e.target.value })}
                 />
                 <Text type="secondary">
-                  What a strong answer covers, most important first. Alan asks the follow-up of the first point that is missing.
+                  What a strong answer covers, most important first. Buddy asks the follow-up of the first point that is missing.
                 </Text>
                 {(q.points ?? []).map((p, n) => {
                   const setPoint = (change: Partial<ReviewPoint>) =>
@@ -192,7 +192,7 @@ export const QuestionReview: React.FC<{
                           addonBefore="Follow-up"
                           style={{ marginTop: 4 }}
                           aria-label={`Follow-up ${n + 1} for question ${i + 1}`}
-                          placeholder="No follow-up: Alan skips this point"
+                          placeholder="No follow-up: Buddy skips this point"
                           maxLength={300}
                           value={p.probe}
                           onChange={(e) => setPoint({ probe: e.target.value })}
@@ -206,15 +206,15 @@ export const QuestionReview: React.FC<{
                     </div>
                   );
                 })}
-                {!q.points?.length && <Text type="secondary">No points set here, so Alan uses the ones it prepares when the role is saved. Write them now to see or edit them.</Text>}
+                {!q.points?.length && <Text type="secondary">No points set here, so Buddy uses the ones it prepares when the role is saved. Write them now to see or edit them.</Text>}
                 <Text type="secondary">
-                  After a good answer, Alan may change one condition to test it (up to 3 questions per interview). The
+                  After a good answer, Buddy may change one condition to test it (up to 3 questions per interview). The
                   answer is reported but not scored.
                 </Text>
                 <Input
                   addonBefore="What if"
                   aria-label={`What if for question ${i + 1}`}
-                  placeholder={q.whatIf === '' ? 'None for this question' : 'Alan prepares one when the role is saved'}
+                  placeholder={q.whatIf === '' ? 'None for this question' : 'Buddy prepares one when the role is saved'}
                   maxLength={300}
                   value={q.whatIf ?? ''}
                   onChange={(e) => patch(i, { whatIf: e.target.value })}
@@ -229,9 +229,9 @@ export const QuestionReview: React.FC<{
                     Add point
                   </Button>
                   {q.points?.length ? (
-                    <Popconfirm title="Replace these points and the “what if” with ones written by Alan?" okText="Replace" onConfirm={() => writePoints(i)}>
+                    <Popconfirm title="Replace these points and the “what if” with ones written by Buddy?" okText="Replace" onConfirm={() => writePoints(i)}>
                       <Button size="small" loading={writingPoints === i} disabled={writingPoints !== null || !q.question.trim()}>
-                        Let Alan rewrite the points
+                        Let Buddy rewrite the points
                       </Button>
                     </Popconfirm>
                   ) : (
@@ -241,7 +241,7 @@ export const QuestionReview: React.FC<{
                       disabled={writingPoints !== null || !q.question.trim()}
                       onClick={() => writePoints(i)}
                     >
-                      Let Alan write the points
+                      Let Buddy write the points
                     </Button>
                   )}
                   <Popconfirm
@@ -268,11 +268,11 @@ export const QuestionReview: React.FC<{
             Add question
           </Button>
           <Popconfirm
-            title="Drop this list and let Alan write the questions from the job description?"
+            title="Drop this list and let Buddy write the questions from the job description?"
             okText="Drop the list"
             onConfirm={() => onOwn(null)}
           >
-            <Button>Use questions written by Alan</Button>
+            <Button>Use questions written by Buddy</Button>
           </Popconfirm>
         </Space>
       </div>
@@ -311,7 +311,7 @@ export const QuestionReview: React.FC<{
               ? 'Questions written for the job are not available with the current settings.'
               : questions.length
                 ? 'Some points could not be written. You can edit the list now, or try again.'
-                : 'Alan could not write the questions. Check that the model is running, then try again.'
+                : 'Buddy could not write the questions. Check that the model is running, then try again.'
           }
           action={<Button size="small" onClick={show}>Try again</Button>}
         />
@@ -331,7 +331,7 @@ export const QuestionReview: React.FC<{
                 ) : (
                   <>
                     {q.points.length === 0 ? (
-                      <Text type="secondary">No prepared points. Alan writes the follow-up live.</Text>
+                      <Text type="secondary">No prepared points. Buddy writes the follow-up live.</Text>
                     ) : (
                       <ol style={{ margin: 0, paddingLeft: 20 }}>
                         {q.points.map((p, n) => (

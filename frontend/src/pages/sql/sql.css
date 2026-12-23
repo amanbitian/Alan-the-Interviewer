@@ -1,6 +1,6 @@
 /* SQL practice: result grids, schema browser and playground. Extends practice.css. */
 .sq-muted {
-  color: var(--alan-muted);
+  color: var(--buddy-muted);
   font-size: 12.5px;
 }
 .sq-runbar {
@@ -48,7 +48,7 @@
 .sq-grid th {
   position: sticky;
   top: 0;
-  background: color-mix(in srgb, var(--alan-muted) 12%, var(--alan-surface));
+  background: color-mix(in srgb, var(--buddy-muted) 12%, var(--buddy-surface));
   font-weight: 600;
 }
 .sq-grid tr:last-child td {
@@ -59,13 +59,13 @@
   font-variant-numeric: tabular-nums;
 }
 .sq-null {
-  color: var(--alan-muted);
+  color: var(--buddy-muted);
   font-style: italic;
   font-size: 12px;
 }
 .sq-norows {
   padding: 12px;
-  color: var(--alan-muted);
+  color: var(--buddy-muted);
   font-size: 13px;
 }
 .sq-grid.sq-extra {
@@ -81,7 +81,7 @@
 }
 .sq-table-name small,
 .sq-columns small {
-  color: var(--alan-muted);
+  color: var(--buddy-muted);
   margin-left: 4px;
 }
 .sq-columns {

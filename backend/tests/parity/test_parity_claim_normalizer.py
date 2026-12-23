@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 from types import SimpleNamespace
 
-from alan.services.alan.brain import claim_normalizer as cn
+from buddy.services.buddy.brain import claim_normalizer as cn
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import normalize, requires_ts
 

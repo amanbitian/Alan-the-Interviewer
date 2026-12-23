@@ -34,8 +34,8 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 import pytest  # noqa: E402
 
-from alan.services.alan.brain import brain_llm_client as blc  # noqa: E402
-from alan.services.alan.brain.brain_errors import BrainUnavailableError  # noqa: E402
+from buddy.services.buddy.brain import brain_llm_client as blc  # noqa: E402
+from buddy.services.buddy.brain.brain_errors import BrainUnavailableError  # noqa: E402
 from tests.test_llm_brain_client import FakeHttp, _Resp, call, make_client  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("stream_producer", ROOT / "voice" / "stream_producer.py")

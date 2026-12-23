@@ -5,14 +5,14 @@ import shutil
 
 import pytest
 
-from alan.tech.bank.coding import CODING_PROBLEMS
-from alan.tech.bank.role_coding import ROLE_CODING_PROBLEMS
-from alan.tech.bank.sql_coding import SQL_CODING_PROBLEMS
-from alan.tech.constants import LEVEL_DIFFICULTY, ROLE_FAMILIES
-from alan.tech.problem_bank import _expected_from_reference, choose_from_pool, validate_problem
-from alan.tech.profile import infer_role_families
-from alan.tech.resolver import normalize_tech_config
-from alan.tech.sandbox import Sandbox, TestCase
+from buddy.tech.bank.coding import CODING_PROBLEMS
+from buddy.tech.bank.role_coding import ROLE_CODING_PROBLEMS
+from buddy.tech.bank.sql_coding import SQL_CODING_PROBLEMS
+from buddy.tech.constants import LEVEL_DIFFICULTY, ROLE_FAMILIES
+from buddy.tech.problem_bank import _expected_from_reference, choose_from_pool, validate_problem
+from buddy.tech.profile import infer_role_families
+from buddy.tech.resolver import normalize_tech_config
+from buddy.tech.sandbox import Sandbox, TestCase
 
 ALL_CODING = CODING_PROBLEMS + ROLE_CODING_PROBLEMS + SQL_CODING_PROBLEMS
 
@@ -139,7 +139,7 @@ def test_config_role_family_overrides_and_full_stack_expands():
 
 
 # ── per-candidate difficulty layers ──────────────────────────────────────────
-from alan.services.alan.difficulty_layers import apply_layers, normalize_layers, resolve_layers  # noqa: E402
+from buddy.services.buddy.difficulty_layers import apply_layers, normalize_layers, resolve_layers  # noqa: E402
 
 TECH = {"technical_interview": {"target_level": "L4"}, "interview_tuning": {"difficulty": "intermediate", "depth": "auto"}}
 

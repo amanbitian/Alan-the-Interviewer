@@ -1,0 +1,61 @@
+### Employees Earning Above 90,000
+IDEA Three small jobs: pick the columns, keep only the rows you want, then sort. SQL has one word for each: SELECT, WHERE, ORDER BY.
+- All employees :: Start with the whole table and only the two columns you need. :: SELECT name, salary FROM employees
+- Above 90,000 :: `WHERE` checks every row and keeps it only when the condition is true. "More than" is `>`, so exactly 90000 is out. :: SELECT name, salary FROM employees WHERE salary > 90000
+- Sorted :: `salary DESC` puts the highest first. When two salaries are equal, `name` decides. :: =
+WATCH `DESC` belongs to one column only. In `ORDER BY salary DESC, name` the name is still A to Z.
+WATCH Write the number without a comma: `90000`, not `90,000`.
+
+### Customers in Mumbai or London
+IDEA `IN (...)` means "is any one of these values". It replaces a chain of ORs.
+- All customers :: Look at the names and cities first. :: SELECT name, city FROM customers
+- In the two cities :: `city IN ('Mumbai', 'London')` is the same as `city = 'Mumbai' OR city = 'London'`. :: SELECT name, city FROM customers WHERE city IN ('Mumbai', 'London')
+- Sorted by name :: A to Z is the default, so you do not need `ASC`. :: =
+WATCH `WHERE city = 'Mumbai' OR 'London'` is wrong. The second half is not a comparison.
+WATCH Text goes in single quotes. In standard SQL, double quotes are for column names.
+
+### Employees Without a Department
+IDEA NULL means "no value is stored". You cannot compare with it, so SQL has a special test: `IS NULL`.
+- All employees :: Look for empty values in `dept_id`. :: SELECT name, dept_id FROM employees ORDER BY dept_id
+- What = NULL gives :: This looks right but finds nothing. "Is it equal to unknown?" is never true. :: SELECT name FROM employees WHERE dept_id = NULL
+- No department :: `IS NULL` asks the right question: is the value missing? :: =
+DIAG flow | dept_id = NULL > unknown > row dropped | | The comparison is never true, so WHERE drops every row
+WATCH `= NULL` gives no error. It silently returns zero rows.
+
+### Cities We Serve
+IDEA `DISTINCT` removes repeated rows from the result. It treats a missing city as one more value, so filter that out first.
+- Every customer's city :: The same city appears many times. :: SELECT city FROM customers ORDER BY city
+- Without repeats :: Each city is listed once, but the empty value (NULL) is still there. :: SELECT DISTINCT city FROM customers ORDER BY city
+- Without NULL :: Remove the missing city with `IS NOT NULL`. :: =
+WATCH `DISTINCT` works on the whole row, not on the first column. `SELECT DISTINCT city, name` would keep almost every row.
+
+### Second Page of a Price List
+IDEA To get page 2, sort everything, skip the first 5 rows and take the next 5. `OFFSET` skips, `LIMIT` takes.
+- All products, sorted :: Highest price first. `id` decides between equal prices, so the order never changes. :: SELECT id, name, price FROM products ORDER BY price DESC, id
+- Page 1 :: The first five rows. :: SELECT id, name, price FROM products ORDER BY price DESC, id LIMIT 5
+- Page 2 :: Skip those five and take the next five. :: =
+DIAG array | 1,2,3,4,5,6,7,8,9,10,11,12 | alt=0,1,2,3,4; hi=5,6,7,8,9 | OFFSET 5 skips the amber rows. LIMIT 5 takes the blue ones
+WATCH The rule for page n with k rows: `LIMIT k OFFSET (n - 1) * k`.
+WATCH Without the `id` tie-break, a product can show up on two pages or on none.
+
+### Mid-Range Products, No Books
+IDEA Two rules must both be true, so join them with `AND`. `BETWEEN` covers the price range, both ends included.
+- All products :: Name, category and price. :: SELECT name, category, price FROM products
+- Price 50 to 200 :: `BETWEEN 50 AND 200` means `price >= 50 AND price <= 200`. :: SELECT name, category, price FROM products WHERE price BETWEEN 50 AND 200
+- No books :: `<>` means "is not equal to". Show only the two columns you were asked for. :: =
+WATCH `BETWEEN 200 AND 50` finds nothing. The small value goes first.
+
+### Mixing AND with OR
+IDEA SQL does `AND` before `OR`, like × before + in maths. Use brackets so the salary rule applies to both departments.
+- Without brackets :: SQL reads this as: department 1 (any salary), or department 2 with a high salary. Too many rows. :: SELECT name, dept_id, salary FROM employees WHERE dept_id = 1 OR dept_id = 2 AND salary >= 100000
+- With brackets :: Now it reads: (department 1 or 2) and a high salary. :: =
+DIAG ntree | AND*(OR*(dept_=_1,dept_=_2),salary_≥_100000) | | With brackets, AND joins the whole OR part with the salary rule
+WATCH `dept_id IN (1, 2) AND salary >= 100000` is shorter and cannot go wrong.
+
+### Trips Not Driven by Driver 3
+IDEA `driver_id <> 3` is not true for a missing driver. It is unknown, and `WHERE` keeps only true. Ask for the NULL rows as well.
+- All trips :: Some trips have no driver (NULL). :: SELECT id, driver_id FROM trips ORDER BY driver_id
+- Only <> 3 :: This drops driver 3, but also every trip without a driver. :: SELECT id, driver_id FROM trips WHERE driver_id <> 3 ORDER BY id
+- Add the NULLs :: `OR driver_id IS NULL` brings them back. :: =
+DIAG grid | 5 true keep / 3 false drop / NULL unknown drop | cols=driver_id,<> 3,WHERE; hi=0:2; alt=2:2 | The last row is the trap: unknown is dropped too
+WATCH `NOT IN (3)` has the same problem as `<> 3`.

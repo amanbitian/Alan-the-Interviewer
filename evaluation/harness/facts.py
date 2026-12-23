@@ -4,7 +4,7 @@ A card is what a strong candidate in that role would say about one topic:
   k  topic words that tie a question to the card
   i  the kinds of question it answers (see question_intent.py)
   a  the answer
-  m  a follow-up detail on the same work, used when Alan probes that card
+  m  a follow-up detail on the same work, used when Buddy probes that card
      again, so a follow-up never has to consume an unrelated card
 
 The employer names in the answers are swapped for the scenario's own employer.

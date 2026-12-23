@@ -188,7 +188,7 @@ export const VoicePage: React.FC = () => {
       onSuccess: (r) => {
         const engineError = (r as { engineError?: string }).engineError;
         if (engineError) message.warning(engineError);
-        else message.success('Voice saved. Preview it, then choose “Use for Alan”.');
+        else message.success('Voice saved. Preview it, then choose “Use for Buddy”.');
         setSaveError(null);
         setLastReport(r.report);
         setTake(null);
@@ -203,7 +203,7 @@ export const VoicePage: React.FC = () => {
   );
   const activate = useMutation((id: string | null) => api.setActiveVoice(id), {
     onSuccess: (_r, id) => {
-      message.success(id ? 'Alan now speaks with this voice.' : 'Alan is back to the browser voice.');
+      message.success(id ? 'Buddy now speaks with this voice.' : 'Buddy is back to the browser voice.');
       refresh();
     },
     onError: (e) => message.error(errorMessage(e)),
@@ -225,7 +225,7 @@ export const VoicePage: React.FC = () => {
 
   const saveTone = useMutation((v: { id: string; tone: VoiceTone }) => api.setVoiceTone(v.id, v.tone), {
     onSuccess: (_r, v) => {
-      message.success('Saved. Alan speaks this voice with this tone from the next question.');
+      message.success('Saved. Buddy speaks this voice with this tone from the next question.');
       setToneDraft((m) => {
         const { [v.id]: _done, ...rest } = m;
         return rest;
@@ -238,7 +238,7 @@ export const VoicePage: React.FC = () => {
   const switchEngine = useMutation((v: { id: string; engine: 'chatterbox' | 'voicestudio' }) => api.setVoiceEngine(v.id, v.engine), {
     onSuccess: (_r, v) => {
       message.success(v.engine === 'voicestudio' ? 'This voice now speaks through VoiceStudio (cloned from the same recording).'
-        : "This voice now speaks through Alan's voice server.");
+        : "This voice now speaks through Buddy's voice server.");
       refresh();
     },
     onError: (e) => message.error(errorMessage(e)),
@@ -293,9 +293,9 @@ export const VoicePage: React.FC = () => {
   return (
     <Space direction="vertical" size="large" style={{ width: '100%', maxWidth: 900 }}>
       <div>
-        <Title level={4} style={{ marginBottom: 4 }}>Alan&apos;s voice</Title>
+        <Title level={4} style={{ marginBottom: 4 }}>Buddy&apos;s voice</Title>
         <Paragraph type="secondary" style={{ margin: 0 }}>
-          Record yourself reading the guide and Alan can speak interview questions in your voice. The voice is made on
+          Record yourself reading the guide and Buddy can speak interview questions in your voice. The voice is made on
           this computer (Chatterbox, open source) and every clip it makes carries an inaudible watermark.
         </Paragraph>
       </div>
@@ -315,7 +315,7 @@ export const VoicePage: React.FC = () => {
               <>
                 {engine.error && <div style={{ marginBottom: 6 }}>{engine.error}</div>}
                 Start it with <Text code>voice\start_voice.ps1</Text>. You can still record and save a voice now; until the
-                engine runs, Alan uses the browser voice.
+                engine runs, Buddy uses the browser voice.
               </>
             }
           />
@@ -365,7 +365,7 @@ export const VoicePage: React.FC = () => {
             <Text strong>Cloning method </Text>
             <Radio.Group value={method} onChange={(e) => setMethod(e.target.value)} optionType="button" buttonStyle="solid"
               options={[
-                { value: 'chatterbox', label: 'Alan voice server (Chatterbox, GPU)' },
+                { value: 'chatterbox', label: 'Buddy voice server (Chatterbox, GPU)' },
                 { value: 'voicestudio', label: 'VoiceStudio (VoxCPM2)', disabled: !d?.voicestudio?.ready },
               ]} />
             <div>
@@ -407,12 +407,12 @@ export const VoicePage: React.FC = () => {
         const unsaved = !sameTone(tone, saved);
         return (
           <Card title="Try your voice" size="small"
-            extra={<Text type="secondary" style={{ fontSize: 12 }}>Type anything; Alan says it in the chosen voice</Text>}>
+            extra={<Text type="secondary" style={{ fontSize: 12 }}>Type anything; Buddy says it in the chosen voice</Text>}>
             <Space direction="vertical" size="middle" style={{ width: '100%' }}>
               <Space wrap>
                 <Text>Voice</Text>
                 <Select style={{ minWidth: 220 }} value={chosen.id} onChange={setTryVoiceId}
-                  options={d.profiles.map((p) => ({ value: p.id, label: `${p.name}${p.active ? " (Alan's voice)" : ''}` }))} />
+                  options={d.profiles.map((p) => ({ value: p.id, label: `${p.name}${p.active ? " (Buddy's voice)" : ''}` }))} />
               </Space>
               <Input.TextArea rows={3} maxLength={600} showCount value={previewText} onChange={(e) => setPreviewText(e.target.value)}
                 placeholder="e.g. Today is Monday. Let's start with your most recent project." />
@@ -459,7 +459,7 @@ export const VoicePage: React.FC = () => {
                 </Button>
                 <Text type="secondary" style={{ fontSize: 12 }}>
                   {unsaved ? 'Not saved: Speak uses these settings, interviews still use the saved ones.'
-                    : `Saved: interviews${chosen.active ? '' : ' (once this is Alan’s voice)'} use ${toneLabel(saved)}.`}
+                    : `Saved: interviews${chosen.active ? '' : ' (once this is Buddy’s voice)'} use ${toneLabel(saved)}.`}
                 </Text>
               </Space>
               <Space>
@@ -477,7 +477,7 @@ export const VoicePage: React.FC = () => {
                     <Space wrap>
                       <audio controls autoPlay={c.id === clips[0]?.id} src={c.src} style={{ height: 32 }} />
                       <Text type="secondary" style={{ fontSize: 12 }}>{c.voice} · {c.info}</Text>
-                      <a href={c.src} download={`alan-voice-${c.id}.wav`}>Download</a>
+                      <a href={c.src} download={`buddy-voice-${c.id}.wav`}>Download</a>
                       <Button size="small" type={c.kept ? 'default' : 'primary'} ghost={!c.kept} disabled={c.kept}
                         loading={keepClip.isLoading && keepClip.variables?.id === c.id} onClick={() => keepClip.mutate(c)}>
                         {c.kept ? 'Kept' : 'Keep this clip'}
@@ -504,17 +504,17 @@ export const VoicePage: React.FC = () => {
                     loading={switchEngine.isLoading && switchEngine.variables?.id === p.id}
                     onChange={(v) => switchEngine.mutate({ id: p.id, engine: v })}
                     options={[
-                      { value: 'chatterbox', label: 'Engine: Alan voice server (GPU)' },
+                      { value: 'chatterbox', label: 'Engine: Buddy voice server (GPU)' },
                       { value: 'voicestudio', label: `Engine: VoiceStudio (${d?.voicestudio?.model ?? 'voxcpm2'})`, disabled: !d?.voicestudio?.ready },
                     ]} />,
-                  <Tooltip key="pv" title={engineReady(p) ? 'Hear Alan say the preview text in this voice' : "This voice's engine is not running"}>
+                  <Tooltip key="pv" title={engineReady(p) ? 'Hear Buddy say the preview text in this voice' : "This voice's engine is not running"}>
                     <Button size="small" icon={<SoundOutlined />} loading={previewing === p.id} disabled={!engineReady(p)}
                       onClick={() => preview(p)}>Preview</Button>
                   </Tooltip>,
                   p.active ? (
                     <Button key="use" size="small" icon={<PauseCircleOutlined />} onClick={() => activate.mutate(null)}>Stop using</Button>
                   ) : (
-                    <Button key="use" size="small" type="primary" onClick={() => activate.mutate(p.id)}>Use for Alan</Button>
+                    <Button key="use" size="small" type="primary" onClick={() => activate.mutate(p.id)}>Use for Buddy</Button>
                   ),
                   <Popconfirm key="del" title="Delete this voice?" description="It moves to Deleted voices; you can restore it."
                     okText="Delete" okButtonProps={{ danger: true }} onConfirm={() => remove.mutate(p.id)}>
@@ -523,7 +523,7 @@ export const VoicePage: React.FC = () => {
                 ]}
               >
                 <List.Item.Meta
-                  title={<Space>{p.name}{p.active && <Tag color="green">Alan&apos;s voice</Tag>}
+                  title={<Space>{p.name}{p.active && <Tag color="green">Buddy&apos;s voice</Tag>}
                     {p.engine === 'voicestudio' && <Tag color="purple">VoiceStudio</Tag>}</Space>}
                   description={
                     <Space direction="vertical" size={2} style={{ width: '100%' }}>
@@ -564,14 +564,14 @@ export const VoicePage: React.FC = () => {
           />
         )}
         <Paragraph type="secondary" style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}>
-          While a voice is in use, Alan speaks each question and the short “Mm-hm” in it. If the voice engine stops,
-          Alan falls back to the browser voice for that turn.
+          While a voice is in use, Buddy speaks each question and the short “Mm-hm” in it. If the voice engine stops,
+          Buddy falls back to the browser voice for that turn.
         </Paragraph>
         {d?.store && (
           <Paragraph type="secondary" style={{ fontSize: 12, marginTop: 8, marginBottom: 0 }}>
-            Every voice is kept in one place for all launches of Alan: <Text code>{d.store.database}</Text>, recordings
+            Every voice is kept in one place for all launches of Buddy: <Text code>{d.store.database}</Text>, recordings
             in <Text code>{d.store.recordings}</Text>. A copy of the database is saved in{' '}
-            <Text code>{d.store.backups}</Text> each time Alan starts.
+            <Text code>{d.store.backups}</Text> each time Buddy starts.
           </Paragraph>
         )}
       </Card>

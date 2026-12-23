@@ -1,8 +1,8 @@
-"""Which Whisper model should Alan use? (follow-up to speech_check.py)
+"""Which Whisper model should Buddy use? (follow-up to speech_check.py)
 
     .venv-win/Scripts/python.exe evaluation/speech/whisper_study.py
 
-Every cached model, run exactly as live Alan runs it (CPU, int8, greedy,
+Every cached model, run exactly as live Buddy runs it (CPU, int8, greedy,
 VAD, no conditioning on earlier text), with and without the interview's
 vocabulary hint. Test set (evaluation/speech/study_data/):
 
@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "evaluation" / "speech" / "study_data"
 DB = ROOT / "data" / "my-interview" / "alan.db"
 MEDIA = ROOT / "data" / "my-interview" / "media" / "media"
-os.environ.setdefault("ALAN_DATABASE_URL", f"sqlite:///{DB.as_posix()}")
+os.environ.setdefault("BUDDY_DATABASE_URL", f"sqlite:///{DB.as_posix()}")
 sys.path.insert(0, str(ROOT / "backend"))
 
 MODELS = ["tiny.en", "base.en", "small.en", "distil-small.en", "medium", "large-v3-turbo", "large-v3"]
@@ -112,7 +112,7 @@ def term_found(term: str, hyp: str) -> bool:
 def build_dataset() -> list[dict]:
     import httpx
 
-    from alan.services.alan.voice_clone import GUIDE_TEXT, decode_to_mono, to_wav
+    from buddy.services.buddy.voice_clone import GUIDE_TEXT, decode_to_mono, to_wav
 
     DATA.mkdir(parents=True, exist_ok=True)
     items: list[dict] = []
@@ -136,7 +136,7 @@ def build_dataset() -> list[dict]:
             noisy = np.clip(clean + noise, -1, 1)
             (DATA / f"tech{i:02d}_noisy.wav").write_bytes(to_wav(noisy, SR))
             items.append({"id": f"tech{i:02d}-noisy", "set": "noisy", "audio": noisy, "ref": text, "terms": terms, "hint": hint})
-    from alan.services.alan.speech_vocabulary import vocabulary_for_session
+    from buddy.services.buddy.speech_vocabulary import vocabulary_for_session
 
     con = sqlite3.connect(DB)
     for sid, path in con.execute("select session_id, audio_gcs_path from alan_interview_turns "

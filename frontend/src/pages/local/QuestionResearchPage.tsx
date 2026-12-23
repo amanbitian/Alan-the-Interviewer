@@ -2,7 +2,7 @@
  * Trending questions: search the web for recent interview questions for a
  * company and role, and browse what has been saved.
  *
- * Alan stays offline until "Go live" is pressed. Each live search starts a
+ * Buddy stays offline until "Go live" is pressed. Each live search starts a
  * local SearXNG (DuckDuckGo as backup), reads a handful of public pages, saves
  * the questions it finds, and goes offline again when it finishes.
  */
@@ -80,7 +80,7 @@ export const QuestionResearchPage: React.FC = () => {
       icon: <CloudOutlined />,
       content: (
         <Paragraph style={{ marginBottom: 0 }}>
-          Alan will connect to the internet only for this search: it starts a local SearXNG search (DuckDuckGo if that
+          Buddy will connect to the internet only for this search: it starts a local SearXNG search (DuckDuckGo if that
           is not available), reads up to 8 public pages about <b>{values.company}</b> {values.role} interviews, and
           saves the questions it finds. It goes offline again as soon as the search ends. Interviews keep working
           offline the whole time.
@@ -139,7 +139,7 @@ export const QuestionResearchPage: React.FC = () => {
       </Space>
       {error && <Alert type="error" showIcon closable message={error} onClose={() => setError(null)} />}
       {status && !status.liveEnabled && (
-        <Alert type="info" showIcon message="Live search is switched off on this server (ALAN_LIVE_RESEARCH=false)." />
+        <Alert type="info" showIcon message="Live search is switched off on this server (BUDDY_LIVE_RESEARCH=false)." />
       )}
       {status && status.liveEnabled && !status.dockerInstalled && !status.ddgsInstalled && (
         <Alert type="warning" showIcon

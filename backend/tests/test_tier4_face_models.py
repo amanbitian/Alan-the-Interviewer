@@ -25,17 +25,17 @@ from typing import Any, Optional
 
 import pytest
 
-from alan.services.alan.brain.tier4.face import geometry as geometry_module
-from alan.services.alan.brain.tier4.face import onnx_face_verifier as verifier_module
-from alan.services.alan.brain.tier4.face.embedding import (
+from buddy.services.buddy.brain.tier4.face import geometry as geometry_module
+from buddy.services.buddy.brain.tier4.face import onnx_face_verifier as verifier_module
+from buddy.services.buddy.brain.tier4.face.embedding import (
     ARCFACE_TEMPLATE,
     FACE_CROP_SIZE,
     cosine_similarity,
     l2_normalise,
     recognition_tensor,
 )
-from alan.services.alan.brain.tier4.face.face_verifier import ada_face_band
-from alan.services.alan.brain.tier4.face.face_verify_config import (
+from buddy.services.buddy.brain.tier4.face.face_verifier import ada_face_band
+from buddy.services.buddy.brain.tier4.face.face_verify_config import (
     FACE_MODELS,
     FaceModelIntegrityError,
     LocalDirectoryFaceModelStore,
@@ -45,15 +45,15 @@ from alan.services.alan.brain.tier4.face.face_verify_config import (
     local_face_model_store,
     sha256_hex,
 )
-from alan.services.alan.brain.tier4.face.geometry import (
+from buddy.services.buddy.brain.tier4.face.geometry import (
     apply_affine,
     estimate_similarity_transform,
     invert_affine,
     resize_bilinear,
     warp_affine,
 )
-from alan.services.alan.brain.tier4.face.onnx_face_verifier import OnnxFaceVerifier, decode_to_rgb
-from alan.services.alan.brain.tier4.face.scrfd import (
+from buddy.services.buddy.brain.tier4.face.onnx_face_verifier import OnnxFaceVerifier, decode_to_rgb
+from buddy.services.buddy.brain.tier4.face.scrfd import (
     SCRFD_INPUT_SIZE,
     SCRFD_NUM_ANCHORS,
     SCRFD_STRIDES,
@@ -355,7 +355,7 @@ def write_models(directory: Path, prefix: str = "") -> None:
 
 
 def test_is_configured_by_the_bucket_and_names_the_model_objects_under_the_prefix(tmp_path):
-    base = {"prefix": "alan/models/face", "recognitionInput": "bgr"}
+    base = {"prefix": "buddy/models/face", "recognitionInput": "bgr"}
     assert is_face_verify_configured({**base, "bucket": ""}) is False
     assert is_face_verify_configured({**base, "bucket": "  "}) is False
     # LOCAL: the "bucket" is a directory, configured once it holds both model files.
@@ -364,14 +364,14 @@ def test_is_configured_by_the_bucket_and_names_the_model_objects_under_the_prefi
     assert is_face_verify_configured(config) is False  # no such directory
     bucket.mkdir()
     assert is_face_verify_configured(config) is False  # directory without the models
-    write_models(bucket, "alan/models/face")
+    write_models(bucket, "buddy/models/face")
     assert is_face_verify_configured(config) is True
-    (bucket / "alan/models/face" / FACE_MODELS["recognition"]["file"]).unlink()
+    (bucket / "buddy/models/face" / FACE_MODELS["recognition"]["file"]).unlink()
     assert is_face_verify_configured(config) is False  # one of the two missing
-    assert face_model_object_name(config, "detector") == "alan/models/face/det_10g.onnx"
+    assert face_model_object_name(config, "detector") == "buddy/models/face/det_10g.onnx"
     assert (
-        face_model_object_name({**config, "prefix": "/alan/models/face/"}, "recognition")
-        == "alan/models/face/adaface_ir_101.onnx"
+        face_model_object_name({**config, "prefix": "/buddy/models/face/"}, "recognition")
+        == "buddy/models/face/adaface_ir_101.onnx"
     )
     assert face_model_object_name({**config, "prefix": ""}, "recognition") == FACE_MODELS["recognition"]["file"]
 
@@ -417,17 +417,17 @@ def test_local_directory_store_reads_files_and_refuses_paths_outside_the_directo
 
 
 def test_settings_default_to_the_data_directory_and_follow_the_environment(tmp_path, monkeypatch):
-    from alan.config import Properties
+    from buddy.config import Properties
 
     for name in (
-        "ALAN_FACE_MODELS_DIR",
-        "ALAN_FACE_RECOGNITION_INPUT",
-        "ALAN_REALITY_DEFENDER_API_KEY",
-        "ALAN_REALITY_DEFENDER_ENABLED",
-        "ALAN_REALITY_DEFENDER_BASE_URL",
+        "BUDDY_FACE_MODELS_DIR",
+        "BUDDY_FACE_RECOGNITION_INPUT",
+        "BUDDY_REALITY_DEFENDER_API_KEY",
+        "BUDDY_REALITY_DEFENDER_ENABLED",
+        "BUDDY_REALITY_DEFENDER_BASE_URL",
     ):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("ALAN_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("BUDDY_DATA_DIR", str(tmp_path))
     props = Properties()
     assert props.face_verify.models_dir == tmp_path / "models" / "face"
     assert props.face_verify.as_dict() == {
@@ -444,11 +444,11 @@ def test_settings_default_to_the_data_directory_and_follow_the_environment(tmp_p
         "baseUrl": "https://api.prd.realitydefender.xyz",
     }
 
-    monkeypatch.setenv("ALAN_FACE_MODELS_DIR", str(tmp_path / "elsewhere"))
-    monkeypatch.setenv("ALAN_FACE_RECOGNITION_INPUT", "rgb")
-    monkeypatch.setenv("ALAN_REALITY_DEFENDER_API_KEY", "rd-test-key")
-    monkeypatch.setenv("ALAN_REALITY_DEFENDER_ENABLED", "false")
-    monkeypatch.setenv("ALAN_REALITY_DEFENDER_BASE_URL", "https://rd.example.test")
+    monkeypatch.setenv("BUDDY_FACE_MODELS_DIR", str(tmp_path / "elsewhere"))
+    monkeypatch.setenv("BUDDY_FACE_RECOGNITION_INPUT", "rgb")
+    monkeypatch.setenv("BUDDY_REALITY_DEFENDER_API_KEY", "rd-test-key")
+    monkeypatch.setenv("BUDDY_REALITY_DEFENDER_ENABLED", "false")
+    monkeypatch.setenv("BUDDY_REALITY_DEFENDER_BASE_URL", "https://rd.example.test")
     props = Properties()
     write_models(tmp_path / "elsewhere")
     assert props.face_verify.as_dict() == {
@@ -463,8 +463,8 @@ def test_settings_default_to_the_data_directory_and_follow_the_environment(tmp_p
         "baseUrl": "https://rd.example.test",
     }
     # As upstream: anything but `rgb` is bgr, anything but the literal `false` is enabled.
-    monkeypatch.setenv("ALAN_FACE_RECOGNITION_INPUT", "RGB")
-    monkeypatch.setenv("ALAN_REALITY_DEFENDER_ENABLED", "0")
+    monkeypatch.setenv("BUDDY_FACE_RECOGNITION_INPUT", "RGB")
+    monkeypatch.setenv("BUDDY_REALITY_DEFENDER_ENABLED", "0")
     props = Properties()
     assert props.face_verify.recognition_input == "bgr"
     assert props.reality_defender.enabled is True
@@ -674,10 +674,10 @@ class FakeOrt:
         return session
 
 
-CONFIG = {"bucket": "/models", "prefix": "alan/models/face", "recognitionInput": "bgr"}
+CONFIG = {"bucket": "/models", "prefix": "buddy/models/face", "recognitionInput": "bgr"}
 OBJECTS = {
-    "alan/models/face/det_10g.onnx": DETECTOR_BYTES,
-    "alan/models/face/adaface_ir_101.onnx": RECOGNITION_BYTES,
+    "buddy/models/face/det_10g.onnx": DETECTOR_BYTES,
+    "buddy/models/face/adaface_ir_101.onnx": RECOGNITION_BYTES,
 }
 
 
@@ -721,7 +721,7 @@ def test_compare_loads_the_models_once_and_bands_the_cosine_similarity(fakes, ca
         same = verifier.compare(photo(1), photo(1), {"sessionId": "s-1"})
     assert same == {"similarity": 1.0, "verdict": "STRONG_MATCH"}
     assert "[tier4/face] models loaded" in caplog.text
-    assert store.fetched == ["alan/models/face/det_10g.onnx", "alan/models/face/adaface_ir_101.onnx"]
+    assert store.fetched == ["buddy/models/face/det_10g.onnx", "buddy/models/face/adaface_ir_101.onnx"]
     assert [s.model for s in ort.sessions] == [DETECTOR_BYTES, RECOGNITION_BYTES]
     assert [s.providers for s in ort.sessions] == [["CPUExecutionProvider"]] * 2
     assert ort.sessions[0].sess_options.log_severity_level == 3
@@ -775,7 +775,7 @@ def test_the_recognition_input_order_reaches_the_model(fakes):
 
 def test_a_model_that_fails_its_pin_is_rejected_and_the_load_is_retried(fakes, caplog):
     verifier, store, ort = fakes["verifier"], fakes["store"], fakes["ort"]
-    store.objects["alan/models/face/adaface_ir_101.onnx"] = b"tampered"
+    store.objects["buddy/models/face/adaface_ir_101.onnx"] = b"tampered"
     with caplog.at_level(logging.WARNING, logger="test.tier4.face"):
         result = verifier.compare(photo(1), photo(1), {"sessionId": "s-2"})
     assert result == {"similarity": None, "verdict": "ERROR:FaceModelIntegrityError"}
@@ -785,22 +785,22 @@ def test_a_model_that_fails_its_pin_is_rejected_and_the_load_is_retried(fakes, c
     assert verifier.models is None
 
     # The right bytes arrive after boot: the next comparison loads them, no restart.
-    store.objects["alan/models/face/adaface_ir_101.onnx"] = RECOGNITION_BYTES
+    store.objects["buddy/models/face/adaface_ir_101.onnx"] = RECOGNITION_BYTES
     assert verifier.compare(photo(1), photo(1))["verdict"] == "STRONG_MATCH"
     assert len(store.fetched) == 4
 
 
 def test_missing_model_objects_fall_back_per_comparison_and_are_retried(fakes, caplog):
     verifier, store = fakes["verifier"], fakes["store"]
-    del store.objects["alan/models/face/det_10g.onnx"]
+    del store.objects["buddy/models/face/det_10g.onnx"]
     with caplog.at_level(logging.WARNING, logger="test.tier4.face"):
         result = verifier.compare(photo(1), photo(1), {"sessionId": "s-3"})
     assert result == {"similarity": None, "verdict": "ERROR:FileNotFoundError"}
     assert "[tier4/face] models unavailable; this comparison falls back to GPT-only" in caplog.text
-    assert store.fetched == ["alan/models/face/det_10g.onnx"]
+    assert store.fetched == ["buddy/models/face/det_10g.onnx"]
     assert verifier.compare(photo(1), photo(1))["verdict"] == "ERROR:FileNotFoundError"
     assert len(store.fetched) == 2  # asked again
-    store.objects["alan/models/face/det_10g.onnx"] = DETECTOR_BYTES
+    store.objects["buddy/models/face/det_10g.onnx"] = DETECTOR_BYTES
     assert verifier.compare(photo(1), photo(1))["verdict"] == "STRONG_MATCH"
 
 
@@ -844,10 +844,10 @@ import sys
 for name in ("onnxruntime", "numpy", "PIL"):
     sys.modules[name] = None
 import logging
-import alan.config
-from alan.services.alan.brain.tier4 import audio_pipeline, reality_defender_client
-from alan.services.alan.brain.tier4.face import embedding, face_verifier, face_verify_config, geometry, scrfd
-from alan.services.alan.brain.tier4.face.onnx_face_verifier import OnnxFaceVerifier
+import buddy.config
+from buddy.services.buddy.brain.tier4 import audio_pipeline, reality_defender_client
+from buddy.services.buddy.brain.tier4.face import embedding, face_verifier, face_verify_config, geometry, scrfd
+from buddy.services.buddy.brain.tier4.face.onnx_face_verifier import OnnxFaceVerifier
 
 image = {"data": bytes(range(48)), "width": 4, "height": 4, "channels": 3}
 assert geometry.resize_bilinear(image, 2, 2)["data"] == bytes([8, 9, 10, 14, 15, 16, 32, 33, 34, 38, 39, 40])
@@ -934,7 +934,7 @@ def test_the_verifier_drives_a_real_onnxruntime_session(monkeypatch):
 
     monkeypatch.setattr(verifier_module, "_load_onnx_runtime", lambda: MixedOrt)
     store = FakeStore(
-        {"alan/models/face/det_10g.onnx": DETECTOR_BYTES, "alan/models/face/adaface_ir_101.onnx": recognition_model}
+        {"buddy/models/face/det_10g.onnx": DETECTOR_BYTES, "buddy/models/face/adaface_ir_101.onnx": recognition_model}
     )
     verifier = OnnxFaceVerifier(CONFIG, store, logging.getLogger("test.tier4.face"))
     assert verifier.compare(photo(1), photo(1)) == {"similarity": 1.0, "verdict": "STRONG_MATCH"}

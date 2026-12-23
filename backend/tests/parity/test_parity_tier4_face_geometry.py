@@ -31,12 +31,12 @@ from typing import Any, Callable, Optional
 
 import pytest
 
-from alan.services.alan.brain.tier4.face import embedding as emb
-from alan.services.alan.brain.tier4.face import face_verifier as fv
-from alan.services.alan.brain.tier4.face import face_verify_config as cfg
-from alan.services.alan.brain.tier4.face import geometry as geo
-from alan.services.alan.brain.tier4.face import onnx_face_verifier as verifier_module
-from alan.services.alan.brain.tier4.face import scrfd
+from buddy.services.buddy.brain.tier4.face import embedding as emb
+from buddy.services.buddy.brain.tier4.face import face_verifier as fv
+from buddy.services.buddy.brain.tier4.face import face_verify_config as cfg
+from buddy.services.buddy.brain.tier4.face import geometry as geo
+from buddy.services.buddy.brain.tier4.face import onnx_face_verifier as verifier_module
+from buddy.services.buddy.brain.tier4.face import scrfd
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.m5_bridge import ts_const
 from tests.parity.ts_bridge import requires_ts
@@ -427,14 +427,14 @@ def test_ada_face_band():
 @requires_ts
 def test_face_model_object_name_and_blank_bucket():
     rng = random.Random(12)
-    pieces = ["alan", "models", "face", "/", "//", " ", "\t", " ", "a b", "x", "﻿", ""]
+    pieces = ["buddy", "models", "face", "/", "//", " ", "\t", " ", "a b", "x", "﻿", ""]
     cases: list[list[Any]] = []
     for _ in range(300):
         prefix = "".join(rng.choice(pieces) for _ in range(rng.randint(0, 6)))
         cases.append([{"bucket": "b", "prefix": prefix, "recognitionInput": "bgr"}, rng.choice(["detector", "recognition"])])
     cases += [
-        [{"bucket": "b", "prefix": "alan/models/face", "recognitionInput": "bgr"}, "detector"],
-        [{"bucket": "b", "prefix": "/alan/models/face/", "recognitionInput": "bgr"}, "recognition"],
+        [{"bucket": "b", "prefix": "buddy/models/face", "recognitionInput": "bgr"}, "detector"],
+        [{"bucket": "b", "prefix": "/buddy/models/face/", "recognitionInput": "bgr"}, "recognition"],
         [{"bucket": "b", "prefix": "", "recognitionInput": "bgr"}, "recognition"],
         [{"bucket": "b", "prefix": None, "recognitionInput": "bgr"}, "detector"],
         [{"bucket": "b", "prefix": "///", "recognitionInput": "bgr"}, "detector"],
@@ -442,7 +442,7 @@ def test_face_model_object_name_and_blank_bucket():
     assert check(CONFIG, "faceModelObjectName", cfg.face_model_object_name, cases) >= 300
     # Only the blank-bucket half is comparable: locally a non-blank "bucket" is
     # a directory that must also hold the model files.
-    blank = [[{"bucket": b, "prefix": "alan/models/face", "recognitionInput": "bgr"}] for b in ("", "  ", "\t\n", " ", None)]
+    blank = [[{"bucket": b, "prefix": "buddy/models/face", "recognitionInput": "bgr"}] for b in ("", "  ", "\t\n", " ", None)]
     check(CONFIG, "isFaceVerifyConfigured", cfg.is_face_verify_configured, blank)
 
 

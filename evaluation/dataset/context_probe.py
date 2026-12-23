@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(HERE))
 from grade_answers import spearman  # noqa: E402
 
-from alan.services.alan.brain.answer_assessment import answer_score, parse_dims  # noqa: E402
+from buddy.services.buddy.brain.answer_assessment import answer_score, parse_dims  # noqa: E402
 
 URL = "http://127.0.0.1:18090/v1/9070xt/interviewer/chat/completions"
 _RECENT = re.compile(r"(Recent turns:\n)(.*?)(\n\nQuestion asked:)", re.S)

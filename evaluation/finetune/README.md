@@ -16,7 +16,7 @@ Nothing here has been trained. Training needs a GPU, and this was a dry-test rou
 |---|---|
 | Rows | 304 training rows (about 1,000 before balancing) and 215 held-out evaluation rows |
 | Held-out roles (fold4) | Applied Mathematics, Computational Physics, Frontier Engineer, Materials Science, Software Developer |
-| Format | `{"messages": [system, user, assistant]}`: the exact request Alan's judge sends, and a target reply in the judge's JSON |
+| Format | `{"messages": [system, user, assistant]}`: the exact request Buddy's judge sends, and a target reply in the judge's JSON |
 | Target | The eight answer parts encode the expected 1-5 score; `answer_score` maps them back exactly |
 | Length balancing | Every length bin has the same score mix, so "longer is better" cannot be learned. Rows are dropped, never invented, which is why only 304 remain |
 

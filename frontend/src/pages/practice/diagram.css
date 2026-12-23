@@ -1,0 +1,232 @@
+/* Walkthrough diagrams.
+   LOCKED COLOURS: the owner approved this theme. Do not change it unless they ask.
+   The values are fixed on purpose: they do not follow the topic colour or the app theme's variables.
+   backend/tests/test_practice_guides.py fails if a colour here changes. */
+.gd {
+  --gd-hi: #3b5bdb; /* blue: the cells to look at */
+  --gd-alt: #f59f00; /* amber: the second group */
+  --gd-water: #339af0;
+  --gd-soft: rgba(127, 127, 127, 0.08);
+  --gd-line: #f0f0f0;
+  --gd-card: #ffffff;
+  --gd-text: rgba(0, 0, 0, 0.88);
+  --gd-muted: rgba(0, 0, 0, 0.45);
+}
+:root[data-theme='dark'] .gd {
+  --gd-line: #2a2d33;
+  --gd-card: #141414;
+  --gd-text: rgba(255, 255, 255, 0.85);
+  --gd-muted: rgba(255, 255, 255, 0.45);
+}
+/* The text around the diagrams: lessons, cheatsheets and walkthroughs use the same blue. */
+.gd-theme {
+  --pr-accent: #3b5bdb;
+}
+
+.gd {
+  margin: 12px 0 0;
+  padding: 14px;
+  border: 1px solid var(--gd-line);
+  border-radius: 12px;
+}
+.gd figcaption {
+  margin-top: 10px;
+  color: var(--gd-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.gd-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  width: max-content;
+}
+.gd-flow {
+  width: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 8px;
+}
+.gd-cell-col {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.gd-cell {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 7px;
+  border: 1px solid var(--gd-line);
+  border-radius: 7px;
+  background: var(--gd-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.gd .is-alt {
+  background: color-mix(in srgb, var(--gd-alt) 24%, transparent);
+  border-color: var(--gd-alt);
+}
+.gd .is-hi {
+  background: color-mix(in srgb, var(--gd-hi) 26%, transparent);
+  border-color: var(--gd-hi);
+  font-weight: 700;
+}
+.gd-ptr {
+  color: var(--gd-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.gd-index {
+  color: var(--gd-muted);
+  font-size: 11px;
+}
+.gd-arrow {
+  align-self: flex-end;
+  height: 32px;
+  line-height: 32px;
+  color: var(--gd-muted);
+  white-space: nowrap;
+}
+.gd-step {
+  padding: 6px 10px;
+  border: 1px solid var(--gd-line);
+  border-radius: 8px;
+  background: var(--gd-soft);
+  font-size: 13px;
+}
+.gd-grid {
+  border-spacing: 3px;
+  border-collapse: separate;
+}
+.gd-grid .gd-cell {
+  width: 100%;
+}
+.gd-grid th {
+  padding: 0 6px;
+  color: var(--gd-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.gd-bars {
+  display: flex;
+  width: max-content;
+}
+.gd-bar-col {
+  width: 34px;
+  text-align: center;
+  font-size: 12px;
+}
+.gd-bar-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100px;
+  border-bottom: 1px solid var(--gd-muted);
+}
+.gd-bar {
+  margin: 0 4px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--gd-muted) 45%, transparent);
+}
+.gd .gd-bar.is-hi {
+  background: var(--gd-hi);
+}
+.gd .gd-bar.is-alt {
+  background: var(--gd-alt);
+}
+.gd-water {
+  margin: 0 4px;
+  background: color-mix(in srgb, var(--gd-water) 45%, transparent);
+}
+.gd-box {
+  position: absolute;
+  inset: auto 0 0;
+  background: color-mix(in srgb, var(--gd-water) 28%, transparent);
+}
+.gd-intervals {
+  display: grid;
+  grid-template-columns: max-content minmax(160px, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.gd-track {
+  position: relative;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--gd-soft);
+}
+.gd-span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--gd-muted) 55%, transparent);
+}
+.gd .gd-span.is-hi {
+  background: var(--gd-hi);
+}
+.gd-stacks {
+  gap: 14px;
+}
+.gd-stack {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.gd-stack-box {
+  display: grid;
+  gap: 3px;
+  min-width: 44px;
+  padding: 4px;
+  border: 2px solid var(--gd-line);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  justify-items: center;
+}
+.gd-stack-label {
+  color: var(--gd-muted);
+  font-size: 12px;
+}
+.gd-svg {
+  display: block;
+}
+.gd-svg marker path {
+  fill: var(--gd-muted);
+}
+.gd-edge {
+  fill: none;
+  stroke: var(--gd-muted);
+  stroke-width: 1.4;
+}
+.gd-svg text {
+  fill: var(--gd-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.gd-svg .gd-edge-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  stroke: var(--gd-card);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.gd-node rect {
+  fill: var(--gd-soft);
+  stroke: var(--gd-line);
+}
+.gd-node.is-hi rect {
+  fill: color-mix(in srgb, var(--gd-hi) 26%, var(--gd-card));
+  stroke: var(--gd-hi);
+}

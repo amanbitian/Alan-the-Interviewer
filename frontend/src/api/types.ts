@@ -4,7 +4,7 @@
  * (camelCase keys verbatim) plus the local-only endpoints from PORTING.md.
  */
 
-// ─── Candidate session flow (/api/alan/sessions/**) ─────────────────────────
+// ─── Candidate session flow (/api/buddy/sessions/**) ─────────────────────────
 
 export type SessionStatus =
   | 'created'
@@ -25,25 +25,25 @@ export const TERMINAL_STATUSES: SessionStatus[] = [
   'abandoned',
 ];
 
-export interface AlanBrowserMetadata {
+export interface BuddyBrowserMetadata {
   browserTimezone?: string;
   currentDate?: string;
   currentTime?: string;
 }
 
-export interface CreateAlanSessionBody {
+export interface CreateBuddySessionBody {
   submitId?: number;
   trackChallengeId?: number;
   jobId?: number;
   roleApplied?: string;
   resumeUrl?: string;
   linkedinUrl?: string;
-  browserMetadata?: AlanBrowserMetadata;
+  browserMetadata?: BuddyBrowserMetadata;
   applicationData?: Record<string, unknown>;
   consentSigned?: boolean;
 }
 
-export interface CreateAlanSessionResponse {
+export interface CreateBuddySessionResponse {
   sessionId: string;
   status: SessionStatus;
   interviewType: string;
@@ -55,7 +55,7 @@ export interface CreateAlanSessionResponse {
   dyteMeetingId: string | null;
 }
 
-export interface GetAlanSessionStatusResponse {
+export interface GetBuddySessionStatusResponse {
   sessionId: string;
   status: SessionStatus;
   recommendedAction: string | null;
@@ -85,11 +85,11 @@ export interface MockFeedbackPoint {
 
 /** One line of a mock interview's conversation so far. */
 export interface MockTranscriptTurn {
-  role: 'alan' | 'you';
+  role: 'buddy' | 'you';
   text: string;
 }
 
-export interface MockInterviewStatus extends GetAlanSessionStatusResponse {
+export interface MockInterviewStatus extends GetBuddySessionStatusResponse {
   setup: MockSetup;
   remainingMs: number | null;
   retryPending: boolean;
@@ -102,18 +102,18 @@ export interface MockInterviewStatus extends GetAlanSessionStatusResponse {
   } | null;
 }
 
-export interface SubmitAlanConsentBody {
+export interface SubmitBuddyConsentBody {
   recordingConsent: boolean;
   biometricConsent?: boolean;
   consentTextVersion?: string;
 }
-export interface SubmitAlanConsentResponse {
+export interface SubmitBuddyConsentResponse {
   sessionId: string;
   status: SessionStatus;
   nextStep: string;
 }
 
-export interface SubmitAlanDeviceCheckBody {
+export interface SubmitBuddyDeviceCheckBody {
   browser?: string;
   os?: string;
   cameraAvailable: boolean;
@@ -122,7 +122,7 @@ export interface SubmitAlanDeviceCheckBody {
   screenShareAvailable: boolean;
   networkQuality?: string;
 }
-export interface SubmitAlanDeviceCheckResponse {
+export interface SubmitBuddyDeviceCheckResponse {
   sessionId: string;
   status: SessionStatus;
   ready: boolean;
@@ -130,13 +130,13 @@ export interface SubmitAlanDeviceCheckResponse {
   dyteAuthToken: string | null;
 }
 
-export interface PrepareAlanRecordingResponse {
+export interface PrepareBuddyRecordingResponse {
   sessionId: string;
   recordingReady: boolean;
 }
 
-/** StartAlanSessionTurn / SubmitAlanTurnNextTurn / SubmitAlanUtteranceNextTurn */
-export interface AlanTurn {
+/** StartBuddySessionTurn / SubmitBuddyTurnNextTurn / SubmitBuddyUtteranceNextTurn */
+export interface BuddyTurn {
   turnId: string;
   sequenceNum: number;
   role: string;
@@ -148,22 +148,22 @@ export interface AlanTurn {
   ttsGeneratedMs: number | null;
   awaiting: 'candidate_response' | 'interview_complete' | string;
   isWait?: boolean;
-  /** Alan Tech: nothing to say — keep listening on the same question. */
+  /** Buddy Tech: nothing to say — keep listening on the same question. */
   silent?: boolean;
 }
 
-export interface StartAlanSessionResponse {
+export interface StartBuddySessionResponse {
   sessionId: string;
   status: SessionStatus;
   recordingStarted: boolean;
   dyteAuthToken: string | null;
-  turn: AlanTurn;
+  turn: BuddyTurn;
   remainingMs?: number | null;
   /** Mock interviews: the conversation before `turn`, for a resumed session. */
   earlierTurns?: MockTranscriptTurn[] | null;
 }
 
-export interface GetAlanCurrentTurnResponse {
+export interface GetBuddyCurrentTurnResponse {
   turnId: string | null;
   sequenceNum: number | null;
   contentText: string | null;
@@ -181,7 +181,7 @@ export interface TurnTiming {
   candidateResponseStartedAt?: string;
 }
 
-export interface SubmitAlanUtteranceBody extends TurnTiming {
+export interface SubmitBuddyUtteranceBody extends TurnTiming {
   /** An instant acknowledgement was already played for this answer. */
   clientAcknowledged?: boolean;
   audio: string;
@@ -201,22 +201,22 @@ export interface EarlyTranscriptBody {
   captureId: string;
   seq: number;
 }
-export interface SubmitAlanUtteranceResponse {
+export interface SubmitBuddyUtteranceResponse {
   turnAccepted: boolean;
   transcript: string;
-  nextTurn: AlanTurn | null;
+  nextTurn: BuddyTurn | null;
   completeAvailable: boolean;
   supersededPreviousAnswer?: boolean;
 }
 
 // ── local-only: speech check (device check) and per-reply audio timing ──────
-export interface CheckAlanSpeechBody {
+export interface CheckBuddySpeechBody {
   audio: string;
   mimeType: string;
   clientTranscript?: string;
   expectedText?: string;
 }
-export interface CheckAlanSpeechResponse {
+export interface CheckBuddySpeechResponse {
   /** "whisper" = recognised on the server, "client" = the browser's own recognition. */
   provider: string;
   usable: boolean;
@@ -230,7 +230,7 @@ export interface CheckAlanSpeechResponse {
   audioSeconds?: number | null;
   modelLoaded: boolean;
 }
-export interface SubmitAlanTurnTimingBody {
+export interface SubmitBuddyTurnTimingBody {
   interviewerTurnId: string;
   lastSpeechAt?: string;
   answerSubmittedAt?: string;
@@ -281,7 +281,7 @@ export interface AudioTimingResponse {
   stt?: { provider: string; model?: string; modelLoaded?: boolean; [k: string]: unknown };
 }
 
-export interface SubmitAlanTurnBody extends TurnTiming {
+export interface SubmitBuddyTurnBody extends TurnTiming {
   /** An instant acknowledgement was already played for this answer. */
   clientAcknowledged?: boolean;
   sequenceNum?: number;
@@ -291,13 +291,13 @@ export interface SubmitAlanTurnBody extends TurnTiming {
   /** "typed": the candidate typed this answer instead of speaking it. */
   inputMode?: 'voice' | 'typed';
 }
-export interface SubmitAlanTurnResponse {
+export interface SubmitBuddyTurnResponse {
   turnAccepted: boolean;
-  nextTurn: AlanTurn | null;
+  nextTurn: BuddyTurn | null;
   completeAvailable: boolean;
 }
 
-export interface PostAlanRealtimeTokenResponse {
+export interface PostBuddyRealtimeTokenResponse {
   accessToken: string;
   expiresAt: number;
   model: string;
@@ -317,10 +317,10 @@ export interface PostAlanRealtimeTokenResponse {
   provider?: string;
   /** False when the server transcribes with Whisper: the browser's own recognizer (an online service in Chrome) is not started. */
   browserRecognition?: boolean;
-  /** A short spoken "Mm-hm." when Alan's reply takes longer than `afterMs` (general and domain tracks). */
+  /** A short spoken "Mm-hm." when Buddy's reply takes longer than `afterMs` (general and domain tracks). */
   thinkingFiller?: {
     enabled: boolean; afterMs: number; instant?: boolean; instantAfterMs?: number;
-    /** Filler text → audio in Alan's recorded voice, when one is active (Voice page). */
+    /** Filler text → audio in Buddy's recorded voice, when one is active (Voice page). */
     clips?: Record<string, string>;
   };
   endpointing?: { adaptive: boolean; completeQuietMs?: number; trailingQuietMs?: number; micOnlyQuietMs?: number;
@@ -329,13 +329,13 @@ export interface PostAlanRealtimeTokenResponse {
   [k: string]: unknown;
 }
 
-export interface CompleteAlanSessionResponse {
+export interface CompleteBuddySessionResponse {
   sessionId: string;
   status: string;
   estimatedCompletionSeconds: number | null;
 }
 
-export interface LeaveAlanSessionResponse {
+export interface LeaveBuddySessionResponse {
   sessionId: string;
   status: string;
   abandoned: boolean;
@@ -388,7 +388,7 @@ export interface SubmitProctoringEventBody {
   reason?: SttOutageReason | null;
 }
 
-export interface SubmitAlanNetworkTelemetryBody {
+export interface SubmitBuddyNetworkTelemetryBody {
   timestamp: string;
   uploadSpeed?: number | null;
   downloadSpeed?: number | null;
@@ -396,12 +396,12 @@ export interface SubmitAlanNetworkTelemetryBody {
   packetLoss?: number | null;
 }
 
-export interface SubmitAlanNetworkEnvironmentBody {
+export interface SubmitBuddyNetworkEnvironmentBody {
   macAddress?: string | null;
   networkType?: string | null;
 }
 
-export interface SubmitAlanLivenessClientResult {
+export interface SubmitBuddyLivenessClientResult {
   detected?: boolean;
   confidence?: number;
   framing?: 'ok' | 'partial' | 'absent';
@@ -413,30 +413,30 @@ export interface SubmitAlanLivenessClientResult {
   /** B4: provisional virtual-background heuristic. */
   virtualBackground?: boolean;
 }
-export interface SubmitAlanLivenessBody {
+export interface SubmitBuddyLivenessBody {
   challengeType: string;
   promptId?: string;
-  clientResult?: SubmitAlanLivenessClientResult;
+  clientResult?: SubmitBuddyLivenessClientResult;
 }
-export interface SubmitAlanLivenessResponse {
+export interface SubmitBuddyLivenessResponse {
   accepted: boolean;
   serverValidationStatus: string;
   livenessResultId: string;
 }
 
-export interface SubmitAlanFaceSnapshotBody {
+export interface SubmitBuddyFaceSnapshotBody {
   image: string;
   mimeType: string;
   capturedAt?: string;
   livenessResultId?: string;
 }
-export interface SubmitAlanFaceSnapshotResponse {
+export interface SubmitBuddyFaceSnapshotResponse {
   accepted: boolean;
   artifactId: string;
 }
 
-/** POST /api/alan/sessions/:sessionId/screen_snapshot (M5 v4 Tier 4 screen snapshots). */
-export interface SubmitAlanScreenSnapshotBody {
+/** POST /api/buddy/sessions/:sessionId/screen_snapshot (M5 v4 Tier 4 screen snapshots). */
+export interface SubmitBuddyScreenSnapshotBody {
   /** Base64 image; a `data:image/jpeg;base64,` prefix is tolerated. ≤ 3 000 000 chars. */
   image: string;
   mimeType: string;
@@ -445,23 +445,23 @@ export interface SubmitAlanScreenSnapshotBody {
   /** 1-based position in the capture schedule (1 = t0, 2 = t10 s, …). */
   sequenceNum?: number;
 }
-export interface SubmitAlanScreenSnapshotResponse {
+export interface SubmitBuddyScreenSnapshotResponse {
   accepted: boolean;
   artifactId: string;
 }
 
-export interface SubmitAlanFeedbackBody {
+export interface SubmitBuddyFeedbackBody {
   rating?: number;
   tags?: string[];
   comment?: string;
 }
-export interface SubmitAlanFeedbackResponse {
+export interface SubmitBuddyFeedbackResponse {
   feedbackId: string;
   sessionId: string;
   createdAt: string;
 }
 
-export interface GetAlanClaimGraphResponse {
+export interface GetBuddyClaimGraphResponse {
   sessionId: string;
   userId: number;
   profileSource: Record<string, boolean>;
@@ -470,9 +470,9 @@ export interface GetAlanClaimGraphResponse {
   weakPoints: string[];
 }
 
-// ─── alan_interview launcher ────────────────────────────────────────────────
+// ─── buddy_interview launcher ────────────────────────────────────────────────
 
-export interface AlanInterviewTestStatusResponse {
+export interface BuddyInterviewTestStatusResponse {
   challenge?: {
     id: number;
     name: string;
@@ -496,16 +496,16 @@ export interface AlanInterviewTestStatusResponse {
   [k: string]: unknown;
 }
 
-export interface LoadAlanInterviewProblemResponse {
+export interface LoadBuddyInterviewProblemResponse {
   encryptedProblemData: number[];
   trackSessionId?: number;
   timePassed?: number;
   currentStep: number;
 }
 
-// ─── Reviewer (/api/alan/review/**) ─────────────────────────────────────────
+// ─── Reviewer (/api/buddy/review/**) ─────────────────────────────────────────
 
-export interface ListAlanReviewerSessionsQuery {
+export interface ListBuddyReviewerSessionsQuery {
   status?: string;
   recommendedAction?: string;
   userId?: number;
@@ -519,7 +519,7 @@ export interface ListAlanReviewerSessionsQuery {
   emailFilter?: string;
 }
 
-export interface AlanReviewerSessionListItem {
+export interface BuddyReviewerSessionListItem {
   sessionId: string;
   userId: number;
   candidateName: string | null;
@@ -541,8 +541,8 @@ export interface AlanReviewerSessionListItem {
   profileSnapshotId: string | null;
 }
 
-export interface ListAlanReviewerSessionsResponse {
-  sessions: AlanReviewerSessionListItem[];
+export interface ListBuddyReviewerSessionsResponse {
+  sessions: BuddyReviewerSessionListItem[];
   total: number;
   page: number;
   pageSize: number;
@@ -556,24 +556,24 @@ export type DispositionAction =
   | 'request_documentation'
   | 'add_note';
 
-export interface CreateAlanDispositionBody {
+export interface CreateBuddyDispositionBody {
   action: DispositionAction | string;
   notes?: string;
   escalatedTo?: string;
 }
 
-export interface RescoreAlanSessionsBody {
+export interface RescoreBuddySessionsBody {
   challengeId?: number;
   submitIds?: number[];
 }
-export interface RescoreAlanSessionsResponse {
+export interface RescoreBuddySessionsResponse {
   enqueued: number;
   sessionIds: string[];
 }
 
 // ─── Admin prompts / monitoring ─────────────────────────────────────────────
 
-export interface AlanAiPromptDto {
+export interface BuddyAiPromptDto {
   id: string;
   promptKey: string;
   version: string;
@@ -588,7 +588,7 @@ export interface AlanAiPromptDto {
   updatedAt: string;
 }
 
-export interface GetAlanAiPromptsListBody {
+export interface GetBuddyAiPromptsListBody {
   limit: number;
   offset: number;
   filterChallengeId?: number | null;
@@ -598,7 +598,7 @@ export interface GetAlanAiPromptsListBody {
   sortOrder?: string | null;
 }
 
-export interface CreateAlanAiPromptBody {
+export interface CreateBuddyAiPromptBody {
   promptKey: string;
   version: string;
   content: string;
@@ -608,7 +608,7 @@ export interface CreateAlanAiPromptBody {
   description?: string | null;
 }
 
-export interface UpdateAlanAiPromptBody {
+export interface UpdateBuddyAiPromptBody {
   id: string;
   content?: string | null;
   version?: string | null;
@@ -618,7 +618,7 @@ export interface UpdateAlanAiPromptBody {
   description?: string | null;
 }
 
-export interface CopyAlanAiPromptsBody {
+export interface CopyBuddyAiPromptsBody {
   sourceChallengeId: number | null;
   targetChallengeId: number;
   overwrite?: boolean;
@@ -704,7 +704,7 @@ export interface QuestionReviewResult {
   questions: ReviewQuestion[];
 }
 
-/** Voice page (backend voice_clone.py): Alan speaking in a recorded voice. */
+/** Voice page (backend voice_clone.py): Buddy speaking in a recorded voice. */
 export interface VoiceEngineHealth {
   reachable: boolean;
   ready: boolean;
@@ -715,7 +715,7 @@ export interface VoiceEngineHealth {
   voices?: string[];
 }
 
-/** How Alan speaks in a voice: exaggeration = liveliness, cfgWeight = pace (lower is slower). */
+/** How Buddy speaks in a voice: exaggeration = liveliness, cfgWeight = pace (lower is slower). */
 export interface VoiceTone {
   exaggeration: number;
   cfgWeight: number;
@@ -840,7 +840,7 @@ export interface LocalHealth {
   tts: { provider: string; [k: string]: unknown };
   codeRunner?: { backend: string; languages: Record<string, boolean> };
   prompts: { activeKeys: string[]; missingKeys: string[] };
-  /** Strict offline guard (ALAN_OFFLINE_STRICT) for this server process. */
+  /** Strict offline guard (BUDDY_OFFLINE_STRICT) for this server process. */
   offline?: { strict: boolean; installed: boolean; blocked: number; lastBlocked: string | null };
   /** Whether a new interview may start now (models up, a free slot). */
   admission?: { ok: boolean; reason: string | null; message: string | null; active: number; limit: number };
@@ -939,7 +939,7 @@ export interface CalibrationGroupRow {
   interviews: number;
   agreement: number | null;
   overallMeanDiff: number | null;
-  alanAdvanceRate: number;
+  buddyAdvanceRate: number;
   expertAdvanceRate: number;
 }
 export interface CalibrationReport {
@@ -958,5 +958,5 @@ export interface CalibrationReport {
   targets: { agreement: number; maxFalseNonAdvance: number; minSample: number };
   verdict: string;
   fairness: { inputMode: CalibrationGroupRow[]; transcriptQuality: CalibrationGroupRow[]; track: CalibrationGroupRow[] };
-  interviews: { sessionId: string; alan: ExpertRecommendation; experts: ExpertRecommendation; raters: number; inputMode: string; transcriptQuality: string | null; track: string }[];
+  interviews: { sessionId: string; buddy: ExpertRecommendation; experts: ExpertRecommendation; raters: number; inputMode: string; transcriptQuality: string | null; track: string }[];
 }

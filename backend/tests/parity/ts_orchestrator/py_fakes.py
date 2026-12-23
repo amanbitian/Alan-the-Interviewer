@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from alan.services.alan.brain.brain_llm_client import BrainCallResult, TokenUsage
-from alan.services.alan.brain.prompt_store import SystemPromptConfig
+from buddy.services.buddy.brain.brain_llm_client import BrainCallResult, TokenUsage
+from buddy.services.buddy.brain.prompt_store import SystemPromptConfig
 
 
 class FakeBrain:

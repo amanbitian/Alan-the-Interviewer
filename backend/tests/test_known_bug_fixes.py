@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from alan.services.alan.brain_scoring_pipeline import build_identity_signals
-from alan.services.alan.brain.scoring.identity_consistency_scorer import IdentityConsistencyScorer
+from buddy.services.buddy.brain_scoring_pipeline import build_identity_signals
+from buddy.services.buddy.brain.scoring.identity_consistency_scorer import IdentityConsistencyScorer
 
 
 def _session():
@@ -48,8 +48,8 @@ def test_production_mode_keeps_legacy_counting():
 
 # ── offline_plan 5.1: a spoken answer to "how would you test this?" ─────────
 def _test_phase_state():
-    from alan.tech.constants import PHASE_TEST
-    from alan.tech.state import new_section_state
+    from buddy.tech.constants import PHASE_TEST
+    from buddy.tech.state import new_section_state
 
     ss = new_section_state("p1")
     ss["asked"].append("test")
@@ -58,7 +58,7 @@ def _test_phase_state():
 
 
 def _patch_brain(monkeypatch):
-    from alan.tech import brain
+    from buddy.tech import brain
 
     monkeypatch.setattr(brain.problem_bank, "section_problem", lambda sec: {"clarifications": []})
     monkeypatch.setattr(brain, "_section_runs", lambda *a, **k: [])
@@ -86,20 +86,20 @@ def test_short_let_me_run_it_stays_quiet(improved_mode, monkeypatch):
 
 # ── offline_plan 1.15: reviewer "Play audio" gets a playable address ────────
 def _reviewer():
-    from alan.services.alan.reviewer_service import ReviewerService
+    from buddy.services.buddy.reviewer_service import ReviewerService
 
     svc = ReviewerService.__new__(ReviewerService)
-    svc.media = SimpleNamespace(signed=lambda path: f"/api/alan/media/{path}?exp=1&sig=x")
+    svc.media = SimpleNamespace(signed=lambda path: f"/api/buddy/media/{path}?exp=1&sig=x")
     return svc
 
 
 def test_turn_audio_path_is_signed_for_playback(improved_mode):
-    assert _reviewer()._playback_url("alan/s1/a2.webm") == "/api/alan/media/alan/s1/a2.webm?exp=1&sig=x"
+    assert _reviewer()._playback_url("buddy/s1/a2.webm") == "/api/buddy/media/buddy/s1/a2.webm?exp=1&sig=x"
     assert _reviewer()._playback_url(None) is None
 
 
 def test_turn_audio_path_unchanged_in_production_mode():
-    assert _reviewer()._playback_url("alan/s1/a2.webm") == "alan/s1/a2.webm"
+    assert _reviewer()._playback_url("buddy/s1/a2.webm") == "buddy/s1/a2.webm"
 
 
 # ── wrong-track fallback: refuse an unready technical / domain interview ────
@@ -107,7 +107,7 @@ class _FakeStore:
     def __init__(self, config, active):
         self.config, self.active = config, set(active)
 
-    def get_challenge_alan_configuration(self, _tc):
+    def get_challenge_buddy_configuration(self, _tc):
         return self.config
 
     def has_active_system_prompts(self, keys, _tc):
@@ -115,8 +115,8 @@ class _FakeStore:
 
 
 def _preflight(monkeypatch, config, active):
-    from alan.container import Container
-    from alan.services.alan.session_service import SessionService
+    from buddy.container import Container
+    from buddy.services.buddy.session_service import SessionService
 
     store = _FakeStore(config, active)
     monkeypatch.setattr(Container, "get", lambda t: store)
@@ -124,14 +124,14 @@ def _preflight(monkeypatch, config, active):
 
 
 def test_technical_challenge_with_missing_prompt_is_refused(monkeypatch):
-    from alan.errors import UnprocessableEntityError
+    from buddy.errors import UnprocessableEntityError
 
     with pytest.raises(UnprocessableEntityError, match="m5_tech"):
         _preflight(monkeypatch, {"technical_interview": {"format": "coding"}}, ["m1_tech", "m4_tech"])
 
 
 def test_incomplete_domain_challenge_is_refused(monkeypatch):
-    from alan.errors import UnprocessableEntityError
+    from buddy.errors import UnprocessableEntityError
 
     with pytest.raises(UnprocessableEntityError, match="domain expertise"):
         _preflight(monkeypatch, {"domain_interview": {"domain": "Finance"}},
@@ -164,8 +164,8 @@ def test_orchestrator_scenarios_run_without_errors_in_python():
 # ── QA 13 Dec 2026: wording ─────────────────────────────────────────────────
 def test_candidate_statement_is_not_called_a_good_question(improved_mode, monkeypatch):
     brain = _patch_brain(monkeypatch)
-    from alan.tech.clarify import detect_intent
-    from alan.tech.policy import TEMPLATES
+    from buddy.tech.clarify import detect_intent
+    from buddy.tech.policy import TEMPLATES
 
     def reply(text):
         ss = {"turns": 0}
@@ -178,7 +178,7 @@ def test_candidate_statement_is_not_called_a_good_question(improved_mode, monkey
 
 
 def test_repeat_redirect_does_not_promise_a_different_question():
-    from alan.services.alan.brain.conversation_guard import REPEAT_REDIRECTS
+    from buddy.services.buddy.brain.conversation_guard import REPEAT_REDIRECTS
 
     for lead in REPEAT_REDIRECTS:
         assert "let me be more specific" not in lead and "This one is about something different" not in lead

@@ -12,17 +12,17 @@ from __future__ import annotations
 
 import pytest
 
-from alan.services.alan.brain.counter_rules import COUNTER_RULE_IDS, apply_counter_rules
-from alan.services.alan.brain.json_repair import snake_to_camel_deep
-from alan.services.alan.brain.m5_lightweight_scorer import (
+from buddy.services.buddy.brain.counter_rules import COUNTER_RULE_IDS, apply_counter_rules
+from buddy.services.buddy.brain.json_repair import snake_to_camel_deep
+from buddy.services.buddy.brain.m5_lightweight_scorer import (
     M5LightweightOutputSchema,
     build_lightweight_user_message,
 )
-from alan.services.alan.brain.scoring.liveness_scorer import (
+from buddy.services.buddy.brain.scoring.liveness_scorer import (
     LIVENESS_TRIGGER_SLOW_PCT,
     liveness_trigger_reason,
 )
-from alan.services.alan.brain.scoring.location_signals import (
+from buddy.services.buddy.brain.scoring.location_signals import (
     TURN_SEP,
     build_behavioral_signals,
     build_closing_turns,
@@ -35,8 +35,8 @@ from alan.services.alan.brain.scoring.location_signals import (
     resume_country_from_profile,
     strict_country_code,
 )
-from alan.services.alan.brain.scoring.m5_aggregator import is_mapped_stage
-from alan.services.alan.brain.scoring.m5_tiered_rules import (
+from buddy.services.buddy.brain.scoring.m5_aggregator import is_mapped_stage
+from buddy.services.buddy.brain.scoring.m5_tiered_rules import (
     ABANDON_RE,
     CLARITY_UNCLEAR_COUNT,
     IDENTITY_LOCK_SCORE,
@@ -58,7 +58,7 @@ from alan.services.alan.brain.scoring.m5_tiered_rules import (
     max_severity,
     pre_llm_aggregate,
 )
-from alan.services.alan.brain.types.score import (
+from buddy.services.buddy.brain.types.score import (
     CONVERSATION_DIMENSIONS,
     FRAUD_SIGNALS,
     ROUTING_RANK,
@@ -590,7 +590,7 @@ class TestMaxSeverityCombineTiers:
         out = combine_tiers(
             [
                 tier("tier1", "CLEAN"),
-                tier("tier2", "INCOMPLETE", "Alan was mid-probe when the transcript ended"),
+                tier("tier2", "INCOMPLETE", "Buddy was mid-probe when the transcript ended"),
                 tier("tier3", "REAL"),
             ]
         )
@@ -931,7 +931,7 @@ class TestM5LightweightOutputSchema:
                 {
                     "verdict": "INCOMPLETE",
                     "interview_completion": "Cut Off",
-                    "reasoning": "Alan was mid-probe on the current role.",
+                    "reasoning": "Buddy was mid-probe on the current role.",
                 }
             )
         )

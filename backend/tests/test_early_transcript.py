@@ -9,7 +9,7 @@ import wave
 import numpy as np
 import pytest
 
-from alan.services.alan.early_transcript import EarlyTranscripts
+from buddy.services.buddy.early_transcript import EarlyTranscripts
 
 SR = 16_000
 CAP = str(uuid.uuid4())
@@ -97,18 +97,18 @@ def test_the_submit_waits_for_a_request_in_progress():
 
 
 def test_switch(improved_mode, monkeypatch):
-    from alan.services.alan.early_transcript import early_transcript_enabled
+    from buddy.services.buddy.early_transcript import early_transcript_enabled
 
     class On:
         def is_enabled(self):
             return True
 
     assert early_transcript_enabled(On())
-    monkeypatch.setenv("ALAN_EARLY_TRANSCRIPT", "false")
+    monkeypatch.setenv("BUDDY_EARLY_TRANSCRIPT", "false")
     assert not early_transcript_enabled(On())
 
 
-# ── what Alan says ───────────────────────────────────────────────────────────
+# ── what Buddy says ───────────────────────────────────────────────────────────
 ANSWER = "I fit transforms only on training folds with a ColumnTransformer, sort on timestamp and keep a holdout month untouched."
 
 
@@ -122,13 +122,13 @@ ANSWER = "I fit transforms only on training folds with a ColumnTransformer, sort
     ("", ""),
 ])
 def test_an_acknowledgement_does_not_read_the_answer_back(ack, said):
-    from alan.services.alan.brain.conversation_guard import plain_ack
+    from buddy.services.buddy.brain.conversation_guard import plain_ack
 
     assert plain_ack(ack, ANSWER) == said
 
 
 def test_the_first_acknowledgement_does_not_welcome_the_candidate_again(improved_mode):
-    from alan.services.alan.brain.m4_v13_ack_planner import m4_v13_opening_variant_for
+    from buddy.services.buddy.brain.m4_v13_ack_planner import m4_v13_opening_variant_for
 
     for i in range(40):
         line = m4_v13_opening_variant_for(f"s{i}").lower()
@@ -146,7 +146,7 @@ ORACLE = ("To separate ranking from generation I would first freeze the retrieve
     ("Why did you freeze the retrieved passages?", False),
 ])
 def test_a_follow_up_that_only_repeats_the_answer_is_replaced(question, replaced):
-    from alan.services.alan.brain.conversation_guard import replace_echo
+    from buddy.services.buddy.brain.conversation_guard import replace_echo
 
     assert (replace_echo(question, ORACLE, True) != question) is replaced
 

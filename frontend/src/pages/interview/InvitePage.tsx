@@ -1,5 +1,5 @@
 /**
- * A candidate's invite link (local addition; backend alan/invites.py):
+ * A candidate's invite link (local addition; backend buddy/invites.py):
  * /interview/invite/<secret> → a candidate-only login for that one candidate,
  * then their interview. The secret is sent once and never shown again.
  */
@@ -35,7 +35,7 @@ export const InvitePage: React.FC = () => {
   return (
     <div style={{ maxWidth: 560, margin: '64px auto', padding: 16 }}>
       <Card>
-        <Title level={4}>Your interview with Alan</Title>
+        <Title level={4}>Your interview with Buddy</Title>
         {error ? (
           <Alert type="error" showIcon message="This link cannot be used" description={error} />
         ) : (

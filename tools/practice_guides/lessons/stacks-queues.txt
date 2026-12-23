@@ -1,0 +1,64 @@
+SHORT A stack gives back the newest item first. A queue gives back the oldest item first.
+LIKE A stack is a pile of plates: you take the plate on top. A queue is the line at a shop: who comes first is served first.
+== The basics
+DIAG stack | push 1: 1 / push 2: 1 2 / push 3: 1 2 3 / pop: 1 2 | | Stack: 3 went in last and comes out first
+DIAG flow | in: 3 > 2 > 1 > out: 1 | | Queue: 1 went in first and comes out first
+ROWS What | Stack | Queue
+| Order | Last in, first out | First in, first out
+| Python | list | collections.deque
+| Add | s.append(x) | q.append(x)
+| Remove | s.pop() | q.popleft()
+| Look at the next one | s[-1] | q[0]
+WARN Do not use `list.pop(0)` as a queue. It moves all other items. Use `deque`.
+== Tool 1: match pairs
+An opening bracket waits for its partner. The last one opened must be closed first, and that is exactly what a stack does.
+DIAG stack | read (: ( / read [: ( [ / read ]: ( / read ): | | The stack is empty at the end, so "([])" is correct
+CODE
+def is_valid(s):
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for ch in s:
+        if ch in pairs:
+            if not stack or stack.pop() != pairs[ch]:
+                return False
+        else:
+            stack.append(ch)
+    return not stack
+END
+TRACE if ch in pairs | Read=ch | Stack before="".join(stack) or "empty"
+RUN is_valid("([])") == True
+RUN is_valid("(]") == False
+== Tool 2: who is waiting for something bigger?
+The question: for each day, how many days until it is warmer? Days that have no answer yet wait on the stack. When a warmer day comes, it answers all colder days on top of the stack.
+DIAG bars | 73,71,69,72 | hi=3; alt=1,2; base=60 | 72 answers the two colder days that were waiting: 69 and 71
+CODE
+def days_until_warmer(temps):
+    answer = [0] * len(temps)
+    waiting = []                        # positions without an answer
+    for i, t in enumerate(temps):
+        while waiting and temps[waiting[-1]] < t:
+            j = waiting.pop()
+            answer[j] = i - j
+        waiting.append(i)
+    return answer
+END
+TRACE >waiting.append(i) | Day=i | Temperature=t | Waiting=[temps[k] for k in waiting] | Answers=answer
+RUN days_until_warmer([73, 71, 69, 72]) == [0, 2, 1, 0]
+This is called a monotonic stack, because the waiting values are always in order. Each day goes in once and comes out once, so it takes O(n).
+== Tool 3: remember extra information
+Need the smallest item of a stack at any time? Store it with every item: "when I was added, the minimum was ...".
+DIAG stack | push 5: 5,min5 / push 3: 5,min5 3,min3 / push 7: 5,min5 3,min3 7,min3 / pop: 5,min5 3,min3 | | After a pop, the old minimum is still there
+== Tool 4: a queue explores step by step
+A queue handles things in the order they arrive. So you first see everything 1 step away, then everything 2 steps away. This is BFS, and it finds the shortest way.
+DIAG graph | S>A S>B A>C B>C C>D | hi=A,B | Round 1 handles A and B, round 2 handles C, round 3 handles D
+== Tool 5: open at both ends
+A deque lets you add and remove on both sides. For the maximum of a sliding window, keep only items that can still win: remove smaller ones at the back and old ones at the front.
+DIAG array | 1,3,-1,-3,5 | L=1; R=3; hi=1; alt=2,3 | Window [3, -1, -3]: the front of the deque is 3, the maximum
+== Which tool do I pick?
+ROWS The question says | Try
+| "Valid brackets", "undo", "nested" | Stack
+| "Next greater", "days until", "largest rectangle" | Stack of waiting items
+| "Shortest path", "minutes until all" | Queue (BFS)
+| "Maximum of every window" | Deque
+| "Calculator" | Stack for numbers
+WARN Before `pop()` or `s[-1]`, check that the stack is not empty.

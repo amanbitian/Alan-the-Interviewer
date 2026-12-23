@@ -6,7 +6,7 @@ from contextlib import contextmanager
 
 def test_test_status_accepts_a_challenge_without_a_description():
     # The response the live run got for a challenge created without a description.
-    from alan.api.schemas.alan_interview import GetRlhfTestStatusResponse
+    from buddy.api.schemas.buddy_interview import GetRlhfTestStatusResponse
 
     body = {
         "challenge": {"id": 9, "name": "Live endpointing", "description": None, "totalProblems": 1,
@@ -24,9 +24,9 @@ def test_turn_timing_survives_a_lost_insert_race(monkeypatch):
     # the other writer's insert lands first, and ours hits the unique key.
     from sqlalchemy.exc import IntegrityError
 
-    import alan.services.alan.local_turn_timing_service as svc
+    import buddy.services.buddy.local_turn_timing_service as svc
 
-    existing = svc.AlanLocalTurnTiming(session_id="s1", interviewer_turn_id="t1")
+    existing = svc.BuddyLocalTurnTiming(session_id="s1", interviewer_turn_id="t1")
     attempts = {"n": 0}
 
     class Result:
@@ -81,7 +81,7 @@ def test_backup_includes_resume_originals(tmp_path):
 
 
 def test_coding_track_calls_use_the_session_challenge_prompt(monkeypatch):
-    import alan.tech.llm as llm
+    import buddy.tech.llm as llm
 
     asked = []
     monkeypatch.setattr(llm, "system_prompt", lambda key, scope: asked.append((key, scope)) or None)
@@ -94,18 +94,18 @@ def test_coding_track_calls_use_the_session_challenge_prompt(monkeypatch):
     assert asked == [("m4_tech", 42), ("m4_tech", 42), ("m4_tech", 7)]   # an explicit scope still wins
 
 
-def test_alan_starts_without_the_gpu_gateway_unless_strict(monkeypatch):
+def test_buddy_starts_without_the_gpu_gateway_unless_strict(monkeypatch):
     from types import SimpleNamespace
 
     import pytest
 
-    import alan.amd_runtime as amd
+    import buddy.amd_runtime as amd
 
     monkeypatch.setattr(amd, "probe_amd", lambda cfg: {"ready": False, "error": "connection refused"})
     cfg = SimpleNamespace(runtime="amd_dual_gpu")
-    monkeypatch.delenv("ALAN_REQUIRE_LLM_AT_STARTUP", raising=False)
+    monkeypatch.delenv("BUDDY_REQUIRE_LLM_AT_STARTUP", raising=False)
     assert amd.check_amd_at_startup(cfg)["ready"] is False          # starts, degraded
-    monkeypatch.setenv("ALAN_REQUIRE_LLM_AT_STARTUP", "true")
+    monkeypatch.setenv("BUDDY_REQUIRE_LLM_AT_STARTUP", "true")
     with pytest.raises(RuntimeError):
         amd.check_amd_at_startup(cfg)                                  # strict: refuses to start
     assert amd.check_amd_at_startup(SimpleNamespace(runtime="default"))["ready"] is True

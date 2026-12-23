@@ -9,7 +9,7 @@ same order.
 """
 import random
 
-from alan.services.alan.brain.tone_gate import apply_tone_gate, reset_tone_gate_state
+from buddy.services.buddy.brain.tone_gate import apply_tone_gate, reset_tone_gate_state
 from tests.parity.ts_bridge import normalize, requires_ts, ts_call_batch
 from tests.parity.ts_orchestrator import ts_eval_batch
 from tests.parity.ts_orchestrator.gen import rand_text

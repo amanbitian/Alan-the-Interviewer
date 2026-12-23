@@ -1,7 +1,7 @@
-"""Alan voice server: speaks text in an enrolled (cloned) voice.
+"""Buddy voice server: speaks text in an enrolled (cloned) voice.
 
 Runs in its own environment (voice/.venv: PyTorch + Chatterbox, MIT licence) so
-Alan's packages are untouched, and only on 127.0.0.1:
+Buddy's packages are untouched, and only on 127.0.0.1:
 
   voice/.venv/Scripts/python.exe voice/server.py            (port 18095)
 
@@ -10,7 +10,7 @@ Alan's packages are untouched, and only on 127.0.0.1:
   DELETE /voices/{voice_id}
   POST   /synthesize             {"voiceId", "text", "exaggeration"?, "cfgWeight"?} → audio/wav
 
-Alan (backend/alan/services/alan/voice_clone.py) owns the recordings and the
+Buddy (backend/buddy/services/buddy/voice_clone.py) owns the recordings and the
 consent record; this server keeps a copy of each enrolled recording in
 voice/voices/ and its computed speaker conditioning in memory. Chatterbox adds
 an imperceptible watermark (Resemble AI's Perth) to everything it generates.
@@ -42,22 +42,26 @@ from pydantic import BaseModel, Field
 from stream_producer import FairLock, produce  # voice/stream_producer.py: next to this file, which is run as a script
 
 HERE = Path(__file__).resolve().parent
-VOICE_DIR = Path(os.environ.get("ALAN_VOICE_DIR") or HERE / "voices")
-PORT = int(os.environ.get("ALAN_VOICE_PORT") or 18095)
+# Settings from before the rename: ALAN_X counts as BUDDY_X.
+for _name, _value in list(os.environ.items()):
+    if _name.startswith("ALAN_"):
+        os.environ.setdefault("BUDDY_" + _name[5:], _value)
+VOICE_DIR = Path(os.environ.get("BUDDY_VOICE_DIR") or HERE / "voices")
+PORT = int(os.environ.get("BUDDY_VOICE_PORT") or 18095)
 # GPU when this environment has a GPU PyTorch (voice/.venv-rocm: AMD ROCm build; device 0 = R9700).
-DEVICE = os.environ.get("ALAN_VOICE_DEVICE") or ("cuda:0" if torch.cuda.is_available() else "cpu")
+DEVICE = os.environ.get("BUDDY_VOICE_DEVICE") or ("cuda:0" if torch.cuda.is_available() else "cpu")
 # Refinement steps of the final audio stage (Chatterbox default 10). Fewer steps
 # sound buzzy/robotic. With MIOpen FAST mode on the R9700, 10 steps cost ~0.3 s
 # more per sentence than 6 (5 s of audio in 3.5 s vs 3.2 s), so 10 is the default.
-DECODER_STEPS = int(os.environ.get("ALAN_VOICE_STEPS") or 10)
+DECODER_STEPS = int(os.environ.get("BUDDY_VOICE_STEPS") or 10)
 # Chatterbox loses quality on long inputs; speak sentence-sized pieces.
 MAX_PIECE_CHARS = 280
 PAUSE_BETWEEN_PIECES_S = 0.12
 VOICE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
-log = logging.getLogger("alan.voice")
-app = FastAPI(title="Alan voice server")
+log = logging.getLogger("buddy.voice")
+app = FastAPI(title="Buddy voice server")
 
 state: dict = {"model": None, "loading": False, "error": None, "loadMs": None}
 model_lock = FairLock()            # one generation at a time, in the order requested
@@ -149,7 +153,7 @@ def _raise_priority() -> None:
     """Windows: run above normal priority. The token loop is driven from Python,
     so a busy CPU (the browser recording camera and screen on the same machine)
     slows each sentence; measured 2.1 s vs 6.5 s for the same sentence."""
-    if os.name != "nt" or os.environ.get("ALAN_VOICE_PRIORITY", "high").lower() in ("normal", "off"):
+    if os.name != "nt" or os.environ.get("BUDDY_VOICE_PRIORITY", "high").lower() in ("normal", "off"):
         return
     try:
         import ctypes
@@ -419,7 +423,7 @@ def synthesize_stream(body: SynthBody) -> StreamingResponse:
                     return
                 if isinstance(item, Exception):
                     # Abort the response instead of ending it: a normal end would tell
-                    # Alan the clip is complete and it would be stored cut short.
+                    # Buddy the clip is complete and it would be stored cut short.
                     log.error("stream generation failed: %r", item)
                     raise RuntimeError("voice generation failed mid-stream") from item
                 yield item

@@ -1,9 +1,9 @@
 """Live end-of-turn check: the real interview room in Chromium, with a recorded voice
-as the microphone, against two Alan servers on the dual-GPU gateway (127.0.0.1:18090).
+as the microphone, against two Buddy servers on the dual-GPU gateway (127.0.0.1:18090).
 
   py evaluation/latency/live_endpointing.py            (Python with Playwright)
 
-"before" = ALAN_ADAPTIVE_ENDPOINTING=false and ALAN_INSTANT_ACK=false (the original rule),
+"before" = BUDDY_ADAPTIVE_ENDPOINTING=false and BUDDY_INSTANT_ACK=false (the original rule),
 "after"  = both on (the defaults). Same candidate, same four spoken answers:
 
   A1 a complete answer
@@ -12,7 +12,7 @@ as the microphone, against two Alan servers on the dual-GPU gateway (127.0.0.1:1
   A4 a complete answer
 
 The microphone is Windows speech (Zira) over a faint hiss, fed through getUserMedia. The
-browser voice is replaced by a stand-in that "speaks" at 2.6 words/s, so Alan's lines and
+browser voice is replaced by a stand-in that "speaks" at 2.6 words/s, so Buddy's lines and
 the filler take the same time in both runs. Times are page clock (performance.now()).
 """
 from __future__ import annotations
@@ -58,7 +58,7 @@ INIT = r"""
 (() => {
   const log = (e) => { (window.__log = window.__log || []).push(e); };
   window.__log = [];
-  window.__alanCaptureDebug = (d) => log({ ev: 'gap', t: performance.now(), ...d });
+  window.__buddyCaptureDebug = (d) => log({ ev: 'gap', t: performance.now(), ...d });
   let ctx = null, dest = null;
   const ensure = () => {
     if (ctx) return;
@@ -193,19 +193,19 @@ def api(client, method, path, headers=None, **kw):
     return body["data"]
 
 
-def start_alan(port: int, label: str, extra: dict) -> tuple[subprocess.Popen, Path]:
+def start_buddy(port: int, label: str, extra: dict) -> tuple[subprocess.Popen, Path]:
     work = OUT / label
     work.mkdir(parents=True, exist_ok=True)
-    env = {**os.environ, "ALAN_LLM_RUNTIME": "amd_dual_gpu", "ALAN_AMD_GATEWAY_URL": GATEWAY,
-           "ALAN_AMD_PROJECT": f"alan-live-endpointing-{label}", "ALAN_AUTH_DISABLED": "true",
-           "ALAN_DATABASE_URL": f"sqlite:///{(work / 'alan.db').as_posix()}", "ALAN_DATA_DIR": str(work / "media"),
-           "ALAN_DISABLE_SWEEPER": "true", "ALAN_LLM_THINK_CALL_TYPES": "qa_no_reasoning",
-           "ALAN_AMD_SUPPRESS_THINKING": "true", "ALAN_REALITY_DEFENDER_API_KEY": "", "HF_HUB_OFFLINE": "1",
-           "ALAN_BIND_HOST": "127.0.0.1", "ALAN_FIDELITY_MODE": "improved", "PYTHONUTF8": "1",
+    env = {**os.environ, "BUDDY_LLM_RUNTIME": "amd_dual_gpu", "BUDDY_AMD_GATEWAY_URL": GATEWAY,
+           "BUDDY_AMD_PROJECT": f"buddy-live-endpointing-{label}", "BUDDY_AUTH_DISABLED": "true",
+           "BUDDY_DATABASE_URL": f"sqlite:///{(work / 'alan.db').as_posix()}", "BUDDY_DATA_DIR": str(work / "media"),
+           "BUDDY_DISABLE_SWEEPER": "true", "BUDDY_LLM_THINK_CALL_TYPES": "qa_no_reasoning",
+           "BUDDY_AMD_SUPPRESS_THINKING": "true", "BUDDY_REALITY_DEFENDER_API_KEY": "", "HF_HUB_OFFLINE": "1",
+           "BUDDY_BIND_HOST": "127.0.0.1", "BUDDY_FIDELITY_MODE": "improved", "PYTHONUTF8": "1",
            "PYTHONPATH": str(ROOT / "backend"), **extra}
-    proc = subprocess.Popen([str(ROOT / ".venv-win" / "Scripts" / "python.exe"), "-m", "uvicorn", "alan.main:app",
+    proc = subprocess.Popen([str(ROOT / ".venv-win" / "Scripts" / "python.exe"), "-m", "uvicorn", "buddy.main:app",
                              "--host", "127.0.0.1", "--port", str(port), "--no-access-log"], cwd=ROOT / "backend",
-                            env=env, stdout=open(work / "alan.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT)
+                            env=env, stdout=open(work / "buddy.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT)
     for _ in range(150):
         try:
             if httpx.get(f"http://127.0.0.1:{port}/api/local/health", timeout=5, trust_env=False).status_code == 200:
@@ -214,7 +214,7 @@ def start_alan(port: int, label: str, extra: dict) -> tuple[subprocess.Popen, Pa
             pass
         time.sleep(2)
     proc.terminate()
-    raise RuntimeError(f"Alan on {port} did not start; see {work / 'alan.log'}")
+    raise RuntimeError(f"Buddy on {port} did not start; see {work / 'buddy.log'}")
 
 
 def prepare(url: str, tag: str) -> dict:
@@ -273,7 +273,7 @@ def run_room(url: str, prep: dict, voice: dict, label: str) -> dict:
         start_btn.click()
 
         def wait_question(after: float) -> dict:
-            """Alan's next spoken line (not a filler) has finished."""
+            """Buddy's next spoken line (not a filler) has finished."""
             # A long line is spoken in chunks: wait for the last one, then 0.7 s of quiet.
             ev = page.wait_for_function(
                 """(after) => {
@@ -365,11 +365,11 @@ def main() -> None:
         args.remove("--pairs")
         ANSWERS = [ANSWERS[0], ANSWERS[1]] * 4
     only = args or ["before", "after"]
-    for label, port, extra in [("before", 18111, {"ALAN_ADAPTIVE_ENDPOINTING": "false", "ALAN_INSTANT_ACK": "false"}),
+    for label, port, extra in [("before", 18111, {"BUDDY_ADAPTIVE_ENDPOINTING": "false", "BUDDY_INSTANT_ACK": "false"}),
                                ("after", 18110, {})]:
         if label not in only:
             continue
-        proc, _ = start_alan(port, label, extra)
+        proc, _ = start_buddy(port, label, extra)
         try:
             url = f"http://127.0.0.1:{port}"
             prep = prepare(url, f"{label}-{int(time.time())}")

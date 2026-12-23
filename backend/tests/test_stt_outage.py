@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import pytest
 
-from alan import metrics
-from alan.services.alan.alan_mixpanel_service import ALAN_EVENTS
-from alan.services.alan.session_service import SessionService
-from alan.services.alan.stt_outage import (
+from buddy import metrics
+from buddy.services.buddy.buddy_mixpanel_service import BUDDY_EVENTS
+from buddy.services.buddy.session_service import SessionService
+from buddy.services.buddy.stt_outage import (
     STT_OUTAGE_REASONS,
     STT_OUTAGE_STAGES,
     normalize_stt_outage_reason,
@@ -110,9 +110,9 @@ def test_first_attempt_is_audited_counted_and_opens_an_episode(svc):
     ]
     assert _outage_count("attempt_1", "socket_closed") == before + 1
     assert svc.mp.events == [
-        (ALAN_EVENTS.STT_OUTAGE, "sid-1", {"stage": "attempt_1", "reason": "socket_closed"})
+        (BUDDY_EVENTS.STT_OUTAGE, "sid-1", {"stage": "attempt_1", "reason": "socket_closed"})
     ]
-    assert ALAN_EVENTS.STT_OUTAGE == "alan_stt_outage"
+    assert BUDDY_EVENTS.STT_OUTAGE == "alan_stt_outage"
 
 
 def test_second_attempt_is_audit_and_metric_only(svc):
@@ -129,9 +129,9 @@ def test_terminal_closes_the_episode(svc):
     svc.record_proctoring_event("sid-1", 7, "stt_outage", "terminal", "cartesia_error")
     assert _outage_count("terminal", "cartesia_error") == before + 1
     assert svc.mp.events == [
-        (ALAN_EVENTS.STT_OUTAGE_TERMINAL, "sid-1", {"stage": "terminal", "reason": "cartesia_error"})
+        (BUDDY_EVENTS.STT_OUTAGE_TERMINAL, "sid-1", {"stage": "terminal", "reason": "cartesia_error"})
     ]
-    assert ALAN_EVENTS.STT_OUTAGE_TERMINAL == "alan_stt_outage_terminal"
+    assert BUDDY_EVENTS.STT_OUTAGE_TERMINAL == "alan_stt_outage_terminal"
 
 
 def test_unknown_stage_and_missing_reason_are_normalised_for_labels_but_audited_raw(svc):
@@ -150,7 +150,7 @@ def test_unknown_stage_and_missing_reason_are_normalised_for_labels_but_audited_
     ]
     assert _outage_count("unknown", "unknown") == before + 3
     # An unknown stage is counted as an episode rather than dropped.
-    assert svc.mp.events == [(ALAN_EVENTS.STT_OUTAGE, "sid-1", {"stage": "unknown", "reason": "unknown"})] * 3
+    assert svc.mp.events == [(BUDDY_EVENTS.STT_OUTAGE, "sid-1", {"stage": "unknown", "reason": "unknown"})] * 3
     for key in metrics.snapshot()["counters"]:
         if key.startswith("ve_alan_stt_outage_count"):
             assert "Cartesia" not in key and "attempt_9" not in key
@@ -182,7 +182,7 @@ def test_other_proctoring_events_are_unchanged_and_never_touch_the_stt_metric(sv
 def test_dto_accepts_stt_outage_with_a_closed_set_reason():
     from pydantic import ValidationError
 
-    from alan.api.schemas.alan_sessions import SubmitProctoringEventBody
+    from buddy.api.schemas.buddy_sessions import SubmitProctoringEventBody
 
     body = SubmitProctoringEventBody.model_validate(
         {"eventType": "stt_outage", "detail": "attempt_1", "reason": "socket_error", "extra": 1}
@@ -205,7 +205,7 @@ def test_route_passes_the_reason_through_to_the_service(monkeypatch):
     """`recordProctoringEvent(sessionId, userId, eventType, detail, reason ?? undefined)`."""
     import inspect
 
-    from alan.api import alan_sessions
+    from buddy.api import buddy_sessions
 
     calls: list[tuple] = []
 
@@ -213,9 +213,9 @@ def test_route_passes_the_reason_through_to_the_service(monkeypatch):
         def record_proctoring_event(self, *args):
             calls.append(args)
 
-    monkeypatch.setattr(alan_sessions, "service", lambda name: _Svc())
-    monkeypatch.setattr(alan_sessions, "respond", lambda model, data, **kw: data)
-    from alan.api.schemas.alan_sessions import SubmitProctoringEventBody
+    monkeypatch.setattr(buddy_sessions, "service", lambda name: _Svc())
+    monkeypatch.setattr(buddy_sessions, "respond", lambda model, data, **kw: data)
+    from buddy.api.schemas.buddy_sessions import SubmitProctoringEventBody
 
     sid = "3f1f2b4e-8c1d-4a51-9b6e-2f0e4c3b9a10"
     for payload, expected in (
@@ -223,9 +223,9 @@ def test_route_passes_the_reason_through_to_the_service(monkeypatch):
         ({"eventType": "stt_outage", "detail": "attempt_1", "reason": None}, ("stt_outage", "attempt_1", None)),
         ({"eventType": "tab_switch"}, ("tab_switch", None, None)),
     ):
-        out = alan_sessions.submit_proctoring_event(
+        out = buddy_sessions.submit_proctoring_event(
             request=None, sessionId=sid, body=SubmitProctoringEventBody.model_validate(payload), user={"userId": 9}
         )
         assert out == {"accepted": True}
         assert calls[-1] == (sid, 9, *expected)
-    assert "SubmitProctoringEventResponse" in inspect.getsource(alan_sessions.submit_proctoring_event)
+    assert "SubmitProctoringEventResponse" in inspect.getsource(buddy_sessions.submit_proctoring_event)

@@ -9,10 +9,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from alan import config
-from alan.services.alan.brain import brain_orchestrator as bo
-from alan.services.alan.brain.brain_orchestrator import BrainOrchestrator
-from alan.services.alan.brain.response_evaluator import M4_NEWEST_REPLY_FRAMING, ResponseEvaluator
+from buddy import config
+from buddy.services.buddy.brain import brain_orchestrator as bo
+from buddy.services.buddy.brain.brain_orchestrator import BrainOrchestrator
+from buddy.services.buddy.brain.response_evaluator import M4_NEWEST_REPLY_FRAMING, ResponseEvaluator
 from tests.parity.ts_orchestrator.py_fakes import FakeBrain, FakePromptStore
 
 QUESTION = "Walk me through how you cut the payment API latency."
@@ -53,10 +53,10 @@ def _evaluator(*canned: str) -> tuple[ResponseEvaluator, FakeBrain]:
 
 @pytest.fixture
 def warm_up_on(monkeypatch):
-    monkeypatch.setenv("ALAN_LLM_WARM_UP", "true")
+    monkeypatch.setenv("BUDDY_LLM_WARM_UP", "true")
     config.get_properties.cache_clear()
     yield
-    monkeypatch.setenv("ALAN_LLM_WARM_UP", "false")
+    monkeypatch.setenv("BUDDY_LLM_WARM_UP", "false")
     config.get_properties.cache_clear()
 
 

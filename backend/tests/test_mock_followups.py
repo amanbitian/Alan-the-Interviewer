@@ -8,12 +8,12 @@ import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
-from alan import config, db
-from alan.container import Container
-from alan.models.alan import AlanInterviewPlan
-from alan.services.alan import mock_interview as mock
-from alan.services.alan.brain.brain_llm_client import BrainLlmClient
-from alan.timeutil import utc_now
+from buddy import config, db
+from buddy.container import Container
+from buddy.models.buddy import BuddyInterviewPlan
+from buddy.services.buddy import mock_interview as mock
+from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
+from buddy.timeutil import utc_now
 
 Q1 = "A report query became slow after a data load. What would you do first?"
 Q2 = "Two indexes cover the same filter. When would you drop one?"
@@ -28,8 +28,8 @@ def world(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'mock.db'}")
     monkeypatch.setattr(db, "engine", engine)
     monkeypatch.setattr(db, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False, autoflush=False))
-    monkeypatch.setenv("ALAN_FIDELITY_MODE", "improved")
-    monkeypatch.setenv("ALAN_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("BUDDY_FIDELITY_MODE", "improved")
+    monkeypatch.setenv("BUDDY_DATA_DIR", str(tmp_path))
     config.get_properties.cache_clear()
     db.init_db()
     calls, broken, missing = [], set(), [1]
@@ -49,7 +49,7 @@ def world(tmp_path, monkeypatch):
 
     monkeypatch.setitem(Container._instances, BrainLlmClient, NS(call=call))
     with db.db_session() as s:
-        s.add(AlanInterviewPlan(session_id="m1", prompt_version="mock-1", generated_at=utc_now(), plan_json={
+        s.add(BuddyInterviewPlan(session_id="m1", prompt_version="mock-1", generated_at=utc_now(), plan_json={
             "stages": [{"label": "a", "question": Q1, "evidence": "e"}, {"label": "b", "question": Q2, "evidence": "e"}]}))
     yield NS(calls=calls, broken=broken, missing=missing, live=live, data=tmp_path)
     config.get_properties.cache_clear()
@@ -57,7 +57,7 @@ def world(tmp_path, monkeypatch):
 
 def _plan():
     with db.db_session() as s:
-        return s.scalar(select(AlanInterviewPlan.plan_json).where(AlanInterviewPlan.session_id == "m1"))
+        return s.scalar(select(BuddyInterviewPlan.plan_json).where(BuddyInterviewPlan.session_id == "m1"))
 
 
 def _answer(followups=None):

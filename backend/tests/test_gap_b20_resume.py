@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from alan.services.alan.session_service import SessionService
-from alan.services.alan.types.enums import SessionStatus
+from buddy.services.buddy.session_service import SessionService
+from buddy.services.buddy.types.enums import SessionStatus
 
 PAYLOAD = {"cameraAvailable": True, "microphoneAvailable": True, "screenShareAvailable": True}
 
@@ -29,11 +29,11 @@ def svc(monkeypatch):
         return 1
 
     monkeypatch.setattr(s, "_update_session", update)
-    from alan.services.alan import orchestrator_service
+    from buddy.services.buddy import orchestrator_service
 
     fake = SimpleNamespace(prepare_dyte_meeting=lambda sid, uid: "tok")
     monkeypatch.setattr(orchestrator_service, "OrchestratorService", type("O", (), {}))
-    from alan.container import Container
+    from buddy.container import Container
 
     monkeypatch.setattr(Container, "get", lambda cls: fake)
     return s, session, updates

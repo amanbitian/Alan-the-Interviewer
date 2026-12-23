@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import random
 
-from alan.services.alan.brain.domain_candidate_context import (
+from buddy.services.buddy.brain.domain_candidate_context import (
     candidate_context_paragraph,
     domain_candidate_context,
     js_json_stringify,

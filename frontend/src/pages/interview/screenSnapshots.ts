@@ -5,7 +5,7 @@
  * whole shared screen is captured every 10 s for two minutes — 12 frames at
  * t = 0 … 110 s — JPEG-encoded (quality 0.85, at most 1920 px wide) and
  * uploaded one by one to
- *   POST /api/alan/sessions/{sessionId}/screen_snapshot
+ *   POST /api/buddy/sessions/{sessionId}/screen_snapshot
  * with `sequenceNum` 1..12 and the capture time as `capturedAt` (ISO).
  * The post-session analysis reads these frames instead of the full interview
  * recording.

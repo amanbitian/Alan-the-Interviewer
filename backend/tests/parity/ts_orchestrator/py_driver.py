@@ -2,8 +2,8 @@
 (real ResponseEvaluator / DynamicFollowup, fake LLM + PromptStore) on a real
 SQLite database, persisting each turn the way OrchestratorService does.
 
-Run in a subprocess whose `ALAN_DATABASE_URL` points at a throwaway file
-(`alan.db` binds its engine at import): reads a JSON list of scenarios on
+Run in a subprocess whose `BUDDY_DATABASE_URL` points at a throwaway file
+(`buddy.db` binds its engine at import): reads a JSON list of scenarios on
 stdin, writes the list of per-step transcripts on stdout.
 """
 from __future__ import annotations
@@ -54,12 +54,12 @@ def snapshot_state(state: Any) -> dict:
 def run_scenario(sc: dict) -> list:
     from sqlalchemy import select
 
-    from alan.db import db_session
-    from alan.models.alan import AlanInterviewPlan, AlanInterviewSession, AlanInterviewState, AlanInterviewTurn, AlanProfileSnapshot
-    from alan.services.alan.brain.brain_orchestrator import BrainOrchestrator
-    from alan.services.alan.brain.dynamic_followup import DynamicFollowup
-    from alan.services.alan.brain.eval_config import EVAL_CONFIG
-    from alan.services.alan.brain.response_evaluator import ResponseEvaluator
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyInterviewPlan, BuddyInterviewSession, BuddyInterviewState, BuddyInterviewTurn, BuddyProfileSnapshot
+    from buddy.services.buddy.brain.brain_orchestrator import BrainOrchestrator
+    from buddy.services.buddy.brain.dynamic_followup import DynamicFollowup
+    from buddy.services.buddy.brain.eval_config import EVAL_CONFIG
+    from buddy.services.buddy.brain.response_evaluator import ResponseEvaluator
     from tests.parity.ts_orchestrator.py_fakes import FakeBrain, FakePromptStore
 
     flags = EVAL_CONFIG["feature_flags"]
@@ -68,11 +68,11 @@ def run_scenario(sc: dict) -> list:
     sid = sc["sessionId"]
     try:
         with db_session() as s:
-            snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum=sid)
+            snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum=sid)
             s.add(snap)
             s.flush()
             s.add(
-                AlanInterviewSession(
+                BuddyInterviewSession(
                     id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=1,
                     track_challenge_id=sc["trackChallengeId"], status="in_progress",
                     device_metadata=sc.get("deviceMetadata"),
@@ -80,14 +80,14 @@ def run_scenario(sc: dict) -> list:
             )
             s.flush()
             if not sc.get("noPlan"):
-                s.add(AlanInterviewPlan(session_id=sid, plan_json=sc["plan"], prompt_version="test", generated_at=datetime.utcnow()))
+                s.add(BuddyInterviewPlan(session_id=sid, plan_json=sc["plan"], prompt_version="test", generated_at=datetime.utcnow()))
             if sc.get("initialState"):
                 init = {_snake(k): v for k, v in sc["initialState"].items()}
                 init.setdefault("id", str(uuid.uuid4()))
                 init["session_id"] = sid
-                s.add(AlanInterviewState(**init))
+                s.add(BuddyInterviewState(**init))
         with db_session() as s:
-            session = s.get(AlanInterviewSession, sid)
+            session = s.get(BuddyInterviewSession, sid)
             s.expunge(session)
 
         brain = FakeBrain()
@@ -98,9 +98,9 @@ def run_scenario(sc: dict) -> list:
             with db_session() as s:
                 rows = list(
                     s.execute(
-                        select(AlanInterviewTurn)
-                        .where(AlanInterviewTurn.session_id == sid)
-                        .order_by(AlanInterviewTurn.sequence_num.desc())
+                        select(BuddyInterviewTurn)
+                        .where(BuddyInterviewTurn.session_id == sid)
+                        .order_by(BuddyInterviewTurn.sequence_num.desc())
                         .limit(limit)
                     ).scalars().all()
                 )
@@ -110,7 +110,7 @@ def run_scenario(sc: dict) -> list:
 
         def load_state() -> Any:
             with db_session() as s:
-                st = s.execute(select(AlanInterviewState).where(AlanInterviewState.session_id == sid)).scalar_one_or_none()
+                st = s.execute(select(BuddyInterviewState).where(BuddyInterviewState.session_id == sid)).scalar_one_or_none()
                 if st is not None:
                     s.expunge(st)
             return st
@@ -134,7 +134,7 @@ def run_scenario(sc: dict) -> list:
                     seq += 1
                     turn_no += 1
                     with db_session() as s:
-                        s.add(AlanInterviewTurn(id=f"{sid}-t{turn_no}", session_id=sid, sequence_num=seq,
+                        s.add(BuddyInterviewTurn(id=f"{sid}-t{turn_no}", session_id=sid, sequence_num=seq,
                                                 role="interviewer", content_text=r["firstQuestion"],
                                                 prompt_id=f"brain_{r['stageId']}_primary"))
                     rec["state"] = snapshot_state(st)
@@ -148,7 +148,7 @@ def run_scenario(sc: dict) -> list:
                     last_interviewer = next((t for t in all_desc if t.role == "interviewer"), None)
                     candidate_seq = (all_desc[0].sequence_num if all_desc else 0) + 1  # see driver.ts
                     turn_no += 1
-                    candidate_turn = AlanInterviewTurn(
+                    candidate_turn = BuddyInterviewTurn(
                         id=f"{sid}-t{turn_no}", session_id=sid, sequence_num=candidate_seq, role="candidate",
                         content_text=step["answer"], prompt_id=None, answer_classification=None, classification_payload=None,
                     )
@@ -194,7 +194,7 @@ def run_scenario(sc: dict) -> list:
                         )
                         seq = candidate_seq + 1
                         turn_no += 1
-                        next_turn = AlanInterviewTurn(id=f"{sid}-t{turn_no}", session_id=sid, sequence_num=seq,
+                        next_turn = BuddyInterviewTurn(id=f"{sid}-t{turn_no}", session_id=sid, sequence_num=seq,
                                                       role="interviewer", content_text=r["nextQuestion"], prompt_id=prompt_id)
                     with db_session() as s:
                         s.add(candidate_turn)
@@ -216,7 +216,7 @@ def run_scenario(sc: dict) -> list:
 
 
 def main() -> None:
-    from alan.db import init_db
+    from buddy.db import init_db
 
     init_db()
     scenarios = json.loads(sys.stdin.read())

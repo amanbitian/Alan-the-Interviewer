@@ -1,7 +1,7 @@
 """Port of test/server/unit/services/alan/OrchestratorFeatures.test.ts."""
 import pytest
 
-from alan.services.alan.brain.orchestrator_features import (
+from buddy.services.buddy.brain.orchestrator_features import (
     acknowledgement_contains_recall,
     extract_mentions,
     merge_mentions,

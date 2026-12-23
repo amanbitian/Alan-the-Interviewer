@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import pytest
 
-from alan.services.alan.brain.counter_rules import COUNTER_RULE_IDS, apply_counter_rules
-from alan.services.alan.brain.scoring.liveness_scorer import LivenessScorer
-from alan.services.alan.brain.scoring.m5_aggregator import (
+from buddy.services.buddy.brain.counter_rules import COUNTER_RULE_IDS, apply_counter_rules
+from buddy.services.buddy.brain.scoring.liveness_scorer import LivenessScorer
+from buddy.services.buddy.brain.scoring.m5_aggregator import (
     DEPTH_TO_IMPORTANCE,
     UNDECLARED_DEPTH_IMPORTANCE,
     UNGROUPED_STAGES,
@@ -22,7 +22,7 @@ from alan.services.alan.brain.scoring.m5_aggregator import (
     is_claim_thread_stage,
     is_mapped_stage,
 )
-from alan.services.alan.brain.types.score import integrity_score_to_label, liveness_score_to_label
+from buddy.services.buddy.brain.types.score import integrity_score_to_label, liveness_score_to_label
 
 
 def claim(stage_id, status, **over):

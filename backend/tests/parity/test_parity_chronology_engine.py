@@ -10,7 +10,7 @@ from __future__ import annotations
 import random
 from types import SimpleNamespace
 
-from alan.services.alan.chronology_engine_service import ChronologyEngineService
+from buddy.services.buddy.chronology_engine_service import ChronologyEngineService
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import normalize, requires_ts
 
@@ -89,7 +89,7 @@ def _dense_nodes(rng: random.Random) -> list[dict]:
 def _py_run(session_id: str, nodes: list[dict]) -> list[dict]:
     svc = ChronologyEngineService()
     scoped = []
-    from alan.services.alan.chronology_engine_service import ScopedNode
+    from buddy.services.buddy.chronology_engine_service import ScopedNode
 
     for n in nodes:
         node = SimpleNamespace(

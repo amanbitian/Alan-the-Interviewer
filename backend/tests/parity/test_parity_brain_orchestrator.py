@@ -396,7 +396,7 @@ def _norm_error(rec: dict) -> dict:
 def _run_python(scenarios: list) -> list:
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "out.json"
-        env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{tmp}/brain.db", "PYTHONPATH": str(BACKEND)}
+        env = {**os.environ, "BUDDY_DATABASE_URL": f"sqlite:///{tmp}/brain.db", "PYTHONPATH": str(BACKEND)}
         proc = subprocess.run(
             [sys.executable, "-c", "from tests.parity.ts_orchestrator.py_driver import main; main()", str(out)],
             input=json.dumps(scenarios), capture_output=True, text=True, cwd=BACKEND, env=env,

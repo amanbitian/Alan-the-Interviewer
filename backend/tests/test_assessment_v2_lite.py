@@ -13,11 +13,11 @@ from datetime import timedelta
 
 import pytest
 
-from alan.assessment import outcome, readiness
-from alan.tech import problem_bank
-from alan.tech.bank.sql_coding import SQL_CODING_PROBLEMS
-from alan.tech.sandbox import SQL_HARNESS, Sandbox
-from alan.tech.sandbox import TestCase as RunCase
+from buddy.assessment import outcome, readiness
+from buddy.tech import problem_bank
+from buddy.tech.bank.sql_coding import SQL_CODING_PROBLEMS
+from buddy.tech.sandbox import SQL_HARNESS, Sandbox
+from buddy.tech.sandbox import TestCase as RunCase
 
 
 # ── recommendation policy (pure) ─────────────────────────────────────────────
@@ -61,7 +61,7 @@ def test_stage_coverage_counts_answered_substantive_stages_only():
 
 
 def test_unscored_core_dimension_never_passes_the_floor():
-    from alan.tech.scoring import decide_hire_level
+    from buddy.tech.scoring import decide_hire_level
 
     full = {"type": "coding", "minutes": 30, "sectionId": "s1",
             "final": {"problem_solving": 5, "coding": 5, "verification": 5, "complexity": 5, "communication": 5}}
@@ -132,7 +132,7 @@ def test_sql_errors_and_writes_are_reported_not_crashing(tmp_path):
 
 
 def test_problem_languages_and_editor_languages():
-    from alan.tech.brain import section_languages
+    from buddy.tech.brain import section_languages
 
     sql = {"signature": {"schema": "CREATE TABLE t (x INTEGER);"}}
     code = {"signature": {"python": "f"}}
@@ -143,7 +143,7 @@ def test_problem_languages_and_editor_languages():
 
 
 def test_analyst_titles_map_to_the_analyst_family():
-    from alan.tech.profile import infer_role_families
+    from buddy.tech.profile import infer_role_families
 
     assert infer_role_families("Data Analyst", "SQL, dashboards and KPIs for the sales team")[0] == "analyst"
     assert infer_role_families("Senior Backend Engineer", "Python APIs and Postgres")[0] == "backend"
@@ -167,7 +167,7 @@ class _Session:
 
 
 def test_admission_refuses_when_models_are_down_or_full(monkeypatch):
-    from alan.errors import ServiceUnavailableError
+    from buddy.errors import ServiceUnavailableError
 
     monkeypatch.setattr(readiness, "active_interviews", lambda exclude_session_id=None: [])
     monkeypatch.setattr(readiness, "models_ready", lambda max_age_s=15.0: {"ready": False, "error": "gateway down"})
@@ -176,7 +176,7 @@ def test_admission_refuses_when_models_are_down_or_full(monkeypatch):
     readiness.check_admission(_Session("in_progress"))                    # coming back is never refused
 
     monkeypatch.setattr(readiness, "models_ready", lambda max_age_s=15.0: {"ready": True, "error": None})
-    monkeypatch.setenv("ALAN_MAX_CONCURRENT_INTERVIEWS", "2")
+    monkeypatch.setenv("BUDDY_MAX_CONCURRENT_INTERVIEWS", "2")
     monkeypatch.setattr(readiness, "active_interviews", lambda exclude_session_id=None: ["a", "b"])
     assert readiness.admission()["reason"] == "at_capacity"
     monkeypatch.setattr(readiness, "active_interviews", lambda exclude_session_id=None: ["a"])
@@ -211,7 +211,7 @@ def store(tmp_path, monkeypatch):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
-    from alan import db
+    from buddy import db
 
     engine = create_engine(f"sqlite:///{tmp_path / 'v2.db'}")
     monkeypatch.setattr(db, "engine", engine)
@@ -222,48 +222,48 @@ def store(tmp_path, monkeypatch):
 
 
 def _general_session(answered_stage_idx: list[int], stage_idx: int, action: str = "proceed_to_next_stage") -> str:
-    from alan.db import db_session
-    from alan.models.alan import (
-        AlanFinalReport, AlanInterviewPlan, AlanInterviewSession, AlanInterviewState, AlanInterviewTurn,
-        AlanTrackScore, AlanTurnStateSnapshot,
+    from buddy.db import db_session
+    from buddy.models.buddy import (
+        BuddyFinalReport, BuddyInterviewPlan, BuddyInterviewSession, BuddyInterviewState, BuddyInterviewTurn,
+        BuddyTrackScore, BuddyTurnStateSnapshot,
     )
 
     sid = str(uuid.uuid4())
-    from alan.timeutil import utc_now
+    from buddy.timeutil import utc_now
 
     now = utc_now()
     with db_session() as s:
-        s.add(AlanInterviewSession(id=sid, user_id=1, profile_snapshot_id=str(uuid.uuid4()), track_challenge_id=1, submit_id=1,
+        s.add(BuddyInterviewSession(id=sid, user_id=1, profile_snapshot_id=str(uuid.uuid4()), track_challenge_id=1, submit_id=1,
                                    status="in_progress", interview_type="non_technical_authenticity_screen",
                                    recommended_action=action, recommendation_reason="track says so"))
         s.flush()
-        s.add(AlanInterviewPlan(session_id=sid, plan_json={"stages": [
+        s.add(BuddyInterviewPlan(session_id=sid, plan_json={"stages": [
             {"stageId": "opening", "stageType": "openingClosing"},
             {"stageId": "employment0", "stageLabel": "Employment", "stageType": "substantive"},
             {"stageId": "roleCredibility", "stageLabel": "Role credibility", "stageType": "substantive"},
             {"stageId": "closing", "stageType": "openingClosing"},
         ]}, prompt_version="test", generated_at=now))
-        s.add(AlanInterviewState(session_id=sid, stage_idx=stage_idx, followup_per_stage={}, denied_targets=[], concerns=[]))
+        s.add(BuddyInterviewState(session_id=sid, stage_idx=stage_idx, followup_per_stage={}, denied_targets=[], concerns=[]))
         for n, idx in enumerate(answered_stage_idx):
             tid = str(uuid.uuid4())
-            s.add(AlanInterviewTurn(id=tid, session_id=sid, sequence_num=n + 1, role="candidate",
+            s.add(BuddyInterviewTurn(id=tid, session_id=sid, sequence_num=n + 1, role="candidate",
                                     content_text=f"answer {n}", started_at=now, created_at=now))
             s.flush()
-            s.add(AlanTurnStateSnapshot(session_id=sid, candidate_turn_id=tid, state_json={"stageIdx": idx}))
-        s.add(AlanTrackScore(session_id=sid, dimension="role_credibility", status="verified", score=4.0, confidence=0.8,
+            s.add(BuddyTurnStateSnapshot(session_id=sid, candidate_turn_id=tid, state_json={"stageIdx": idx}))
+        s.add(BuddyTrackScore(session_id=sid, dimension="role_credibility", status="verified", score=4.0, confidence=0.8,
                              summary="ok", top_evidence=[], top_concerns=[]))
-        s.add(AlanFinalReport(session_id=sid, schema_version="test", report={"decision": {"reason": "track says so"}},
+        s.add(BuddyFinalReport(session_id=sid, schema_version="test", report={"decision": {"reason": "track says so"}},
                               generated_at=now - timedelta(seconds=1)))
     return sid
 
 
 def _session_row(sid: str):
-    from alan.db import db_session
-    from alan.models.alan import AlanFinalReport, AlanInterviewSession
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyFinalReport, BuddyInterviewSession
 
     with db_session() as s:
-        session = s.get(AlanInterviewSession, sid)
-        report = s.query(AlanFinalReport).filter(AlanFinalReport.session_id == sid).first().report
+        session = s.get(BuddyInterviewSession, sid)
+        report = s.query(BuddyFinalReport).filter(BuddyFinalReport.session_id == sid).first().report
         return session.recommended_action, session.recommendation_reason, report, session.assessment_manifest
 
 
@@ -292,7 +292,7 @@ def test_complete_interview_keeps_the_track_decision(store):
 
 
 def test_typed_answers_are_recorded_and_reported(store):
-    from alan.api.alan_sessions import _mark_typed_answer
+    from buddy.api.buddy_sessions import _mark_typed_answer
 
     sid = _general_session(answered_stage_idx=[0, 1, 2], stage_idx=3)
     _mark_typed_answer(sid)
@@ -302,7 +302,7 @@ def test_typed_answers_are_recorded_and_reported(store):
 
 
 def test_start_manifest_is_written_once(store):
-    from alan.assessment import manifest
+    from buddy.assessment import manifest
 
     sid = _general_session(answered_stage_idx=[], stage_idx=0)
     manifest.record_start(sid)
@@ -313,8 +313,8 @@ def test_start_manifest_is_written_once(store):
 
 
 def test_sql_problems_only_go_to_roles_that_write_sql():
-    from alan.tech.bank.coding import CODING_PROBLEMS
-    from alan.tech.bank.role_coding import ROLE_CODING_PROBLEMS
+    from buddy.tech.bank.coding import CODING_PROBLEMS
+    from buddy.tech.bank.role_coding import ROLE_CODING_PROBLEMS
 
     pool = [{**p, "levels": p.get("levels", []), "topics": p.get("topics", []), "roles": p.get("roles", []),
              "exposureCount": 0} for p in CODING_PROBLEMS + ROLE_CODING_PROBLEMS + SQL_CODING_PROBLEMS]

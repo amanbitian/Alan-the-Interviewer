@@ -1,6 +1,6 @@
-# Alan Tech
+# Interview Buddy
 
-Alan is a local interview application with three tracks: resume/background verification,
+Buddy is a local interview application with three tracks: resume/background verification,
 domain expertise, and a technical interview with voice, a code editor, tests and reviewer reports.
 The technical track currently targets software engineering. It does **not** yet implement ten
 separate, validated role-specific assessments.
@@ -13,7 +13,7 @@ separate, validated role-specific assessments.
 - [Review and optimization record](docs/optimization-review.md): findings, previous behavior, changes, measurements, limitations and priorities.
 - [Previous version](docs/history/pre-optimization-2026-10-31/manifest.json): exact pre-edit copies and SHA-256 checksums, including the previous README and SDD. This is a local snapshot, not a Git commit.
 - [Build guide](BUILD_GUIDE.md): existing implementation history and extension guide; dated test claims there are historical.
-- [Prompt guide](backend/prompts/README.md), [porting map](PORTING.md), [data model](docs/alan-data-er-diagram.md).
+- [Prompt guide](backend/prompts/README.md), [porting map](PORTING.md), [data model](docs/buddy-data-er-diagram.md).
 
 ## Running it, and which model to use
 
@@ -25,7 +25,7 @@ python main.py
 
 It starts the Dual GPU gateway and loads both models (Qwen3-8B on the RX 9070 XT for live judging,
 Qwen3.8-27B on the R9700 for planning and scoring), then the cloned-voice server, Docker for coding
-rounds, and Alan on http://127.0.0.1:18120 (rebuilding the interface if its source changed), and opens
+rounds, and Buddy on http://127.0.0.1:18120 (rebuilding the interface if its source changed), and opens
 the browser. Ctrl+C stops everything it started, in order. Closing the window or killing the launcher
 also stops it all, so no GPU or port is left in use. Parts already running are reused and left running.
 
@@ -38,7 +38,7 @@ also stops it all, so no GPU or port is left in use. Parts already running are r
 | `python main.py --no-gateway --llm-url http://127.0.0.1:11434/v1` | Uses another model server instead (e.g. Ollama) |
 | `python main.py --help` | Lists all options: ports, model files, data folder, gateway paths |
 
-The data (database and media) is in `data/my-interview/`, logs in `data/logs/`. Alan runs in strict
+The data (database and media) is in `data/my-interview/`, logs in `data/logs/`. Buddy runs in strict
 offline mode on 127.0.0.1 with no login. The settings are at the top of `main.py`.
 
 [how_to_run.md](how_to_run.md) is the step-by-step guide: install, tests, Ollama mode, **AMD dual-GPU
@@ -52,31 +52,31 @@ Each challenge can set **Difficulty** (easy / intermediate / hard / auto) and **
 Difficulty shapes the questions and their pass bar; depth sets the number of follow-ups and whether
 optional topics are asked, and is enforced in code. Not set = the interview behaves as before.
 Stored as `alan_configuration.interview_tuning`; logic in
-`backend/alan/services/alan/brain/interview_tuning.py`.
+`backend/buddy/services/buddy/brain/interview_tuning.py`.
 
 ## Resume Scorer
 
-Open **Resume Scorer** in Alan's admin navigation. Upload a PDF, DOCX, TXT, or Markdown document, or create a draft. Alan shows the original extraction, checks resume presentation, and can match the saved revision to a pasted job description, an Alan challenge, or a dated sample of job postings. Use the Editor to apply individual suggestions, confirm factual changes, compare saved versions, and download a single-column PDF or DOCX.
+Open **Resume Scorer** in Buddy's admin navigation. Upload a PDF, DOCX, TXT, or Markdown document, or create a draft. Buddy shows the original extraction, checks resume presentation, and can match the saved revision to a pasted job description, a Buddy challenge, or a dated sample of job postings. Use the Editor to apply individual suggestions, confirm factual changes, compare saved versions, and download a single-column PDF or DOCX.
 
-Install the export, second-parser, and OCR rasterization libraries in Alan's existing virtual environment using `python -m pip install -e ".[resume]"`. OCR also needs a local Tesseract installation with the requested language data. Native text extraction, deterministic checks, and editing work with the base application. Tesseract is used only for pages without usable text, with a four-page OCR limit per PDF. A missing parser comparison or missing model judgment reduces assessment coverage, and a score is withheld when critical checks are unavailable.
+Install the export, second-parser, and OCR rasterization libraries in Buddy's existing virtual environment using `python -m pip install -e ".[resume]"`. OCR also needs a local Tesseract installation with the requested language data. Native text extraction, deterministic checks, and editing work with the base application. Tesseract is used only for pages without usable text, with a four-page OCR limit per PDF. A missing parser comparison or missing model judgment reduces assessment coverage, and a score is withheld when critical checks are unavailable.
 
-Resume evaluation uses Alan's configured model only when it is served on loopback. Resume jobs use a separate worker, prefer interactive rewrites, and use the background model lane in the AMD profile. Model prompts and replies for this workspace are excluded from Alan's LLM content logs. Uncheck **Use the local model** to run CPU-only checks. This workspace has separate database rows and stores originals under `data/resume-originals/` by default. Resume assessments do not change interview tracks or recommendations.
+Resume evaluation uses Buddy's configured model only when it is served on loopback. Resume jobs use a separate worker, prefer interactive rewrites, and use the background model lane in the AMD profile. Model prompts and replies for this workspace are excluded from Buddy's LLM content logs. Uncheck **Use the local model** to run CPU-only checks. This workspace has separate database rows and stores originals under `data/resume-originals/` by default. Resume assessments do not change interview tracks or recommendations.
 
-Market snapshots are manually imported JSON arrays of job postings with `title`, `description`, and optional `employer` fields. Alan deduplicates postings and reports the sample date, size, and employer count. The resulting frequencies describe the sample. If you replace the model behind a stable endpoint alias, update `ALAN_RESUME_MODEL_REVISION` to invalidate cached semantic judgments.
+Market snapshots are manually imported JSON arrays of job postings with `title`, `description`, and optional `employer` fields. Buddy deduplicates postings and reports the sample date, size, and employer count. The resulting frequencies describe the sample. If you replace the model behind a stable endpoint alias, update `BUDDY_RESUME_MODEL_REVISION` to invalidate cached semantic judgments.
 
 ## Trending questions and mock interviews
 
-Alan stays offline. **Admin → Trending questions** is the only place it goes online, and only
+Buddy stays offline. **Admin → Trending questions** is the only place it goes online, and only
 when you press **Go live**: that one search starts a local SearXNG container (DuckDuckGo through
 `ddgs` if Docker or SearXNG is not available; neither needs an API key), reads up to 8 public pages
 about the company and role, has the local model list the questions those pages report (each one is
 checked against the page text, so invented questions are dropped), saves them with their source
 links, then stops the container and goes offline again. Nothing runs on a timer. Sites behind a
 login or that forbid automated reading (Glassdoor, LinkedIn, Blind, LeetCode) are skipped, and so
-are sites that refuse automated readers. `ALAN_LIVE_RESEARCH=false` removes the option.
+are sites that refuse automated readers. `BUDDY_LIVE_RESEARCH=false` removes the option.
 
 Install the backup search with `python -m pip install -e ".[research]"`. The first live search
-downloads the `searxng/searxng` image. To use a SearXNG you already run, set `ALAN_SEARXNG_URL`.
+downloads the `searxng/searxng` image. To use a SearXNG you already run, set `BUDDY_SEARXNG_URL`.
 
 Use the saved questions offline in a challenge's configuration:
 
@@ -168,22 +168,22 @@ Use `.env.example` as the configuration reference; keep credentials out of share
 
 | Setting | Purpose |
 |---|---|
-| `ALAN_LLM_BASE_URL`, `ALAN_LLM_MODEL` | Local/OpenAI-compatible provider and default model |
-| `ALAN_LLM_FAST_MODEL` | Model for live calls |
-| `ALAN_LLM_NUM_CTX` | Local context budget |
-| `ALAN_LLM_NUM_CTX_MAX` | Largest window one oversized call may be given instead of a truncated prompt (Ollama only) |
-| `ALAN_LLM_WARM_UP` | Prime the live evaluator's prompt at plan-ready and interview start (general, domain and technical tracks). On the general and domain tracks the follow-up writer's prompt is primed too at plan-ready, before the evaluator's |
-| `ALAN_FIDELITY_MODE` | `improved` for fixes; `production` for legacy parity |
-| `ALAN_TECH_M1_LLM` | Optional background plan polish; default false |
-| `ALAN_TECH_OBSERVER_LLM` | Optional background code observer; default true |
-| `ALAN_TECH_HINT_LLM` | Optional hint rewording; default false |
-| `ALAN_TECH_SANDBOX` | `local` or `docker` code runner |
-| `ALAN_STT_PROVIDER`, `ALAN_TTS_PROVIDER` | Speech recognition and synthesis providers |
-| `ALAN_AUTH_DISABLED` | Local convenience; must be false for shared use |
-| `ALAN_ALLOW_REMOTE` | Explicit non-loopback deployment permission |
-| `ALAN_LLM_VISION_MODEL` | Vision-capable model for the three fraud-stack image checks; unset = those checks stay off |
-| `ALAN_FACE_MODELS_DIR` | Directory holding `det_10g.onnx` + `adaface_ir_101.onnx` for in-process face matching (`.[face]` extra); default `data/models/face` |
-| `ALAN_REALITY_DEFENDER_API_KEY` | Voice-clone detection (hosted service + `ffmpeg`); unset = reported as "not checked" |
+| `BUDDY_LLM_BASE_URL`, `BUDDY_LLM_MODEL` | Local/OpenAI-compatible provider and default model |
+| `BUDDY_LLM_FAST_MODEL` | Model for live calls |
+| `BUDDY_LLM_NUM_CTX` | Local context budget |
+| `BUDDY_LLM_NUM_CTX_MAX` | Largest window one oversized call may be given instead of a truncated prompt (Ollama only) |
+| `BUDDY_LLM_WARM_UP` | Prime the live evaluator's prompt at plan-ready and interview start (general, domain and technical tracks). On the general and domain tracks the follow-up writer's prompt is primed too at plan-ready, before the evaluator's |
+| `BUDDY_FIDELITY_MODE` | `improved` for fixes; `production` for legacy parity |
+| `BUDDY_TECH_M1_LLM` | Optional background plan polish; default false |
+| `BUDDY_TECH_OBSERVER_LLM` | Optional background code observer; default true |
+| `BUDDY_TECH_HINT_LLM` | Optional hint rewording; default false |
+| `BUDDY_TECH_SANDBOX` | `local` or `docker` code runner |
+| `BUDDY_STT_PROVIDER`, `BUDDY_TTS_PROVIDER` | Speech recognition and synthesis providers |
+| `BUDDY_AUTH_DISABLED` | Local convenience; must be false for shared use |
+| `BUDDY_ALLOW_REMOTE` | Explicit non-loopback deployment permission |
+| `BUDDY_LLM_VISION_MODEL` | Vision-capable model for the three fraud-stack image checks; unset = those checks stay off |
+| `BUDDY_FACE_MODELS_DIR` | Directory holding `det_10g.onnx` + `adaface_ir_101.onnx` for in-process face matching (`.[face]` extra); default `data/models/face` |
+| `BUDDY_REALITY_DEFENDER_API_KEY` | Voice-clone detection (hosted service + `ffmpeg`); unset = reported as "not checked" |
 
 With authentication enabled, create an admin using
 `cd backend && ../.venv/bin/python -m scripts.create_admin you@example.com`.
@@ -195,7 +195,7 @@ controls are process-local. Scaling requires distributed coordination, not just 
 
 Ported from vetting_engine `develop` @ `5653beaea` (2026-11-25, `SCORER_PROMPT_VERSION = SC-6.0`)
 together with idempotent `/start`, claim upserts, `stt_outage` events and screen snapshots; the full
-account is in [docs/alan-vetting-vs-local.md](docs/alan-vetting-vs-local.md). It runs after the tiered
+account is in [docs/buddy-vetting-vs-local.md](docs/buddy-vetting-vs-local.md). It runs after the tiered
 verdict on the **general background screen only** — the domain and technical tracks keep their own
 scoring, as upstream. Each layer is switched on by its prompt row:
 
@@ -203,8 +203,8 @@ scoring, as upstream. Each layer is switched on by its prompt row:
 |---|---|---|
 | Location check (said-country extractor + five-problem classifier) | `m5_location_extractor` | on |
 | Reviewer scorecard (verdict locked in code, snapped back if the model disagrees) | `m5_scorer_summary` | on |
-| Face verification / background analysis / screen recording analysis | `m5_tier4_face`, `m5_tier4_curtain`, `m5_tier4_video` | off until `ALAN_LLM_VISION_MODEL` is set |
-| Voice analysis | none (API key) | off until `ALAN_REALITY_DEFENDER_API_KEY` is set |
+| Face verification / background analysis / screen recording analysis | `m5_tier4_face`, `m5_tier4_curtain`, `m5_tier4_video` | off until `BUDDY_LLM_VISION_MODEL` is set |
+| Voice analysis | none (API key) | off until `BUDDY_REALITY_DEFENDER_API_KEY` is set |
 
 A fraud verdict from any image or voice check makes the session FAKE; a location problem holds a REAL at
 UNCERTAIN. A session that is INCOMPLETE at Tier 1 or Tier 2 skips everything after it. The session page

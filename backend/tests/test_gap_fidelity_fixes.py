@@ -23,10 +23,10 @@ BACKEND = Path(__file__).resolve().parents[1]
 def _run(tmp_path: Path, body: str) -> dict:
     env = {
         **os.environ,
-        "ALAN_DATABASE_URL": f"sqlite:///{tmp_path / 'alan.db'}",
-        "ALAN_DATA_DIR": str(tmp_path / "data"),
-        "ALAN_SKIP_SEED": "1",
-        "ALAN_FIDELITY_MODE": "production",
+        "BUDDY_DATABASE_URL": f"sqlite:///{tmp_path / 'alan.db'}",
+        "BUDDY_DATA_DIR": str(tmp_path / "data"),
+        "BUDDY_SKIP_SEED": "1",
+        "BUDDY_FIDELITY_MODE": "production",
         "PYTHONPATH": str(BACKEND),
     }
     proc = subprocess.run(
@@ -39,9 +39,9 @@ def _run(tmp_path: Path, body: str) -> dict:
 
 MODE_HELPER = r'''
 import os
-from alan import config
+from buddy import config
 def mode(m):
-    os.environ["ALAN_FIDELITY_MODE"] = m
+    os.environ["BUDDY_FIDELITY_MODE"] = m
     config.get_properties.cache_clear()
 '''
 
@@ -51,34 +51,34 @@ B8_SCRIPT = MODE_HELPER + r'''
 import json, uuid
 from datetime import datetime
 from sqlalchemy import delete, select
-from alan.db import db_session, init_db
+from buddy.db import db_session, init_db
 init_db()
-from alan.models.alan import AlanInterviewSession, AlanProfileSnapshot, AlanTimelineIssue, AlanTimelineNode
-from alan.services.alan.chronology_engine_service import ChronologyEngineService
+from buddy.models.buddy import BuddyInterviewSession, BuddyProfileSnapshot, BuddyTimelineIssue, BuddyTimelineNode
+from buddy.services.buddy.chronology_engine_service import ChronologyEngineService
 
 with db_session() as s:
-    snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
+    snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
     s.add(snap); s.flush()
     sid = str(uuid.uuid4())
-    s.add(AlanInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=1, track_challenge_id=1,
+    s.add(BuddyInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=1, track_challenge_id=1,
                                created_at=datetime(2023, 5, 17)))
     for nid, t, start, end in [("e1", "employment", "2015-01", "2018-01"),
                                ("e2", "employment", "2020-06", "present"),
                                ("e3", "employment", "2021-01", "present")]:
-        s.add(AlanTimelineNode(session_id=sid, node_id=nid, type=t, label=nid.upper(), start_date=start, end_date=end))
+        s.add(BuddyTimelineNode(session_id=sid, node_id=nid, type=t, label=nid.upper(), start_date=start, end_date=end))
 
 svc = ChronologyEngineService()
 out = {}
 for m in ("production", "improved"):
     mode(m)
     with db_session() as s:
-        s.execute(delete(AlanTimelineIssue).where(AlanTimelineIssue.session_id == sid))
+        s.execute(delete(BuddyTimelineIssue).where(BuddyTimelineIssue.session_id == sid))
     issues = svc.analyze(sid)
     out[m] = sorted((i.type, i.severity, i.description) for i in issues)
     out[m + "_ctx_after"] = svc._present_month
 mode("improved")
 with db_session() as s:
-    node = s.scalars(select(AlanTimelineNode).where(AlanTimelineNode.node_id == "e2")).first()
+    node = s.scalars(select(BuddyTimelineNode).where(BuddyTimelineNode.node_id == "e2")).first()
 svc._present_month = "2023-05"
 r = svc._parse_range(node)
 out["range"] = [r.start_month, r.end_month]
@@ -118,7 +118,7 @@ def _domain_report(rationale="Strong on dbt modelling; thin on Superset.", reaso
 
 
 def _persist_reason(monkeypatch, report) -> str:
-    from alan.services.alan import domain_scoring_pipeline as dsp
+    from buddy.services.buddy import domain_scoring_pipeline as dsp
 
     @contextmanager
     def no_db():
@@ -145,7 +145,7 @@ def test_b9_improved_reads_the_m5_rationale(monkeypatch, improved_mode):
 
 # ── B14: tone-gate regex state ───────────────────────────────────────────────
 def _tone_sequence():
-    from alan.services.alan.brain.tone_gate import apply_tone_gate, reset_tone_gate_state
+    from buddy.services.buddy.brain.tone_gate import apply_tone_gate, reset_tone_gate_state
 
     reset_tone_gate_state()
     try:
@@ -172,7 +172,7 @@ def test_b14_improved_resets_regex_state_each_call(improved_mode):
 
 # ── B15: ackState in the answer-continuation snapshot ────────────────────────
 def _state(**extra):
-    from alan.services.alan.answer_continuation import STATE_SNAPSHOT_FIELDS, state_attr_name
+    from buddy.services.buddy.answer_continuation import STATE_SNAPSHOT_FIELDS, state_attr_name
 
     attrs = {state_attr_name(f): None for f in STATE_SNAPSHOT_FIELDS}
     attrs.update(stage_idx=2, ack_state={"lastAck": "Got it.", "recent": ["Thanks."]}, **extra)
@@ -180,7 +180,7 @@ def _state(**extra):
 
 
 def test_b15_production_snapshot_omits_ack_state():
-    from alan.services.alan.answer_continuation import (
+    from buddy.services.buddy.answer_continuation import (
         STATE_SNAPSHOT_FIELDS,
         restorable_state_columns,
         snapshot_interview_state,
@@ -193,7 +193,7 @@ def test_b15_production_snapshot_omits_ack_state():
 
 
 def test_b15_improved_snapshot_restores_ack_state(improved_mode):
-    from alan.services.alan.answer_continuation import (
+    from buddy.services.buddy.answer_continuation import (
         STATE_SNAPSHOT_FIELDS,
         restorable_state_columns,
         snapshot_interview_state,
@@ -209,35 +209,35 @@ def test_b15_improved_snapshot_restores_ack_state(improved_mode):
     assert restore["ackState"] == {"lastAck": "Got it.", "recent": ["Thanks."]}
     # The orchestrator writes each key back via state_attr_name → the real column.
     assert state_attr_name("ackState") == "ack_state"
-    from alan.models.alan import AlanInterviewState
+    from buddy.models.buddy import BuddyInterviewState
 
-    assert hasattr(AlanInterviewState, "ack_state")
+    assert hasattr(BuddyInterviewState, "ack_state")
 
 
 # ── B16: monitoring cost by job sums every session ───────────────────────────
 B16_SCRIPT = MODE_HELPER + r'''
 import json, uuid
 from datetime import datetime as D
-from alan.db import db_session, init_db
+from buddy.db import db_session, init_db
 init_db()
-from alan.models.alan import AlanInterviewSession, AlanLlmCall, AlanProfileSnapshot
-from alan.models.platform import Dv2ChallengeSubmit
-from alan.services.admin.alan_monitoring_service import AlanMonitoringService
+from buddy.models.buddy import BuddyInterviewSession, BuddyLlmCall, BuddyProfileSnapshot
+from buddy.models.platform import Dv2ChallengeSubmit
+from buddy.services.admin.buddy_monitoring_service import BuddyMonitoringService
 
 with db_session() as s:
-    snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
+    snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
     s.add(snap); s.flush()
     s.add_all([Dv2ChallengeSubmit(submit_id=101, user_id=1, challenge_id=1, job_id=7),
                Dv2ChallengeSubmit(submit_id=102, user_id=1, challenge_id=1, job_id=7)])
     sids = []
     for n, submit in enumerate((101, 102)):
         sid = str(uuid.uuid4()); sids.append(sid)
-        s.add(AlanInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=submit,
+        s.add(BuddyInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=submit,
                                    track_challenge_id=1, status="completed", created_at=D(2026, 10, 1, 10 + n),
                                    started_at=D(2026, 10, 1, 10 + n, 1)))
     s.flush()
     for sid, tokens in ((sids[0], 10000), (sids[1], 30000)):
-        s.add(AlanLlmCall(session_id=sid, call_type="m1_plan", provider="openai", model="gpt-4o", request={},
+        s.add(BuddyLlmCall(session_id=sid, call_type="m1_plan", provider="openai", model="gpt-4o", request={},
                           input_tokens=tokens, cache_read_input_tokens=0, output_tokens=1000, latency_ms=100,
                           is_error=0, created_at=D(2026, 10, 1, 12)))
 
@@ -245,7 +245,7 @@ rng = {"from": "2026-10-01T00:00:00.000Z", "to": "2026-10-02T00:00:00.000Z"}
 out = {}
 for m in ("production", "improved"):
     mode(m)
-    svc = AlanMonitoringService()
+    svc = BuddyMonitoringService()
     out[m] = svc.get_overview(rng)["costByJob"]
     frm, to = svc._bounds(rng)
     with db_session() as s:
@@ -267,24 +267,24 @@ def test_b16_cost_by_job_sums_sessions(tmp_path):
     assert imp["avgCostPerSession"] == pytest.approx(imp["totalCostUsd"] / 2, abs=2e-4)
 
 
-# ── B17: GET /api/alan/review/_ping ──────────────────────────────────────────
+# ── B17: GET /api/buddy/review/_ping ──────────────────────────────────────────
 def _ping(headers=None):
     from fastapi.testclient import TestClient
 
-    from alan.main import app
+    from buddy.main import app
 
-    return TestClient(app, raise_server_exceptions=False).get("/api/alan/review/_ping", headers=headers or {})
+    return TestClient(app, raise_server_exceptions=False).get("/api/buddy/review/_ping", headers=headers or {})
 
 
 def test_b17_production_ping_always_401():
-    from alan.api.auth import generate_token
+    from buddy.api.auth import generate_token
 
     assert _ping().status_code == 401
     assert _ping({"Authorization": f"Bearer {generate_token(1, admin=True)}"}).status_code == 401
 
 
 def test_b17_improved_ping_uses_auth_and_admin_chain(improved_mode):
-    from alan.api.auth import generate_token
+    from buddy.api.auth import generate_token
 
     r = _ping({"Authorization": f"Bearer {generate_token(1, admin=True)}"})
     assert r.status_code == 200 and r.json()["data"] == {"ok": True}, r.text
@@ -293,24 +293,24 @@ def test_b17_improved_ping_uses_auth_and_admin_chain(improved_mode):
 
 
 def test_b17_improved_ping_without_token_follows_auth_setting(improved_mode, monkeypatch):
-    from alan import config
+    from buddy import config
 
-    monkeypatch.setenv("ALAN_AUTH_DISABLED", "true")
+    monkeypatch.setenv("BUDDY_AUTH_DISABLED", "true")
     config.get_properties.cache_clear()
     assert _ping().status_code == 200  # local default user is an admin
-    monkeypatch.setenv("ALAN_AUTH_DISABLED", "false")
+    monkeypatch.setenv("BUDDY_AUTH_DISABLED", "false")
     config.get_properties.cache_clear()
     try:
         assert _ping().status_code == 401
     finally:
-        monkeypatch.delenv("ALAN_AUTH_DISABLED")
+        monkeypatch.delenv("BUDDY_AUTH_DISABLED")
         config.get_properties.cache_clear()
 
 
 # ── B18: identity label when a gate forces 3 / unclear ───────────────────────
 def _identity(signals):
-    from alan.services.alan.brain.scoring.identity_consistency_scorer import IdentityConsistencyScorer
-    from alan.services.alan.brain_scoring_pipeline import resolve_integrity_dimension
+    from buddy.services.buddy.brain.scoring.identity_consistency_scorer import IdentityConsistencyScorer
+    from buddy.services.buddy.brain_scoring_pipeline import resolve_integrity_dimension
 
     return resolve_integrity_dimension(IdentityConsistencyScorer().score(signals), None, "identity")
 
@@ -321,8 +321,8 @@ def test_b18_production_gate_shows_pass():
 
 
 def test_b18_improved_gate_shows_uncertain(improved_mode):
-    from alan.services.alan.brain_scoring_pipeline import LABEL_TO_DB_STATUS, resolve_integrity_dimension
-    from alan.services.alan.types.enums import ClaimStatus
+    from buddy.services.buddy.brain_scoring_pipeline import LABEL_TO_DB_STATUS, resolve_integrity_dimension
+    from buddy.services.buddy.types.enums import ClaimStatus
 
     for signals in ({"biometricConsent": False}, {"biometricConsent": True, "numChecks": 2}):
         dim = _identity(signals)

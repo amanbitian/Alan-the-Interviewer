@@ -21,10 +21,10 @@ import json
 import random
 from typing import Any, Callable
 
-from alan.services.alan.brain import m5_lightweight_scorer as lw
-from alan.services.alan.brain.cx_scorer import CxScorer
-from alan.services.alan.brain.m5_claim_scorer import M5ClaimScorer
-from alan.services.alan.brain.scorer import Scorer
+from buddy.services.buddy.brain import m5_lightweight_scorer as lw
+from buddy.services.buddy.brain.cx_scorer import CxScorer
+from buddy.services.buddy.brain.m5_claim_scorer import M5ClaimScorer
+from buddy.services.buddy.brain.scorer import Scorer
 from tests.parity import m5_gen as g
 from tests.parity.m5_bridge import js_normalize, py_run, ts_run
 from tests.parity.ts_bridge import requires_ts

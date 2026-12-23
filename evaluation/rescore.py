@@ -3,7 +3,7 @@
   python evaluation/rescore.py --db <run's alan.db> --media <run's media dir> --out <folder> --tag <name>
 
 Copies the database and media into <out>/rescore-<tag>/ (the original is only
-read), starts Alan on the copy (port 18100; gateway on 18090, which must already
+read), starts Buddy on the copy (port 18100; gateway on 18090, which must already
 be running), rescores every session through the normal reviewer API, waits,
 then saves each verdict, the full report and the background model calls to
 <out>/rescore-<tag>.json. Run it two or three times and compare with
@@ -39,21 +39,21 @@ dst = sqlite3.connect(work / "e2e-alan.db")
 src.backup(dst)
 dst.close()
 src.close()
-shutil.copytree(RUN_MEDIA, work / "alan-media")
+shutil.copytree(RUN_MEDIA, work / "buddy-media")
 _db = sqlite3.connect(f"file:{RUN_DB.as_posix()}?mode=ro", uri=True)
 sessions = [{"sessionId": sid, "slug": sid} for (sid,) in _db.execute("select id from alan_interview_sessions")]
 _db.close()
 
 env = {**os.environ,
-       "ALAN_LLM_RUNTIME": "amd_dual_gpu", "ALAN_AMD_GATEWAY_URL": "http://127.0.0.1:18090",
-       "ALAN_AMD_PROJECT": f"alan-bench-{tag}", "ALAN_AUTH_DISABLED": "true",
-       "ALAN_DATABASE_URL": f"sqlite:///{(work / 'e2e-alan.db').as_posix()}",
-       "ALAN_DATA_DIR": str(work / "alan-media"), "ALAN_DISABLE_SWEEPER": "true",
-       "ALAN_LLM_THINK_CALL_TYPES": "qa_no_reasoning", "ALAN_AMD_SUPPRESS_THINKING": "true",
-       "ALAN_REALITY_DEFENDER_API_KEY": "", "HF_HUB_OFFLINE": "1", "ALAN_BIND_HOST": "127.0.0.1",
+       "BUDDY_LLM_RUNTIME": "amd_dual_gpu", "BUDDY_AMD_GATEWAY_URL": "http://127.0.0.1:18090",
+       "BUDDY_AMD_PROJECT": f"buddy-bench-{tag}", "BUDDY_AUTH_DISABLED": "true",
+       "BUDDY_DATABASE_URL": f"sqlite:///{(work / 'e2e-alan.db').as_posix()}",
+       "BUDDY_DATA_DIR": str(work / "buddy-media"), "BUDDY_DISABLE_SWEEPER": "true",
+       "BUDDY_LLM_THINK_CALL_TYPES": "qa_no_reasoning", "BUDDY_AMD_SUPPRESS_THINKING": "true",
+       "BUDDY_REALITY_DEFENDER_API_KEY": "", "HF_HUB_OFFLINE": "1", "BUDDY_BIND_HOST": "127.0.0.1",
        "PYTHONPATH": str(BACKEND)}
-log = (work / "alan.log").open("w", encoding="utf-8")
-alan = subprocess.Popen([str(HERE.parent / (".venv-win/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python")), "-m", "uvicorn", "alan.main:app", "--host", "127.0.0.1", "--port", "18100",
+log = (work / "buddy.log").open("w", encoding="utf-8")
+buddy = subprocess.Popen([str(HERE.parent / (".venv-win/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python")), "-m", "uvicorn", "buddy.main:app", "--host", "127.0.0.1", "--port", "18100",
                          "--no-access-log"], cwd=BACKEND, env=env, stdout=log, stderr=subprocess.STDOUT)
 
 
@@ -81,11 +81,11 @@ try:
             except httpx.HTTPError:
                 time.sleep(1)
         else:
-            raise RuntimeError("Alan did not start; see alan.log")
+            raise RuntimeError("Buddy did not start; see buddy.log")
         admin = {"Authorization": "Bearer " + call(c, "POST", "/api/local/login", json={"userId": 1, "admin": True})["token"]}
         db = sqlite3.connect(f"file:{(work / 'e2e-alan.db').as_posix()}?mode=ro", uri=True)
         submit = dict(db.execute("select id, submit_id from alan_interview_sessions").fetchall())
-        result = call(c, "POST", "/api/alan/review/rescore", admin, json={"submitIds": sorted(submit.values())})
+        result = call(c, "POST", "/api/buddy/review/rescore", admin, json={"submitIds": sorted(submit.values())})
         print("enqueued", result, flush=True)
         deadline = time.time() + 3 * 3600
         while time.time() < deadline:
@@ -102,7 +102,7 @@ try:
             report = {}
             for _ in range(90):
                 try:
-                    report = (call(c, "GET", f"/api/alan/review/sessions/{sid}/report", admin) or {}).get("report") or {}
+                    report = (call(c, "GET", f"/api/buddy/review/sessions/{sid}/report", admin) or {}).get("report") or {}
                 except Exception as exc:  # noqa: BLE001
                     report = {"error": repr(exc)[:300]}
                     break
@@ -112,7 +112,7 @@ try:
             tech = {}
             if tech_session(db, sid):
                 try:
-                    tech = call(c, "GET", f"/api/alan/review/sessions/{sid}/tech", admin)
+                    tech = call(c, "GET", f"/api/buddy/review/sessions/{sid}/tech", admin)
                 except Exception as exc:  # noqa: BLE001
                     tech = {"error": repr(exc)[:300]}
             row = db.execute("select status, recommended_action, recommendation_reason from alan_interview_sessions where id=?",
@@ -136,8 +136,8 @@ try:
             print(f"{slug:30} {v['status']:10} {v['recommendedAction']} verdict={v['verdict']}", flush=True)
         print(len(out["calls"]), "calls", flush=True)
 finally:
-    alan.terminate()
+    buddy.terminate()
     try:
-        alan.wait(timeout=20)
+        buddy.wait(timeout=20)
     except subprocess.TimeoutExpired:
-        alan.kill()
+        buddy.kill()

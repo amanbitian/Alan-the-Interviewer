@@ -12,8 +12,8 @@ from typing import Any, Callable
 
 import pytest
 
-from alan.services.alan.brain.scoring import m5_aggregator as agg
-from alan.services.alan.brain.scoring import m5_tiered_rules as tr
+from buddy.services.buddy.brain.scoring import m5_aggregator as agg
+from buddy.services.buddy.brain.scoring import m5_tiered_rules as tr
 from tests.parity import m5_gen as g
 from tests.parity.m5_bridge import js_normalize, ts_const, ts_run
 from tests.parity.ts_bridge import requires_ts

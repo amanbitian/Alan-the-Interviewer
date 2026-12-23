@@ -1,4 +1,4 @@
-"""Alan Tech — pure units: sandbox, clarification fast path, intents,
+"""Buddy Tech — pure units: sandbox, clarification fast path, intents,
 signals, policy engine, aggregator, problem-bank integrity."""
 from __future__ import annotations
 
@@ -8,16 +8,16 @@ from dataclasses import replace
 
 import pytest
 
-from alan.tech import policy
-from alan.tech.bank.coding import CODING_PROBLEMS
-from alan.tech.bank.conversational import BEHAVIORAL_PROBLEMS, DESIGN_PROBLEMS, DISCUSSION_PROBLEMS
-from alan.tech.clarify import detect_intent, find_all_clarifications, heuristic_signals, match_clarification
-from alan.tech.constants import PHASE_APPROACH, PHASE_CLARIFY, PHASE_CODE, PHASE_TEST
-from alan.tech.problem_bank import _expected_from_reference, validate_problem
-from alan.tech.resolver import normalize_tech_config
-from alan.tech.sandbox import Sandbox, TestCase, outputs_match
-from alan.tech.scoring import _is_excerpt, adjust_section, decide_hire_level, weighted_score
-from alan.tech.state import new_section_state, new_state
+from buddy.tech import policy
+from buddy.tech.bank.coding import CODING_PROBLEMS
+from buddy.tech.bank.conversational import BEHAVIORAL_PROBLEMS, DESIGN_PROBLEMS, DISCUSSION_PROBLEMS
+from buddy.tech.clarify import detect_intent, find_all_clarifications, heuristic_signals, match_clarification
+from buddy.tech.constants import PHASE_APPROACH, PHASE_CLARIFY, PHASE_CODE, PHASE_TEST
+from buddy.tech.problem_bank import _expected_from_reference, validate_problem
+from buddy.tech.resolver import normalize_tech_config
+from buddy.tech.sandbox import Sandbox, TestCase, outputs_match
+from buddy.tech.scoring import _is_excerpt, adjust_section, decide_hire_level, weighted_score
+from buddy.tech.state import new_section_state, new_state
 
 MIN = 60_000
 
@@ -67,7 +67,7 @@ def test_docker_engine_failure_is_not_a_candidate_failure(monkeypatch):
 
 @pytest.mark.skipif(shutil.which("sandbox-exec") is None, reason="macOS sandbox only")
 def test_sandbox_blocks_network_and_writes():
-    code = "def pair_sum(n, t):\n    open('/tmp/../Users/alan_escape_test.txt', 'w').write('x')\n    return [0, 1]\n"
+    code = "def pair_sum(n, t):\n    open('/tmp/../Users/buddy_escape_test.txt', 'w').write('x')\n    return [0, 1]\n"
     r = Sandbox().run("python", code, SIG, CASES[:1], 6)
     assert r.passed == 0 and "Error" in (r.results[0].error or "")
 
@@ -188,13 +188,13 @@ def test_normalize_config_defaults_and_bounds():
 
 
 # ── policy engine ────────────────────────────────────────────────────────────
-def _ctx(phase, minutes_in=0.0, *, section_minutes=30, alan_ago=5.0, phase_ago=None):
+def _ctx(phase, minutes_in=0.0, *, section_minutes=30, buddy_ago=5.0, phase_ago=None):
     now = 10_000_000_000
     st = new_state(now - int(minutes_in * MIN))
     st["sectionStartedAt"] = now - int(minutes_in * MIN)
     st["phase"] = phase
     st["phaseStartedAt"] = now - int((phase_ago if phase_ago is not None else minutes_in) * MIN)
-    st["lastAlanAt"] = now - int(alan_ago * MIN)
+    st["lastAlanAt"] = now - int(buddy_ago * MIN)
     sec = {"sectionId": "coding_1", "type": "coding", "minutes": section_minutes}
     plan = {"durationMinutes": 45}
     return now, st, sec, plan
@@ -338,7 +338,7 @@ def test_ratings_evidence_requires_excerpt_from_its_source():
 
 
 def test_configured_faq_returns_only_a_matching_stored_answer():
-    from alan.tech.brain import _configured_faq_answer
+    from buddy.tech.brain import _configured_faq_answer
 
     faq = ["Q: What does the team work on? A: The team owns payments reliability."]
     assert _configured_faq_answer("What does the team work on?", faq) == "The team owns payments reliability."
@@ -346,7 +346,7 @@ def test_configured_faq_returns_only_a_matching_stored_answer():
 
 
 def test_unattempted_section_is_not_scored():
-    from alan.tech.scoring import _attempted
+    from buddy.tech.scoring import _attempted
 
     sec = {"type": "behavioral", "sectionId": "behavioral_1"}
     assert not _attempted("s", sec, [{"role": "interviewer", "text": "Tell me about a project"}, {"role": "candidate", "text": "ok"}])
@@ -368,8 +368,8 @@ def test_tech_screen_preset():
 
 
 # ── latency + key points ─────────────────────────────────────────────────────
-from alan.tech.bank.conversational import KEY_POINTS  # noqa: E402
-from alan.tech.clarify import covered_points, edge_case_mention  # noqa: E402
+from buddy.tech.bank.conversational import KEY_POINTS  # noqa: E402
+from buddy.tech.clarify import covered_points, edge_case_mention  # noqa: E402
 
 
 def test_key_point_coverage_by_keywords():
@@ -399,7 +399,7 @@ def test_signals_wanted_per_phase(stype, phase, wanted):
 
 
 def test_m4_schema_is_minimal_and_utterance_first():
-    from alan.tech.brain import _m4_schema
+    from buddy.tech.brain import _m4_schema
 
     s = _m4_schema(["probe", "follow_up", "acknowledge"], [], ["idempotency"])
     assert list(s["properties"])[:2] == ["utterance", "action"]
@@ -409,7 +409,7 @@ def test_m4_schema_is_minimal_and_utterance_first():
 
 
 def test_uncovered_skips_covered_probed_and_upcoming_followups():
-    from alan.tech.brain import TechBrain
+    from buddy.tech.brain import TechBrain
 
     points = KEY_POINTS["disc_api_design"]
     ss = {"coveredPoints": ["contract"], "probedPoints": ["auth"]}
@@ -425,7 +425,7 @@ def test_every_design_and_discussion_topic_has_key_points():
 
 
 def test_validator_strips_praise_rejects_echo_and_code():
-    from alan.tech.brain import TechBrain, _strip_praise
+    from buddy.tech.brain import TechBrain, _strip_praise
 
     assert _strip_praise("That's an interesting approach. How do you keep the contract clear?") == "How do you keep the contract clear?"
     out = TechBrain._validate_m4({"action": "defer_unknown", "utterance": "Is it multi-threaded?"}, ["defer_unknown"], {}, 10, "Is it multi-threaded?")
@@ -435,7 +435,7 @@ def test_validator_strips_praise_rejects_echo_and_code():
 
 
 def test_leading_probes_are_detected():
-    from alan.tech.brain import _LEADING_RE
+    from buddy.tech.brain import _LEADING_RE
 
     assert _LEADING_RE.search("Have you considered reading the query plan first?")
     assert not _LEADING_RE.search("How would you see what the database is actually doing with that query?")
@@ -451,13 +451,13 @@ def test_leading_probes_are_detected():
     ],
 )
 def test_assessment_sentences_are_dropped(text, expected):
-    from alan.tech.brain import _strip_praise
+    from buddy.tech.brain import _strip_praise
 
     assert _strip_praise(text) == expected
 
 
 # ── tailoring ────────────────────────────────────────────────────────────────
-from alan.tech.profile import CandidateContext, complexity_rank, deep_dive_problem, meets_optimal, relevance  # noqa: E402
+from buddy.tech.profile import CandidateContext, complexity_rank, deep_dive_problem, meets_optimal, relevance  # noqa: E402
 
 DEMO_EXPERIENCES = [
     {"company": "Razorpay", "title": "Senior Software Engineer, Payments Core", "ends_at": None,

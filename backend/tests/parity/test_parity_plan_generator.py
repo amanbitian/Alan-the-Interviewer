@@ -13,9 +13,9 @@ import json
 import random
 from types import SimpleNamespace
 
-from alan.services.alan.brain import plan_generator as pg
-from alan.services.alan.brain.brain_errors import PlanGenerationError
-from alan.services.alan.brain.prompt_store import SystemPromptConfig
+from buddy.services.buddy.brain import plan_generator as pg
+from buddy.services.buddy.brain.brain_errors import PlanGenerationError
+from buddy.services.buddy.brain.prompt_store import SystemPromptConfig
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import normalize, requires_ts
 from tests.test_m1_normalizers import legacy_response, v10_response
@@ -27,7 +27,7 @@ LOGGER = "self.logger = { info() {}, warn() {}, error() {} };"
 PRELUDE = LOGGER + """
 self.__general = (...a) => self.buildUserMessage(...a);
 self.__domain = (...a) => self.buildDomainUserMessage(...a);
-self.__gen = async (args, responses, cfg, alanCfg) => {
+self.__gen = async (args, responses, cfg, buddyCfg) => {
   const calls = [];
   self.promptStore = {
     getSystemPromptWithModel: async (key, tc) => {
@@ -35,9 +35,9 @@ self.__gen = async (args, responses, cfg, alanCfg) => {
       if (cfg === 'THROW') throw new Error('no prompt');
       return cfg;
     },
-    getChallengeAlanConfiguration: async (tc) => {
-      if (alanCfg === 'THROW') throw new Error('cfg down');
-      return alanCfg;
+    getChallengeBuddyConfiguration: async (tc) => {
+      if (buddyCfg === 'THROW') throw new Error('cfg down');
+      return buddyCfg;
     },
   };
   self.brain = {
@@ -230,7 +230,7 @@ CFGS = [
     {"content": "SYS3", "modelName": "claude-3-5-sonnet", "promptId": "p-3", "version": "3"},
     "THROW",
 ]
-ALAN_CFGS = [None, {}, {"embed_job_description": True}, {"embed_job_description": False}, {"embed_job_description": []},
+BUDDY_CFGS = [None, {}, {"embed_job_description": True}, {"embed_job_description": False}, {"embed_job_description": []},
              {"embed_job_description": "false"}, "THROW"]
 
 
@@ -252,8 +252,8 @@ class _FakeBrain:
 
 
 class _FakeStore:
-    def __init__(self, cfg, alan_cfg, calls):
-        self.cfg, self.alan_cfg, self.calls = cfg, alan_cfg, calls
+    def __init__(self, cfg, buddy_cfg, calls):
+        self.cfg, self.buddy_cfg, self.calls = cfg, buddy_cfg, calls
 
     def get_system_prompt_with_model(self, key, tc):
         self.calls.append({"prompt": [key, tc]})
@@ -261,15 +261,15 @@ class _FakeStore:
             raise RuntimeError("no prompt")
         return SystemPromptConfig(**self.cfg)
 
-    def get_challenge_alan_configuration(self, tc):
-        if self.alan_cfg == "THROW":
+    def get_challenge_buddy_configuration(self, tc):
+        if self.buddy_cfg == "THROW":
             raise RuntimeError("cfg down")
-        return self.alan_cfg
+        return self.buddy_cfg
 
 
-def _py_generate(args, responses, cfg, alan_cfg):
+def _py_generate(args, responses, cfg, buddy_cfg):
     calls: list = []
-    gen = pg.PlanGenerator(brain=_FakeBrain(responses, calls), prompt_store=_FakeStore(cfg, alan_cfg, calls))
+    gen = pg.PlanGenerator(brain=_FakeBrain(responses, calls), prompt_store=_FakeStore(cfg, buddy_cfg, calls))
     try:
         return {"ok": gen.generate(copy.deepcopy(args)), "calls": calls}
     except PlanGenerationError as e:
@@ -296,11 +296,11 @@ def test_generate_end_to_end_matches_typescript():
             args["domain"] = _domain(rng)
             args["profileSnapshot"] = _snapshot(rng)
         responses = [RESPONSES[rng.choice(keys)] for _ in range(rng.randint(1, 3))]
-        cases.append([args, responses, rng.choice(CFGS), rng.choice(ALAN_CFGS)])
+        cases.append([args, responses, rng.choice(CFGS), rng.choice(BUDDY_CFGS)])
     ts = ts_call_batch_ext(MODULE, "proto:PlanGenerator.__gen", copy.deepcopy(cases), prelude=PRELUDE)
     outcomes = set()
-    for (args, responses, cfg, alan_cfg), expected in zip(cases, ts):
-        got = normalize(_py_generate(args, responses, cfg, alan_cfg))
-        assert got == expected, (args, responses, cfg, alan_cfg)
+    for (args, responses, cfg, buddy_cfg), expected in zip(cases, ts):
+        got = normalize(_py_generate(args, responses, cfg, buddy_cfg))
+        assert got == expected, (args, responses, cfg, buddy_cfg)
         outcomes.add(expected.get("err") or ("ok", len(expected["calls"])))
     assert {"prompt_load_failed", "llm_unavailable", "unparseable", "schema_mismatch"} <= outcomes, outcomes

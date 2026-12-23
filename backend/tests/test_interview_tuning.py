@@ -1,7 +1,7 @@
 """Per-challenge interview tuning: question difficulty and follow-up depth.
 
 `alan_configuration.interview_tuning = {"difficulty", "depth"}` (see
-alan/services/alan/brain/interview_tuning.py). Covered here:
+buddy/services/buddy/brain/interview_tuning.py). Covered here:
 
   * reading the setting, spelling variants, and `auto` from the job description;
   * the instruction the plan writer receives, and that a challenge WITHOUT the
@@ -24,11 +24,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from alan.services.alan.brain import interview_tuning as it  # noqa: E402
-from alan.services.alan.brain.brain_orchestrator import BrainOrchestrator  # noqa: E402
-from alan.services.alan.brain.domain_interview import DOMAIN_STAGE_IDS  # noqa: E402
-from alan.services.alan.brain.plan_generator import PlanGenerator  # noqa: E402
-from alan.services.alan.brain.scoring.m5_aggregator import depth_by_stage_from_plan  # noqa: E402
+from buddy.services.buddy.brain import interview_tuning as it  # noqa: E402
+from buddy.services.buddy.brain.brain_orchestrator import BrainOrchestrator  # noqa: E402
+from buddy.services.buddy.brain.domain_interview import DOMAIN_STAGE_IDS  # noqa: E402
+from buddy.services.buddy.brain.plan_generator import PlanGenerator  # noqa: E402
+from buddy.services.buddy.brain.scoring.m5_aggregator import depth_by_stage_from_plan  # noqa: E402
 
 SENIOR_JD = "Senior Data Engineer. 6+ years building streaming platforms on PostgreSQL and Apache Kafka."
 JUNIOR_JD = "Junior analyst, 0-2 years of experience. Training provided."
@@ -329,7 +329,7 @@ class FakeStore:
     def get_system_prompt_with_model(self, _key, _track_challenge_id):
         return SimpleNamespace(content="SYSTEM", modelName=None, promptId="p1")
 
-    def get_challenge_alan_configuration(self, _track_challenge_id):
+    def get_challenge_buddy_configuration(self, _track_challenge_id):
         return self.config
 
 

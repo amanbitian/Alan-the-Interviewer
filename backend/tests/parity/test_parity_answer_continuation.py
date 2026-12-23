@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 from types import SimpleNamespace
 
-from alan.services.alan.answer_continuation import (
+from buddy.services.buddy.answer_continuation import (
     STATE_SNAPSHOT_FIELDS,
     merge_continuation_transcript,
     plan_answer_supersede,
@@ -170,7 +170,7 @@ def _state_cases() -> list[dict]:
     return states
 
 
-# Alan Tech keeps a technical interview's section / phase / hint / run state in
+# Buddy Tech keeps a technical interview's section / phase / hint / run state in
 # the same snapshot (`techState`). The hosted TypeScript has no such field, so
 # the comparisons below are over the hosted fields only.
 TECH_ONLY_SNAPSHOT_FIELDS = ("techState",)
@@ -184,7 +184,7 @@ def test_snapshot_interview_state_matches_typescript():
     for st, expected in zip(states, ts):
         entity = SimpleNamespace(**{state_attr_name(k): v for k, v in st.items()})
         got = normalize(snapshot_interview_state(entity))
-        # Alan Tech snapshots its own `techState` on top of the hosted fields.
+        # Buddy Tech snapshots its own `techState` on top of the hosted fields.
         for field in TECH_ONLY_SNAPSHOT_FIELDS:
             assert field in got
             got.pop(field)
@@ -225,5 +225,5 @@ def test_state_snapshot_fields_match_typescript():
     # STATE_SNAPSHOT_FIELDS is a non-function export; read it via a trivial call.
     ts = ts_call_batch(MODULE, "restorableStateColumns", [[{f: i for i, f in enumerate(STATE_SNAPSHOT_FIELDS)}]])
     assert list(ts[0].keys()) == list(HOSTED_SNAPSHOT_FIELDS)
-    # …and the only fields the port adds are Alan Tech's own.
+    # …and the only fields the port adds are Buddy Tech's own.
     assert [f for f in STATE_SNAPSHOT_FIELDS if f not in HOSTED_SNAPSHOT_FIELDS] == list(TECH_ONLY_SNAPSHOT_FIELDS)

@@ -2,7 +2,7 @@
  * Interview difficulty and depth for one challenge (local addition).
  *
  * Stored as `alan_configuration.interview_tuning = { difficulty, depth }` and read by
- * backend/alan/services/alan/brain/interview_tuning.py. Leaving both on "Not set" removes
+ * backend/buddy/services/buddy/brain/interview_tuning.py. Leaving both on "Not set" removes
  * the key, and the interview then behaves exactly as it did before this setting existed.
  */
 import React from 'react';
@@ -78,7 +78,7 @@ export const InterviewTuningFields: React.FC<{
     <Text strong>Question difficulty and interview depth (optional)</Text>
     <br />
     <Text type="secondary">
-      Difficulty sets how hard the questions and their pass bar are. Depth sets how far Alan follows up on
+      Difficulty sets how hard the questions and their pass bar are. Depth sets how far Buddy follows up on
       each topic and whether optional topics are asked. &quot;Auto&quot; reads the level from the job
       description (years of experience and seniority words). Applies to new interviews; a plan that is
       already generated keeps its settings.

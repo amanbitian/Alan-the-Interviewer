@@ -10,7 +10,7 @@ Parts, per candidate answer (live turns only):
   server total      from answer received to reply ready     brain_processing_duration_ms
   end-of-answer     browser waiting for the answer to end   alan_local_turn_timings.end_of_speech_wait_ms
   speech start      browser voice starting                  alan_local_turn_timings.speech_start_delay_ms
-  silence           candidate's last word to Alan's first   alan_local_turn_timings.total_silence_ms
+  silence           candidate's last word to Buddy's first   alan_local_turn_timings.total_silence_ms
 
 The last three exist only for interviews run in a real browser; synthetic runs
 (run_live.py, load_test.py) leave them empty. Read-only on the database.
@@ -50,14 +50,14 @@ def per_answer(db: sqlite3.Connection, session_ids: list[str]) -> list[dict]:
         timings = {r[0]: r[1:] for r in db.execute(
             "select candidate_turn_id, stt_latency_ms, end_of_speech_wait_ms, speech_start_delay_ms, total_silence_ms "
             "from alan_local_turn_timings where session_id=?", (sid,))}
-        last_alan_at = None
+        last_buddy_at = None
         pending = None
         for tid, role, created, brain_ms in turns:
             if role == "candidate":
                 pending = (tid, brain_ms)
                 continue
-            if pending and last_alan_at:
-                window = [c for c in calls if last_alan_at < c[1] <= created and c[0] in LIVE_CALLS]
+            if pending and last_buddy_at:
+                window = [c for c in calls if last_buddy_at < c[1] <= created and c[0] in LIVE_CALLS]
                 queue = sum((c[3] or 0) for c in window)
                 inference = sum((c[2] or 0) for c in window)
                 t = timings.get(pending[0]) or (None, None, None, None)
@@ -66,7 +66,7 @@ def per_answer(db: sqlite3.Connection, session_ids: list[str]) -> list[dict]:
                              "modelCalls": len(window), "transcription": t[0], "endOfAnswer": t[1],
                              "speechStart": t[2], "silence": t[3]})
             pending = None
-            last_alan_at = created
+            last_buddy_at = created
     return rows
 
 

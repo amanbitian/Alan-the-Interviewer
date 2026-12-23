@@ -3,7 +3,7 @@
 Unit tests for `conversation_guard` (pure functions), plus one end-to-end
 domain interview run through the real API and BrainOrchestrator with a fake
 model. The fake evaluator returns scripted judgements; everything that decides
-what Alan says next is the real code:
+what Buddy says next is the real code:
 
 * the opening tells the candidate what the interview covers;
 * a recycled answer is named once and the question re-asked, then the
@@ -22,17 +22,17 @@ import sys
 import textwrap
 from pathlib import Path
 
-from alan.services.alan.brain import conversation_guard as g
-from alan.services.alan.brain.brain_orchestrator import _move_candidate_questions_last
-from alan.services.alan.brain.domain_ack_planner import plan_domain_ack
+from buddy.services.buddy.brain import conversation_guard as g
+from buddy.services.buddy.brain.brain_orchestrator import _move_candidate_questions_last
+from buddy.services.buddy.brain.domain_ack_planner import plan_domain_ack
 
 BACKEND = Path(__file__).resolve().parents[1]
 
 
 def _mode(monkeypatch, mode):
-    from alan import config
+    from buddy import config
 
-    monkeypatch.setenv("ALAN_FIDELITY_MODE", mode)
+    monkeypatch.setenv("BUDDY_FIDELITY_MODE", mode)
     config.get_properties.cache_clear()
 
 
@@ -67,7 +67,7 @@ def test_plan_internals_make_the_line_unusable():
 
 
 def test_accusatory_words_are_softened_not_the_question_thrown_away():
-    from alan.services.alan.brain.tone_gate import apply_tone_gate
+    from buddy.services.buddy.brain.tone_gate import apply_tone_gate
 
     q = "In SQL, what is one objective check you perform to prove that a report output is correct?"
     plan, findings = g.lint_plan_questions({"stages": [{"stageId": "verifying_correctness", "primaryQuestion": q}]})
@@ -90,7 +90,7 @@ def test_recall_questions_are_anchored_to_own_work():
 
 
 def test_short_general_plans_are_topped_up_to_four_topics():
-    from alan.services.alan.brain.plan_generator import _ensure_min_general_stages
+    from buddy.services.buddy.brain.plan_generator import _ensure_min_general_stages
 
     plan = {"stages": [
         {"stageId": "opening", "stageType": "openingClosing"},
@@ -109,7 +109,7 @@ def test_short_general_plans_are_topped_up_to_four_topics():
 
 
 def test_vocabulary_hint_keeps_tool_names_only(monkeypatch):
-    from alan.services.alan.speech_vocabulary import extract_terms
+    from buddy.services.buddy.speech_vocabulary import extract_terms
 
     plan = {
         "role": "Product Manager",
@@ -132,7 +132,7 @@ def test_vocabulary_hint_keeps_tool_names_only(monkeypatch):
 
 
 def test_answers_that_miss_the_question_are_re_asked_once():
-    from alan.services.alan.brain.conversation_guard import off_target_reask
+    from buddy.services.buddy.brain.conversation_guard import off_target_reask
 
     assert off_target_reask("no", "specific", already_reasked=False)
     assert off_target_reask("no", "specific", already_reasked=True)  # a wrong-question answer is never "good"
@@ -145,7 +145,7 @@ def test_answers_that_miss_the_question_are_re_asked_once():
 
 
 def test_answer_parts_decide_the_label_and_the_follow_up():
-    from alan.services.alan.brain.answer_assessment import assess, established_by, parse_dims
+    from buddy.services.buddy.brain.answer_assessment import assess, established_by, parse_dims
 
     dims = parse_dims({"relevance": "yes", "specificity": "Concrete", "completeness": "complete", "evidence": "own",
                        "intent": "answer", "contradiction": "none", "junk": "x"})
@@ -185,7 +185,7 @@ def test_answer_parts_decide_the_label_and_the_follow_up():
 
 
 def test_wrong_answers_are_not_good_however_specific_and_scores_follow_the_rubric():
-    from alan.services.alan.brain.answer_assessment import answer_score, assess, parse_dims
+    from buddy.services.buddy.brain.answer_assessment import answer_score, assess, parse_dims
 
     full = {"relevance": "yes", "specificity": "concrete", "completeness": "complete", "evidence": "own_work",
             "intent": "answer", "contradiction": "none", "correctness": "sound", "verification": "yes"}
@@ -216,8 +216,8 @@ def test_wrong_answers_are_not_good_however_specific_and_scores_follow_the_rubri
 
 
 def test_plans_cover_every_required_competency():
-    from alan.services.alan.brain.domain_interview import DOMAIN_STAGE_IDS
-    from alan.services.alan.brain.plan_coverage import DOMAIN_REQUIRED, enforce_coverage
+    from buddy.services.buddy.brain.domain_interview import DOMAIN_STAGE_IDS
+    from buddy.services.buddy.brain.plan_coverage import DOMAIN_REQUIRED, enforce_coverage
 
     # Domain: a plan missing must-cover stages gets stock questions, in script order.
     stages = [{"stageId": s, "primaryQuestion": f"Question about {s}?", "minimumSufficientEvidence": "x"}
@@ -248,9 +248,9 @@ def test_plans_cover_every_required_competency():
 
 
 def test_numbered_tool_markers_are_never_spoken(monkeypatch):
-    from alan.services.alan.brain import compact_domain_plan as cdp
-    from alan.services.alan.brain.conversation_guard import clean_spoken_line
-    from alan.services.alan.brain.domain_interview import DOMAIN_STAGE_IDS
+    from buddy.services.buddy.brain import compact_domain_plan as cdp
+    from buddy.services.buddy.brain.conversation_guard import clean_spoken_line
+    from buddy.services.buddy.brain.domain_interview import DOMAIN_STAGE_IDS
 
     monkeypatch.setattr(cdp, "_improved", lambda: True)
     value = {s: {"q": f"How did you handle {s.replace('_', ' ')} in your work?", "e": "names one artifact"}
@@ -270,7 +270,7 @@ def test_numbered_tool_markers_are_never_spoken(monkeypatch):
 
 
 def test_follow_ups_ask_one_thing_of_the_right_type():
-    from alan.services.alan.brain.conversation_guard import followup_directive, one_ask, question_issues
+    from buddy.services.buddy.brain.conversation_guard import followup_directive, one_ask, question_issues
 
     assert one_ask("What was the baseline refund rate before the guardrail, and how did you track it?") == \
         "What was the baseline refund rate before the guardrail?"
@@ -285,9 +285,9 @@ def test_follow_ups_ask_one_thing_of_the_right_type():
 
 
 def test_plan_cache_keys_on_every_input_and_round_trips(monkeypatch, tmp_path):
-    monkeypatch.setenv("ALAN_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("BUDDY_DATA_DIR", str(tmp_path))
     _mode(monkeypatch, "improved")
-    from alan.services.alan.brain import plan_cache
+    from buddy.services.buddy.brain import plan_cache
 
     monkeypatch.setattr(plan_cache, "model_identity", lambda: ["amd_dual_gpu", [("9070xt", "Qwen3-8B")]])
     inputs = {"claims": {"employment": [{"company": "Acme"}]}, "jobDescription": "Analyst", "challengeConfig": {"d": 1}}
@@ -308,14 +308,14 @@ def test_plan_cache_keys_on_every_input_and_round_trips(monkeypatch, tmp_path):
 
 
 def test_local_calls_are_repeatable_in_improved_mode(monkeypatch):
-    from alan.config import LlmConfig
+    from buddy.config import LlmConfig
 
-    monkeypatch.delenv("ALAN_LLM_REPEATABLE", raising=False)
-    monkeypatch.setenv("ALAN_FIDELITY_MODE", "improved")
+    monkeypatch.delenv("BUDDY_LLM_REPEATABLE", raising=False)
+    monkeypatch.setenv("BUDDY_FIDELITY_MODE", "improved")
     assert LlmConfig().repeatable and LlmConfig().seed == 42
-    monkeypatch.setenv("ALAN_FIDELITY_MODE", "production")
+    monkeypatch.setenv("BUDDY_FIDELITY_MODE", "production")
     assert not LlmConfig().repeatable
-    monkeypatch.setenv("ALAN_LLM_REPEATABLE", "true")
+    monkeypatch.setenv("BUDDY_LLM_REPEATABLE", "true")
     assert LlmConfig().repeatable
 
 
@@ -417,7 +417,7 @@ def test_compact_planner_version_matches_the_domain_prompt_file():
     """The fast compact domain planner only runs when the seeded m1_domain row
     has this exact version, so bumping one without the other silently moves
     every domain plan to the slow full prompt."""
-    from alan.services.alan.brain.compact_domain_plan import STAGE_GOALS, STOCK_COMPACT_PLAN_VERSION
+    from buddy.services.buddy.brain.compact_domain_plan import STAGE_GOALS, STOCK_COMPACT_PLAN_VERSION
 
     text = (BACKEND / "prompts" / "defaults" / "m1_domain.md").read_text(encoding="utf-8")
     version = next(line.split(":", 1)[1].strip() for line in text.splitlines() if line.startswith("version:"))
@@ -427,18 +427,18 @@ def test_compact_planner_version_matches_the_domain_prompt_file():
 
 
 def test_browser_recognition_follows_local_whisper(monkeypatch):
-    from alan.services.alan.speech_to_text_service import SpeechToTextService
+    from buddy.services.buddy.speech_to_text_service import SpeechToTextService
 
     stt = SpeechToTextService()
     monkeypatch.setattr(SpeechToTextService, "is_enabled", lambda self: True)
-    monkeypatch.delenv("ALAN_BROWSER_SPEECH_RECOGNITION", raising=False)
+    monkeypatch.delenv("BUDDY_BROWSER_SPEECH_RECOGNITION", raising=False)
     assert stt.browser_recognition_allowed() is False
     stt._load_error = "model missing"
     assert stt.browser_recognition_allowed() is True  # no local transcript: keep the browser's
-    monkeypatch.setenv("ALAN_BROWSER_SPEECH_RECOGNITION", "off")
+    monkeypatch.setenv("BUDDY_BROWSER_SPEECH_RECOGNITION", "off")
     assert stt.browser_recognition_allowed() is False
     monkeypatch.setattr(SpeechToTextService, "is_enabled", lambda self: False)
-    monkeypatch.setenv("ALAN_BROWSER_SPEECH_RECOGNITION", "auto")
+    monkeypatch.setenv("BUDDY_BROWSER_SPEECH_RECOGNITION", "auto")
     assert stt.browser_recognition_allowed() is True
 
 
@@ -474,7 +474,7 @@ def test_candidate_questions_are_answered_only_from_role_info():
 
 def test_vague_only_concerns_cap_at_uncertain_and_proceed_needs_evidence(monkeypatch):
     _mode(monkeypatch, "improved")
-    from alan.services.alan.brain.scoring.m5_tiered_rules import aggregate
+    from buddy.services.buddy.brain.scoring.m5_tiered_rules import aggregate
 
     depth = {"employment0": 4, "projectFocus": 2}
 
@@ -492,9 +492,9 @@ def test_vague_only_concerns_cap_at_uncertain_and_proceed_needs_evidence(monkeyp
     impersonation = [{**wrong[0], "fraudPattern": "IMPERSONATION"}, wrong[1]]
     assert verdict(impersonation) == ("FAKE", "HL1")
     # ...and the old rule is one setting away.
-    monkeypatch.setenv("ALAN_FRAUD_NEEDS_INTEGRITY_SIGNAL", "false")
+    monkeypatch.setenv("BUDDY_FRAUD_NEEDS_INTEGRITY_SIGNAL", "false")
     assert verdict(wrong) == ("FAKE", "HL1")
-    monkeypatch.delenv("ALAN_FRAUD_NEEDS_INTEGRITY_SIGNAL")
+    monkeypatch.delenv("BUDDY_FRAUD_NEEDS_INTEGRITY_SIGNAL")
     thin = [{"stageId": s, "status": "PARTIALLY_SUPPORTED"} for s in depth]
     assert verdict(thin) == ("UNCERTAIN", "EV1")
     good = [{"stageId": "employment0", "status": "SUPPORTED"}, {"stageId": "projectFocus", "status": "PARTIALLY_SUPPORTED"}]
@@ -507,7 +507,7 @@ def test_vague_only_concerns_cap_at_uncertain_and_proceed_needs_evidence(monkeyp
 
 
 def test_unstated_city_is_missing_data_when_device_agrees(monkeypatch):
-    from alan.services.alan.brain.scoring.location_v2 import classify_location_v2
+    from buddy.services.buddy.brain.scoring.location_v2 import classify_location_v2
 
     base = {"profileCountry": "IN", "candidateSaidCountry": "BLANK"}
     _mode(monkeypatch, "improved")
@@ -518,8 +518,8 @@ def test_unstated_city_is_missing_data_when_device_agrees(monkeypatch):
 
 
 def test_experience_bar_follows_the_job_description(monkeypatch):
-    from alan.services.alan.brain.domain_interview import resolve_hiring_policy, years_required_by_job
-    from alan.services.alan.domain_scoring_pipeline import _apply_job_years
+    from buddy.services.buddy.brain.domain_interview import resolve_hiring_policy, years_required_by_job
+    from buddy.services.buddy.domain_scoring_pipeline import _apply_job_years
 
     assert years_required_by_job("Requires 5+ years of experience in Python.") == 5
     assert years_required_by_job("Build and validate models in Python.") is None
@@ -536,8 +536,8 @@ def test_experience_bar_follows_the_job_description(monkeypatch):
 
 
 def test_insufficient_is_counted_per_stage(monkeypatch):
-    from alan.services.alan.brain.domain_interview import DEFAULT_DOMAIN_HIRING_POLICY
-    from alan.services.alan.brain.types.domain_score import count_evidence
+    from buddy.services.buddy.brain.domain_interview import DEFAULT_DOMAIN_HIRING_POLICY
+    from buddy.services.buddy.brain.types.domain_score import count_evidence
 
     probed_then_good = [{"stageId": "practical_workflow", "classification": "insufficient", "isPrimary": True},
                         {"stageId": "practical_workflow", "classification": "insufficient"},
@@ -551,8 +551,8 @@ def test_insufficient_is_counted_per_stage(monkeypatch):
 
 
 def test_live_label_counts_do_not_override_a_strong_scorer_rating(monkeypatch):
-    from alan.services.alan.brain.domain_interview import DEFAULT_DOMAIN_HIRING_POLICY
-    from alan.services.alan.brain.types.domain_score import recompute_domain_decision
+    from buddy.services.buddy.brain.domain_interview import DEFAULT_DOMAIN_HIRING_POLICY
+    from buddy.services.buddy.brain.types.domain_score import recompute_domain_decision
 
     def output(app_rating):
         return {
@@ -600,14 +600,14 @@ SCRIPT = textwrap.dedent(
     r'''
     import json, re, sys, time
 
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
     from scripts.seed import DEMO_DOMAIN_CHALLENGE_NAME, DEMO_USER_ID, seed
     seed()
 
-    from alan.services.alan.brain import brain_llm_client as blc
-    from alan.services.alan.brain.conversation_guard import CANDIDATE_QUESTION_REPLY, REPEAT_REDIRECTS
-    from alan.services.alan.brain.domain_interview import DOMAIN_STAGE_IDS
+    from buddy.services.buddy.brain import brain_llm_client as blc
+    from buddy.services.buddy.brain.conversation_guard import CANDIDATE_QUESTION_REPLY, REPEAT_REDIRECTS
+    from buddy.services.buddy.brain.domain_interview import DOMAIN_STAGE_IDS
 
     BRANCH_Q = "Can you give one concrete example of that?"
 
@@ -665,8 +665,8 @@ SCRIPT = textwrap.dedent(
 
     from fastapi.testclient import TestClient
     from sqlalchemy import select
-    from alan.main import app
-    from alan.models.alan import AlanInterviewPlan
+    from buddy.main import app
+    from buddy.models.buddy import BuddyInterviewPlan
 
     ANSWERS = iter([
         "I have spent five years building settlement pipelines on PostgreSQL at a payments company.",
@@ -706,20 +706,20 @@ SCRIPT = textwrap.dedent(
         assignments = client.get("/api/local/assignments", params={"userId": DEMO_USER_ID}).json()["data"]
         challenges = {c["challengeName"]: c["challengeId"] for c in client.get("/api/local/challenges", headers=H).json()["data"]}
         tc = {a["challengeId"]: a["trackChallengeId"] for a in assignments}[challenges[DEMO_DOMAIN_CHALLENGE_NAME]]
-        sid = client.post("/api/alan/sessions", json={"trackChallengeId": tc, "consentSigned": True}, headers=H).json()["data"]["sessionId"]
-        base = f"/api/alan/sessions/{sid}"
+        sid = client.post("/api/buddy/sessions", json={"trackChallengeId": tc, "consentSigned": True}, headers=H).json()["data"]["sessionId"]
+        base = f"/api/buddy/sessions/{sid}"
         client.post(f"{base}/consent", json={"recordingConsent": True}, headers=H)
         client.post(f"{base}/device-check", json={"cameraAvailable": True, "microphoneAvailable": True,
                                                  "screenShareAvailable": True}, headers=H)
         deadline = time.time() + 60
         while time.time() < deadline:
             with db_session() as s:
-                if s.scalars(select(AlanInterviewPlan).where(AlanInterviewPlan.session_id == sid)).first():
+                if s.scalars(select(BuddyInterviewPlan).where(BuddyInterviewPlan.session_id == sid)).first():
                     break
             time.sleep(0.2)
         r = client.post(f"{base}/start", headers=H)
         assert r.status_code == 200, r.text
-        transcript = [("alan", r.json()["data"]["turn"]["contentText"])]
+        transcript = [("buddy", r.json()["data"]["turn"]["contentText"])]
         awaiting = None
         for _ in range(40):
             answer = answer_for(transcript[-1][1] or "")
@@ -727,7 +727,7 @@ SCRIPT = textwrap.dedent(
             assert res.status_code == 200, res.text
             nt = res.json()["data"]["nextTurn"] or {}
             transcript.append(("you", answer))
-            transcript.append(("alan", nt.get("contentText")))
+            transcript.append(("buddy", nt.get("contentText")))
             awaiting = nt.get("awaiting")
             if awaiting == "interview_complete":
                 break
@@ -741,12 +741,12 @@ GENERAL_SCRIPT = textwrap.dedent(
     r'''
     import json, sys, time
 
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
     from scripts.seed import DEMO_CHALLENGE_NAME, DEMO_USER_ID, seed
     seed()
 
-    from alan.services.alan.brain import brain_llm_client as blc
+    from buddy.services.buddy.brain import brain_llm_client as blc
 
     PLAN = {
         "candidateName": "Priya Sharma", "role": "Backend Engineer", "rationale": "test",
@@ -798,8 +798,8 @@ GENERAL_SCRIPT = textwrap.dedent(
 
     from fastapi.testclient import TestClient
     from sqlalchemy import select
-    from alan.main import app
-    from alan.models.alan import AlanInterviewPlan
+    from buddy.main import app
+    from buddy.models.buddy import BuddyInterviewPlan
 
     REPEATED = "I worked on the ledger with my team and we made it faster and more reliable for the merchants over time."
     ANSWERS = iter([
@@ -822,21 +822,21 @@ GENERAL_SCRIPT = textwrap.dedent(
         assignments = client.get("/api/local/assignments", params={"userId": DEMO_USER_ID}).json()["data"]
         challenges = {c["challengeName"]: c["challengeId"] for c in client.get("/api/local/challenges", headers=H).json()["data"]}
         tc = {a["challengeId"]: a["trackChallengeId"] for a in assignments}[challenges[DEMO_CHALLENGE_NAME]]
-        sid = client.post("/api/alan/sessions", json={"trackChallengeId": tc, "consentSigned": True}, headers=H).json()["data"]["sessionId"]
-        base = f"/api/alan/sessions/{sid}"
+        sid = client.post("/api/buddy/sessions", json={"trackChallengeId": tc, "consentSigned": True}, headers=H).json()["data"]["sessionId"]
+        base = f"/api/buddy/sessions/{sid}"
         client.post(f"{base}/consent", json={"recordingConsent": True}, headers=H)
         client.post(f"{base}/device-check", json={"cameraAvailable": True, "microphoneAvailable": True,
                                                  "screenShareAvailable": True}, headers=H)
         deadline = time.time() + 60
         while time.time() < deadline:
             with db_session() as s:
-                if s.scalars(select(AlanInterviewPlan).where(AlanInterviewPlan.session_id == sid)).first():
+                if s.scalars(select(BuddyInterviewPlan).where(BuddyInterviewPlan.session_id == sid)).first():
                     break
             time.sleep(0.2)
         status = client.get(f"{base}/status", headers=H).json()["data"]
         r = client.post(f"{base}/start", headers=H)
         assert r.status_code == 200, r.text
-        transcript = [("alan", r.json()["data"]["turn"]["contentText"])]
+        transcript = [("buddy", r.json()["data"]["turn"]["contentText"])]
         awaiting = None
         for _ in range(20):
             q = transcript[-1][1] or ""
@@ -845,7 +845,7 @@ GENERAL_SCRIPT = textwrap.dedent(
             assert res.status_code == 200, res.text
             nt = res.json()["data"]["nextTurn"] or {}
             transcript.append(("you", answer))
-            transcript.append(("alan", nt.get("contentText")))
+            transcript.append(("buddy", nt.get("contentText")))
             awaiting = nt.get("awaiting")
             if awaiting == "interview_complete":
                 break
@@ -856,31 +856,31 @@ GENERAL_SCRIPT = textwrap.dedent(
 
 
 def test_general_interview_question_and_answer_behaviour(tmp_path):
-    from alan.services.alan.brain.conversation_guard import CANDIDATE_QUESTION_REPLY, REPEAT_REDIRECTS
+    from buddy.services.buddy.brain.conversation_guard import CANDIDATE_QUESTION_REPLY, REPEAT_REDIRECTS
 
     out = _run_interview(tmp_path, GENERAL_SCRIPT)
-    alan = [text or "" for role, text in out["transcript"] if role == "alan"]
+    buddy = [text or "" for role, text in out["transcript"] if role == "buddy"]
     assert out["status"].get("browserRecognition") is True  # client transcription in tests: browser allowed
-    assert "Here's how this will go" in alan[0] and alan[0].startswith("Hi Priya, thanks for joining today."), alan[0]
-    assert not any("That helps" in t for t in alan), alan  # nod after weak answers dropped
-    assert not any("the candidate" in t.lower() for t in alan), alan
-    assert sum(1 for t in alan if t.startswith(REPEAT_REDIRECTS)) == 1, alan
+    assert "Here's how this will go" in buddy[0] and buddy[0].startswith("Hi Priya, thanks for joining today."), buddy[0]
+    assert not any("That helps" in t for t in buddy), buddy  # nod after weak answers dropped
+    assert not any("the candidate" in t.lower() for t in buddy), buddy
+    assert sum(1 for t in buddy if t.startswith(REPEAT_REDIRECTS)) == 1, buddy
     # Asked once, re-asked once after the recycled answer, never a third time
     # (projectFocus carries the same branch question and must not reuse it).
-    assert sum(1 for t in alan if "Could you walk me through one request through that API?" in t) == 2, alan
-    assert CANDIDATE_QUESTION_REPLY in alan, alan
-    assert out["awaiting"] == "interview_complete", alan[-3:]
+    assert sum(1 for t in buddy if "Could you walk me through one request through that API?" in t) == 2, buddy
+    assert CANDIDATE_QUESTION_REPLY in buddy, buddy
+    assert out["awaiting"] == "interview_complete", buddy[-3:]
 
 
 def _run_interview(tmp_path: Path, script: str = SCRIPT) -> dict:
     env = dict(os.environ)
-    env["ALAN_DATABASE_URL"] = f"sqlite:///{tmp_path / 'quality.db'}"
-    env["ALAN_DATA_DIR"] = str(tmp_path)
-    env["ALAN_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
-    env["ALAN_AUTH_DISABLED"] = "true"
-    env["ALAN_DISABLE_SWEEPER"] = "true"
-    env["ALAN_FIDELITY_MODE"] = "improved"
-    env["ALAN_LLM_WARM_UP"] = "false"
+    env["BUDDY_DATABASE_URL"] = f"sqlite:///{tmp_path / 'quality.db'}"
+    env["BUDDY_DATA_DIR"] = str(tmp_path)
+    env["BUDDY_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
+    env["BUDDY_AUTH_DISABLED"] = "true"
+    env["BUDDY_DISABLE_SWEEPER"] = "true"
+    env["BUDDY_FIDELITY_MODE"] = "improved"
+    env["BUDDY_LLM_WARM_UP"] = "false"
     env["PYTHONIOENCODING"] = "utf-8"
     proc = subprocess.run(
         [sys.executable, "-c", script], cwd=str(BACKEND), env=env, capture_output=True, text=True,
@@ -892,44 +892,44 @@ def _run_interview(tmp_path: Path, script: str = SCRIPT) -> dict:
 
 
 def test_domain_interview_question_and_answer_behaviour(tmp_path):
-    from alan.services.alan.brain.conversation_guard import CANDIDATE_QUESTION_REPLY, REPEAT_REDIRECTS
+    from buddy.services.buddy.brain.conversation_guard import CANDIDATE_QUESTION_REPLY, REPEAT_REDIRECTS
 
     out = _run_interview(tmp_path)
-    alan = [text or "" for role, text in out["transcript"] if role == "alan"]
+    buddy = [text or "" for role, text in out["transcript"] if role == "buddy"]
     pairs = out["transcript"]
 
     # Opening: greeting, what to expect, then the first question.
-    assert "Here's how this will go" in alan[0], alan[0]
+    assert "Here's how this will go" in buddy[0], buddy[0]
 
     # Nothing third-person or internal is ever spoken.
-    assert not any("the candidate" in t.lower() for t in alan), alan
-    assert any("How do you use the WAL archive" in t for t in alan), alan
+    assert not any("the candidate" in t.lower() for t in buddy), buddy
+    assert any("How do you use the WAL archive" in t for t in buddy), buddy
 
     # Recycled answer: named once, question re-asked, then the interview moves on.
-    redirects = [t for t in alan if t.startswith(REPEAT_REDIRECTS)]
+    redirects = [t for t in buddy if t.startswith(REPEAT_REDIRECTS)]
     assert len(redirects) == 1, redirects
-    redirect_at = alan.index(redirects[0])
+    redirect_at = buddy.index(redirects[0])
     assert "learning new apps" in redirects[0], redirects[0]
-    after = alan[redirect_at + 1]
+    after = buddy[redirect_at + 1]
     assert "learning new apps" not in after and not after.startswith("Got it"), after
 
     # The shared branch question is asked once, never a second time.
-    assert sum(1 for t in alan if "Can you give one concrete example of that?" in t) == 1, alan
+    assert sum(1 for t in buddy if "Can you give one concrete example of that?" in t) == 1, buddy
 
     # No acknowledgement after a weak answer.
     for i, (role, text) in enumerate(pairs):
-        if role == "alan" and text and "concrete example" in text:
+        if role == "buddy" and text and "concrete example" in text:
             assert not text.startswith("Got it"), text
 
     # Candidate questions come last: final approach first, then their questions
     # are answered honestly, and only the sign-off follows.
-    final_idx = next(i for i, t in enumerate(alan) if "final approach" in t)
-    cq_idx = next(i for i, t in enumerate(alan) if "candidate questions" in t)
+    final_idx = next(i for i, t in enumerate(buddy) if "final approach" in t)
+    cq_idx = next(i for i, t in enumerate(buddy) if "candidate questions" in t)
     assert final_idx < cq_idx, (final_idx, cq_idx)
     # "What does the team work on?" is answered from the job description.
-    assert any(t.startswith("Here's what the role description says:") for t in alan), alan[-4:]
-    assert out["awaiting"] == "interview_complete", alan[-3:]
+    assert any(t.startswith("Here's what the role description says:") for t in buddy), buddy[-4:]
+    assert out["awaiting"] == "interview_complete", buddy[-3:]
     # Several weak answers: the sign-off is neutral, not the plan's warm one.
-    from alan.services.alan.brain.conversation_guard import NEUTRAL_CLOSING
+    from buddy.services.buddy.brain.conversation_guard import NEUTRAL_CLOSING
 
-    assert alan[-1] == NEUTRAL_CLOSING, alan[-1]
+    assert buddy[-1] == NEUTRAL_CLOSING, buddy[-1]

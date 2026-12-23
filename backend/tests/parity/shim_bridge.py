@@ -36,7 +36,7 @@ def _bundle_shim(shim: str) -> Path:
     src = SHIMS / f"{shim}.ts"
     # Rebuild when the shim, the shim builder or any TS source changes.
     stamp = [src.stat().st_mtime_ns, (SHIMS / "build-shim.mjs").stat().st_mtime_ns]
-    stamp.append(max(p.stat().st_mtime_ns for p in (VE_ROOT / "server" / "services" / "alan").rglob("*.ts")))
+    stamp.append(max(p.stat().st_mtime_ns for p in (VE_ROOT / "server" / "services" / "buddy").rglob("*.ts")))
     digest = hashlib.sha1((shim + str(stamp) + source_stamp()).encode()).hexdigest()[:12]
     CACHE.mkdir(exist_ok=True)
     out = CACHE / f"shim-{shim}-{digest}.cjs"

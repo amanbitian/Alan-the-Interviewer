@@ -15,7 +15,7 @@ import subprocess
 
 import pytest
 
-from alan.services.alan.reviewer_service import (
+from buddy.services.buddy.reviewer_service import (
     ReviewerService,
     _js_round,
     _js_slice_utf16,
@@ -68,26 +68,26 @@ def _py_captured(path):
 def test_captured_at_from_gcs_path_parity():
     rng = random.Random(5037)
     cases = [
-        "alan/s/face_snapshots/1790000000123-abc.jpg",
+        "buddy/s/face_snapshots/1790000000123-abc.jpg",
         "1790000000123-x.jpg",
         "legacy.jpg",
         "",
         "a/b/c/",
-        "alan/s/face_snapshots/123456789-x.jpg",  # 9 digits — no match
-        "alan/s/face_snapshots/1234567890-x.jpg",  # 10 digits
-        "alan/s/face_snapshots/99999999999999999-x.jpg",  # > 8.64e15 → RangeError
-        "alan/s/face_snapshots/8640000000000000-x.jpg",  # max JS date
-        "alan/s/face_snapshots/8640000000000001-x.jpg",
-        "alan/s/face_snapshots/253402300800000-x.jpg",  # year 10000
-        "alan/s/face_snapshots/000000000000-x.jpg",
-        "alan/s/face_snapshots/1790000000123_abc.jpg",
+        "buddy/s/face_snapshots/123456789-x.jpg",  # 9 digits — no match
+        "buddy/s/face_snapshots/1234567890-x.jpg",  # 10 digits
+        "buddy/s/face_snapshots/99999999999999999-x.jpg",  # > 8.64e15 → RangeError
+        "buddy/s/face_snapshots/8640000000000000-x.jpg",  # max JS date
+        "buddy/s/face_snapshots/8640000000000001-x.jpg",
+        "buddy/s/face_snapshots/253402300800000-x.jpg",  # year 10000
+        "buddy/s/face_snapshots/000000000000-x.jpg",
+        "buddy/s/face_snapshots/1790000000123_abc.jpg",
         "x/1790000000123-/y.jpg",
     ]
     for _ in range(400):
         digits = rng.randint(8, 18)
         num = "".join(rng.choice("0123456789") for _ in range(digits))
         sep = rng.choice(["-", "-", "-", "_", ""])
-        prefix = rng.choice(["", "alan/x/face_snapshots/", "a/b/"])
+        prefix = rng.choice(["", "buddy/x/face_snapshots/", "a/b/"])
         cases.append(f"{prefix}{num}{sep}{rng.choice(['abc.jpg', 'x', ''])}")
     ts = _ts_captured_at_batch(cases)
     for case, expected in zip(cases, ts):

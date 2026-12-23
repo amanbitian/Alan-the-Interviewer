@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from alan.tech import brain as tb
+from buddy.tech import brain as tb
 
 LADDER = ["Think about what you need to remember.", "A hash map can hold what you have seen."]
 

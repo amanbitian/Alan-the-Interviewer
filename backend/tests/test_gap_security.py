@@ -2,7 +2,7 @@
 login when auth is enabled, and `scripts/create_admin.py`.
 
 Anything that touches the DB or the media directory runs in a subprocess with
-a temp `ALAN_DATABASE_URL` / `ALAN_DATA_DIR`.
+a temp `BUDDY_DATABASE_URL` / `BUDDY_DATA_DIR`.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ ROOT = BACKEND.parent
 
 # ── bind host ────────────────────────────────────────────────────────────────
 def test_loopback_detection():
-    from alan.security import is_loopback_host
+    from buddy.security import is_loopback_host
 
     for host in ("127.0.0.1", "127.1.2.3", "localhost", "::1", "[::1]", "LOCALHOST"):
         assert is_loopback_host(host), host
@@ -31,55 +31,55 @@ def test_loopback_detection():
 
 
 def test_check_bind_host_rules():
-    from alan.security import UnsafeBindError, check_bind_host
+    from buddy.security import UnsafeBindError, check_bind_host
 
     check_bind_host("127.0.0.1", auth_disabled=True, allow_remote=False)
     check_bind_host(None, auth_disabled=True, allow_remote=False)  # unknown → uvicorn's loopback default
     check_bind_host("0.0.0.0", auth_disabled=False, allow_remote=True)
-    with pytest.raises(UnsafeBindError, match="auth disabled|ALAN_AUTH_DISABLED"):
+    with pytest.raises(UnsafeBindError, match="auth disabled|BUDDY_AUTH_DISABLED"):
         check_bind_host("0.0.0.0", auth_disabled=True, allow_remote=True)  # never with auth off
-    with pytest.raises(UnsafeBindError, match="ALAN_ALLOW_REMOTE"):
+    with pytest.raises(UnsafeBindError, match="BUDDY_ALLOW_REMOTE"):
         check_bind_host("0.0.0.0", auth_disabled=False, allow_remote=False)
 
 
 def test_configured_bind_host_sources(monkeypatch):
-    from alan.security import configured_bind_host
+    from buddy.security import configured_bind_host
 
-    monkeypatch.delenv("ALAN_BIND_HOST", raising=False)
-    assert configured_bind_host(["uvicorn", "alan.main:app", "--host", "0.0.0.0"]) == "0.0.0.0"
+    monkeypatch.delenv("BUDDY_BIND_HOST", raising=False)
+    assert configured_bind_host(["uvicorn", "buddy.main:app", "--host", "0.0.0.0"]) == "0.0.0.0"
     assert configured_bind_host(["uvicorn", "--host=10.1.1.1"]) == "10.1.1.1"
     assert configured_bind_host(["pytest"]) is None
-    monkeypatch.setenv("ALAN_BIND_HOST", "192.168.0.2")
+    monkeypatch.setenv("BUDDY_BIND_HOST", "192.168.0.2")
     assert configured_bind_host(["uvicorn", "--host", "127.0.0.1"]) == "192.168.0.2"
 
 
-def test_main_startup_check_reads_alan_bind_host(monkeypatch):
-    from alan import config
-    from alan.main import check_bind_safety
-    from alan.security import UnsafeBindError
+def test_main_startup_check_reads_buddy_bind_host(monkeypatch):
+    from buddy import config
+    from buddy.main import check_bind_safety
+    from buddy.security import UnsafeBindError
 
     try:
-        monkeypatch.setenv("ALAN_BIND_HOST", "0.0.0.0")
-        monkeypatch.setenv("ALAN_AUTH_DISABLED", "true")
-        monkeypatch.setenv("ALAN_ALLOW_REMOTE", "true")
+        monkeypatch.setenv("BUDDY_BIND_HOST", "0.0.0.0")
+        monkeypatch.setenv("BUDDY_AUTH_DISABLED", "true")
+        monkeypatch.setenv("BUDDY_ALLOW_REMOTE", "true")
         config.get_properties.cache_clear()
         with pytest.raises(UnsafeBindError):
             check_bind_safety()
-        monkeypatch.setenv("ALAN_AUTH_DISABLED", "false")
-        monkeypatch.setenv("ALAN_ALLOW_REMOTE", "false")
+        monkeypatch.setenv("BUDDY_AUTH_DISABLED", "false")
+        monkeypatch.setenv("BUDDY_ALLOW_REMOTE", "false")
         config.get_properties.cache_clear()
         with pytest.raises(UnsafeBindError):
             check_bind_safety()
-        monkeypatch.setenv("ALAN_ALLOW_REMOTE", "true")
+        monkeypatch.setenv("BUDDY_ALLOW_REMOTE", "true")
         config.get_properties.cache_clear()
         with pytest.raises(UnsafeBindError):  # auth on with the default JWT secret is refused
             check_bind_safety()
         monkeypatch.setenv("JWT_SECRET", "x" * 40)
         config.get_properties.cache_clear()
         check_bind_safety()
-        monkeypatch.setenv("ALAN_BIND_HOST", "127.0.0.1")
-        monkeypatch.setenv("ALAN_AUTH_DISABLED", "true")
-        monkeypatch.setenv("ALAN_ALLOW_REMOTE", "false")
+        monkeypatch.setenv("BUDDY_BIND_HOST", "127.0.0.1")
+        monkeypatch.setenv("BUDDY_AUTH_DISABLED", "true")
+        monkeypatch.setenv("BUDDY_ALLOW_REMOTE", "false")
         config.get_properties.cache_clear()
         check_bind_safety()
     finally:
@@ -93,15 +93,15 @@ def test_main_startup_check_reads_alan_bind_host(monkeypatch):
     [
         ("127.0.0.1", {}, True),
         ("localhost", {}, True),
-        ("0.0.0.0", {"ALAN_AUTH_DISABLED": "true", "ALAN_ALLOW_REMOTE": "true"}, False),
-        ("0.0.0.0", {"ALAN_AUTH_DISABLED": "false", "ALAN_ALLOW_REMOTE": "false"}, False),
-        ("0.0.0.0", {"ALAN_AUTH_DISABLED": "false", "ALAN_ALLOW_REMOTE": "true"}, True),
+        ("0.0.0.0", {"BUDDY_AUTH_DISABLED": "true", "BUDDY_ALLOW_REMOTE": "true"}, False),
+        ("0.0.0.0", {"BUDDY_AUTH_DISABLED": "false", "BUDDY_ALLOW_REMOTE": "false"}, False),
+        ("0.0.0.0", {"BUDDY_AUTH_DISABLED": "false", "BUDDY_ALLOW_REMOTE": "true"}, True),
     ],
 )
 def test_run_sh_bind_guard(host, env, ok):
-    # ALAN_RUN_CHECK_ONLY=1 exits right after the bind check (no venv / npm / server).
-    full_env = {k: v for k, v in os.environ.items() if not k.startswith("ALAN_")}
-    full_env.update({"HOST": host, "ALAN_RUN_CHECK_ONLY": "1", **env})
+    # BUDDY_RUN_CHECK_ONLY=1 exits right after the bind check (no venv / npm / server).
+    full_env = {k: v for k, v in os.environ.items() if not k.startswith(("BUDDY_", "ALAN_"))}
+    full_env.update({"HOST": host, "BUDDY_RUN_CHECK_ONLY": "1", **env})
     proc = subprocess.run(["bash", str(ROOT / "run.sh")], env=full_env, capture_output=True, text=True, timeout=30)
     assert (proc.returncode == 0) == ok, proc.stdout + proc.stderr
     if ok:
@@ -112,11 +112,11 @@ def test_run_sh_bind_guard(host, env, ok):
 def test_media_signature_roundtrip_tamper_and_expiry():
     from urllib.parse import parse_qs, urlsplit
 
-    from alan.security import media_signature, sign_media_path, sign_media_url, verify_media_signature
+    from buddy.security import media_signature, sign_media_path, sign_media_url, verify_media_signature
 
     url = sign_media_path("sess/recording/a.webm", ttl_seconds=60)
     parts = urlsplit(url)
-    assert parts.path == "/api/alan/media/sess/recording/a.webm"
+    assert parts.path == "/api/buddy/media/sess/recording/a.webm"
     q = {k: v[0] for k, v in parse_qs(parts.query).items()}
     assert int(q["exp"]) - time.time() <= 61
     assert verify_media_signature("sess/recording/a.webm", q["exp"], q["sig"])
@@ -129,8 +129,8 @@ def test_media_signature_roundtrip_tamper_and_expiry():
     old = int(time.time()) - 10
     assert not verify_media_signature("k", str(old), media_signature("k", old))  # expired
     # A stored (unsigned or stale-signed) media URL is re-signed; others pass through.
-    resigned = sign_media_url("/api/alan/media/x/r.pdf?exp=1&sig=dead")
-    assert resigned.startswith("/api/alan/media/x/r.pdf?exp=") and "sig=dead" not in resigned
+    resigned = sign_media_url("/api/buddy/media/x/r.pdf?exp=1&sig=dead")
+    assert resigned.startswith("/api/buddy/media/x/r.pdf?exp=") and "sig=dead" not in resigned
     assert sign_media_url("https://example.com/a.webm") == "https://example.com/a.webm"
     assert sign_media_url(None) is None
 
@@ -138,10 +138,10 @@ def test_media_signature_roundtrip_tamper_and_expiry():
 def test_media_ttl_comes_from_settings(monkeypatch):
     from urllib.parse import parse_qs, urlsplit
 
-    from alan import config
-    from alan.security import sign_media_path
+    from buddy import config
+    from buddy.security import sign_media_path
 
-    monkeypatch.setenv("ALAN_MEDIA_URL_TTL_SECONDS", "120")
+    monkeypatch.setenv("BUDDY_MEDIA_URL_TTL_SECONDS", "120")
     config.get_properties.cache_clear()
     try:
         exp = int(parse_qs(urlsplit(sign_media_path("a/b")).query)["exp"][0])
@@ -155,10 +155,10 @@ SCRIPT = r'''
 import time
 from pathlib import Path
 from fastapi.testclient import TestClient
-from alan.config import get_properties
-from alan.main import app
-from alan.services.alan.media_service import MediaService
-from alan.security import media_signature, sign_media_path
+from buddy.config import get_properties
+from buddy.main import app
+from buddy.services.buddy.media_service import MediaService
+from buddy.security import media_signature, sign_media_path
 
 assert get_properties().auth_disabled is False
 media = get_properties().media_dir
@@ -175,14 +175,14 @@ with TestClient(app, raise_server_exceptions=False) as c:
     assert svc.signed("sess/recording/missing.webm") is None
     r = c.get(url)
     assert r.status_code == 200 and r.content == b"VIDEO", r.text
-    assert c.get("/api/alan/media/sess/recording/a.webm").status_code == 403          # unsigned
+    assert c.get("/api/buddy/media/sess/recording/a.webm").status_code == 403          # unsigned
     old = int(time.time()) - 5
-    expired = f"/api/alan/media/sess/recording/a.webm?exp={old}&sig={media_signature('sess/recording/a.webm', old)}"
+    expired = f"/api/buddy/media/sess/recording/a.webm?exp={old}&sig={media_signature('sess/recording/a.webm', old)}"
     assert c.get(expired).status_code == 403                                          # expired
     assert c.get(url.replace("sig=", "sig=0")).status_code == 403                     # tampered
     other = url.replace("a.webm", "b.webm")
     assert c.get(other).status_code == 403                                           # sig is per object
-    assert c.get("/api/alan/media/icon/logo.png").status_code == 200                  # public icon
+    assert c.get("/api/buddy/media/icon/logo.png").status_code == 200                  # public icon
     # A bearer token does not replace the signature.
     up = svc.upload_recording("sess", b"CHUNK", "video/webm", filename="r.webm")
     assert c.get(up["signedUrl"]).content == b"CHUNK"
@@ -205,9 +205,9 @@ with TestClient(app, raise_server_exceptions=False) as c:
     assert r.status_code == 200 and r.json()["data"]["admin"] is False and r.json()["data"]["userId"] == cand
     cand_token = r.json()["data"]["token"]
     # Admin routes: no token → 401; candidate → 401; admin → 200.
-    assert c.get("/api/admin/alan/policies").status_code == 401
-    assert c.get("/api/admin/alan/policies", headers={"Authorization": f"Bearer {cand_token}"}).status_code == 401
-    assert c.get("/api/admin/alan/policies", headers={"Authorization": f"Bearer {admin_token}"}).status_code == 200
+    assert c.get("/api/admin/buddy/policies").status_code == 401
+    assert c.get("/api/admin/buddy/policies", headers={"Authorization": f"Bearer {cand_token}"}).status_code == 401
+    assert c.get("/api/admin/buddy/policies", headers={"Authorization": f"Bearer {admin_token}"}).status_code == 200
     # An admin may mint a (non-admin by default) token for another user; a candidate may not.
     r = c.post("/api/local/login", json={"userId": cand}, headers={"Authorization": f"Bearer {admin_token}"})
     assert r.status_code == 200 and r.json()["data"] == {**r.json()["data"], "userId": cand, "admin": False}
@@ -219,12 +219,12 @@ with TestClient(app, raise_server_exceptions=False) as c:
     assert ca.main(["ops@x.test", "--password", "longenough", "--candidate"]) == 0
 
     # ── stored media URLs are signed on read ───────────────────────────────
-    from alan.api.local import candidate_view
-    from alan.models.platform import DeveloperDetail, UserListV4
-    from alan.services.alan.reviewer_service import ReviewerService
-    view = candidate_view(UserListV4(id=7, email="z@x.test"), DeveloperDetail(user_id=7, resume="/api/alan/media/x/r.pdf"))
-    assert view["resumeUrl"].startswith("/api/alan/media/x/r.pdf?exp=") and "sig=" in view["resumeUrl"]
-    rec = ReviewerService._recording_url(object(), "/api/alan/media/sess/recording/a.webm")
+    from buddy.api.local import candidate_view
+    from buddy.models.platform import DeveloperDetail, UserListV4
+    from buddy.services.buddy.reviewer_service import ReviewerService
+    view = candidate_view(UserListV4(id=7, email="z@x.test"), DeveloperDetail(user_id=7, resume="/api/buddy/media/x/r.pdf"))
+    assert view["resumeUrl"].startswith("/api/buddy/media/x/r.pdf?exp=") and "sig=" in view["resumeUrl"]
+    rec = ReviewerService._recording_url(object(), "/api/buddy/media/sess/recording/a.webm")
     assert c.get(rec).status_code == 200
     assert ReviewerService._recording_url(object(), "https://cdn.example/v.mp4") == "https://cdn.example/v.mp4"
 print("OK")
@@ -234,17 +234,17 @@ print("OK")
 def test_auth_on_media_and_login_end_to_end(tmp_path):
     env = {
         **os.environ,
-        "ALAN_DATABASE_URL": f"sqlite:///{tmp_path / 'alan.db'}",
-        "ALAN_DATA_DIR": str(tmp_path / "data"),
-        "ALAN_AUTH_DISABLED": "false",
+        "BUDDY_DATABASE_URL": f"sqlite:///{tmp_path / 'alan.db'}",
+        "BUDDY_DATA_DIR": str(tmp_path / "data"),
+        "BUDDY_AUTH_DISABLED": "false",
         "JWT_SECRET": "test-secret-that-is-long-enough-for-hs256",
-        "ALAN_SKIP_SEED": "1",
-        "ALAN_DISABLE_SWEEPER": "1",
-        "ALAN_DISABLE_JOB_WORKERS": "1",
-        "ALAN_LLM_BASE_URL": "http://127.0.0.1:9/v1",
+        "BUDDY_SKIP_SEED": "1",
+        "BUDDY_DISABLE_SWEEPER": "1",
+        "BUDDY_DISABLE_JOB_WORKERS": "1",
+        "BUDDY_LLM_BASE_URL": "http://127.0.0.1:9/v1",
         "PYTHONPATH": str(BACKEND),
     }
-    env.pop("ALAN_BIND_HOST", None)
+    env.pop("BUDDY_BIND_HOST", None)
     proc = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(SCRIPT)], cwd=BACKEND, env=env, capture_output=True, text=True, timeout=120
     )
@@ -252,7 +252,7 @@ def test_auth_on_media_and_login_end_to_end(tmp_path):
 
 
 def test_password_hashing():
-    from alan.security import hash_password, verify_password
+    from buddy.security import hash_password, verify_password
 
     h = hash_password("pw-123456", iterations=1000)
     assert h.startswith("pbkdf2_sha256$1000$") and verify_password("pw-123456", h)

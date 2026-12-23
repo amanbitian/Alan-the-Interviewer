@@ -1,4 +1,4 @@
-"""Parity: turnDetection.ts `resolveAlanCartesiaTurnDetection` vs turn_detection.py.
+"""Parity: turnDetection.ts `resolveBuddyCartesiaTurnDetection` vs turn_detection.py.
 
 Hundreds of generated flag values (absent / names / JSON strings / objects with
 in-range, out-of-range, string-typed, junk and unknown keys) plus custom
@@ -11,8 +11,8 @@ from __future__ import annotations
 import json
 import random
 
-from alan.services.alan.constants import ALAN_CARTESIA_TURN_PROFILES
-from alan.services.alan.turn_detection import resolve_alan_cartesia_turn_detection
+from buddy.services.buddy.constants import BUDDY_CARTESIA_TURN_PROFILES
+from buddy.services.buddy.turn_detection import resolve_buddy_cartesia_turn_detection
 from tests.parity.ts_bridge import normalize, requires_ts, ts_call_batch
 
 MODULE = "server/services/alan/turnDetection"
@@ -62,8 +62,8 @@ def _flag(rng: random.Random):
 
 
 def _fallback(rng: random.Random):
-    name = rng.choice(list(ALAN_CARTESIA_TURN_PROFILES))
-    fb = {"profile": name, "source": "code", **ALAN_CARTESIA_TURN_PROFILES[name]}
+    name = rng.choice(list(BUDDY_CARTESIA_TURN_PROFILES))
+    fb = {"profile": name, "source": "code", **BUDDY_CARTESIA_TURN_PROFILES[name]}
     if rng.random() < 0.3:
         fb["endThreshold"] = rng.choice([0.01, 0.2, 0.45])
     return fb
@@ -82,7 +82,7 @@ def _cases() -> list[list]:
         [None], [False], [""], ["   "], [{"endThreshold": 0.05}],
         [{"profile": "patient", "startThreshold": 0.8, "eagerEndThreshold": 0.3, "endThreshold": 0.05, "endTimeoutMs": 8000}],
         ["balanced"], ['{"endThreshold": 0.05}'], [{"endThreshold": "0.05"}], [{"profile": "responsive"}],
-        [dict(ALAN_CARTESIA_TURN_PROFILES["balanced"])],
+        [dict(BUDDY_CARTESIA_TURN_PROFILES["balanced"])],
         [{"endThreshold": 0.01}], [{"endThreshold": 0.8}], [{"startThreshold": 0.95}], [{"eagerEndThreshold": 0.1}],
         [{"endTimeoutMs": 20000}], [{"endTimeoutMs": 8000.5}], [{"startThreshold": 0.5, "eagerEndThreshold": 0.6}],
         [{"eagerEndThreshold": 0.3, "endThreshold": 0.3}], [{"endThresold": 0.05}], [{"profile": "very_patient"}],
@@ -103,10 +103,10 @@ def _comparable(result):
 
 
 @requires_ts
-def test_resolve_alan_cartesia_turn_detection_matches_typescript():
+def test_resolve_buddy_cartesia_turn_detection_matches_typescript():
     cases = _cases()
-    ts = ts_call_batch(MODULE, "resolveAlanCartesiaTurnDetection", cases)
+    ts = ts_call_batch(MODULE, "resolveBuddyCartesiaTurnDetection", cases)
     for args, expected in zip(cases, ts):
-        py = resolve_alan_cartesia_turn_detection(*args) if args else resolve_alan_cartesia_turn_detection(None)
+        py = resolve_buddy_cartesia_turn_detection(*args) if args else resolve_buddy_cartesia_turn_detection(None)
         assert _comparable(py) == _comparable(expected), args
     assert len(cases) > 600

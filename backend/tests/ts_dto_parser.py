@@ -1,10 +1,10 @@
-"""Static parser for the ORIGINAL TypeScript Alan routes and their joiful DTOs.
+"""Static parser for the ORIGINAL TypeScript Buddy routes and their joiful DTOs.
 
 Used by `tests/test_route_parity.py` so the expected route table and the
 request/response validation rules are always derived from the TS source
 (`/Users/.../vetting_engine`, read-only) instead of a hand-copied list.
 
-* `parse_routes()` → one `TsRoute` per `router.<method>(...)` call in the Alan
+* `parse_routes()` → one `TsRoute` per `router.<method>(...)` call in the Buddy
   router files: method, full URL (`/api` + the exported/imported `url` constant
   or the string literal), whether `auth` / `adminAuth` are in the chain, the
   `JoiRequestValidation({...})` classes, the `NewResponseBuilder(...)` class and
@@ -23,7 +23,7 @@ from typing import Optional
 
 TS_ROOT = Path(
     os.environ.get(
-        "ALAN_TS_REPO",
+        "BUDDY_TS_REPO",
         str(Path(__file__).resolve().parents[3] / "vetting_engine"),
     )
 )
@@ -327,7 +327,7 @@ def resolve_class(ctx_file: Path, name: str) -> TsClass:
 @dataclass
 class TsRoute:
     method: str
-    url: str  # '/api/alan/sessions/:sessionId/start'
+    url: str  # '/api/buddy/sessions/:sessionId/start'
     file: Path
     auth: bool
     admin_auth: bool

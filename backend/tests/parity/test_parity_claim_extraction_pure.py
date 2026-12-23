@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 from unittest import mock
 
-from alan.services.alan import claim_extraction_service as ces
+from buddy.services.buddy import claim_extraction_service as ces
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import normalize, requires_ts
 

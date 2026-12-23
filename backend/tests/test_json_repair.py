@@ -1,5 +1,5 @@
-"""Sanity checks for alan.services.alan.brain.json_repair (port of JsonRepair.ts)."""
-from alan.services.alan.brain.json_repair import (
+"""Sanity checks for buddy.services.buddy.brain.json_repair (port of JsonRepair.ts)."""
+from buddy.services.buddy.brain.json_repair import (
     coerce_confidence_deep,
     coerce_stage_type_deep,
     extract_json,

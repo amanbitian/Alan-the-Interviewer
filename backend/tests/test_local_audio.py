@@ -47,11 +47,11 @@ class _Model:
 
 @pytest.fixture
 def stt(monkeypatch):
-    from alan import config
-    from alan.services.alan.speech_to_text_service import SpeechToTextService
+    from buddy import config
+    from buddy.services.buddy.speech_to_text_service import SpeechToTextService
 
     def configure(provider: str = "auto", installed: bool = True, **env: str):
-        monkeypatch.setenv("ALAN_STT_PROVIDER", provider)
+        monkeypatch.setenv("BUDDY_STT_PROVIDER", provider)
         for key, value in env.items():
             monkeypatch.setenv(key, value)
         monkeypatch.setattr(SpeechToTextService, "is_whisper_installed", staticmethod(lambda: installed))
@@ -65,9 +65,9 @@ def stt(monkeypatch):
 
 # ── provider selection ───────────────────────────────────────────────────────
 def test_default_provider_is_auto(monkeypatch):
-    from alan.config import SpeechConfig
+    from buddy.config import SpeechConfig
 
-    for setting in ("ALAN_STT_PROVIDER", "ALAN_WHISPER_PRELOAD", "ALAN_WHISPER_COMPUTE_TYPE", "ALAN_WHISPER_DEVICE"):
+    for setting in ("BUDDY_STT_PROVIDER", "BUDDY_WHISPER_PRELOAD", "BUDDY_WHISPER_COMPUTE_TYPE", "BUDDY_WHISPER_DEVICE"):
         monkeypatch.delenv(setting, raising=False)
     cfg = SpeechConfig()
     assert cfg.stt_provider == "auto"
@@ -95,7 +95,7 @@ def test_effective_provider(stt, provider, installed, expected):
 def test_decode_audio_resamples_to_16k_mono_float():
     np = pytest.importorskip("numpy")
     pytest.importorskip("av")
-    from alan.services.alan.speech_to_text_service import WHISPER_SAMPLE_RATE, decode_audio
+    from buddy.services.buddy.speech_to_text_service import WHISPER_SAMPLE_RATE, decode_audio
 
     samples = decode_audio(_wav(seconds=0.5, rate=8000))
     assert samples.dtype == np.float32 and samples.ndim == 1
@@ -183,7 +183,7 @@ def _fake_faster_whisper(monkeypatch, *, cached: bool):
 
 def test_model_loads_from_the_local_cache_first(stt, monkeypatch):
     built = _fake_faster_whisper(monkeypatch, cached=True)
-    svc = stt("auto", ALAN_WHISPER_MODEL="small.en", ALAN_WHISPER_CPU_THREADS="6", ALAN_WHISPER_DEVICE="cpu")
+    svc = stt("auto", BUDDY_WHISPER_MODEL="small.en", BUDDY_WHISPER_CPU_THREADS="6", BUDDY_WHISPER_DEVICE="cpu")
     assert svc._get_model() is not None
     assert built == [
         {"name": "small.en", "local_files_only": True, "device": "cpu", "compute_type": "int8", "cpu_threads": 6}
@@ -228,7 +228,7 @@ def test_warm_up_loads_the_model_once_and_is_a_no_op_when_off(stt, monkeypatch):
 
 # ── speech check + timing helpers ────────────────────────────────────────────
 def test_speech_match_ratio():
-    from alan.api.alan_sessions import speech_match_ratio
+    from buddy.api.buddy_sessions import speech_match_ratio
 
     expected = "I am ready to start my interview"
     assert speech_match_ratio(expected, "I am ready to start my interview.") == 1.0
@@ -238,7 +238,7 @@ def test_speech_match_ratio():
 
 
 def test_client_timing_is_derived_from_the_browser_timestamps():
-    from alan.services.alan.local_turn_timing_service import client_timing_from_timestamps
+    from buddy.services.buddy.local_turn_timing_service import client_timing_from_timestamps
 
     out = client_timing_from_timestamps(
         {
@@ -284,18 +284,18 @@ API_SCRIPT = textwrap.dedent(
     r'''
     import base64, json, time, uuid
 
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
     from scripts.seed import DEMO_USER_ID, seed
     seed()
 
     from fastapi.testclient import TestClient
-    from alan.container import Container
-    from alan.main import app
-    from alan.models.alan import AlanInterviewTurn, AlanLocalTurnTiming
-    from alan.services.alan.claim_extraction_service import ClaimExtractionService
-    from alan.services.alan.local_turn_timing_service import record_server_timing
-    from alan.services.alan.speech_to_text_service import SpeechToTextService
+    from buddy.container import Container
+    from buddy.main import app
+    from buddy.models.buddy import BuddyInterviewTurn, BuddyLocalTurnTiming
+    from buddy.services.buddy.claim_extraction_service import ClaimExtractionService
+    from buddy.services.buddy.local_turn_timing_service import record_server_timing
+    from buddy.services.buddy.speech_to_text_service import SpeechToTextService
 
     class NoopClaims:
         def enqueue(self, session_id): pass
@@ -323,7 +323,7 @@ API_SCRIPT = textwrap.dedent(
         token = client.post("/api/local/login", json={"userId": DEMO_USER_ID}).json()["data"]["token"]
         headers = {"Authorization": f"Bearer {token}"}
         tc = client.get("/api/local/assignments", params={"userId": DEMO_USER_ID}).json()["data"][0]["trackChallengeId"]
-        r = client.post("/api/alan/sessions", json={"trackChallengeId": tc, "consentSigned": True}, headers=headers)
+        r = client.post("/api/buddy/sessions", json={"trackChallengeId": tc, "consentSigned": True}, headers=headers)
         assert r.status_code == 200, r.text
         sid = r.json()["data"]["sessionId"]
 
@@ -332,7 +332,7 @@ API_SCRIPT = textwrap.dedent(
             body = {"audio": AUDIO, "mimeType": "audio/webm;codecs=opus", "expectedText": SENTENCE}
             if client_text is not None:
                 body["clientTranscript"] = client_text
-            resp = client.post(f"/api/alan/sessions/{sid}/speech_check", json=body, headers=headers)
+            resp = client.post(f"/api/buddy/sessions/{sid}/speech_check", json=body, headers=headers)
             assert resp.status_code == 200, resp.text
             return resp.json()["data"]
 
@@ -364,26 +364,26 @@ API_SCRIPT = textwrap.dedent(
 
         # Heard, but not the sentence.
         stt.mode = "off"
-        wrong = client.post(f"/api/alan/sessions/{sid}/speech_check", headers=headers, json={
+        wrong = client.post(f"/api/buddy/sessions/{sid}/speech_check", headers=headers, json={
             "audio": AUDIO, "mimeType": "audio/webm", "expectedText": SENTENCE, "clientTranscript": "ready"}).json()["data"]
         assert wrong["usable"] is False and wrong["problem"] == "not_understood", wrong
 
         # Validation and ownership.
-        bad = client.post(f"/api/alan/sessions/{sid}/speech_check", json={"mimeType": "audio/webm"}, headers=headers)
+        bad = client.post(f"/api/buddy/sessions/{sid}/speech_check", json={"mimeType": "audio/webm"}, headers=headers)
         assert bad.status_code in (400, 422), bad.status_code
-        other = client.post(f"/api/alan/sessions/{uuid.uuid4()}/speech_check", headers=headers,
+        other = client.post(f"/api/buddy/sessions/{uuid.uuid4()}/speech_check", headers=headers,
                             json={"audio": AUDIO, "mimeType": "audio/webm"})
         assert other.status_code in (403, 404), other.status_code
 
         # ── per-reply timing ────────────────────────────────────────────────
         with db_session() as s:
-            q1 = AlanInterviewTurn(session_id=sid, sequence_num=1, role="interviewer", content_text="Q1")
-            a1 = AlanInterviewTurn(session_id=sid, sequence_num=2, role="candidate", content_text="A1",
+            q1 = BuddyInterviewTurn(session_id=sid, sequence_num=1, role="interviewer", content_text="Q1")
+            a1 = BuddyInterviewTurn(session_id=sid, sequence_num=2, role="candidate", content_text="A1",
                                    brain_processing_duration_ms=2100)
-            q2 = AlanInterviewTurn(session_id=sid, sequence_num=3, role="interviewer", content_text="Q2")
-            a2 = AlanInterviewTurn(session_id=sid, sequence_num=4, role="candidate", content_text="A2",
+            q2 = BuddyInterviewTurn(session_id=sid, sequence_num=3, role="interviewer", content_text="Q2")
+            a2 = BuddyInterviewTurn(session_id=sid, sequence_num=4, role="candidate", content_text="A2",
                                    brain_processing_duration_ms=9000)
-            q3 = AlanInterviewTurn(session_id=sid, sequence_num=5, role="interviewer", content_text="Q3")
+            q3 = BuddyInterviewTurn(session_id=sid, sequence_num=5, role="interviewer", content_text="Q3")
             s.add_all([q1, a1, q2, a2, q3])
             s.flush()
             q2_id, a1_id, q3_id, a2_id = q2.id, a1.id, q3.id, a2.id
@@ -396,7 +396,7 @@ API_SCRIPT = textwrap.dedent(
             body = {"interviewerTurnId": turn_id, "lastSpeechAt": last, "answerSubmittedAt": sent,
                     "responseReceivedAt": got, "playbackStartedAt": play, **extra}
             body = {k: v for k, v in body.items() if v is not None}  # absent, never null
-            resp = client.post(f"/api/alan/sessions/{sid}/turn_timing", json=body, headers=headers)
+            resp = client.post(f"/api/buddy/sessions/{sid}/turn_timing", json=body, headers=headers)
             assert resp.status_code == 200, resp.text
             return resp.json()["data"]["accepted"]
 
@@ -414,7 +414,7 @@ API_SCRIPT = textwrap.dedent(
         assert report(str(uuid.uuid4()), None, None, None, None) is False
 
         with db_session() as s:
-            assert s.query(AlanLocalTurnTiming).count() == 2
+            assert s.query(BuddyLocalTurnTiming).count() == 2
 
         view = client.get(f"/api/local/sessions/{sid}/audio_timing", headers=headers)
         assert view.status_code == 200, view.text
@@ -449,15 +449,15 @@ API_SCRIPT = textwrap.dedent(
 
 def test_speech_check_and_turn_timing_api(tmp_path):
     env = dict(os.environ)
-    env["ALAN_DATABASE_URL"] = f"sqlite:///{tmp_path / 'audio.db'}"
-    env["ALAN_DATA_DIR"] = str(tmp_path)
-    env["ALAN_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
-    env["ALAN_AUTH_DISABLED"] = "true"
-    env["ALAN_DISABLE_SWEEPER"] = "true"
-    env["ALAN_DISABLE_JOB_RECOVERY"] = "true"
-    env["ALAN_DISABLE_JOB_WORKERS"] = "true"
-    env["ALAN_STT_PROVIDER"] = "client"
-    env["ALAN_WHISPER_PRELOAD"] = "false"
+    env["BUDDY_DATABASE_URL"] = f"sqlite:///{tmp_path / 'audio.db'}"
+    env["BUDDY_DATA_DIR"] = str(tmp_path)
+    env["BUDDY_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
+    env["BUDDY_AUTH_DISABLED"] = "true"
+    env["BUDDY_DISABLE_SWEEPER"] = "true"
+    env["BUDDY_DISABLE_JOB_RECOVERY"] = "true"
+    env["BUDDY_DISABLE_JOB_WORKERS"] = "true"
+    env["BUDDY_STT_PROVIDER"] = "client"
+    env["BUDDY_WHISPER_PRELOAD"] = "false"
     proc = subprocess.run(
         [sys.executable, "-c", API_SCRIPT],
         cwd=str(BACKEND),
@@ -471,10 +471,10 @@ def test_speech_check_and_turn_timing_api(tmp_path):
 
 def test_start_up_preload_is_wired_and_respects_the_switch(monkeypatch):
     """`_preload_speech_to_text` asks the shared service to warm up — unless
-    ALAN_WHISPER_PRELOAD is off."""
-    from alan import config, main
-    from alan.container import Container
-    from alan.services.alan.speech_to_text_service import SpeechToTextService
+    BUDDY_WHISPER_PRELOAD is off."""
+    from buddy import config, main
+    from buddy.container import Container
+    from buddy.services.buddy.speech_to_text_service import SpeechToTextService
 
     calls = []
 
@@ -486,11 +486,11 @@ def test_start_up_preload_is_wired_and_respects_the_switch(monkeypatch):
     previous = Container._instances.get(SpeechToTextService) if hasattr(Container, "_instances") else None
     Container.set(SpeechToTextService, _Stt())
     try:
-        monkeypatch.setenv("ALAN_WHISPER_PRELOAD", "true")
+        monkeypatch.setenv("BUDDY_WHISPER_PRELOAD", "true")
         config.get_properties.cache_clear()
         main._preload_speech_to_text()
         assert calls == ["warm"]
-        monkeypatch.setenv("ALAN_WHISPER_PRELOAD", "false")
+        monkeypatch.setenv("BUDDY_WHISPER_PRELOAD", "false")
         config.get_properties.cache_clear()
         main._preload_speech_to_text()
         assert calls == ["warm"]

@@ -1,0 +1,100 @@
+SHORT Object-oriented design splits a program into small parts called objects. Each object has its own data and its own jobs.
+LIKE A restaurant. The waiter takes orders, the cook cooks, the cashier takes money. The waiter does not need to know how the oven works. They only need to know how to pass an order to the cook.
+== The basics
+A class is a plan. An object is a thing built from that plan.
+DIAG ntree | class_Car(my_car:_red*,your_car:_blue*) | | One plan, two objects
+ROWS Word | Meaning | Example
+| Class | The plan | Car
+| Object | One thing made from the plan | my_car
+| Attribute | Data of an object | my_car.color
+| Method | Something it can do | my_car.start()
+| Constructor | Runs when an object is made | __init__
+CODE
+class Account:
+    def __init__(self, owner):
+        self.owner = owner
+        self._balance = 0               # _ means: please do not touch
+
+    def deposit(self, amount):
+        if amount <= 0:
+            raise ValueError("amount must be positive")
+        self._balance += amount
+        return self._balance
+
+def demo():
+    a = Account("Ana")
+    a.deposit(50)
+    return a.deposit(20)
+END
+RUN demo() == 70
+`self` is the object itself. In `a.deposit(50)`, self is `a`.
+== The four big ideas
+ROWS Idea | In plain words | Example
+| Encapsulation | Hide the data, offer methods | Change the balance only with deposit()
+| Abstraction | Show what it does, hide how | pay() works the same for card and cash
+| Inheritance | A special kind of something | A SavingsAccount is an Account
+| Polymorphism | Same call, different behaviour | shape.area() for circles and squares
+CODE
+class Square:
+    def __init__(self, side):
+        self.side = side
+    def area(self):
+        return self.side ** 2
+
+class Rectangle:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+    def area(self):
+        return self.w * self.h
+
+def total_area(shapes):
+    return sum(s.area() for s in shapes)    # no "if it is a square ..."
+END
+RUN total_area([Square(2), Rectangle(2, 3)]) == 10
+You can add a Triangle later and `total_area` stays as it is. That is the point of polymorphism.
+== "Is a" or "has a"?
+DIAG graph | Dog>Animal:is_a Car>Engine:has_an | pos=Dog:0:0,Animal:1.8:0,Car:0:1.1,Engine:1.8:1.1; hi=Animal,Engine | Is a: inheritance. Has a: keep the other object as an attribute
+TIP If you are not sure, use "has a". It is easier to change later.
+== SOLID in plain words
+ROWS Letter | Rule | In plain words
+| S | Single responsibility | One class, one job
+| O | Open / closed | Add new code instead of changing old code
+| L | Liskov substitution | A child class must work wherever the parent works
+| I | Interface segregation | Do not force a class to have methods it does not need
+| D | Dependency inversion | Depend on "something that can pay", not on "Visa"
+== How to answer a design question
+DIAG flow | ask questions > find the things > find the jobs > write the main flow > discuss changes | | Five steps, about 35 minutes
+Example: design a parking lot.
++ Ask: how many floors? Which vehicles? Do people pay?
++ Things (nouns): ParkingLot, Spot, Vehicle, Ticket.
++ Jobs (verbs): park, leave, calculate the price.
++ Main flow: find a free spot, give a ticket, free the spot when leaving.
++ Changes: electric cars, different prices, two entrances at once.
+DIAG graph | ParkingLot>Spot:has_many ParkingLot>Ticket:gives Spot>Vehicle:holds | pos=ParkingLot:0:0,Spot:2.4:0,Ticket:0:1.2,Vehicle:2.4:1.2; hi=ParkingLot | Draw this first, then write code
+CODE
+class ParkingLot:
+    def __init__(self, spots):
+        self.free = list(range(spots))
+        self.parked = {}                # plate -> spot
+
+    def park(self, plate):
+        if not self.free:
+            return None                 # full
+        spot = self.free.pop(0)
+        self.parked[plate] = spot
+        return spot
+
+    def leave(self, plate):
+        self.free.append(self.parked.pop(plate))
+END
+RUN ops(ParkingLot(1), ("park", "A1"), ("park", "B2"), ("leave", "A1"), ("park", "B2")) == [0, None, None, 0]
+== Patterns: solutions with a name
+ROWS Pattern | Use it when | Example
+| Strategy | One job can be done in several ways | Price rules, ways to pay
+| State | Behaviour depends on the current state | Vending machine, lift
+| Observer | Many want to know when something changes | Notifications
+| Factory | Creating the right object needs a decision | make_vehicle("bike")
+| Singleton | There must be only one | Settings, one log file
+| Command | Actions must be undone | Undo in an editor
+DIAG graph | coin>paid:insert paid>item:choose item>coin:done | pos=coin:0:0,paid:2:0,item:1:1.2; hi=coin | State: a vending machine moves from state to state
+WARN Do not force patterns into your answer. Name one only if it solves a problem you just described.

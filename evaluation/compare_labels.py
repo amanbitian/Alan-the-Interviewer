@@ -1,9 +1,9 @@
-"""Compare Alan's assessments with independent human labels.
+"""Compare Buddy's assessments with independent human labels.
 
   python evaluation/compare_labels.py --run data/eval-x --db data/eval-x/alan.db --labels labels.jsonl [--map map.json]
 
 labels.jsonl: one JSON object per line, written by human reviewers who did NOT
-see Alan's output. `interview` is the scenario id (run_live.py) or the Alan
+see Buddy's output. `interview` is the scenario id (run_live.py) or the Buddy
 session id.
 
   {"interview": "...", "level": "answer", "turn": 12, "label": "good"}
@@ -49,8 +49,8 @@ def kappa(pairs):
     return round((agree - expected) / (1 - expected), 3) if expected < 1 else 1.0
 
 
-def alan_labels(run: Path, db: sqlite3.Connection | None) -> dict:
-    """{(interview, level, key): label} for everything Alan decided."""
+def buddy_labels(run: Path, db: sqlite3.Connection | None) -> dict:
+    """{(interview, level, key): label} for everything Buddy decided."""
     out = {}
     for path in run.glob("*-results.json"):
         r = json.loads(path.read_text(encoding="utf-8"))
@@ -99,7 +99,7 @@ def main():
     run = Path(args.run)
     db = sqlite3.connect(f"file:{Path(args.db).as_posix()}?mode=ro", uri=True) if args.db else None
     mapping = json.loads(Path(args.map).read_text(encoding="utf-8")) if args.map else {}
-    alan = alan_labels(run, db)
+    buddy = buddy_labels(run, db)
     pairs = defaultdict(list)
     missing = Counter()
     for line in Path(args.labels).read_text(encoding="utf-8").splitlines():
@@ -109,18 +109,18 @@ def main():
         level = h["level"]
         key = str(h.get("turn") if level == "answer" else h.get("name", ""))
         human = mapping.get(h["label"], h["label"]).lower()
-        mine = alan.get((h["interview"], level, key))
+        mine = buddy.get((h["interview"], level, key))
         if mine is None:
             missing[level] += 1
             continue
         pairs[level].append((human, mine))
     result = {}
     for level, ps in sorted(pairs.items()):
-        confusion = Counter(f"human={a} | alan={b}" for a, b in ps)
+        confusion = Counter(f"human={a} | buddy={b}" for a, b in ps)
         result[level] = {"n": len(ps), "agreement": round(sum(a == b for a, b in ps) / len(ps), 3), "kappa": kappa(ps),
-                         "notFoundInAlan": missing[level], "confusion": dict(confusion.most_common())}
+                         "notFoundInBuddy": missing[level], "confusion": dict(confusion.most_common())}
         print(f"\n{level}: n={len(ps)} agreement={result[level]['agreement']:.1%} kappa={result[level]['kappa']} "
-              f"(not found in Alan's output: {missing[level]})")
+              f"(not found in Buddy's output: {missing[level]})")
         for k, v in confusion.most_common():
             print(f"   {v:4}  {k}")
     (run / "label-comparison.json").write_text(json.dumps(result, indent=1), encoding="utf-8")

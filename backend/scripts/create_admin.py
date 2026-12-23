@@ -9,10 +9,10 @@ Usage (from `backend/`):
 * Stores a PBKDF2 password hash in `alan_local_credentials`.
 * `--candidate` creates a non-admin login instead (a candidate who signs in
   to take an interview).
-* Without `--password` the password is read from `ALAN_ADMIN_PASSWORD`, else
+* Without `--password` the password is read from `BUDDY_ADMIN_PASSWORD`, else
   prompted for (twice).
 
-Then set `ALAN_AUTH_DISABLED=false` (and a strong `JWT_SECRET`) and sign in
+Then set `BUDDY_AUTH_DISABLED=false` (and a strong `JWT_SECRET`) and sign in
 with `POST /api/local/login {"email": ..., "password": ...}`.
 """
 from __future__ import annotations
@@ -35,10 +35,10 @@ def create_login(email: str, password: str, *, admin: bool = True, full_name: Op
     """Upsert the user + credential. Returns the user id."""
     from sqlalchemy import select
 
-    from alan.db import db_session, init_db
-    from alan.models.alan import AlanLocalCredential
-    from alan.models.platform import AdminUserV4, UserListV4
-    from alan.security import hash_password
+    from buddy.db import db_session, init_db
+    from buddy.models.buddy import BuddyLocalCredential
+    from buddy.models.platform import AdminUserV4, UserListV4
+    from buddy.security import hash_password
 
     email = email.strip()
     if not email or "@" not in email:
@@ -56,9 +56,9 @@ def create_login(email: str, password: str, *, admin: bool = True, full_name: Op
             user.full_name = full_name
         if admin and s.get(AdminUserV4, user.id) is None:
             s.add(AdminUserV4(id=user.id))
-        cred = s.get(AlanLocalCredential, user.id)
+        cred = s.get(BuddyLocalCredential, user.id)
         if cred is None:
-            cred = AlanLocalCredential(user_id=user.id, password_hash="", is_admin=0)
+            cred = BuddyLocalCredential(user_id=user.id, password_hash="", is_admin=0)
             s.add(cred)
         cred.password_hash = hash_password(password)
         cred.is_admin = 1 if admin else 0
@@ -68,7 +68,7 @@ def create_login(email: str, password: str, *, admin: bool = True, full_name: Op
 def _read_password(arg: Optional[str]) -> str:
     if arg:
         return arg
-    env = os.environ.get("ALAN_ADMIN_PASSWORD")
+    env = os.environ.get("BUDDY_ADMIN_PASSWORD")
     if env:
         return env
     first = getpass.getpass("Password: ")
@@ -78,7 +78,7 @@ def _read_password(arg: Optional[str]) -> str:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Create a local Alan login (admin by default).")
+    parser = argparse.ArgumentParser(description="Create a local Buddy login (admin by default).")
     parser.add_argument("email")
     parser.add_argument("--password", default=None)
     parser.add_argument("--name", default=None, help="full name")
@@ -93,10 +93,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 2
     role = "candidate" if args.candidate else "admin"
     print(f"{role} login ready: {args.email} (userId {user_id})")
-    from alan.config import get_properties
+    from buddy.config import get_properties
 
     if get_properties().auth_disabled:
-        print("note: ALAN_AUTH_DISABLED=true — set it to false for the password login to be required.")
+        print("note: BUDDY_AUTH_DISABLED=true — set it to false for the password login to be required.")
     return 0
 
 

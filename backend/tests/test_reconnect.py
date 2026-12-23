@@ -1,4 +1,4 @@
-"""Safe reconnect: a closed or reloaded page pauses the interview (services/alan/reconnect.py)."""
+"""Safe reconnect: a closed or reloaded page pauses the interview (services/buddy/reconnect.py)."""
 from __future__ import annotations
 
 from datetime import timedelta
@@ -9,20 +9,20 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
-from alan import db
-from alan.api.auth import generate_token
-from alan.container import Container
-from alan.db import db_session
-from alan.main import app
-from alan.models.alan import AlanInterviewSession, AlanInterviewState, AlanInterviewTurn, AlanProfileSnapshot
-from alan.models.alan.alan_audit_log import AlanAuditLog
-from alan.services.alan import reconnect
-from alan.services.alan.mock_interview import MOCK_INTERVIEW_TYPE
-from alan.services.alan.orchestrator_service import OrchestratorService
-from alan.tech import policy
-from alan.tech.constants import ALAN_TECH_INTERVIEW_TYPE
-from alan.tech.state import new_state, now_ms, skip_time
-from alan.timeutil import utc_now
+from buddy import db
+from buddy.api.auth import generate_token
+from buddy.container import Container
+from buddy.db import db_session
+from buddy.main import app
+from buddy.models.buddy import BuddyInterviewSession, BuddyInterviewState, BuddyInterviewTurn, BuddyProfileSnapshot
+from buddy.models.buddy.buddy_audit_log import BuddyAuditLog
+from buddy.services.buddy import reconnect
+from buddy.services.buddy.mock_interview import MOCK_INTERVIEW_TYPE
+from buddy.services.buddy.orchestrator_service import OrchestratorService
+from buddy.tech import policy
+from buddy.tech.constants import BUDDY_TECH_INTERVIEW_TYPE
+from buddy.tech.state import new_state, now_ms, skip_time
+from buddy.timeutil import utc_now
 
 USER = 41
 
@@ -33,7 +33,7 @@ def clock(tmp_path, monkeypatch, improved_mode):
     engine = create_engine(f"sqlite:///{tmp_path / 'reconnect.db'}")
     monkeypatch.setattr(db, "engine", engine)
     monkeypatch.setattr(db, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False, autoflush=False))
-    monkeypatch.delenv("ALAN_RECONNECT_GRACE_SECONDS", raising=False)
+    monkeypatch.delenv("BUDDY_RECONNECT_GRACE_SECONDS", raising=False)
     db.init_db()
 
     class Clock:
@@ -50,30 +50,30 @@ def clock(tmp_path, monkeypatch, improved_mode):
 def make_session(clock, *, status="in_progress", prompt_id="brain_s1_primary", tech_state=None, **kw) -> str:
     sid = str(uuid4())
     with db_session() as s:
-        snap = AlanProfileSnapshot(user_id=USER, source_types=[], raw_profile={}, checksum=uuid4().hex)
+        snap = BuddyProfileSnapshot(user_id=USER, source_types=[], raw_profile={}, checksum=uuid4().hex)
         s.add(snap)
         s.flush()
-        s.add(AlanInterviewSession(**{
+        s.add(BuddyInterviewSession(**{
             "id": sid, "user_id": USER, "profile_snapshot_id": snap.id, "submit_id": 1, "track_challenge_id": 7,
             "status": status, "started_at": clock.now - timedelta(minutes=10), **kw,
         }))
         s.flush()
-        s.add(AlanInterviewState(session_id=sid, followup_per_stage={}, denied_targets=[], concerns=[], tech_state=tech_state))
-        s.add(AlanInterviewTurn(
+        s.add(BuddyInterviewState(session_id=sid, followup_per_stage={}, denied_targets=[], concerns=[], tech_state=tech_state))
+        s.add(BuddyInterviewTurn(
             session_id=sid, sequence_num=1, role="interviewer", prompt_id=prompt_id,
             content_text="Tell me about the cache.", created_at=clock.now - timedelta(seconds=30),
         ))
     return sid
 
 
-def load(sid: str) -> AlanInterviewSession:
+def load(sid: str) -> BuddyInterviewSession:
     with db_session() as s:
-        return s.get(AlanInterviewSession, sid)
+        return s.get(BuddyInterviewSession, sid)
 
 
 def audits(sid: str) -> dict[str, dict]:
     with db_session() as s:
-        return {r.action: r.payload for r in s.scalars(select(AlanAuditLog).where(AlanAuditLog.session_id == sid))}
+        return {r.action: r.payload for r in s.scalars(select(BuddyAuditLog).where(BuddyAuditLog.session_id == sid))}
 
 
 def leave(sid: str, **kw) -> dict:
@@ -174,9 +174,9 @@ def test_leave_button_sign_off_and_mock_are_not_paused(clock, monkeypatch):
     assert reconnect.pause(load(mock)) is False
 
 
-@pytest.mark.parametrize("off", [{"ALAN_RECONNECT_GRACE_SECONDS": "0"}, {"ALAN_FIDELITY_MODE": "production"}])
+@pytest.mark.parametrize("off", [{"BUDDY_RECONNECT_GRACE_SECONDS": "0"}, {"BUDDY_FIDELITY_MODE": "production"}])
 def test_switched_off_abandons_as_before(clock, monkeypatch, off):
-    from alan import config
+    from buddy import config
 
     for key, value in off.items():
         monkeypatch.setenv(key, value)
@@ -190,12 +190,12 @@ def test_technical_sections_do_not_run_while_away(clock):
     t = now_ms() - 20 * 60_000
     ts = new_state(t)
     ts["sections"] = {"c1": {"approachAt": t, "hints": [{"level": 1, "at": t}]}}
-    sid = make_session(clock, interview_type=ALAN_TECH_INTERVIEW_TYPE, tech_state=ts)
+    sid = make_session(clock, interview_type=BUDDY_TECH_INTERVIEW_TYPE, tech_state=ts)
     leave(sid, reason="disconnected")
     clock.forward(240)
     reconnect.resume(load(sid))
     with db_session() as s:
-        after = s.scalars(select(AlanInterviewState).where(AlanInterviewState.session_id == sid)).first().tech_state
+        after = s.scalars(select(BuddyInterviewState).where(BuddyInterviewState.session_id == sid)).first().tech_state
     moved = t + 240_000
     assert after["interviewStartedAt"] == after["sectionStartedAt"] == moved
     assert after["sections"]["c1"]["approachAt"] == after["sections"]["c1"]["hints"][0]["at"] == moved
@@ -209,7 +209,7 @@ def test_a_turn_finished_after_the_disconnect_is_not_moved_into_the_future():
 
 
 def test_time_limit_ignores_time_away(clock):
-    from alan.services.alan.brain.interview_time import over_time
+    from buddy.services.buddy.brain.interview_time import over_time
 
     plan = {"interviewTuning": {"minutes": 15}}
     start = utc_now() - timedelta(minutes=16)
@@ -222,7 +222,7 @@ def test_routes(clock):
     sid = make_session(clock)
     client = TestClient(app)
     headers = {"Authorization": f"Bearer {generate_token(USER, False)}"}
-    url = f"/api/alan/sessions/{sid}"
+    url = f"/api/buddy/sessions/{sid}"
     assert client.post(f"{url}/leave", headers=headers, json={"reason": "nonsense"}).status_code == 400
     out = client.post(f"{url}/leave", headers=headers, json={"reason": "disconnected"})
     assert out.status_code == 200 and out.json()["data"]["paused"] is True

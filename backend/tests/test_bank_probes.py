@@ -11,7 +11,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from alan.services.alan.brain import bank_probes as bp
+from buddy.services.buddy.brain import bank_probes as bp
 
 Q = ("Group A had 100 new accounts and 58 activated. Group B had 300 and 204 activated. What are the two rates and the "
      "difference in points? What would you check before crediting the new process?")
@@ -19,10 +19,10 @@ Q = ("Group A had 100 new accounts and 58 activated. Group B had 300 and 204 act
 
 @pytest.fixture
 def improved(monkeypatch, tmp_path):
-    from alan import config
+    from buddy import config
 
-    monkeypatch.setenv("ALAN_FIDELITY_MODE", "improved")
-    monkeypatch.setenv("ALAN_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("BUDDY_FIDELITY_MODE", "improved")
+    monkeypatch.setenv("BUDDY_DATA_DIR", str(tmp_path))
     config.get_properties.cache_clear()
     bp._memory.clear()
     yield tmp_path
@@ -122,7 +122,7 @@ def test_pick_skips_what_was_asked_and_falls_back(improved, monkeypatch):
     assert bp.pick_probe(Brain(no), question=Q, answer="58.", asked=[f"Right. {GOOD}"]) == POINTS[1]["probe"]
     assert bp.pick_probe(Brain(RuntimeError("slow")), question=Q, answer="58.") is None
     assert bp.pick_probe(Brain("not json"), question=Q, answer="58.") is None
-    monkeypatch.setenv("ALAN_PREPARED_FOLLOWUPS", "false")
+    monkeypatch.setenv("BUDDY_PREPARED_FOLLOWUPS", "false")
     assert bp.pick_probe(Brain(), question=Q, answer="58.") is None
 
 
@@ -131,7 +131,7 @@ CHECKED = {"different": True, "answerable": True, "realistic": True, "hints": Fa
 
 
 def test_what_if_is_written_checked_stored_and_picked(improved, monkeypatch):
-    from alan.services.alan.brain import what_if as wi
+    from buddy.services.buddy.brain import what_if as wi
 
     wi._memory.clear()
     drafts = [{"question": "What if your plan failed within the first week?"},  # assumes what they said
@@ -148,14 +148,14 @@ def test_what_if_is_written_checked_stored_and_picked(improved, monkeypatch):
     assert wi.pick(Q, "I would compare the mix.", asked=[f"Right. {WHAT_IF}"]) is None
     assert wi.pick(Q, "If the board needs it within the hour, I would say what we know.") is None  # already said
     own = lambda text: {"question_bank": [{"question": Q, "whatIf": text}]}  # noqa: E731
-    assert wi.pick(Q, "The mix.", alan_config=own("What if it was one customer?")) == "What if it was one customer?"
-    assert wi.pick(Q, "The mix.", alan_config=own("")) is None  # the recruiter wants none here
-    monkeypatch.setenv("ALAN_STRONG_FOLLOWUPS", "false")
+    assert wi.pick(Q, "The mix.", buddy_config=own("What if it was one customer?")) == "What if it was one customer?"
+    assert wi.pick(Q, "The mix.", buddy_config=own("")) is None  # the recruiter wants none here
+    monkeypatch.setenv("BUDDY_STRONG_FOLLOWUPS", "false")
     assert wi.pick(Q, "The mix.") is None
 
 
 def test_what_ifs_are_few_and_spread_out():
-    from alan.services.alan.brain.what_if import due
+    from buddy.services.buddy.brain.what_if import due
 
     def asked_at(total, good):
         out = []
@@ -170,8 +170,8 @@ def test_what_ifs_are_few_and_spread_out():
 
 
 def test_what_if_answers_are_reported_but_never_scored():
-    from alan.services.alan.brain.question_bank import stage_scores
-    from alan.services.alan.domain_scoring_pipeline import DomainScoringPipeline
+    from buddy.services.buddy.brain.question_bank import stage_scores
+    from buddy.services.buddy.domain_scoring_pipeline import DomainScoringPipeline
 
     plan = {"stages": [{"stageId": "bank0", "primaryQuestion": Q}, {"stageId": "bank1", "primaryQuestion": "Next case?"}]}
     turns, evals = [], []
@@ -188,7 +188,7 @@ def test_what_if_answers_are_reported_but_never_scored():
     say(4, "What if it was one customer?", "bank1", 5, None)
     answers = DomainScoringPipeline._bank_answers(None, plan, turns, evals)
     assert [a["whatIf"] for a in answers] == [False, True, False, True]
-    from alan.services.alan.brain.what_if import results
+    from buddy.services.buddy.brain.what_if import results
 
     brain = Brain({"handled": "no"}, {"handled": "yes"})
     assert [(w["question"], w["handled"]) for w in results(brain, answers)] == [
@@ -205,11 +205,11 @@ E2E = textwrap.dedent(
     r'''
     import json, os, time
     OWN = os.environ.get("TEST_OWN_PROBE")
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
     from scripts.seed import DEMO_DOMAIN_CHALLENGE_NAME, DEMO_USER_ID, seed
     seed()
-    from alan.services.alan.brain import brain_llm_client as blc
+    from buddy.services.buddy.brain import brain_llm_client as blc
 
     Q1 = "A report shows sales up but refunds doubled. What would you tell the sales lead?"
     Q2 = "Two warehouses disagree on stock for one item. What would you do before the next order?"
@@ -250,10 +250,10 @@ E2E = textwrap.dedent(
     blc.BrainLlmClient.call = fake_call
     from fastapi.testclient import TestClient
     from sqlalchemy import select
-    from alan.main import app
-    from alan.models.alan import AlanInterviewPlan
-    from alan.services.alan.brain import bank_probes as bp
-    from alan.services.alan.brain.speculative_judge import speculative_judges
+    from buddy.main import app
+    from buddy.models.buddy import BuddyInterviewPlan
+    from buddy.services.buddy.brain import bank_probes as bp
+    from buddy.services.buddy.brain.speculative_judge import speculative_judges
 
     with TestClient(app) as client:
         admin = {"Authorization": "Bearer " + client.post("/api/local/login", json={"userId": 1, "admin": True}).json()["data"]["token"]}
@@ -272,14 +272,14 @@ E2E = textwrap.dedent(
         prepared_on_save = calls.count("bank_probes")
         tc = next(a["trackChallengeId"] for a in client.get("/api/local/assignments", params={"userId": DEMO_USER_ID}).json()["data"]
                   if a["challengeId"] == ch["challengeId"])
-        sid = client.post("/api/alan/sessions", json={"trackChallengeId": tc, "consentSigned": True}, headers=H).json()["data"]["sessionId"]
-        base = f"/api/alan/sessions/{sid}"
+        sid = client.post("/api/buddy/sessions", json={"trackChallengeId": tc, "consentSigned": True}, headers=H).json()["data"]["sessionId"]
+        base = f"/api/buddy/sessions/{sid}"
         client.post(f"{base}/consent", json={"recordingConsent": True}, headers=H)
         client.post(f"{base}/device-check", json={"cameraAvailable": True, "microphoneAvailable": True, "screenShareAvailable": True}, headers=H)
         plan, end = None, time.time() + 60
         while plan is None and time.time() < end:
             with db_session() as s:
-                row = s.scalars(select(AlanInterviewPlan).where(AlanInterviewPlan.session_id == sid)).first()
+                row = s.scalars(select(BuddyInterviewPlan).where(BuddyInterviewPlan.session_id == sid)).first()
                 plan = row.plan_json if row else None
             time.sleep(0.1)
         r = client.post(f"{base}/start", headers=H)
@@ -290,15 +290,15 @@ E2E = textwrap.dedent(
                    ]
         if GOOD:
             answers[2] = "Then I would wait until somebody has counted the shelves for me."
-        spec_on = os.environ.get("ALAN_LLM_SPECULATIVE_JUDGE") == "true"
+        spec_on = os.environ.get("BUDDY_LLM_SPECULATIVE_JUDGE") == "true"
         turn_ms = []
         for a in answers:
             if spec_on:
-                from alan.container import Container
-                from alan.models.alan import AlanInterviewSession
-                from alan.services.alan.orchestrator_service import OrchestratorService
+                from buddy.container import Container
+                from buddy.models.buddy import BuddyInterviewSession
+                from buddy.services.buddy.orchestrator_service import OrchestratorService
                 with db_session() as s:
-                    sess = s.get(AlanInterviewSession, sid)
+                    sess = s.get(BuddyInterviewSession, sid)
                     s.expunge(sess)
                 heard = a.replace(".", ", really.") if os.environ.get("TEST_SPEC_WRONG") else a
                 Container.get(OrchestratorService).speculate_judge(sess, heard)
@@ -323,9 +323,9 @@ E2E = textwrap.dedent(
 
 def _interview(tmp_path, **extra):
     tmp_path.mkdir(exist_ok=True)
-    env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{(tmp_path / 'e2e.db').as_posix()}", "ALAN_DATA_DIR": str(tmp_path),
-           "ALAN_FIDELITY_MODE": "improved", "ALAN_LLM_RUNTIME": "default", "ALAN_LLM_WARM_UP": "false",
-           "ALAN_VOICE_STORE_DIR": str(tmp_path / "voices"), "ALAN_VOICE_IMPORT_LEGACY": "false", "PYTHONUTF8": "1", **extra}
+    env = {**os.environ, "BUDDY_DATABASE_URL": f"sqlite:///{(tmp_path / 'e2e.db').as_posix()}", "BUDDY_DATA_DIR": str(tmp_path),
+           "BUDDY_FIDELITY_MODE": "improved", "BUDDY_LLM_RUNTIME": "default", "BUDDY_LLM_WARM_UP": "false",
+           "BUDDY_VOICE_STORE_DIR": str(tmp_path / "voices"), "BUDDY_VOICE_IMPORT_LEGACY": "false", "PYTHONUTF8": "1", **extra}
     out = subprocess.run([sys.executable, "-c", E2E], cwd=Path(__file__).resolve().parents[1], env=env,
                          capture_output=True, text=True, encoding="utf-8", timeout=180)
     line = next((x for x in out.stdout.splitlines() if x.startswith("BANK_E2E")), None)
@@ -344,19 +344,19 @@ def test_prepared_follow_up_is_asked_in_the_interview(tmp_path):
 
 
 def test_the_pick_started_beside_the_judge_asks_the_same_follow_ups(tmp_path):
-    # ALAN_LLM_SPECULATIVE_PROBE_PICK starts the pick while the judge is still
-    # working. What Alan says must not change; only when the call is made does.
+    # BUDDY_LLM_SPECULATIVE_PROBE_PICK starts the pick while the judge is still
+    # working. What Buddy says must not change; only when the call is made does.
     base = _interview(tmp_path / "base")
-    fast = _interview(tmp_path / "fast", ALAN_LLM_SPECULATIVE_PROBE_PICK="true")
+    fast = _interview(tmp_path / "fast", BUDDY_LLM_SPECULATIVE_PROBE_PICK="true")
     assert fast["said"] == base["said"]
     assert "dynamic_followup" not in fast["calls"] and not fast["leak"]
     # It may pick for an answer that needed no follow-up, never for fewer.
     assert fast["calls"].count("bank_probe_pick") >= base["calls"].count("bank_probe_pick") > 0
 
 
-def test_a_speculative_judge_changes_nothing_Alan_says_and_replaces_the_real_calls(tmp_path):
+def test_a_speculative_judge_changes_nothing_Buddy_says_and_replaces_the_real_calls(tmp_path):
     base = _interview(tmp_path / "base")
-    spec = _interview(tmp_path / "spec", ALAN_LLM_SPECULATIVE_JUDGE="true")
+    spec = _interview(tmp_path / "spec", BUDDY_LLM_SPECULATIVE_JUDGE="true")
     assert spec["said"] == base["said"] and not spec["leak"]
     assert spec["spec"]["hit"] == 3 and spec["spec"]["miss"] == 0
     # Each used run stood in for the turn's own judge call (and its pick): no extras.
@@ -366,7 +366,7 @@ def test_a_speculative_judge_changes_nothing_Alan_says_and_replaces_the_real_cal
 
 def test_a_speculative_judge_on_other_text_is_not_used(tmp_path):
     base = _interview(tmp_path / "base")
-    wrong = _interview(tmp_path / "wrong", ALAN_LLM_SPECULATIVE_JUDGE="true", TEST_SPEC_WRONG="1")
+    wrong = _interview(tmp_path / "wrong", BUDDY_LLM_SPECULATIVE_JUDGE="true", TEST_SPEC_WRONG="1")
     assert wrong["said"] == base["said"]
     assert wrong["spec"]["hit"] == 0 and wrong["spec"]["miss"] == 3
     assert wrong["calls"].count("m4_domain") == base["calls"].count("m4_domain") + 3  # wasted, never used
@@ -374,7 +374,7 @@ def test_a_speculative_judge_on_other_text_is_not_used(tmp_path):
 
 def test_a_recruiters_own_follow_up_is_unchanged_by_the_early_pick(tmp_path):
     own = "What did you drop last time, and why?"
-    result = _interview(tmp_path, TEST_OWN_PROBE=own, ALAN_LLM_SPECULATIVE_PROBE_PICK="true")
+    result = _interview(tmp_path, TEST_OWN_PROBE=own, BUDDY_LLM_SPECULATIVE_PROBE_PICK="true")
     assert own in result["said"][2] and "dynamic_followup" not in result["calls"]
 
 
@@ -390,7 +390,7 @@ def test_a_good_answer_is_tested_once_with_the_what_if(tmp_path):
     assert "head office refused" in result["said"][2]
     assert "Two warehouses" in result["said"][3]  # a weak answer to it gets no further follow-up
     assert not {"dynamic_followup", "bank_probe_pick"} & set(result["calls"]) and not result["leak"]
-    off = _interview(tmp_path / "off", TEST_GOOD="1", ALAN_STRONG_FOLLOWUPS="false")
+    off = _interview(tmp_path / "off", TEST_GOOD="1", BUDDY_STRONG_FOLLOWUPS="false")
     assert "Two warehouses" in off["said"][2] and "bank_what_if" not in off["calls"]
 
 
@@ -419,7 +419,7 @@ def _until_done(review, *args):
 
 
 def test_review_writes_the_questions_and_points_then_reads_them(improved, monkeypatch):
-    from alan.services.alan.brain import plan_cache, plan_generator, question_review
+    from buddy.services.buddy.brain import plan_cache, plan_generator, question_review
 
     monkeypatch.setattr(plan_cache, "model_identity", lambda: ["test-model"])
     question_review._jobs.clear()
@@ -459,7 +459,7 @@ def test_review_writes_the_questions_and_points_then_reads_them(improved, monkey
 
 
 def test_review_says_when_it_cannot_help_or_failed(improved, monkeypatch):
-    from alan.services.alan.brain import plan_cache, plan_generator, question_review
+    from buddy.services.buddy.brain import plan_cache, plan_generator, question_review
 
     monkeypatch.setattr(plan_cache, "model_identity", lambda: ["test-model"])
     question_review._jobs.clear()

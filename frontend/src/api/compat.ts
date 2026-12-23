@@ -1,7 +1,7 @@
 /**
  * Orval-compatible hooks for the ported admin components.
  *
- * The original admin components (AlanReviewer, AlanMonitoring, AlanAiPrompts)
+ * The original admin components (BuddyReviewer, BuddyMonitoring, BuddyAiPrompts)
  * consumed Orval-generated react-query hooks from `client/core/vetting.ts`,
  * whose data is the raw `{success, data}` envelope (axios `customInstance`
  * returned `response.data`). To keep the ported component code as close to
@@ -50,56 +50,56 @@ const getHook =
 
 // ─── Reviewer ───────────────────────────────────────────────────────────────
 
-export const useGetApiAlanReviewSessions = (
-  params?: T.ListAlanReviewerSessionsQuery,
+export const useGetApiBuddyReviewSessions = (
+  params?: T.ListBuddyReviewerSessionsQuery,
   options?: QOpts
 ) =>
-  useQuery<Envelope<T.ListAlanReviewerSessionsResponse>>({
-    queryKey: ['/api/alan/review/sessions', ...(params ? [params] : [])],
-    queryFn: () => customInstance({ url: '/api/alan/review/sessions', method: 'get', params }),
+  useQuery<Envelope<T.ListBuddyReviewerSessionsResponse>>({
+    queryKey: ['/api/buddy/review/sessions', ...(params ? [params] : [])],
+    queryFn: () => customInstance({ url: '/api/buddy/review/sessions', method: 'get', params }),
     // No keepPreviousData: the Orval hook never set it, so a page/filter change shows the table's loading state like the hosted admin.
     ...(options?.query ?? {}),
   });
 
-export const useGetApiAlanReviewSessionIdProfilesnapshot = getHook(
-  (sessionId: string) => `/api/alan/review/${sessionId}/profile_snapshot`
+export const useGetApiBuddyReviewSessionIdProfilesnapshot = getHook(
+  (sessionId: string) => `/api/buddy/review/${sessionId}/profile_snapshot`
 );
-export const useGetApiAlanReviewSessionsSessionIdReport = getHook(
-  (sessionId: string) => `/api/alan/review/sessions/${sessionId}/report`
+export const useGetApiBuddyReviewSessionsSessionIdReport = getHook(
+  (sessionId: string) => `/api/buddy/review/sessions/${sessionId}/report`
 );
-export const useGetApiAlanReviewSessionsSessionIdTranscript = getHook(
-  (sessionId: string) => `/api/alan/review/sessions/${sessionId}/transcript`
+export const useGetApiBuddyReviewSessionsSessionIdTranscript = getHook(
+  (sessionId: string) => `/api/buddy/review/sessions/${sessionId}/transcript`
 );
-export const useGetApiAlanReviewSessionsSessionIdSummary = getHook(
-  (sessionId: string) => `/api/alan/review/sessions/${sessionId}/summary`
+export const useGetApiBuddyReviewSessionsSessionIdSummary = getHook(
+  (sessionId: string) => `/api/buddy/review/sessions/${sessionId}/summary`
 );
-export const useGetApiAlanReviewSessionsSessionIdDispositions = getHook(
-  (sessionId: string) => `/api/alan/review/sessions/${sessionId}/dispositions`
+export const useGetApiBuddyReviewSessionsSessionIdDispositions = getHook(
+  (sessionId: string) => `/api/buddy/review/sessions/${sessionId}/dispositions`
 );
-export const useGetApiAlanReviewSessionIdCost = getHook(
-  (sessionId: string) => `/api/alan/review/${sessionId}/cost`
+export const useGetApiBuddyReviewSessionIdCost = getHook(
+  (sessionId: string) => `/api/buddy/review/${sessionId}/cost`
 );
-export const useGetApiAlanReviewSessionsSessionIdFacesnapshots = getHook(
-  (sessionId: string) => `/api/alan/review/sessions/${sessionId}/face_snapshots`
+export const useGetApiBuddyReviewSessionsSessionIdFacesnapshots = getHook(
+  (sessionId: string) => `/api/buddy/review/sessions/${sessionId}/face_snapshots`
 );
 
-export const usePostApiAlanReviewSessionsSessionIdDispositions = (
-  options?: MOpts<{ sessionId: string; data: T.CreateAlanDispositionBody }>
+export const usePostApiBuddyReviewSessionsSessionIdDispositions = (
+  options?: MOpts<{ sessionId: string; data: T.CreateBuddyDispositionBody }>
 ) =>
   useMutation({
-    mutationFn: ({ sessionId, data }: { sessionId: string; data: T.CreateAlanDispositionBody }) =>
+    mutationFn: ({ sessionId, data }: { sessionId: string; data: T.CreateBuddyDispositionBody }) =>
       customInstance({
-        url: `/api/alan/review/sessions/${sessionId}/dispositions`,
+        url: `/api/buddy/review/sessions/${sessionId}/dispositions`,
         method: 'post',
         data,
       }),
     ...(options?.mutation ?? {}),
   });
 
-export const usePostApiAlanReviewRescore = (options?: MOpts<{ data: T.RescoreAlanSessionsBody }>) =>
+export const usePostApiBuddyReviewRescore = (options?: MOpts<{ data: T.RescoreBuddySessionsBody }>) =>
   useMutation({
-    mutationFn: ({ data }: { data: T.RescoreAlanSessionsBody }) =>
-      customInstance({ url: '/api/alan/review/rescore', method: 'post', data }),
+    mutationFn: ({ data }: { data: T.RescoreBuddySessionsBody }) =>
+      customInstance({ url: '/api/buddy/review/rescore', method: 'post', data }),
     ...(options?.mutation ?? {}),
   });
 
@@ -107,63 +107,63 @@ export const usePostApiAlanReviewRescore = (options?: MOpts<{ data: T.RescoreAla
 
 export type { MonitoringOverviewResponseDtoData } from './monitoringTypes';
 
-export const usePostApiAdminAlanMonitoringOverview = (
+export const usePostApiAdminBuddyMonitoringOverview = (
   options?: MOpts<{ data: T.MonitoringOverviewBody }>
 ) =>
   useMutation({
     mutationFn: ({ data }: { data: T.MonitoringOverviewBody }) =>
-      customInstance({ url: '/api/admin/alan/monitoring/overview', method: 'post', data }),
+      customInstance({ url: '/api/admin/buddy/monitoring/overview', method: 'post', data }),
     ...(options?.mutation ?? {}),
   });
 
 // ─── AI prompts ─────────────────────────────────────────────────────────────
 
-export const usePostApiAdminGetalanaiprompts = (
-  options?: MOpts<{ data: T.GetAlanAiPromptsListBody }>
+export const usePostApiAdminGetbuddyaiprompts = (
+  options?: MOpts<{ data: T.GetBuddyAiPromptsListBody }>
 ) =>
   useMutation({
-    mutationFn: ({ data }: { data: T.GetAlanAiPromptsListBody }) =>
-      customInstance({ url: '/api/admin/get_alan_ai_prompts', method: 'post', data }),
+    mutationFn: ({ data }: { data: T.GetBuddyAiPromptsListBody }) =>
+      customInstance({ url: '/api/admin/get_buddy_ai_prompts', method: 'post', data }),
     ...(options?.mutation ?? {}),
   });
 
-export const usePostApiAdminCreatealanaiprompt = (
-  options?: MOpts<{ data: T.CreateAlanAiPromptBody }>
+export const usePostApiAdminCreatebuddyaiprompt = (
+  options?: MOpts<{ data: T.CreateBuddyAiPromptBody }>
 ) =>
   useMutation({
-    mutationFn: ({ data }: { data: T.CreateAlanAiPromptBody }) =>
-      customInstance({ url: '/api/admin/create_alan_ai_prompt', method: 'post', data }),
+    mutationFn: ({ data }: { data: T.CreateBuddyAiPromptBody }) =>
+      customInstance({ url: '/api/admin/create_buddy_ai_prompt', method: 'post', data }),
     ...(options?.mutation ?? {}),
   });
 
-export const usePutApiAdminUpdatealanaiprompt = (
-  options?: MOpts<{ data: T.UpdateAlanAiPromptBody }>
+export const usePutApiAdminUpdatebuddyaiprompt = (
+  options?: MOpts<{ data: T.UpdateBuddyAiPromptBody }>
 ) =>
   useMutation({
-    mutationFn: ({ data }: { data: T.UpdateAlanAiPromptBody }) =>
-      customInstance({ url: '/api/admin/update_alan_ai_prompt', method: 'put', data }),
+    mutationFn: ({ data }: { data: T.UpdateBuddyAiPromptBody }) =>
+      customInstance({ url: '/api/admin/update_buddy_ai_prompt', method: 'put', data }),
     ...(options?.mutation ?? {}),
   });
 
-export const usePostApiAdminCopyalanaiprompts = (
-  options?: MOpts<{ data: T.CopyAlanAiPromptsBody }>
+export const usePostApiAdminCopybuddyaiprompts = (
+  options?: MOpts<{ data: T.CopyBuddyAiPromptsBody }>
 ) =>
   useMutation({
-    mutationFn: ({ data }: { data: T.CopyAlanAiPromptsBody }) =>
-      customInstance({ url: '/api/admin/copy_alan_ai_prompts', method: 'post', data }),
+    mutationFn: ({ data }: { data: T.CopyBuddyAiPromptsBody }) =>
+      customInstance({ url: '/api/admin/copy_buddy_ai_prompts', method: 'post', data }),
     ...(options?.mutation ?? {}),
   });
 
-export const useGetApiAdminGetalanaimodels = (options?: QOpts) =>
+export const useGetApiAdminGetbuddyaimodels = (options?: QOpts) =>
   useQuery<Envelope>({
-    queryKey: ['/api/admin/get_alan_ai_models'],
-    queryFn: () => customInstance({ url: '/api/admin/get_alan_ai_models', method: 'get' }),
+    queryKey: ['/api/admin/get_buddy_ai_models'],
+    queryFn: () => customInstance({ url: '/api/admin/get_buddy_ai_models', method: 'get' }),
     ...(options?.query ?? {}),
   });
 
-export const usePostApiAdminGetalanchallengesforprompts = (options?: MOpts<void>) =>
+export const usePostApiAdminGetbuddychallengesforprompts = (options?: MOpts<void>) =>
   useMutation({
     mutationFn: () =>
-      customInstance({ url: '/api/admin/get_alan_challenges_for_prompts', method: 'post' }),
+      customInstance({ url: '/api/admin/get_buddy_challenges_for_prompts', method: 'post' }),
     ...(options?.mutation ?? {}),
   });

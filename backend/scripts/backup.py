@@ -1,23 +1,23 @@
-"""Back up the local Alan database and media (roadmap P5.2).
+"""Back up the local Buddy database and media (roadmap P5.2).
 
 Usage (from `backend/`):
 
     ../.venv/bin/python -m scripts.backup [--dest DIR] [--retention-days N] [--no-media]
 
-Writes into `<ALAN_DATA_DIR>/backups/` (or `--dest`):
+Writes into `<BUDDY_DATA_DIR>/backups/` (or `--dest`):
 
-* `alan-<UTC timestamp>.db` — a consistent copy of the SQLite database made
+* `buddy-<UTC timestamp>.db` — a consistent copy of the SQLite database made
   with SQLite's online backup API (`.backup`), safe while the server runs
   (WAL mode included);
 * `media-<UTC timestamp>.tar.gz` — the `data/media` tree (recordings, TTS,
   face snapshots, uploaded resumes).
 
-Backups older than `--retention-days` (default `ALAN_BACKUP_RETENTION_DAYS`,
+Backups older than `--retention-days` (default `BUDDY_BACKUP_RETENTION_DAYS`,
 14) are pruned. Run it nightly, e.g. with cron:
 
     15 3 * * *  cd /path/to/Alan_tech/backend && ../.venv/bin/python -m scripts.backup
 
-A MySQL `ALAN_DATABASE_URL` is not handled here — use `mysqldump`.
+A MySQL `BUDDY_DATABASE_URL` is not handled here — use `mysqldump`.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-_BACKUP_NAME_RE = re.compile(r"^(alan|media)-\d{8}T\d{6}Z(?:-\d+)?\.(db|tar\.gz)$")
+_BACKUP_NAME_RE = re.compile(r"^(buddy|media)-\d{8}T\d{6}Z(?:-\d+)?\.(db|tar\.gz)$")
 
 
 def sqlite_path_from_url(url: str) -> Optional[Path]:
@@ -116,7 +116,7 @@ def run_backup(
     include_media: bool = True,
     now: Optional[datetime] = None,
 ) -> dict:
-    from alan.config import get_properties
+    from buddy.config import get_properties
 
     props = get_properties()
     dest_dir = Path(dest_dir) if dest_dir is not None else props.data_dir / "backups"
@@ -130,7 +130,7 @@ def run_backup(
     elif not db_path.is_file():
         out["databaseSkipped"] = f"{db_path} does not exist"
     else:
-        out["database"] = str(backup_sqlite(db_path, _unique(dest_dir, f"alan-{stamp}", ".db")))
+        out["database"] = str(backup_sqlite(db_path, _unique(dest_dir, f"buddy-{stamp}", ".db")))
     if include_media:
         extra = {name: props.data_dir / sub for name, sub in EXTRA_FILE_DIRS.items()}
         out["media"] = str(backup_media(props.data_dir / "media", _unique(dest_dir, f"media-{stamp}", ".tar.gz"), extra))
@@ -140,7 +140,7 @@ def run_backup(
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Back up the Alan SQLite DB and media directory.")
+    parser = argparse.ArgumentParser(description="Back up the Buddy SQLite DB and media directory.")
     parser.add_argument("--dest", type=Path, default=None, help="backup directory (default: <data>/backups)")
     parser.add_argument("--retention-days", type=int, default=None, help="prune backups older than N days")
     parser.add_argument("--no-media", action="store_true", help="skip the media tarball")

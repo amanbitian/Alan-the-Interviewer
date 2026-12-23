@@ -12,17 +12,17 @@ import copy
 
 import pytest
 
-from alan.services.alan.brain.domain_candidate_context import (
+from buddy.services.buddy.brain.domain_candidate_context import (
     candidate_context_paragraph,
     domain_candidate_context,
 )
-from alan.services.alan.brain.m1_domain_normalizer import (
+from buddy.services.buddy.brain.m1_domain_normalizer import (
     DOMAIN_CLOSING_MESSAGE_DEFAULT,
     canonical_domain_stage_id,
     is_domain_plan_shape,
     normalize_domain_plan,
 )
-from alan.services.alan.brain.m1_v10_normalizer import (
+from buddy.services.buddy.brain.m1_v10_normalizer import (
     CANDIDATE_ADDENDUM_DEFAULT,
     CLOSING_MESSAGE_DEFAULT,
     OPENING_STAGE_DEFAULT_PRIMARY,
@@ -33,7 +33,7 @@ from alan.services.alan.brain.m1_v10_normalizer import (
 
 
 def _plan_types():
-    return pytest.importorskip("alan.services.alan.brain.types.plan")
+    return pytest.importorskip("buddy.services.buddy.brain.types.plan")
 
 
 # ── M1 v10 ────────────────────────────────────────────────────────────────────
@@ -296,7 +296,7 @@ class TestPlanSchemaWithV10Shape:
 
     def test_still_rejects_non_string_evidence_objective(self):
         plan_mod = _plan_types()
-        from alan.services.alan.brain.types._zod import safe_parse
+        from buddy.services.buddy.brain.types._zod import safe_parse
 
         source = v10_response()
         source["stages"][1]["evidenceObjective"] = 42
@@ -696,7 +696,7 @@ def _turing_profile():
 
 class TestTuringResumeNormalizer:
     def _normalize(self, raw):
-        mod = pytest.importorskip("alan.services.alan.brain.turing_resume_normalizer")
+        mod = pytest.importorskip("buddy.services.buddy.brain.turing_resume_normalizer")
         return mod.TuringResumeNormalizer().normalize(raw)
 
     def test_returns_none_without_structured_entries(self):
@@ -789,7 +789,7 @@ class TestTuringResumeNormalizer:
 class TestClaimNormalizerHelpers:
     @pytest.fixture()
     def mod(self):
-        return pytest.importorskip("alan.services.alan.brain.claim_normalizer")
+        return pytest.importorskip("buddy.services.buddy.brain.claim_normalizer")
 
     def test_title_rank(self, mod):
         assert mod._title_rank(None) == 0
@@ -846,7 +846,7 @@ class TestPlanGeneratorHelpers:
     @pytest.fixture()
     def mod(self):
         _plan_types()
-        return pytest.importorskip("alan.services.alan.brain.plan_generator")
+        return pytest.importorskip("buddy.services.buddy.brain.plan_generator")
 
     def test_token_budget(self, mod):
         assert mod._plan_token_budget(None) == {"first": 24_000, "retry": 32_000}

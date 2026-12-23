@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from alan.services.alan.brain.domain_evaluator_payload import adapt_domain_evaluator_payload
-from alan.services.alan.brain.m4_v13_ack_planner import (
+from buddy.services.buddy.brain.domain_evaluator_payload import adapt_domain_evaluator_payload
+from buddy.services.buddy.brain.m4_v13_ack_planner import (
     M4V13_CONNECTOR_CAP,
     M4V13_CONNECTORS,
     M4V13_OPENING_VARIANTS,
@@ -26,7 +26,7 @@ from alan.services.alan.brain.m4_v13_ack_planner import (
     record_m4_v13_ack_turn,
     validate_m4_v13_ack,
 )
-from alan.services.alan.brain.prompts.seed.m4_evaluator_v13_prompt import m4_v13_user_message
+from buddy.services.buddy.brain.prompts.seed.m4_evaluator_v13_prompt import m4_v13_user_message
 
 
 def directives(**overrides):
@@ -381,7 +381,7 @@ def test_payload_keys_in_order():
         "preferredOpeningVariant": "Got it — thanks for confirming.",
         "consecutiveMetaCount": 0,
         "consecutiveProtectedTopicCount": 0,
-        "conversationTail": [{"role": "Alan", "text": "Hi Alex, thanks for joining."}],
+        "conversationTail": [{"role": "Buddy", "text": "Hi Alex, thanks for joining."}],
     }
     parsed = json.loads(m4_v13_user_message(payload))
     assert list(parsed.keys()) == list(payload.keys())
@@ -389,8 +389,8 @@ def test_payload_keys_in_order():
 
 
 def test_v13_response_validates_through_schema():
-    from alan.services.alan.brain.types._zod import safe_parse
-    from alan.services.alan.brain.types.evaluation import FastEvaluationSchema
+    from buddy.services.buddy.brain.types._zod import safe_parse
+    from buddy.services.buddy.brain.types.evaluation import FastEvaluationSchema
 
     v13 = {
         "chosenShape": "connector",

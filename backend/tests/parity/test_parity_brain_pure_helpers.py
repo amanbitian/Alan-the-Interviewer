@@ -3,11 +3,11 @@ prompts/seed user-message builders vs their Python ports. Prompt strings are
 compared byte for byte (they are what the LLM sees)."""
 import random
 
-from alan.services.alan.brain.domain_ack_planner import plan_domain_ack, render_domain_ack_directives
-from alan.services.alan.brain.domain_evaluator_payload import adapt_domain_evaluator_payload
-from alan.services.alan.brain.prompts.seed.dynamic_followup_prompt import dynamic_followup_user_message
-from alan.services.alan.brain.prompts.seed.m4_evaluator_prompt import m4_user_message
-from alan.services.alan.brain.prompts.seed.m4_evaluator_v13_prompt import m4_v13_user_message
+from buddy.services.buddy.brain.domain_ack_planner import plan_domain_ack, render_domain_ack_directives
+from buddy.services.buddy.brain.domain_evaluator_payload import adapt_domain_evaluator_payload
+from buddy.services.buddy.brain.prompts.seed.dynamic_followup_prompt import dynamic_followup_user_message
+from buddy.services.buddy.brain.prompts.seed.m4_evaluator_prompt import m4_user_message
+from buddy.services.buddy.brain.prompts.seed.m4_evaluator_v13_prompt import m4_v13_user_message
 from tests.parity.ts_bridge import normalize, requires_ts
 from tests.parity.ts_orchestrator import ts_eval_batch
 from tests.parity.ts_orchestrator.gen import WS, maybe, rand_text
@@ -101,7 +101,7 @@ def test_m4_user_messages_bytes():
             "preferredOpeningVariant": rng.choice([None, "Understood — thanks for that."]),
             "consecutiveMetaCount": rng.randint(0, 3),
             "consecutiveProtectedTopicCount": rng.randint(0, 3),
-            "conversationTail": [{"role": rng.choice(["Alan", "Candidate"]), "text": rand_text(rng, 8)} for _ in range(rng.randint(0, 4))],
+            "conversationTail": [{"role": rng.choice(["Buddy", "Candidate"]), "text": rand_text(rng, 8)} for _ in range(rng.randint(0, 4))],
         }
         payloads.append([p])
     ts = ts_eval_batch("(m, p) => m.M4EvaluatorV13Prompt.m4V13UserMessage(p)", payloads)

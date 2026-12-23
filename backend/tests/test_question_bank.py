@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from alan.services.alan.brain import question_bank as qb
-from alan.services.alan.brain.types.plan import is_valid_stage_id
+from buddy.services.buddy.brain import question_bank as qb
+from buddy.services.buddy.brain.types.plan import is_valid_stage_id
 
 
 def _mode(monkeypatch, mode):
-    from alan import config
+    from buddy import config
 
-    monkeypatch.setenv("ALAN_FIDELITY_MODE", mode)
+    monkeypatch.setenv("BUDDY_FIDELITY_MODE", mode)
     config.get_properties.cache_clear()
 
 
@@ -19,7 +19,7 @@ def _mode(monkeypatch, mode):
 def improved(monkeypatch):
     _mode(monkeypatch, "improved")
     yield
-    from alan import config
+    from buddy import config
 
     config.get_properties.cache_clear()
 
@@ -40,7 +40,7 @@ def test_question_bank_cleans_and_dedupes(improved):
 def test_question_bank_off_outside_improved(monkeypatch):
     _mode(monkeypatch, "production")
     assert qb.question_bank({"question_bank": ["A question?"]}) == []
-    from alan import config
+    from buddy import config
 
     config.get_properties.cache_clear()
 
@@ -56,8 +56,8 @@ def test_build_bank_plan_shape(improved):
 
 
 def test_bank_plan_passes_the_plan_schema(improved):
-    from alan.services.alan.brain.m1_domain_normalizer import normalize_domain_plan
-    from alan.services.alan.brain.plan_generator import _safe_parse_plan
+    from buddy.services.buddy.brain.m1_domain_normalizer import normalize_domain_plan
+    from buddy.services.buddy.brain.plan_generator import _safe_parse_plan
 
     bank = qb.question_bank({"question_bank": ["First case?", "Second case?"]})
     raw = qb.build_bank_plan(bank, domain="Applied data science", tools=["Python"], first_name="Ana")
@@ -99,7 +99,7 @@ def test_bank_format_line():
 
 
 def test_ack_that_reads_the_answer_back_is_caught():
-    from alan.services.alan.brain.conversation_guard import ack_parrots
+    from buddy.services.buddy.brain.conversation_guard import ack_parrots
 
     answer = "Bayes gives 0.02×0.90/(0.02×0.90+0.98×0.05)=0.018/0.067≈26.9%."
     assert ack_parrots("Right — Bayes gives 0.02×0.90/(0.02×0.90+0.98×0.05)=0.018/0.067≈26.9%.", answer)
@@ -108,7 +108,7 @@ def test_ack_that_reads_the_answer_back_is_caught():
 
 
 def test_good_bank_answer_moves_on_and_weak_one_is_probed_on_method(improved):
-    from alan.services.alan.brain.answer_assessment import assess
+    from buddy.services.buddy.brain.answer_assessment import assess
 
     good = {"relevance": "yes", "specificity": "concrete", "completeness": "complete", "evidence": "hypothetical",
             "intent": "answer", "contradiction": "none", "correctness": "sound", "verification": "no"}
@@ -122,14 +122,14 @@ def test_good_bank_answer_moves_on_and_weak_one_is_probed_on_method(improved):
 
 
 def test_nothing_more_to_add_is_a_dont_know(improved):
-    from alan.services.alan.brain.conversation_guard import is_dont_know
+    from buddy.services.buddy.brain.conversation_guard import is_dont_know
 
     assert is_dont_know("That's the approach I'd take; I don't have more detail to add on that one.")
     assert not is_dont_know("I don't have a specific number, but latency fell by roughly 30% after the cache change.")
 
 
 def test_final_bank_score_weights_the_background_judge_and_is_not_rounded():
-    from alan.services.alan.brain.answer_rescorer import combine, parse_parts as parse, rescore_score
+    from buddy.services.buddy.brain.answer_rescorer import combine, parse_parts as parse, rescore_score
 
     # 0.2 x live + 0.8 x background; a 4 live and a 3 background is 3.2, not 4
     assert combine(4, 3) == 3.2 and combine(3, 4) == 3.8 and combine(4, 4) == 4 and combine(2, 5) == 4.4
@@ -149,7 +149,7 @@ def _checklist(*met, correctness="sound", verification="no", usable="yes"):
 
 
 def test_checklist_score_follows_the_rubric():
-    from alan.services.alan.brain.answer_rescorer import checklist_score, parse_checklist
+    from buddy.services.buddy.brain.answer_rescorer import checklist_score, parse_checklist
 
     def score(*met, live=None, **parts):
         return checklist_score(parse_checklist(_checklist(*met, **parts)), live)
@@ -167,7 +167,7 @@ def test_checklist_score_follows_the_rubric():
 
 
 def test_checklist_reply_must_be_complete():
-    from alan.services.alan.brain.answer_rescorer import parse_checklist
+    from buddy.services.buddy.brain.answer_rescorer import parse_checklist
 
     assert parse_checklist(_checklist("yes", "no", "partly", "no"))["checklist"][2] == {"need": "need 3", "met": "partly"}
     assert parse_checklist("no json") is None
@@ -181,7 +181,7 @@ def test_checklist_reply_must_be_complete():
 def test_background_score_is_the_mean_and_survives_one_failed_grading():
     from types import SimpleNamespace as NS
 
-    from alan.services.alan.brain import answer_rescorer as ar
+    from buddy.services.buddy.brain import answer_rescorer as ar
 
     parts = ('{"relevance":"yes","correctness":"sound","completeness":"partial","verification":"no",'
              '"specificity":"general"}')
@@ -207,7 +207,7 @@ def test_background_score_is_the_mean_and_survives_one_failed_grading():
 
 
 def test_report_says_what_the_first_answer_left_out():
-    from alan.services.alan.domain_scoring_pipeline import _missed
+    from buddy.services.buddy.domain_scoring_pipeline import _missed
 
     checklist = [{"need": "Match by ID", "met": "yes"}, {"need": "Align the dates", "met": "partly"},
                  {"need": "Tie back to totals", "met": "no"}]
@@ -220,7 +220,7 @@ def test_report_says_what_the_first_answer_left_out():
 def test_bank_answers_marks_reasks_and_probes(improved):
     from types import SimpleNamespace as NS
 
-    from alan.services.alan.domain_scoring_pipeline import DomainScoringPipeline
+    from buddy.services.buddy.domain_scoring_pipeline import DomainScoringPipeline
 
     plan = {"stages": [{"stageId": "bank0", "primaryQuestion": "How would you reconcile HRIS and payroll counts?"}]}
     turns = [NS(id="t1", sequence_num=1, role="interviewer", content_text="How would you reconcile HRIS and payroll counts?",
@@ -244,7 +244,7 @@ def test_bank_answers_marks_reasks_and_probes(improved):
 
 
 def test_case_followups_stay_on_the_case(improved):
-    from alan.services.alan.brain.conversation_guard import followup_directive, stay_on_case
+    from buddy.services.buddy.brain.conversation_guard import followup_directive, stay_on_case
 
     assert stay_on_case("How did you check that SELECT DISTINCT fixed the grain issue in a real project?") == \
         "How would you check that SELECT DISTINCT fixed the grain issue?"
@@ -257,7 +257,7 @@ def test_case_followups_stay_on_the_case(improved):
 
 
 def test_deep_dive_role_is_spoken_naturally(improved):
-    from alan.tech.profile import _spoken_role
+    from buddy.tech.profile import _spoken_role
 
     assert _spoken_role("Staff Software Engineer", "Fictional Current Employer") == "you're a Staff Software Engineer"
     assert _spoken_role("Backend developer owning endpoints", "Acme") == "you're a backend developer owning endpoints at Acme"
@@ -266,7 +266,7 @@ def test_deep_dive_role_is_spoken_naturally(improved):
 
 
 def test_role_question_answer_reads_prose_not_the_header(improved):
-    from alan.services.alan.brain.conversation_guard import answer_from_role_info
+    from buddy.services.buddy.brain.conversation_guard import answer_from_role_info
 
     jd = ("Data Analyst | Acme (fictional) | Mid\n\nABOUT THE TEAM\nThe finance analytics team owns revenue reporting. "
           "It works with sales and billing.\n\nRESPONSIBILITIES\nBuild and reconcile weekly revenue reports.")
@@ -276,9 +276,9 @@ def test_role_question_answer_reads_prose_not_the_header(improved):
 
 
 def test_technical_discussion_takes_a_question_bank(improved):
-    from alan.db import init_db
-    from alan.tech.plan import build_deterministic_plan
-    from alan.tech.resolver import normalize_tech_config
+    from buddy.db import init_db
+    from buddy.tech.plan import build_deterministic_plan
+    from buddy.tech.resolver import normalize_tech_config
 
     init_db()
     cfg = normalize_tech_config({"format": "coding", "target_level": "L5", "languages": ["python"], "sections": [
@@ -305,10 +305,10 @@ def test_auto_bank_keeps_only_usable_questions():
 def test_auto_bank_is_cached_per_job(improved, monkeypatch, tmp_path):
     from types import SimpleNamespace as NS
 
-    from alan.services.alan.brain import plan_cache
-    from alan.services.alan.brain.plan_generator import PlanGenerator
+    from buddy.services.buddy.brain import plan_cache
+    from buddy.services.buddy.brain.plan_generator import PlanGenerator
 
-    monkeypatch.setenv("ALAN_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("BUDDY_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(plan_cache, "enabled", lambda: True)
     monkeypatch.setattr(plan_cache, "model_identity", lambda: ["test-model"])
     calls = []
@@ -328,7 +328,7 @@ def test_auto_bank_is_cached_per_job(improved, monkeypatch, tmp_path):
 
 
 def test_questions_dropped_for_time_do_not_count_as_failures(improved):
-    from alan.services.alan.brain.interview_time import apply_time_budget
+    from buddy.services.buddy.brain.interview_time import apply_time_budget
 
     bank = [{"id": f"Q{i}", "question": f"Case {i}?", "competency": f"c{i}"} for i in range(12)]
     plan = apply_time_budget(qb.build_bank_plan(bank, domain="x", tools=[], first_name="A"), 15)

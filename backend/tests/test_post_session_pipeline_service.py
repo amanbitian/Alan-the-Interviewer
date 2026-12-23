@@ -1,7 +1,7 @@
-"""Smoke tests for alan.services.alan.post_session_pipeline_service.
+"""Smoke tests for buddy.services.buddy.post_session_pipeline_service.
 
-Runs in a subprocess so it can point `ALAN_DATABASE_URL` at a throwaway SQLite
-file before `alan.db` is imported, and stub the collaborator services (each
+Runs in a subprocess so it can point `BUDDY_DATABASE_URL` at a throwaway SQLite
+file before `buddy.db` is imported, and stub the collaborator services (each
 step's own logic is covered by its own module's tests).
 """
 import os
@@ -26,12 +26,12 @@ SCRIPT = textwrap.dedent(
         sys.modules[name] = mod
         return mod
 
-    base = "alan.services.alan."
+    base = "buddy.services.buddy."
     stub_module(base + "audit_log_service", "AuditLogService",
                 append=lambda *a, **kw: calls.append(("audit", a[3])))
-    mp = stub_module(base + "alan_mixpanel_service", "AlanMixpanelService",
+    mp = stub_module(base + "buddy_mixpanel_service", "BuddyMixpanelService",
                      track=lambda *a, **kw: calls.append(("track", a[0])))
-    mp.ALAN_EVENTS = {"PIPELINE_STARTED": "alan_pipeline_started"}
+    mp.BUDDY_EVENTS = {"PIPELINE_STARTED": "alan_pipeline_started"}
     stub_module(base + "evidence_extraction_service", "EvidenceExtractionService",
                 extract_evidence=lambda sid: calls.append(("evidence", sid)) or 0)
     stub_module(base + "report_assembler_service", "ReportAssemblerService",
@@ -50,17 +50,17 @@ SCRIPT = textwrap.dedent(
     ct.M5_SUMMARISER_RISK_FLAGS = ["liveness_lock", "location_mismatch"]
     sys.modules[base + "brain.types.claim_score"] = ct
 
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
-    from alan.models.alan import (AlanInterviewSession, AlanProfileSnapshot, AlanRiskFlag,
-                                  AlanTrackScore)
-    from alan.services.alan.post_session_pipeline_service import PostSessionPipelineService
+    from buddy.models.buddy import (BuddyInterviewSession, BuddyProfileSnapshot, BuddyRiskFlag,
+                                  BuddyTrackScore)
+    from buddy.services.buddy.post_session_pipeline_service import PostSessionPipelineService
 
     sid = str(uuid.uuid4())
     with db_session() as s:
-        snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
+        snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
         s.add(snap); s.flush()
-        s.add(AlanInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=7,
+        s.add(BuddyInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=7,
                                    track_challenge_id=3, status="processing",
                                    dyte_meeting_id="local-1"))
 
@@ -70,30 +70,30 @@ SCRIPT = textwrap.dedent(
     assert kinds == ["track", "evidence", "brain", "routing", "report", "summary", "dyte", "audit"], kinds
     assert calls[-1] == ("audit", "session.processing_complete")
     with db_session() as s:
-        assert s.get(AlanInterviewSession, sid).status == "completed"
+        assert s.get(BuddyInterviewSession, sid).status == "completed"
 
     # rescore: derived artefacts are deleted and the session reset.
     with db_session() as s:
-        s.add(AlanTrackScore(session_id=sid, dimension="education", status="unclear", score=3,
+        s.add(BuddyTrackScore(session_id=sid, dimension="education", status="unclear", score=3,
                              confidence=0.5, summary="x", top_evidence=[], top_concerns=[]))
-        s.add(AlanRiskFlag(session_id=sid, flag="track_score_high_risk", severity="high", description="d"))
-        s.add(AlanRiskFlag(session_id=sid, flag="liveness_lock", severity="high", description="d"))
-        s.add(AlanRiskFlag(session_id=sid, flag="other_flag", severity="low", description="d"))
-        row = s.get(AlanInterviewSession, sid); row.recommended_action = "recruiter_review"
+        s.add(BuddyRiskFlag(session_id=sid, flag="track_score_high_risk", severity="high", description="d"))
+        s.add(BuddyRiskFlag(session_id=sid, flag="liveness_lock", severity="high", description="d"))
+        s.add(BuddyRiskFlag(session_id=sid, flag="other_flag", severity="low", description="d"))
+        row = s.get(BuddyInterviewSession, sid); row.recommended_action = "recruiter_review"
     calls.clear()
     svc.reset_derived_artifacts(sid)
     with db_session() as s:
-        row = s.get(AlanInterviewSession, sid)
+        row = s.get(BuddyInterviewSession, sid)
         assert row.status == "processing" and row.recommended_action is None
-        flags = sorted(f.flag for f in s.query(AlanRiskFlag).filter_by(session_id=sid))
+        flags = sorted(f.flag for f in s.query(BuddyRiskFlag).filter_by(session_id=sid))
         assert flags == ["other_flag"], flags
-        assert s.query(AlanTrackScore).filter_by(session_id=sid).count() == 0
+        assert s.query(BuddyTrackScore).filter_by(session_id=sid).count() == 0
     assert calls == [("audit", "session.rescore_requested")], calls
 
     # failure path marks the session FAILED and re-raises.
     sys.modules[base + "brain_scoring_pipeline"].BrainScoringPipeline.run = (
         lambda self, sid: (_ for _ in ()).throw(RuntimeError("boom")))
-    from alan.container import Container
+    from buddy.container import Container
     Container.reset()
     try:
         svc.run(sid)
@@ -102,7 +102,7 @@ SCRIPT = textwrap.dedent(
     else:
         raise AssertionError("expected failure")
     with db_session() as s:
-        assert s.get(AlanInterviewSession, sid).status == "failed"
+        assert s.get(BuddyInterviewSession, sid).status == "failed"
     print("SMOKE_OK")
     '''
 )
@@ -110,7 +110,7 @@ SCRIPT = textwrap.dedent(
 
 def test_post_session_pipeline_smoke(tmp_path):
     env = dict(os.environ)
-    env["ALAN_DATABASE_URL"] = f"sqlite:///{tmp_path / 'smoke.db'}"
+    env["BUDDY_DATABASE_URL"] = f"sqlite:///{tmp_path / 'smoke.db'}"
     proc = subprocess.run(
         [sys.executable, "-c", SCRIPT],
         cwd=str(BACKEND),
@@ -132,10 +132,10 @@ BRAIN_SCRIPT = textwrap.dedent(
             setattr(mod, k, v)
         sys.modules[name] = mod
 
-    base = "alan.services.alan."
+    base = "buddy.services.buddy."
     tracked = []
-    stub_module(base + "alan_mixpanel_service",
-                AlanMixpanelService=type("AlanMixpanelService", (), {"track": lambda self, *a, **kw: tracked.append(a)}))
+    stub_module(base + "buddy_mixpanel_service",
+                BuddyMixpanelService=type("BuddyMixpanelService", (), {"track": lambda self, *a, **kw: tracked.append(a)}))
     prompt_row = types.SimpleNamespace(promptId="p", version="v2.9", content="x", modelName=None)
     def no_call(self, *a, **kw):
         raise AssertionError("no call")
@@ -156,29 +156,29 @@ BRAIN_SCRIPT = textwrap.dedent(
     stub_module(base + "brain.m5_claim_scorer",
                 M5ClaimScorer=type("M5ClaimScorer", (), {"score": lambda self, a: (_ for _ in ()).throw(AssertionError("no call"))}))
 
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
-    from alan.models.alan import (AlanFinalReport, AlanInterviewSession, AlanInterviewTurn,
-                                  AlanProfileSnapshot, AlanTrackScore)
-    from alan.services.alan.brain_scoring_pipeline import BrainScoringPipeline
+    from buddy.models.buddy import (BuddyFinalReport, BuddyInterviewSession, BuddyInterviewTurn,
+                                  BuddyProfileSnapshot, BuddyTrackScore)
+    from buddy.services.buddy.brain_scoring_pipeline import BrainScoringPipeline
 
     sid = str(uuid.uuid4())
     with db_session() as s:
-        snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
+        snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
         s.add(snap); s.flush()
-        s.add(AlanInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=7,
+        s.add(BuddyInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=7,
                                    track_challenge_id=3, status="processing", biometric_consent=1))
         s.flush()
         for i, (role, text) in enumerate([("interviewer", "Where are you based?"), ("candidate", "Pune, India")]):
-            s.add(AlanInterviewTurn(session_id=sid, sequence_num=i, role=role, content_text=text,
+            s.add(BuddyInterviewTurn(session_id=sid, sequence_num=i, role=role, content_text=text,
                                     response_start_latency_ms=1200 if role == "candidate" else None))
 
     BrainScoringPipeline().run(sid)
     with db_session() as s:
-        dims = sorted(r.dimension for r in s.query(AlanTrackScore).filter_by(session_id=sid))
+        dims = sorted(r.dimension for r in s.query(BuddyTrackScore).filter_by(session_id=sid))
         assert len(dims) == 7, dims
-        report = s.query(AlanFinalReport).filter_by(session_id=sid).one().report
-        sess = s.get(AlanInterviewSession, sid)
+        report = s.query(BuddyFinalReport).filter_by(session_id=sid).one().report
+        sess = s.get(BuddyInterviewSession, sid)
     assert report["finalVerdict"] == "INCOMPLETE", report["finalVerdict"]
     rules = [r["rule"] for r in report["counterRulesApplied"]]
     assert "fraudStack.incompleteShortCircuit" in rules, rules
@@ -192,7 +192,7 @@ BRAIN_SCRIPT = textwrap.dedent(
     assert "brain.FraudStackPipeline" in report["generatedBy"]
     assert sess.recommended_action == "followup_interview", sess.recommended_action
     assert sess.recommendation_reason.startswith("The interview ended before enough candidate turns")
-    assert tracked and tracked[-1][0] == "alan_brain_scored"
+    assert tracked and tracked[-1][0] == "buddy_brain_scored"
     assert tracked[-1][2]["m5_short_circuit"] == "tier1" and tracked[-1][2]["scorecard_skipped"] is True
     print("BRAIN_OK")
     '''
@@ -205,7 +205,7 @@ def test_brain_scoring_incomplete_short_circuit_smoke(tmp_path):
     INCOMPLETE scorecard is written, CX failure is non-fatal, and 7 track rows
     + final report + routing are persisted."""
     env = dict(os.environ)
-    env["ALAN_DATABASE_URL"] = f"sqlite:///{tmp_path / 'brain.db'}"
+    env["BUDDY_DATABASE_URL"] = f"sqlite:///{tmp_path / 'brain.db'}"
     proc = subprocess.run(
         [sys.executable, "-c", BRAIN_SCRIPT],
         cwd=str(BACKEND),

@@ -1,4 +1,4 @@
-"""Run functions from the ORIGINAL TypeScript Alan code under Node, for parity tests.
+"""Run functions from the ORIGINAL TypeScript Buddy code under Node, for parity tests.
 
     from tests.parity.ts_bridge import ts_call_batch
     outs = ts_call_batch("server/services/alan/brain/ToneGate", "applyToneGate", [["Great answer!"], ["Hi"]])
@@ -10,7 +10,7 @@ boundary as JSON. A call that throws comes back as {"__error__": "<message>"}.
 `fn` may be a dotted path for class statics / instances: "M4V13AckPlanner.plan" calls a
 static; "new:ClassName.method" constructs `new ClassName()` first.
 
-Requires the source repo at $VETTING_ENGINE_ROOT (default: ../vetting_engine next to Alan)
+Requires the source repo at $VETTING_ENGINE_ROOT (default: ../vetting_engine next to Buddy)
 and `npm install` in tools/ts_parity. Tests skip when either is missing.
 """
 from __future__ import annotations
@@ -24,9 +24,9 @@ from pathlib import Path
 
 import pytest
 
-ALAN_ROOT = Path(__file__).resolve().parents[3]
-HARNESS = ALAN_ROOT / "tools" / "ts_parity"
-VE_ROOT = Path(os.environ.get("VETTING_ENGINE_ROOT", ALAN_ROOT.parent / "vetting_engine"))
+BUDDY_ROOT = Path(__file__).resolve().parents[3]
+HARNESS = BUDDY_ROOT / "tools" / "ts_parity"
+VE_ROOT = Path(os.environ.get("VETTING_ENGINE_ROOT", BUDDY_ROOT.parent / "vetting_engine"))
 CACHE = HARNESS / ".bundles"
 
 
@@ -50,7 +50,7 @@ def source_stamp() -> str:
     on the entry file's mtime alone leaves a STALE bundle behind when only an
     imported file changed (after a `git pull` of vetting_engine the BuildInfo
     bundle kept reporting the old SCORER_PROMPT_VERSION). The stamp is the
-    checked-out commit plus the newest mtime under the Alan sources, so a pull
+    checked-out commit plus the newest mtime under the Buddy sources, so a pull
     or a local edit anywhere in them rebuilds every bundle."""
     global _SOURCE_STAMP
     if _SOURCE_STAMP is None:

@@ -12,8 +12,8 @@ private payload builders are also compared directly on random args.
 import json
 import random
 
-from alan.services.alan.brain.dynamic_followup import DynamicFollowup
-from alan.services.alan.brain.response_evaluator import ResponseEvaluator
+from buddy.services.buddy.brain.dynamic_followup import DynamicFollowup
+from buddy.services.buddy.brain.response_evaluator import ResponseEvaluator
 from tests.parity.ts_bridge import normalize, requires_ts
 from tests.parity.ts_orchestrator import ts_eval_batch
 from tests.parity.ts_orchestrator.gen import maybe, rand_text
@@ -149,7 +149,7 @@ def _args(rng: random.Random, domain: bool) -> dict:
     if domain:
         a["domain"] = {"domain": "Finance", "application": "Oracle EBS", "applications": rng.choice([["Oracle EBS"], ["Oracle EBS", "SAP"]]),
                        "hiringPolicy": {"x": 1}}
-        a["compactContext"] = rng.choice(["", "  ", "Candidate: A\nRole: B\n\nRecent turns:\nAlan: hi"])
+        a["compactContext"] = rng.choice(["", "  ", "Candidate: A\nRole: B\n\nRecent turns:\nBuddy: hi"])
         if rng.random() < 0.8:
             a["ackDirectives"] = {"preferredAckShape": "connector", "availableConnectors": ["Got it —", "Right —", "So,"],
                                   "preferredShortNodPhrase": "Right."}
@@ -171,7 +171,7 @@ def _args(rng: random.Random, domain: bool) -> dict:
         if rng.random() < 0.9:
             a["nextPrimaryQuestion"] = rng.choice(["", rand_text(rng, 10)])
         if rng.random() < 0.9:
-            a["conversationTail"] = [{"role": rng.choice(["Alan", "Candidate"]), "text": rand_text(rng, 8)} for _ in range(rng.randint(0, 4))]
+            a["conversationTail"] = [{"role": rng.choice(["Buddy", "Candidate"]), "text": rand_text(rng, 8)} for _ in range(rng.randint(0, 4))]
     return a
 
 
@@ -206,7 +206,7 @@ def test_private_payload_builders():
     ts_g = ts_eval_batch("(m, a) => new m.ResponseEvaluator({}, {}).generalPayload(a)", gen_cases)
     ts_d = ts_eval_batch("(m, a) => new m.ResponseEvaluator({}, {}).domainContextBlock(a, a.domain)", dom_cases)
     ev = ResponseEvaluator(FakeBrain(), FakePromptStore())
-    from alan.services.alan.brain._js_compat import js_stringify
+    from buddy.services.buddy.brain._js_compat import js_stringify
 
     for c, t in zip(gen_cases, ts_g):
         # Compare as the JSON the prompt receives (undefined members dropped).

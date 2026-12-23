@@ -1,0 +1,61 @@
+### One List of Drivers and Riders
+IDEA A join puts tables side by side. `UNION ALL` puts one list under another. Add a fixed text to say where each row came from.
+- Drivers :: `'driver' AS role` adds the same word to every row. :: SELECT name, 'driver' AS role FROM drivers
+- Riders :: The same two columns in the same order. :: SELECT name, 'rider' AS role FROM riders
+- Stacked :: One list under the other. :: =
+DIAG grid | Ana driver / Ben driver / Cy rider / Dee rider | cols=name,role; alt=0:0,0:1,1:0,1:1; hi=2:0,2:1,3:0,3:1 | Amber rows come from drivers, blue rows from riders
+WATCH Both halves need the same number of columns, in the same order.
+
+### Every City on the Platform
+IDEA `UNION` stacks two lists and removes repeats, which is exactly "once each".
+- All cities, with repeats :: `UNION ALL` keeps everything. :: SELECT city FROM drivers UNION ALL SELECT city FROM riders ORDER BY city
+- Once each :: `UNION` without `ALL` keeps each city once. The `ORDER BY` at the end sorts the whole result. :: =
+WATCH Only one `ORDER BY`, and it goes after the last query.
+
+### Users Who Both Post and Like
+IDEA `INTERSECT` keeps the values that are in both lists.
+- Users who post :: The first list. :: SELECT DISTINCT user_id FROM posts ORDER BY user_id
+- Users who like :: The second list. :: SELECT DISTINCT user_id FROM likes ORDER BY user_id
+- In both :: The values found in the two lists, without repeats. :: =
+DIAG grid | yes yes keep / yes no - / no yes - | rows=user 4,user 5,user 6; cols=posts,likes,INTERSECT; hi=0:2 | Only user 4 is in both lists
+WATCH Many databases also accept `WHERE EXISTS`. It is the better choice when you need more columns.
+
+### Logged In but Never Posted
+IDEA `EXCEPT` is subtraction for lists: take the first list and remove everything in the second.
+- Users who logged in :: The first list. :: SELECT DISTINCT user_id FROM logins ORDER BY user_id
+- Users who posted :: The list to remove. :: SELECT DISTINCT user_id FROM posts ORDER BY user_id
+- First minus second :: What is left never posted. :: =
+WATCH The order matters: A EXCEPT B is not B EXCEPT A.
+WATCH Oracle calls it `MINUS`.
+
+### Connections per User
+IDEA A follow connects two people, but its row starts from only one of them. Write each follow in both directions, remove repeats, then count.
+- Follows as they are :: Each row belongs to the follower only. :: SELECT follower_id AS user_id, followee_id AS other_id FROM follows
+- Both directions :: Add the swapped rows. `UNION` removes the repeats when both people follow each other. :: SELECT follower_id AS user_id, followee_id AS other_id FROM follows UNION SELECT followee_id, follower_id FROM follows
+- Count per user :: Now each row is one connection of `user_id`. :: =
+DIAG grid | 1 2 / 2 1 / 2 1 / 1 2 | cols=user_id,other_id; alt=2:0,2:1,3:0,3:1 | 1 and 2 follow each other: four rows, and UNION keeps only two of them
+WATCH `UNION ALL` would count mutual follows twice.
+
+### Active in January or February, Not Both
+IDEA Take January without February, take February without January, and put the two together.
+- January :: Users who logged in during January, once each. :: =jan
+- February :: The same for February. :: SELECT DISTINCT user_id FROM logins WHERE login_date >= '2025-02-01' AND login_date < '2025-03-01'
+- One month only :: (Jan minus Feb) plus (Feb minus Jan). :: =
+DIAG intervals | 0-5*:January_only 5-9:both_months 9-14*:February_only | plain=1 | Keep the two outer parts and drop the overlap
+WATCH Put each `EXCEPT` in its own brackets. Databases do not agree on which set operation runs first.
+WATCH Use `< '2025-02-01'` for the end of January. It stays right if the column also holds a time.
+
+### Category Report With a Total Row
+IDEA Make the report and the total as two queries, stack them, and add a helper column that pushes the total to the end.
+- Per category :: `0 AS is_total` marks the normal rows. :: SELECT category AS label, COUNT(*) AS products, 0 AS is_total FROM products GROUP BY category
+- The total :: The same columns, marked with 1. :: SELECT 'TOTAL' AS label, COUNT(*) AS products, 1 AS is_total FROM products
+- Stacked and sorted :: Sort by the helper first, then by label, and do not show the helper. :: =
+WATCH Sorting by the label only puts TOTAL wherever the alphabet says, not at the end.
+
+### League Table From Match Results
+IDEA A match row holds two teams. Turn it into two rows, one from each team's point of view. Then it is a simple GROUP BY.
+- One row per team per match :: The second half swaps the team and the goals. :: =results
+- Points per match :: `CASE` turns the score into 3, 1 or 0. :: SELECT home_team AS team, home_goals AS scored, away_goals AS conceded, CASE WHEN home_goals > away_goals THEN 3 WHEN home_goals = away_goals THEN 1 ELSE 0 END AS points FROM matches UNION ALL SELECT away_team, away_goals, home_goals, CASE WHEN away_goals > home_goals THEN 3 WHEN away_goals = home_goals THEN 1 ELSE 0 END FROM matches
+- League table :: Add everything up per team and sort by the three rules. :: =
+DIAG ntree | Everton_3-2_Boca(Everton_scored_3_conceded_2*,Boca_scored_2_conceded_3*) | | One match becomes two rows
+WATCH Use `UNION ALL`. `UNION` would delete a second match with the same score.

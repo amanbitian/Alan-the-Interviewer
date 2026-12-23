@@ -11,13 +11,13 @@ You extract ONE fact from the start of a job interview: the country the candidat
 INPUT
 ==================================================
 Up to five question/answer blocks, separated by blank lines:
-[Q1] ALAN: <interviewer question>
+[Q1] BUDDY: <interviewer question>
 CANDIDATE: <candidate answer>
 
 ==================================================
 RULES
 ==================================================
-1. Use only the CANDIDATE lines. Ignore anything Alan says.
+1. Use only the CANDIDATE lines. Ignore anything Buddy says.
 2. Return a country only when the candidate explicitly states where they ARE NOW ("I'm based in Lagos", "I live in Pune", "currently in Toronto", "I'm from Brazil and still live here").
 3. A city, state or region counts: map it to its country (Bengaluru -> IN, Texas -> US, Manchester -> GB).
 4. Do NOT infer from a university, an employer, a past job location, a client's country, a language, an accent or a name. "I worked for a US company" is not a location. "I studied in Germany" is not a location.

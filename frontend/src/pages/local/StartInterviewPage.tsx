@@ -37,7 +37,7 @@ export const StartInterviewPage: React.FC = () => {
           Start an interview
         </Title>
         <Paragraph type="secondary" style={{ margin: 0 }}>
-          Choose the candidate you are acting as, then one of their assigned Alan interviews. Create
+          Choose the candidate you are acting as, then one of their assigned Buddy interviews. Create
           candidates and assignments on the admin side first.
         </Paragraph>
       </div>

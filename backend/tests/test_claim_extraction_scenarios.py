@@ -1,7 +1,7 @@
 """Scenarios: ClaimExtractionService.extract_claims → chronology → M1 plan, and
 DomainTrackResolver gates, on a throwaway SQLite DB with the LLM scripted.
 
-Runs in a subprocess so `ALAN_DATABASE_URL` points at a temp file before `alan.db`
+Runs in a subprocess so `BUDDY_DATABASE_URL` points at a temp file before `buddy.db`
 is imported. Real PromptStore / ChronologyEngine / ClaimNormalizer / PlanGenerator /
 DomainTrackResolver / AuditLog run against seeded rows; only `BrainLlmClient` is fake.
 Every expected value is derived from ClaimExtractionService.ts / PlanGenerator.ts /
@@ -19,15 +19,15 @@ SCRIPT = textwrap.dedent(
     r'''
     import json, uuid
     from types import SimpleNamespace
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
     from sqlalchemy import select
-    from alan.container import Container
-    from alan.models.alan import (AlanAuditLog, AlanBrainPrompt, AlanClaim, AlanInterviewPlan,
-                                  AlanInterviewSession, AlanProfileSnapshot, AlanRiskFlag,
-                                  AlanTimelineIssue, AlanTimelineNode)
-    from alan.models.platform import Dv2Challenge, Dv2ChallengeSubmit, Dv2TrackChallenge, Ms2JobDetails
-    from alan.services.alan.brain.brain_llm_client import BrainLlmClient
+    from buddy.container import Container
+    from buddy.models.buddy import (BuddyAuditLog, BuddyBrainPrompt, BuddyClaim, BuddyInterviewPlan,
+                                  BuddyInterviewSession, BuddyProfileSnapshot, BuddyRiskFlag,
+                                  BuddyTimelineIssue, BuddyTimelineNode)
+    from buddy.models.platform import Dv2Challenge, Dv2ChallengeSubmit, Dv2TrackChallenge, Ms2JobDetails
+    from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
 
     # ── scripted LLM ───────────────────────────────────────────────────────
     class FakeBrain:
@@ -42,9 +42,9 @@ SCRIPT = textwrap.dedent(
     brain = FakeBrain()
     Container.set(BrainLlmClient, brain)
 
-    from alan.services.alan.claim_extraction_service import ClaimExtractionService, process_claim_extraction_job
-    from alan.services.alan.domain_track_resolver import DomainTrackResolver
-    from alan.services.alan.brain.prompt_store import PromptStore
+    from buddy.services.buddy.claim_extraction_service import ClaimExtractionService, process_claim_extraction_job
+    from buddy.services.buddy.domain_track_resolver import DomainTrackResolver
+    from buddy.services.buddy.brain.prompt_store import PromptStore
 
     LEGACY_PLAN = {
         "candidateName": "Ada", "role": "Engineer", "openingMessage": "Hi Ada.", "closingMessage": "Thanks.",
@@ -74,7 +74,7 @@ SCRIPT = textwrap.dedent(
                            alan_configuration={"domain_interview": {"domain": "Finance", "application": "NetSuite"}}))
         for key, cid in [("m0_claim_extractor", None), ("m1_plan", None), ("m1_domain", 2), ("m4_domain", 2),
                          ("m5_scorer_domain", 2), ("m1_domain", 3)]:
-            s.add(AlanBrainPrompt(prompt_key=key, category="system_prompt", version="1", content=f"SYS:{key}",
+            s.add(BuddyBrainPrompt(prompt_key=key, category="system_prompt", version="1", content=f"SYS:{key}",
                                   is_active=1, challenge_id=cid))
 
     tc_seq = [100]
@@ -86,24 +86,24 @@ SCRIPT = textwrap.dedent(
             sub = Dv2ChallengeSubmit(user_id=1, challenge_id=challenge_id, job_id=job)
             s.add(sub); s.flush()
             s.add(Dv2TrackChallenge(track_challenge_id=tc, user_id=1, challenge_id=challenge_id, submit_id=sub.submit_id))
-            snap = AlanProfileSnapshot(user_id=1, source_types=["resume"], raw_profile=raw_profile, checksum=f"c{tc}")
+            snap = BuddyProfileSnapshot(user_id=1, source_types=["resume"], raw_profile=raw_profile, checksum=f"c{tc}")
             s.add(snap); s.flush()
             kw = {"interview_type": interview_type} if interview_type else {}
-            s.add(AlanInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=sub.submit_id,
+            s.add(BuddyInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=sub.submit_id,
                                        track_challenge_id=tc, status="created", **kw))
         return sid
 
     def state(sid):
         with db_session() as s:
-            sess = s.get(AlanInterviewSession, sid)
-            claims = s.scalars(select(AlanClaim).where(AlanClaim.session_id == sid)).all()
-            nodes = s.scalars(select(AlanTimelineNode).where(AlanTimelineNode.session_id == sid)).all()
-            issues = s.scalars(select(AlanTimelineIssue).where(AlanTimelineIssue.session_id == sid)).all()
-            flags = s.scalars(select(AlanRiskFlag).where(AlanRiskFlag.session_id == sid)).all()
-            plan = s.scalars(select(AlanInterviewPlan).where(AlanInterviewPlan.session_id == sid)).first()
-            audits = [(a.action, a.payload) for a in s.scalars(select(AlanAuditLog).where(AlanAuditLog.session_id == sid)
-                      .order_by(AlanAuditLog.created_at)).all()]
-            snap = s.get(AlanProfileSnapshot, sess.profile_snapshot_id)
+            sess = s.get(BuddyInterviewSession, sid)
+            claims = s.scalars(select(BuddyClaim).where(BuddyClaim.session_id == sid)).all()
+            nodes = s.scalars(select(BuddyTimelineNode).where(BuddyTimelineNode.session_id == sid)).all()
+            issues = s.scalars(select(BuddyTimelineIssue).where(BuddyTimelineIssue.session_id == sid)).all()
+            flags = s.scalars(select(BuddyRiskFlag).where(BuddyRiskFlag.session_id == sid)).all()
+            plan = s.scalars(select(BuddyInterviewPlan).where(BuddyInterviewPlan.session_id == sid)).first()
+            audits = [(a.action, a.payload) for a in s.scalars(select(BuddyAuditLog).where(BuddyAuditLog.session_id == sid)
+                      .order_by(BuddyAuditLog.created_at)).all()]
+            snap = s.get(BuddyProfileSnapshot, sess.profile_snapshot_id)
             return SimpleNamespace(status=sess.plan_generation_status, error=sess.plan_generation_error,
                                    claims=claims, nodes=nodes, issues=issues, flags=flags, plan=plan,
                                    audits=audits, claims_json=snap.claims_json)
@@ -163,13 +163,13 @@ SCRIPT = textwrap.dedent(
 
     # ═ A3. legacy scaffold row is regenerated ═══════════════════════════════
     with db_session() as s:
-        p = s.scalars(select(AlanInterviewPlan).where(AlanInterviewPlan.session_id == sid)).first()
+        p = s.scalars(select(BuddyInterviewPlan).where(BuddyInterviewPlan.session_id == sid)).first()
         p.is_scaffold = 1
     brain.script = [json.dumps(LEGACY_PLAN)]
     svc.extract_claims(sid)
     assert [c.callType for c in brain.calls] == ["m1_plan"]
     with db_session() as s:
-        plans = s.scalars(select(AlanInterviewPlan).where(AlanInterviewPlan.session_id == sid)).all()
+        plans = s.scalars(select(BuddyInterviewPlan).where(BuddyInterviewPlan.session_id == sid)).all()
         assert len(plans) == 1 and plans[0].is_scaffold == 0
 
     # ═ B. LLM M0 path (no parsedResume) + JD embedded (challenge 1 opts in) ═══
@@ -254,7 +254,7 @@ SCRIPT = textwrap.dedent(
 
     # prompt_load_failed: deactivate the global m1_plan prompt (fresh PromptStore cache)
     with db_session() as s:
-        for p in s.scalars(select(AlanBrainPrompt).where(AlanBrainPrompt.prompt_key == "m1_plan")).all():
+        for p in s.scalars(select(BuddyBrainPrompt).where(BuddyBrainPrompt.prompt_key == "m1_plan")).all():
             p.is_active = 0
     Container.get(PromptStore).invalidate()
     sid = make_session(RESUME)
@@ -263,7 +263,7 @@ SCRIPT = textwrap.dedent(
     st = state(sid)
     assert st.status == "failed" and st.error == "prompt_load_failed" and brain.calls == []
     with db_session() as s:
-        for p in s.scalars(select(AlanBrainPrompt).where(AlanBrainPrompt.prompt_key == "m1_plan")).all():
+        for p in s.scalars(select(BuddyBrainPrompt).where(BuddyBrainPrompt.prompt_key == "m1_plan")).all():
             p.is_active = 1
     Container.get(PromptStore).invalidate()
 
@@ -310,7 +310,7 @@ SCRIPT = textwrap.dedent(
     assert resolver.resolve_for_session("domain_expertise_screen", tcs[2]) == ctx
     # deactivating one domain prompt flips gate 2
     with db_session() as s:
-        p = s.scalars(select(AlanBrainPrompt).where(AlanBrainPrompt.prompt_key == "m5_scorer_domain")).first()
+        p = s.scalars(select(BuddyBrainPrompt).where(BuddyBrainPrompt.prompt_key == "m5_scorer_domain")).first()
         p.is_active = 0
     Container.get(PromptStore).invalidate()
     assert resolver.resolve(tcs[2]) is None
@@ -320,6 +320,6 @@ SCRIPT = textwrap.dedent(
 
 
 def test_claim_extraction_and_domain_track_scenarios(tmp_path):
-    env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{tmp_path / 'alan.db'}", "PYTHONPATH": str(BACKEND)}
+    env = {**os.environ, "BUDDY_DATABASE_URL": f"sqlite:///{tmp_path / 'alan.db'}", "PYTHONPATH": str(BACKEND)}
     proc = subprocess.run([sys.executable, "-c", SCRIPT], cwd=BACKEND, env=env, capture_output=True, text=True, timeout=180)
     assert proc.returncode == 0 and proc.stdout.strip().endswith("OK"), proc.stdout[-3000:] + proc.stderr[-6000:]

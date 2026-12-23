@@ -12,10 +12,10 @@ from __future__ import annotations
 
 import random
 
-from alan.services.alan import start_interview_mode as sim
-from alan.services.alan import stt_outage as so
-from alan.services.alan import stt_token_retry as retry
-from alan.services.alan.types.enums import SessionStatus
+from buddy.services.buddy import start_interview_mode as sim
+from buddy.services.buddy import stt_outage as so
+from buddy.services.buddy import stt_token_retry as retry
+from buddy.services.buddy.types.enums import SessionStatus
 from tests.parity.ts_bridge import normalize, requires_ts, ts_call, ts_call_batch
 
 TS = "server/services/alan/"

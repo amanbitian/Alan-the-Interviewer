@@ -1,0 +1,64 @@
+SHORT Date questions are almost always one of four things: a range, a group by month or day, a difference, or missing days.
+LIKE A paper calendar. You can mark a range, count things per month, count the days between two marks, or look for empty days.
+== How dates are stored
+Here a date is text like `2025-01-31`: year, month, day. Because the biggest unit comes first, sorting the text also sorts the dates.
+DIAG flow | 2025-01-31 > year 2025 > month 01 > day 31 | | Biggest unit first, always two digits for month and day
+ROWS You want | Here (SQLite) | PostgreSQL
+| Month, like 2025-01 | strftime('%Y-%m', d) | TO_CHAR(d, 'YYYY-MM')
+| Weekday, 0 = Sunday | strftime('%w', d) | EXTRACT(DOW FROM d)
+| Hour | strftime('%H', t) | EXTRACT(HOUR FROM t)
+| One day later | date(d, '+1 day') | d + 1
+| Days between | julianday(b) - julianday(a) | b - a
+TIP You do not have to know every name by heart. In an interview, say what the function does and which database you are used to.
+== 1. A range
+Write "from the first day" and "before the day after the last". Nothing is missed and nothing is counted twice.
+DIAG intervals | 0-3*:January 3-6:February | plain=1 | January ends exactly where February starts
+SQL shop
+SELECT id, order_date
+FROM orders
+WHERE order_date >= '2025-01-01' AND order_date < '2025-02-01'
+END
+WARN If the column also has a time, `BETWEEN '2025-01-01' AND '2025-01-31'` misses January 31 after midnight.
+== 2. Groups by month
+Turn each date into its month. Then all days of a month look the same and can be grouped.
+DIAG ntree | 2025-01*(2025-01-03,2025-01-17,2025-01-30) | | Three different days, one month
+SQL shop
+SELECT strftime('%Y-%m', order_date) AS month, COUNT(*) AS orders
+FROM orders
+GROUP BY month
+ORDER BY month
+END
+== 3. The difference between two dates
+You cannot subtract text. Turn both dates into day numbers first.
+SQL shop
+SELECT julianday('2025-03-01') - julianday('2025-02-27') AS days
+END
+For an age or years of service, subtract the years. Take one off if the birthday has not come yet this year.
+== Yesterday is not the previous row
+If a day is missing, the row before is older than yesterday. Match on the real date.
+DIAG array | Jan 1,Jan 4,Jan 5 | hi=2; alt=1 | The row before Jan 5 is yesterday. The row before Jan 4 is not
+SQL classics
+SELECT t.day, t.temperature, y.temperature AS yesterday
+FROM weather t
+JOIN weather y ON y.day = date(t.day, '-1 day')
+END
+== 4. Days that are missing
+A day without orders has no row, so no query can find it in the table. Make your own list of days first. Then attach the data.
+SQL shop
+WITH RECURSIVE calendar(day) AS (
+  SELECT '2025-01-01'
+  UNION ALL
+  SELECT date(day, '+1 day') FROM calendar WHERE day < '2025-01-07'
+)
+SELECT c.day, COUNT(o.id) AS orders
+FROM calendar c
+LEFT JOIN orders o ON o.order_date = c.day
+GROUP BY c.day
+END
+== Which one do I pick?
+ROWS The question says | Try
+| "In January", "last quarter" | Range with >= and <
+| "Per month", "by weekday" | Turn the date into a group
+| "Days between", "how long" | Difference
+| "Every day, also those without" | Calendar with LEFT JOIN
+| "The day before" | Join on the date minus one day

@@ -1,4 +1,4 @@
-"""`POST /api/alan/sessions/{sessionId}/screen_snapshot` (M5 v4 Tier 4 screen
+"""`POST /api/buddy/sessions/{sessionId}/screen_snapshot` (M5 v4 Tier 4 screen
 snapshots) — route + `FaceSnapshotService.record_screen_snapshot`, against a
 temp SQLite DB and a temp media dir, in the style of `test_api_smoke.py`.
 
@@ -26,9 +26,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 ENV = {
-    "ALAN_SKIP_SEED": "1",
-    "ALAN_DISABLE_SWEEPER": "true",
-    "ALAN_AUTH_DISABLED": "true",
+    "BUDDY_SKIP_SEED": "1",
+    "BUDDY_DISABLE_SWEEPER": "true",
+    "BUDDY_AUTH_DISABLED": "true",
 }
 JPEG = b"\xff\xd8\xff\xe0fake-jpeg-bytes\xff\xd9"
 UUID_RE = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
@@ -41,15 +41,15 @@ def _b64(data: bytes) -> str:
 @pytest.fixture(scope="module")
 def api(tmp_path_factory):
     """App on a private temp DB + media dir; everything global is restored."""
-    tmp = tmp_path_factory.mktemp("alan-screen-snapshot")
-    saved_env = {k: os.environ.get(k) for k in (*ENV, "ALAN_DATA_DIR")}
-    os.environ.update(ENV, ALAN_DATA_DIR=str(tmp))
+    tmp = tmp_path_factory.mktemp("buddy-screen-snapshot")
+    saved_env = {k: os.environ.get(k) for k in (*ENV, "BUDDY_DATA_DIR")}
+    os.environ.update(ENV, BUDDY_DATA_DIR=str(tmp))
 
     from sqlalchemy import create_engine
 
-    import alan.db as _db
-    from alan.config import get_properties
-    from alan.container import Container
+    import buddy.db as _db
+    from buddy.config import get_properties
+    from buddy.container import Container
 
     get_properties.cache_clear()
     saved_engine = _db.engine
@@ -63,8 +63,8 @@ def api(tmp_path_factory):
 
     from fastapi.testclient import TestClient
 
-    from alan.api.auth import generate_token
-    from alan.main import app
+    from buddy.api.auth import generate_token
+    from buddy.main import app
 
     try:
         with TestClient(app, raise_server_exceptions=False) as client:
@@ -84,16 +84,16 @@ def api(tmp_path_factory):
 
 
 def _make_session(user_id: int = 1) -> str:
-    from alan.db import db_session
-    from alan.models.alan import AlanInterviewSession, AlanProfileSnapshot
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyInterviewSession, BuddyProfileSnapshot
 
     sid = str(uuid.uuid4())
     with db_session() as s:
-        snap = AlanProfileSnapshot(user_id=user_id, source_types=[], raw_profile={}, checksum=uuid.uuid4().hex)
+        snap = BuddyProfileSnapshot(user_id=user_id, source_types=[], raw_profile={}, checksum=uuid.uuid4().hex)
         s.add(snap)
         s.flush()
         s.add(
-            AlanInterviewSession(
+            BuddyInterviewSession(
                 id=sid, user_id=user_id, profile_snapshot_id=snap.id, submit_id=1, track_challenge_id=1,
                 status="device_check",
             )
@@ -104,21 +104,21 @@ def _make_session(user_id: int = 1) -> str:
 def _artifacts(sid: str, type_: str = "screen_snapshot"):
     from sqlalchemy import select
 
-    from alan.db import db_session
-    from alan.models.alan.alan_media_artifact import AlanMediaArtifact
+    from buddy.db import db_session
+    from buddy.models.buddy.buddy_media_artifact import BuddyMediaArtifact
 
     with db_session() as s:
         return list(
             s.scalars(
-                select(AlanMediaArtifact)
-                .where(AlanMediaArtifact.session_id == sid, AlanMediaArtifact.type == type_)
-                .order_by(AlanMediaArtifact.created_at, AlanMediaArtifact.sequence_num)
+                select(BuddyMediaArtifact)
+                .where(BuddyMediaArtifact.session_id == sid, BuddyMediaArtifact.type == type_)
+                .order_by(BuddyMediaArtifact.created_at, BuddyMediaArtifact.sequence_num)
             ).all()
         )
 
 
 def _post(api, sid: str, body: dict, **kw):
-    return api.client.post(f"/api/alan/sessions/{sid}/screen_snapshot", json=body, **kw)
+    return api.client.post(f"/api/buddy/sessions/{sid}/screen_snapshot", json=body, **kw)
 
 
 def _message(res) -> str:
@@ -149,14 +149,14 @@ def test_accepts_a_frame_and_stores_it_under_screen_snapshots(api):
     assert row.type == "screen_snapshot"
     assert row.mime_type == "image/jpeg" and row.size_bytes == len(JPEG)
     assert row.sequence_num == 7 and row.liveness_result_id is None
-    # `alan/<sessionId>/screen_snapshots/<epochMs>-<uuid>.<ext>` — the local media
-    # dir drops the `alan/` bucket prefix, exactly like face snapshots.
+    # `buddy/<sessionId>/screen_snapshots/<epochMs>-<uuid>.<ext>` — the local media
+    # dir drops the `buddy/` bucket prefix, exactly like face snapshots.
     epoch_ms = calendar.timegm(datetime(2026, 11, 20, 10, 0, 0).utctimetuple()) * 1000 + 123
     assert re.fullmatch(rf"{sid}/screen_snapshots/{epoch_ms}-{UUID_RE}\.jpg", row.gcs_path), row.gcs_path
     stored = api.media / row.gcs_path
     assert stored.is_file() and stored.read_bytes() == JPEG
     # Served back through the local media route.
-    assert api.client.get(f"/api/alan/media/{row.gcs_path}").content == JPEG
+    assert api.client.get(f"/api/buddy/media/{row.gcs_path}").content == JPEG
 
 
 def test_sequence_defaults_to_the_next_slot_and_png_webp_are_allowed(api):
@@ -244,7 +244,7 @@ def test_only_the_owning_candidate_may_upload(api):
 
 # ── 20-per-session limit ─────────────────────────────────────────────────────
 def test_enforces_the_20_per_session_limit_independently_of_face_snapshots(api):
-    from alan.services.alan.face_snapshot_service import FaceSnapshotService
+    from buddy.services.buddy.face_snapshot_service import FaceSnapshotService
 
     assert FaceSnapshotService.MAX_SCREEN_SNAPSHOTS_PER_SESSION == 20
     assert FaceSnapshotService.MAX_SNAPSHOTS_PER_SESSION == 120
@@ -253,7 +253,7 @@ def test_enforces_the_20_per_session_limit_independently_of_face_snapshots(api):
     # Face snapshots already on record do not eat into the screen budget.
     for _ in range(3):
         res = api.client.post(
-            f"/api/alan/sessions/{sid}/face_snapshot", json={"image": _b64(JPEG), "mimeType": "image/jpeg"}
+            f"/api/buddy/sessions/{sid}/face_snapshot", json={"image": _b64(JPEG), "mimeType": "image/jpeg"}
         )
         assert res.status_code == 200, res.text
 
@@ -271,7 +271,7 @@ def test_enforces_the_20_per_session_limit_independently_of_face_snapshots(api):
     assert len(list((api.media / sid / "face_snapshots").iterdir())) == 3
     # …and a face snapshot is still accepted after the screen limit is hit.
     res = api.client.post(
-        f"/api/alan/sessions/{sid}/face_snapshot", json={"image": _b64(JPEG), "mimeType": "image/jpeg"}
+        f"/api/buddy/sessions/{sid}/face_snapshot", json={"image": _b64(JPEG), "mimeType": "image/jpeg"}
     )
     assert res.status_code == 200, res.text
     # Another session has its own budget.

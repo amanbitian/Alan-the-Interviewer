@@ -139,7 +139,7 @@ def _compose_args(r: random.Random) -> dict:
 
 @requires_ts
 def test_compose_domain_report_matches_typescript():
-    from alan.services.alan.domain_scoring_pipeline import compose_domain_report
+    from buddy.services.buddy.domain_scoring_pipeline import compose_domain_report
 
     r = random.Random(20261030)
     cases = [_compose_args(r) for _ in range(400)]
@@ -155,7 +155,7 @@ def test_compose_domain_report_matches_typescript():
 
 @requires_ts
 def test_domain_report_schema_version_constant():
-    from alan.services.alan.domain_scoring_pipeline import DOMAIN_REPORT_SCHEMA_VERSION
+    from buddy.services.buddy.domain_scoring_pipeline import DOMAIN_REPORT_SCHEMA_VERSION
 
     bundle_val = ts_call_batch(TS_MODULE, "DOMAIN_REPORT_SCHEMA_VERSION.toString", [[]])[0]
     assert bundle_val == DOMAIN_REPORT_SCHEMA_VERSION == "domain-1.0"
@@ -335,17 +335,17 @@ _PY_DRIVER = r'''
 import json, sys
 from datetime import datetime, timedelta
 from types import SimpleNamespace
-from alan.db import db_session, init_db
+from buddy.db import db_session, init_db
 init_db()
 from sqlalchemy import select
-from alan.container import Container
-from alan.models.alan import (AlanFinalReport, AlanInterviewPlan, AlanInterviewSession, AlanInterviewState,
-    AlanInterviewTurn, AlanProfileSnapshot, AlanRiskFlag, AlanTrackScore, AlanTurnEvaluation)
-from alan.services.alan.brain.brain_llm_client import BrainLlmClient
-from alan.services.alan.brain.prompt_store import PromptStore
-from alan.services.alan.domain_track_resolver import DomainTrackResolver
-from alan.services.alan.alan_mixpanel_service import AlanMixpanelService
-from alan.services.alan.domain_scoring_pipeline import DomainScoringPipeline
+from buddy.container import Container
+from buddy.models.buddy import (BuddyFinalReport, BuddyInterviewPlan, BuddyInterviewSession, BuddyInterviewState,
+    BuddyInterviewTurn, BuddyProfileSnapshot, BuddyRiskFlag, BuddyTrackScore, BuddyTurnEvaluation)
+from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
+from buddy.services.buddy.brain.prompt_store import PromptStore
+from buddy.services.buddy.domain_track_resolver import DomainTrackResolver
+from buddy.services.buddy.buddy_mixpanel_service import BuddyMixpanelService
+from buddy.services.buddy.domain_scoring_pipeline import DomainScoringPipeline
 
 cases = json.load(sys.stdin)
 SEEDED_FLAGS = json.loads(sys.argv[1]); SEEDED_SCORE = json.loads(sys.argv[2])
@@ -372,44 +372,44 @@ for case in cases:
             out["mpTracks"].append({"event": event, "sessionId": sid, "props": props})
     Container.reset()
     Container.set(BrainLlmClient, Brain()); Container.set(PromptStore, Prompts())
-    Container.set(DomainTrackResolver, Resolver()); Container.set(AlanMixpanelService, Mp())
+    Container.set(DomainTrackResolver, Resolver()); Container.set(BuddyMixpanelService, Mp())
     sess = case["session"]; sid = sess["id"]
     with db_session() as s:
-        snap = AlanProfileSnapshot(user_id=sess["userId"], source_types=[], raw_profile={}, checksum="x")
+        snap = BuddyProfileSnapshot(user_id=sess["userId"], source_types=[], raw_profile={}, checksum="x")
         s.add(snap); s.flush()
-        s.add(AlanInterviewSession(id=sid, user_id=sess["userId"], profile_snapshot_id=snap.id, submit_id=1,
+        s.add(BuddyInterviewSession(id=sid, user_id=sess["userId"], profile_snapshot_id=snap.id, submit_id=1,
               track_challenge_id=sess["trackChallengeId"], status="processing", interview_type=sess["interviewType"],
               scorer_prompt_version=sess["scorerPromptVersion"], recommended_action="fraud_ops_review",
               recommendation_reason="stale"))
         s.flush()
         if case["plan"] is not None:
-            s.add(AlanInterviewPlan(session_id=sid, plan_json=case["plan"]["planJson"], prompt_version="x",
+            s.add(BuddyInterviewPlan(session_id=sid, plan_json=case["plan"]["planJson"], prompt_version="x",
                   generated_at=base, is_scaffold=case["plan"]["isScaffold"]))
         for t in case["turns"]:
-            s.add(AlanInterviewTurn(id=t["id"], session_id=sid, sequence_num=t["sequenceNum"], role=t["role"],
+            s.add(BuddyInterviewTurn(id=t["id"], session_id=sid, sequence_num=t["sequenceNum"], role=t["role"],
                   content_text=t["contentText"]))
         s.flush()
         for k, e in enumerate(case["evaluations"]):
             tid = e["turnId"]
             if tid == "missing-turn":
                 tid = "orphan-" + sid + str(k)
-                s.add(AlanInterviewTurn(id=tid, session_id="other-" + sid, sequence_num=k + 1, role="candidate"))
+                s.add(BuddyInterviewTurn(id=tid, session_id="other-" + sid, sequence_num=k + 1, role="candidate"))
                 s.flush()
-            s.add(AlanTurnEvaluation(turn_id=tid, session_id=sid, classification=e["classification"],
+            s.add(BuddyTurnEvaluation(turn_id=tid, session_id=sid, classification=e["classification"],
                   confidence=0.5, followup_hint=e["followupHint"], stage_id=e["stageId"],
                   branch_fired=e["branchFired"], created_at=base + timedelta(seconds=k)))
         if case["state"] is not None:
-            s.add(AlanInterviewState(session_id=sid, followup_per_stage={}, denied_targets=[], concerns=[],
+            s.add(BuddyInterviewState(session_id=sid, followup_per_stage={}, denied_targets=[], concerns=[],
                   tool_state=case["state"]["toolState"]))
         if case["existingReport"]:
-            s.add(AlanFinalReport(session_id=sid, schema_version="SC-5.0", report={"old": True}, generated_at=base))
+            s.add(BuddyFinalReport(session_id=sid, schema_version="SC-5.0", report={"old": True}, generated_at=base))
         if case["seedTrackScore"]:
             d = SEEDED_SCORE
-            s.add(AlanTrackScore(session_id=sid, dimension=d["dimension"], status=d["status"], score=d["score"],
+            s.add(BuddyTrackScore(session_id=sid, dimension=d["dimension"], status=d["status"], score=d["score"],
                   confidence=d["confidence"], summary=d["summary"], top_evidence=[], top_concerns=[]))
         if case["seedRiskFlags"]:
             for f in SEEDED_FLAGS:
-                s.add(AlanRiskFlag(session_id=sid, **f))
+                s.add(BuddyRiskFlag(session_id=sid, **f))
     err = None
     try:
         DomainScoringPipeline().run(sid)
@@ -418,18 +418,18 @@ for case in cases:
     if err is not None:
         out["error"] = err
     with db_session() as s:
-        reports = s.scalars(select(AlanFinalReport).where(AlanFinalReport.session_id == sid)).all()
+        reports = s.scalars(select(BuddyFinalReport).where(BuddyFinalReport.session_id == sid)).all()
         out["reports"] = [{"schemaVersion": x.schema_version, "report": x.report} for x in reports]
-        rows = s.scalars(select(AlanTrackScore).where(AlanTrackScore.session_id == sid)).all()
+        rows = s.scalars(select(BuddyTrackScore).where(BuddyTrackScore.session_id == sid)).all()
         out["trackScores"] = [{"dimension": x.dimension, "status": x.status, "score": float(x.score),
             "confidence": float(x.confidence), "summary": x.summary, "topEvidence": x.top_evidence,
             "topConcerns": x.top_concerns, "label": x.label, "reasonBullets": x.reason_bullets,
             "evidenceQuestion": x.evidence_question} for x in rows]
         out["trackScores"].sort(key=lambda d: d["dimension"])
-        flags = s.scalars(select(AlanRiskFlag).where(AlanRiskFlag.session_id == sid)).all()
+        flags = s.scalars(select(BuddyRiskFlag).where(BuddyRiskFlag.session_id == sid)).all()
         out["riskFlags"] = sorted([{"flag": x.flag, "severity": x.severity, "description": x.description} for x in flags],
                                   key=lambda f: json.dumps(f, sort_keys=True))
-        row = s.get(AlanInterviewSession, sid)
+        row = s.get(BuddyInterviewSession, sid)
         out["session"] = {"recommendedAction": row.recommended_action, "recommendationReason": row.recommendation_reason}
     results.append(out)
 print(json.dumps(results, default=str))
@@ -437,7 +437,7 @@ print(json.dumps(results, default=str))
 
 
 def _python_run(cases: list[dict], tmp_path: Path) -> list[dict]:
-    env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{tmp_path / 'parity.db'}", "PYTHONPATH": str(BACKEND)}
+    env = {**os.environ, "BUDDY_DATABASE_URL": f"sqlite:///{tmp_path / 'parity.db'}", "PYTHONPATH": str(BACKEND)}
     proc = subprocess.run(
         [sys.executable, "-c", _PY_DRIVER, json.dumps(SEEDED_FLAGS), json.dumps(SEEDED_SCORE)],
         input=json.dumps(cases), capture_output=True, text=True, cwd=BACKEND, env=env,
@@ -523,6 +523,6 @@ def test_domain_scoring_session_not_found_matches_typescript(tmp_path):
     from tests.parity.shim_bridge import shim_call_batch
 
     ts = shim_call_batch("domainScoringShim", "runDomainScoring", [[{"session": None, "turns": [], "evaluations": []}]])[0]
-    from alan.services.alan.domain_scoring_pipeline import DomainScoringPipeline  # noqa: F401
+    from buddy.services.buddy.domain_scoring_pipeline import DomainScoringPipeline  # noqa: F401
 
     assert ts["error"] == "[DomainScoringPipeline] session not found: missing"

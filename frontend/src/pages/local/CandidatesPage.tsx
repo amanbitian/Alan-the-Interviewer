@@ -72,7 +72,7 @@ export const CandidatesPage: React.FC = () => {
         <Alert type={ret.mediaDays || ret.interviewDays ? 'info' : 'warning'} showIcon
           message={`Data retention — recordings and snapshots: ${days(ret.mediaDays)}; whole interviews: ${days(ret.interviewDays)}; model call logs: ${ret.llmLogDays} days; backups: ${ret.backupDays} days.`}
           description={ret.mediaDays || ret.interviewDays ? undefined
-            : 'No retention period is set, so candidate data is kept until you delete it. Set ALAN_RETENTION_MEDIA_DAYS and ALAN_RETENTION_INTERVIEW_DAYS in the start script to delete it automatically.'} />
+            : 'No retention period is set, so candidate data is kept until you delete it. Set BUDDY_RETENTION_MEDIA_DAYS and BUDDY_RETENTION_INTERVIEW_DAYS in the start script to delete it automatically.'} />
       )}
       <Table
         rowKey="userId"

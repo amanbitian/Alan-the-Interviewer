@@ -2,18 +2,11 @@
  * The full solution guide for a Blind 75 / Blind 150 question, opened from the
  * hint section. Content: tools/practice_guides (generated into ./guides).
  */
-import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Skeleton, Tabs, Typography } from 'antd';
-import CodeMirror from '@uiw/react-codemirror';
-import { python } from '@codemirror/lang-python';
-import { useThemeMode } from '@/theme';
+import React from 'react';
+import { Tabs } from 'antd';
 import { GuideDiagram, type Diagram } from './GuideDiagram';
+import { Code, Label, LoadState, Rich, Table, useGuideFile, type GuideTable } from './guideParts';
 import { guideGroup } from './lists';
-
-interface GuideTable {
-  head: string[];
-  rows: string[][];
-}
 
 interface Primer {
   title: string;
@@ -48,70 +41,15 @@ interface GuideFile {
 
 const FILES = import.meta.glob<{ default: GuideFile }>(['./guides/*.json', '!./guides/index.json']);
 
-/** Text with `code` in backticks. */
-const Rich: React.FC<{ text: string }> = ({ text }) => (
-  <>{text.split('`').map((part, i) => (i % 2 ? <code key={i} className="gd-code">{part}</code> : part))}</>
-);
-
-const Table: React.FC<{ table: GuideTable }> = ({ table }) => (
-  <div className="gd-scroll">
-    <table className="gd-table">
-      <thead>
-        <tr>{table.head.map((h, i) => <th key={i}>{h}</th>)}</tr>
-      </thead>
-      <tbody>
-        {table.rows.map((row, r) => (
-          <tr key={r}>{row.map((c, i) => <td key={i}><Rich text={c} /></td>)}</tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
-
-const Code: React.FC<{ code: string }> = ({ code }) => {
-  const { mode } = useThemeMode();
-  const extensions = useMemo(() => [python()], []);
-  return (
-    <div className="gd-codebox">
-      <Typography.Text className="gd-copy" copyable={{ text: code, tooltips: ['Copy the code', 'Copied'] }} />
-      <CodeMirror
-        value={code}
-        theme={mode === 'dark' ? 'dark' : 'light'}
-        extensions={extensions}
-        editable={false}
-        basicSetup={{ foldGutter: false, highlightActiveLine: false, highlightActiveLineGutter: false }}
-        aria-label="Python solution"
-      />
-    </div>
-  );
-};
-
-const Label: React.FC<{ children: React.ReactNode }> = ({ children }) => <div className="pr-section-label">{children}</div>;
-
 export const Walkthrough: React.FC<{ guide: string }> = ({ guide }) => {
-  const [file, setFile] = useState<GuideFile | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    setFile(null);
-    setError(null);
-    FILES[`./guides/${guideGroup(guide)}.json`]()
-      .then((m) => live && setFile(m.default))
-      .catch((e: unknown) => live && setError(e instanceof Error ? e.message : String(e)));
-    return () => {
-      live = false;
-    };
-  }, [guide]);
-
-  if (error) return <Alert type="error" showIcon message="Could not load the walkthrough" description={error} />;
-  if (!file) return <Skeleton active paragraph={{ rows: 6 }} />;
+  const { file, error } = useGuideFile(FILES[`./guides/${guideGroup(guide)}.json`]);
+  if (!file) return <LoadState error={error} />;
   const g = file.guides[guide];
   const { primer } = file;
 
   return (
     <Tabs
-      className="gd-tabs"
+      className="gd-tabs gd-theme"
       items={[
         {
           key: 'approach',

@@ -1,4 +1,4 @@
-# Alan Tech — App Analysis, Interview Questions, Gaps and Fixes
+# Interview Buddy — App Analysis, Interview Questions, Gaps and Fixes
 
 Written 12 Dec 2026 from the source in this repository (backend ~75k lines of Python, React/Vite
 frontend, 74 test files). Where a claim comes from the project's own docs rather than code I read,
@@ -8,8 +8,8 @@ it says so.
 
 ## 1. What the app is, in one paragraph
 
-Alan is an **AI interviewer that runs entirely on one machine**. A recruiter sets up a *challenge*
-(job + configuration) and assigns it to a candidate. Alan reads the resume and job description,
+Buddy is an **AI interviewer that runs entirely on one machine**. A recruiter sets up a *challenge*
+(job + configuration) and assigns it to a candidate. Buddy reads the resume and job description,
 **plans** an interview, then **conducts it by voice** in the browser (speech-to-text → LLM
 reasoning → text-to-speech in a cloned voice). For technical roles it adds a **shared code
 editor** with visible tests run in a sandbox. When the interview ends, a **scoring pipeline**
@@ -28,7 +28,7 @@ hosted speech became Whisper + a local Chatterbox voice server.
 |---|---|
 | API | FastAPI + Uvicorn, sync handlers (blocking work runs in the threadpool) |
 | Data | SQLAlchemy 2.0, SQLite in WAL mode by default (MySQL URL supported, not validated) |
-| Jobs | `alan_local_jobs` table + worker threads inside the API process (`backend/alan/queues.py`) |
+| Jobs | `alan_local_jobs` table + worker threads inside the API process (`backend/buddy/queues.py`) |
 | LLM | `BrainLlmClient` — OpenAI-compatible / Ollama native / Anthropic / OpenAI Responses; local Qwen3-8B (live) + Qwen 27B (background) |
 | STT | faster-whisper on the server (`base.en` default), browser Web Speech as fallback |
 | TTS | `voice/server.py` — Chatterbox (PyTorch) on 127.0.0.1:18095, watermarked cloned voices |
@@ -64,21 +64,21 @@ hosted speech became Whisper + a local Chatterbox voice server.
                     SQLite (WAL)  +  local media files
 ```
 
-### Key source map (paths under `backend/alan/`)
+### Key source map (paths under `backend/buddy/`)
 
 | Concern | Where |
 |---|---|
 | Startup, seeding, sweeper, SPA serving | `main.py`, root `main.py` (launcher) |
 | Config / DI | `config.py`, `container.py`, `tech/config.py` |
 | Auth & bind safety | `api/auth.py`, `security.py` |
-| Session lifecycle & state machine | `services/alan/session_service.py` |
-| Live turn loop | `services/alan/orchestrator_service.py` |
-| General/domain interviewer | `services/alan/brain/brain_orchestrator.py`, `response_evaluator.py`, `plan_generator.py` |
+| Session lifecycle & state machine | `services/buddy/session_service.py` |
+| Live turn loop | `services/buddy/orchestrator_service.py` |
+| General/domain interviewer | `services/buddy/brain/brain_orchestrator.py`, `response_evaluator.py`, `plan_generator.py` |
 | Technical interviewer | `tech/brain.py`, `tech/policy.py`, `tech/clarify.py`, `tech/state.py` |
 | Technical planning & question bank | `tech/plan.py`, `tech/problem_bank.py`, `tech/bank/*` |
 | Code execution | `tech/workspace.py`, `tech/sandbox.py` |
-| Scoring | `tech/scoring.py`, `services/alan/brain_scoring_pipeline.py`, `domain_scoring_pipeline.py`, `brain/scoring/*` |
-| LLM transport | `services/alan/brain/brain_llm_client.py`, `prompt_store.py` |
+| Scoring | `tech/scoring.py`, `services/buddy/brain_scoring_pipeline.py`, `domain_scoring_pipeline.py`, `brain/scoring/*` |
+| LLM transport | `services/buddy/brain/brain_llm_client.py`, `prompt_store.py` |
 | Jobs | `queues.py` |
 | Browser room | `frontend/src/pages/interview/{InterviewFlow,Room,TechWorkspace}.tsx`, `frontend/src/lib/answerCapture.ts` |
 
@@ -151,7 +151,7 @@ acknowledgement that must follow a chosen "shape" and never contain a question. 
   experience deep-dive, candidate questions, close. Formats: `coding`, `coding_with_warmup`,
   `system_design`, `behavioral`, `tech_screen`, `full_loop`.
 - **Coding phases:** clarify → approach → code → test → complexity → follow-up → wrap.
-- **During coding Alan stays quiet.** Narration returns `silent`. A ~5 s **heartbeat** (`/tick`)
+- **During coding Buddy stays quiet.** Narration returns `silent`. A ~5 s **heartbeat** (`/tick`)
   lets a deterministic *policy* decide when a hint, time check or check-in is due — not the LLM.
 - **Hints** come from a human-written ladder per problem; each hint is recorded as evidence.
 - **Editor:** debounced snapshots (with typing/paste metadata, useful for integrity) and `/run`
@@ -217,7 +217,7 @@ holds REAL at UNCERTAIN.
 ### 4.12 Security posture (defaults)
 
 - Binds to **127.0.0.1**; refuses a non-loopback bind while auth is disabled
-  (`security.check_bind_host`). `ALAN_AUTH_DISABLED` defaults to **true**.
+  (`security.check_bind_host`). `BUDDY_AUTH_DISABLED` defaults to **true**.
 - Media served with signed URLs. Hidden tests are sanitised before reaching the client.
 
 ---
@@ -248,7 +248,7 @@ holds REAL at UNCERTAIN.
    GPU inference pool behind a scheduler with priority classes (live > background) and
    continuous batching (vLLM); streaming STT/TTS over WebRTC; object storage for media; per-tenant
    rate limits; regional deployment for latency; observability with one trace ID per turn.
-2. **How would you get the time from "candidate stops speaking" to "Alan starts speaking" under
+2. **How would you get the time from "candidate stops speaking" to "Buddy starts speaking" under
    800 ms p95?** Streaming STT with partials; a trained VAD/end-of-turn model instead of a fixed
    2.4 s silence; speculative LLM call on a stable partial transcript; stream tokens into
    sentence-level TTS; prompt/KV-cache reuse; small fast model for the live lane; fillers only as
@@ -337,7 +337,7 @@ holds REAL at UNCERTAIN.
     What's the principle that was violated?** "Missing evidence ≠ negative evidence."
 29. **What metrics would you put on the dashboard for this product?** Turn latency p50/p95/p99
     by segment, fallback rate, JSON-parse failure rate, interview completion rate, abandonment
-    by step, STT WER, reviewer agreement with Alan, cost per interview.
+    by step, STT WER, reviewer agreement with Buddy, cost per interview.
 
 ### G. Coding questions inspired by the codebase
 
@@ -358,7 +358,7 @@ holds REAL at UNCERTAIN.
 36. Tell me about a trade-off you made between latency and quality. (Deterministic fast paths,
     8B live model vs. 27B background.)
 37. Tell me about porting a system from one stack to another without changing behaviour.
-    (TS → Python, `ALAN_FIDELITY_MODE=production` for parity, TypeScript parity harness.)
+    (TS → Python, `BUDDY_FIDELITY_MODE=production` for parity, TypeScript parity harness.)
 38. Tell me about a time you found that your test numbers overstated reality. (Skipped parity
     tests are not passes; fakes for vision/voice paths.)
 39. How did you decide what *not* to build yet? (`toDo.md`, "measure first".)
@@ -392,7 +392,7 @@ Ordered roughly by risk. "Evidence" points to where it shows up.
 | No global cap on concurrent sandboxes / observer threads | SDD §5 | Bounded worker pool + queue for runs; back-pressure to UI |
 | Warm-up calls bypass admission; background inference can't be pre-empted | architecture.md | Route warm-up through admission; vLLM-style priority scheduling; dual-GPU lanes |
 | SQLite + `create_all`, no migrations | architecture.md | Alembic migrations; Postgres for shared deployments |
-| SQLite doesn't enforce FKs (no `PRAGMA foreign_keys=ON` in `db.py`) | `backend/alan/db.py` | Enable the pragma after an orphan-row cleanup |
+| SQLite doesn't enforce FKs (no `PRAGMA foreign_keys=ON` in `db.py`) | `backend/buddy/db.py` | Enable the pragma after an orphan-row cleanup |
 
 ### 7.3 Security & privacy
 
@@ -414,7 +414,7 @@ Ordered roughly by risk. "Evidence" points to where it shows up.
 | Model outage ends the interview with no way back | offline plan 1.4 | Keep answer, show Retry, deterministic fallback question |
 | Mic loss, tab reload can abandon the session | offline plan 1.3, 1.8 | Pause-and-reconnect; sweeper as the only cleanup |
 | Silence while the model thinks (fillers only on tech track) | `toDo.md` §2 | Fillers on all tracks; streaming LLM → streaming TTS |
-| Nothing has been run end-to-end with a real mic + real model on target hardware | `toDo.md` §1, README | Do the measurement pass first; record "silence before Alan replies" per segment |
+| Nothing has been run end-to-end with a real mic + real model on target hardware | `toDo.md` §1, README | Do the measurement pass first; record "silence before Buddy replies" per segment |
 
 ### 7.5 Observability & operations
 
@@ -438,7 +438,7 @@ Ordered roughly by risk. "Evidence" points to where it shows up.
 ### 7.7 Fix status (12 Dec 2026)
 
 Checked against the code; regression tests in `backend/tests/test_known_bug_fixes.py` (plus a
-sweeper scenario). Backend fixes apply in `improved` fidelity mode (the Alan Tech default);
+sweeper scenario). Backend fixes apply in `improved` fidelity mode (the Buddy Tech default);
 `production` mode keeps the hosted build's behaviour for the parity tests.
 
 | Bug | Status |
@@ -450,7 +450,7 @@ sweeper scenario). Backend fixes apply in `improved` fidelity mode (the Alan Tec
 | No "I'm finished" control; code typed in the last seconds lost; editor missing after a failed state load (5.4) | **Fixed**: `POST /tech/done` + button, 0.5 s save in the last minute, state load retried |
 | Reload / tab close abandons the interview (1.3) | **Fixed**: no leave on `pagehide`; sweeper measures 24 h from the last turn |
 | Model outage ends the interview on a dead-end screen (1.4) | **Fixed**: answer kept, Retry in the room |
-| Noise while Alan thinks throws away his reply (1.13) | **Fixed**: needs words or ≥ 0.6 s of voice |
+| Noise while Buddy thinks throws away his reply (1.13) | **Fixed**: needs words or ≥ 0.6 s of voice |
 | Microphone unplugged mid-interview (1.8) | **Fixed**: detected, Retry re-acquires the mic |
 | Failed plan leaves candidate stuck (1.11) | **Fixed**: `POST /retry-plan` + "Try again" screen |
 | Admin pages 401 after 24 h with login off (1.12) | **Fixed**: stale token dropped, page reloads |
@@ -462,7 +462,7 @@ sweeper scenario). Backend fixes apply in `improved` fidelity mode (the Alan Tec
 
 ### 7.8 Added after the bug pass (12 Dec 2026)
 
-- **Trending questions** (`backend/alan/research/`, Admin → Trending questions): live web search for
+- **Trending questions** (`backend/buddy/research/`, Admin → Trending questions): live web search for
   a company and role, only inside a "Go live" window (`research/live.py` refuses every web request
   outside it). SearXNG in Docker started and stopped per search, `ddgs` as backup, no API keys.
   Pages are read with an SSRF guard (public addresses only, redirects re-checked) and a skip list
@@ -470,7 +470,7 @@ sweeper scenario). Backend fixes apply in `improved` fidelity mode (the Alan Tec
   page. Stored in `alan_research_runs` and `alan_trending_questions` (deduplicated, mention counts,
   source links), and used offline via `question_bank: "trending"` or a `tech_discussion` section
   with `"questions": "trending"`.
-- **Mock interviews** (`alan_configuration.mock_interview`, `backend/alan/mock_mode.py`): no
+- **Mock interviews** (`alan_configuration.mock_interview`, `backend/buddy/mock_mode.py`): no
   fullscreen, any screen-share surface; tab/window switches and copy/cut/paste recorded in the
   audit log but not counted in the integrity score.
 
@@ -498,10 +498,10 @@ Bugs found and fixed:
 |---|---|---|---|
 | 1 | Critical | Any meta reply ("can you repeat that?", "one moment", no city at the opening) crashed the turn with a 500 (`opening_reasks`, then `persist`, used before assignment in `BrainOrchestrator._advance`) — general and domain interviews could not finish | both initialised at the top of `_advance`; new test runs every orchestrator parity scenario on the Python side (they were always skipped without the TS repo, which is how this slipped through) |
 | 2 | High | "Go live" could never work under `main.py`: strict offline mode blocks every non-local socket in the process | the strict-offline guard lets through only the research run's own thread while its live window is open; interviews and scoring stay blocked (tested) |
-| 3 | Medium (tests) | 30 code-runner tests always failed on Windows: they used the local runner, which Windows refuses by design | tests default to `ALAN_TECH_SANDBOX=docker` on Windows, as `main.py` does; suite: 1725 passed, 0 failed |
+| 3 | Medium (tests) | 30 code-runner tests always failed on Windows: they used the local runner, which Windows refuses by design | tests default to `BUDDY_TECH_SANDBOX=docker` on Windows, as `main.py` does; suite: 1725 passed, 0 failed |
 
-| 4 | Low | In the "your questions" part Alan answered "That's a good question…" to statements too | a statement now gets "Thanks for sharing that." (improved mode) |
-| 5 | Low | After a repeated answer Alan said "let me be more specific" / "This one is about something different" and then re-asked the identical question | lines reworded to say what happens; both checked in a second live run | Not covered: microphone/camera/voice in a real browser
+| 4 | Low | In the "your questions" part Buddy answered "That's a good question…" to statements too | a statement now gets "Thanks for sharing that." (improved mode) |
+| 5 | Low | After a repeated answer Buddy said "let me be more specific" / "This one is about something different" and then re-asked the identical question | lines reworded to say what happens; both checked in a second live run | Not covered: microphone/camera/voice in a real browser
 (the room needs real devices), and the cloned voice (run with `--no-voice`).
 
 ### 7.10 Suggested order of work

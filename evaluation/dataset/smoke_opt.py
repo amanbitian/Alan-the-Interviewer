@@ -1,4 +1,4 @@
-"""A few live interviews on a second Alan (port 18101) without touching a running eval.
+"""A few live interviews on a second Buddy (port 18101) without touching a running eval.
 
   python evaluation/dataset/smoke_opt.py AT-067[,AT-071] [--backend backend]
 """
@@ -22,15 +22,15 @@ WORK = ROOT / "data" / "eval-opt-smoke"
 WORK.mkdir(parents=True, exist_ok=True)
 PORT = 18101
 URL = f"http://127.0.0.1:{PORT}"
-env = {**os.environ, "ALAN_LLM_RUNTIME": "amd_dual_gpu", "ALAN_AMD_GATEWAY_URL": "http://127.0.0.1:18090",
-       "ALAN_AMD_PROJECT": "alan-eval-smoke", "ALAN_AUTH_DISABLED": "true",
-       "ALAN_DATABASE_URL": f"sqlite:///{(WORK / 'alan.db').as_posix()}", "ALAN_DATA_DIR": str(WORK / "alan-media"),
-       "ALAN_DISABLE_SWEEPER": "true", "ALAN_LLM_THINK_CALL_TYPES": "qa_no_reasoning", "ALAN_AMD_SUPPRESS_THINKING": "true",
-       "ALAN_REALITY_DEFENDER_API_KEY": "", "HF_HUB_OFFLINE": "1", "ALAN_BIND_HOST": "127.0.0.1",
-       "ALAN_FIDELITY_MODE": "improved", "PYTHONUTF8": "1", "PYTHONPATH": str(ROOT / backend)}
-proc = subprocess.Popen([str(ROOT / ".venv-win" / "Scripts" / "python.exe"), "-m", "uvicorn", "alan.main:app", "--host",
+env = {**os.environ, "BUDDY_LLM_RUNTIME": "amd_dual_gpu", "BUDDY_AMD_GATEWAY_URL": "http://127.0.0.1:18090",
+       "BUDDY_AMD_PROJECT": "buddy-eval-smoke", "BUDDY_AUTH_DISABLED": "true",
+       "BUDDY_DATABASE_URL": f"sqlite:///{(WORK / 'alan.db').as_posix()}", "BUDDY_DATA_DIR": str(WORK / "buddy-media"),
+       "BUDDY_DISABLE_SWEEPER": "true", "BUDDY_LLM_THINK_CALL_TYPES": "qa_no_reasoning", "BUDDY_AMD_SUPPRESS_THINKING": "true",
+       "BUDDY_REALITY_DEFENDER_API_KEY": "", "HF_HUB_OFFLINE": "1", "BUDDY_BIND_HOST": "127.0.0.1",
+       "BUDDY_FIDELITY_MODE": "improved", "PYTHONUTF8": "1", "PYTHONPATH": str(ROOT / backend)}
+proc = subprocess.Popen([str(ROOT / ".venv-win" / "Scripts" / "python.exe"), "-m", "uvicorn", "buddy.main:app", "--host",
                          "127.0.0.1", "--port", str(PORT), "--no-access-log"], cwd=ROOT / backend, env=env,
-                        stdout=open(WORK / "alan.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT)
+                        stdout=open(WORK / "buddy.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT)
 try:
     for _ in range(120):
         try:
@@ -46,7 +46,7 @@ try:
         for cid in ids:
             case = scen[cid]
             if cid in auto:
-                # Auto question bank: Alan writes the questions from the job description.
+                # Auto question bank: Buddy writes the questions from the job description.
                 case = {**case, "config": {**case["config"], "question_bank": "auto", "question_bank_count": 10}}
             prepared = prepare(c, admin, case, f"opt-{int(time.time())}")
             t = time.time()

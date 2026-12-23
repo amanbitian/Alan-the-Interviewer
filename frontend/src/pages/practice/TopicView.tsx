@@ -3,7 +3,8 @@ import React, { useMemo } from 'react';
 import { Alert, Button, Skeleton, Tabs } from 'antd';
 import { BookOutlined, LeftOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CheatsheetView, ProgressRing } from './components';
+import { CheatsheetView } from './CheatsheetView';
+import { ProgressRing } from './components';
 import { QuestionExplorer } from './QuestionExplorer';
 import { usePracticeProgress } from './progress';
 import type { PracticeTopic, TopicMeta } from './types';
@@ -67,7 +68,7 @@ export const TopicView: React.FC<{
               ),
               children: (
                 <div style={{ display: 'grid', gap: 20 }}>
-                  <CheatsheetView sheet={topic.cheatsheet} color={meta.color} />
+                  <CheatsheetView topicId={meta.id} sheet={topic.cheatsheet} />
                   <div>
                     <Button type="primary" size="large" onClick={() => setTab('questions')}>
                       Show me the questions

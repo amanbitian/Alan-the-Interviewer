@@ -15,9 +15,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from alan import config  # noqa: E402
-from alan.services.alan.brain import tone_gate  # noqa: E402
-from alan.services.alan.brain.brain_llm_client import fit_num_ctx  # noqa: E402
+from buddy import config  # noqa: E402
+from buddy.services.buddy.brain import tone_gate  # noqa: E402
+from buddy.services.buddy.brain.brain_llm_client import fit_num_ctx  # noqa: E402
 
 
 def test_severe_tone_is_detected_on_whole_words_only():
@@ -44,24 +44,24 @@ def test_severe_tone_check_does_not_move_the_gate_state():
 def test_last_assignment_in_dotenv_wins_and_the_real_environment_still_overrides(tmp_path, monkeypatch):
     (tmp_path / ".env").write_text(
         "# comment\n"
-        "ALAN_TEST_CTX=16384\n"
-        "ALAN_TEST_ONLY_ONCE='abc'\n"
+        "BUDDY_TEST_CTX=16384\n"
+        "BUDDY_TEST_ONLY_ONCE='abc'\n"
         "\n"
-        "ALAN_TEST_CTX=32768\n"
-        "ALAN_TEST_FROM_SHELL=file\n"
+        "BUDDY_TEST_CTX=32768\n"
+        "BUDDY_TEST_FROM_SHELL=file\n"
     )
     monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
-    monkeypatch.delenv("ALAN_TEST_CTX", raising=False)
-    monkeypatch.delenv("ALAN_TEST_ONLY_ONCE", raising=False)
-    monkeypatch.setenv("ALAN_TEST_FROM_SHELL", "shell")
+    monkeypatch.delenv("BUDDY_TEST_CTX", raising=False)
+    monkeypatch.delenv("BUDDY_TEST_ONLY_ONCE", raising=False)
+    monkeypatch.setenv("BUDDY_TEST_FROM_SHELL", "shell")
     try:
         config._load_dotenv()
-        assert os.environ["ALAN_TEST_CTX"] == "32768"  # appended line wins
-        assert os.environ["ALAN_TEST_ONLY_ONCE"] == "abc"
-        assert os.environ["ALAN_TEST_FROM_SHELL"] == "shell"
+        assert os.environ["BUDDY_TEST_CTX"] == "32768"  # appended line wins
+        assert os.environ["BUDDY_TEST_ONLY_ONCE"] == "abc"
+        assert os.environ["BUDDY_TEST_FROM_SHELL"] == "shell"
     finally:
-        os.environ.pop("ALAN_TEST_CTX", None)
-        os.environ.pop("ALAN_TEST_ONLY_ONCE", None)
+        os.environ.pop("BUDDY_TEST_CTX", None)
+        os.environ.pop("BUDDY_TEST_ONLY_ONCE", None)
 
 
 def test_context_guard_returns_at_once_for_a_window_it_cannot_grow():

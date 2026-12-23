@@ -1,0 +1,60 @@
+### Rank Salaries Without Gaps
+IDEA `DENSE_RANK` gives equal values the same number and does not skip a number after a tie.
+- Three rankings side by side :: Look at the rows after a tie to see the difference. :: SELECT name, salary, ROW_NUMBER() OVER (ORDER BY salary DESC) AS row_no, RANK() OVER (ORDER BY salary DESC) AS rank_no, DENSE_RANK() OVER (ORDER BY salary DESC) AS dense_no FROM employees ORDER BY salary DESC, name
+- The one without gaps :: `OVER (ORDER BY salary DESC)` says how to rank: highest first. :: =
+DIAG grid | 90 1 1 1 / 90 2 1 1 / 80 3 3 2 | cols=salary,ROW_NUMBER,RANK,DENSE_RANK; hi=2:3; alt=2:2 | After a tie RANK jumps to 3, DENSE_RANK goes on with 2
+WATCH The `ORDER BY` inside `OVER` sets the ranking. The one at the end sorts the output. You need both.
+
+### First Order of Each Customer
+IDEA Number each customer's orders from oldest to newest and keep number 1.
+- Numbered :: `PARTITION BY customer_id` starts a new count for each customer. :: SELECT customer_id, id, order_date, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date, id) AS n FROM orders
+- Number 1 :: Filter in the outer query, where `n` already exists. :: =
+WATCH `WHERE ROW_NUMBER() OVER (...) = 1` is an error. Windows are calculated after WHERE.
+
+### Top Three Salaries per Department
+IDEA "Three highest distinct salaries" means equal salaries share a place and no place is skipped: `DENSE_RANK`, separately in each department.
+- Ranked in each department :: The count starts again at 1 for each department. :: =ranked
+- Places 1 to 3 :: Filter, and join `departments` for the name. :: =
+WATCH `ROW_NUMBER` would cut off people who share a salary. `RANK` can skip place 3.
+
+### Best Seller in Each Category
+IDEA Add up the units per product, rank the products inside each category, and keep place 1.
+- Units per product, ranked :: `GROUP BY` runs first. The ranking can then use `SUM(quantity)`. :: =sold
+- Place 1 :: The best seller of each category, ties included. :: =
+DIAG flow | join the tables > GROUP BY product > rank in category > keep place 1 | | Windows are calculated after GROUP BY
+WATCH Completed orders only: put the status rule in the join, before anything is added up.
+
+### Salary Quartiles
+IDEA `NTILE(4)` sorts the rows and deals them into 4 groups of nearly equal size.
+- With group numbers :: The first quarter of the sorted rows gets 1, and so on. :: SELECT id, name, salary, NTILE(4) OVER (ORDER BY salary DESC, id) AS quartile FROM employees ORDER BY salary DESC, id
+- Sorted by group :: Use a subquery so you can sort by id without showing it. :: =
+DIAG array | 1,1,1,2,2,2,3,3,4,4 | hi=0,1,2; alt=3,4,5 | 10 rows in 4 groups: sizes 3, 3, 2, 2
+WATCH If the rows do not divide evenly, the first groups get one more.
+
+### Share of the Department Payroll
+IDEA You need the person's salary and the department total in the same row. `SUM(...) OVER (PARTITION BY ...)` writes the total beside every row and does not merge rows.
+- Salary and total :: Everybody keeps their row and sees the department total. :: SELECT name, dept_id, salary, SUM(salary) OVER (PARTITION BY dept_id) AS dept_total FROM employees WHERE dept_id IS NOT NULL
+- As a percentage :: Salary ÷ total × 100. :: =
+DIAG grid | Ana 60 100 / Ben 40 100 | cols=name,salary,total; hi=0:2,1:2 | GROUP BY would leave one row. OVER keeps both and adds the total
+WATCH Multiply by `100.0`, or whole-number division gives 0.
+
+### Second Highest Salary per Department
+IDEA Rank the salaries in each department and take place 2. Start from `departments`, so that departments without a second salary still show up.
+- Ranked salaries :: `DISTINCT` keeps each salary once per department. :: =ranked
+- Place 2, or NULL :: `LEFT JOIN` keeps every department. The condition `place = 2` belongs in `ON`. :: =
+WATCH With `WHERE place = 2` departments without a second salary disappear.
+WATCH Without `DISTINCT`, two people in second place give two rows.
+
+### Median Salary
+IDEA The median is the middle value of the sorted list. With an even count it is the average of the two middle values.
+- Numbered and counted :: Each row gets its position and the total number of rows. :: =ordered
+- The middle :: `(total + 1) / 2` and `(total + 2) / 2` point to the same row for an odd count and to the two middle rows for an even count. :: =
+DIAG array | 40,50,60,70,80,90 | hi=2,3 | 6 values: positions 3 and 4 are the middle. (60 + 70) / 2 = 65
+WATCH The trick needs whole-number division: 7 / 2 = 3. In MySQL use `FLOOR`.
+
+### Top Customer of Every Month
+IDEA Three clear steps: spend per month and customer, rank inside each month, keep place 1.
+- Spend per month and customer :: One row per pair of month and customer. :: =monthly
+- Ranked in each month :: The highest spend gets place 1. :: =ranked
+- The winners :: Keep place 1 and add the name. :: =
+WATCH Ranking before adding up compares single items, not customers.

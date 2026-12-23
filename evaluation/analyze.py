@@ -3,7 +3,7 @@
   python evaluation/analyze.py data/eval-regression-1 [--db path/to/alan.db]
 
 Writes <out>/analysis.json and <out>/all-transcripts.txt and prints one line per
-interview plus a table per persona. With --db (Alan's database for that run) it
+interview plus a table per persona. With --db (Buddy's database for that run) it
 also reports the per-answer labels and the model calls.
 
 Score (0-100) comes from the scorer's own ratings:
@@ -25,7 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "backend"))
-from alan.services.alan.brain.conversation_guard import (  # noqa: E402
+from buddy.services.buddy.brain.conversation_guard import (  # noqa: E402
     REPEAT_REDIRECTS, find_repeated_answer, question_issues, question_similarity,
 )
 
@@ -80,9 +80,9 @@ def main():
         case = r["scenario"]
         cid = case["id"]
         ms = [m for m in r.get("measurements", [])]
-        alan = [m.get("reply") or "" for m in ms]
+        buddy = [m.get("reply") or "" for m in ms]
         answers = [m.get("candidateText") or "" for m in ms]
-        dupes = [q[:140] for i, q in enumerate(alan) if q and any(question_similarity(q, p) >= 0.8 for p in alan[:i] if p)]
+        dupes = [q[:140] for i, q in enumerate(buddy) if q and any(question_similarity(q, p) >= 0.8 for p in buddy[:i] if p)]
         recycled = sum(1 for i, a in enumerate(answers) if find_repeated_answer(a, answers[:i]))
         rep = r.get("report") or {}
         tech = r.get("tech") or {}
@@ -93,11 +93,11 @@ def main():
             "persona": case["persona"], "role": case["roleKey"], "set": case.get("set"), "errors": r.get("errors"),
             "finalStatus": r.get("finalStatus"), "action": action, "verdict": verdict, "score": score_of(rep, tech),
             "expected": case.get("expected"), "asExpected": action in ACCEPT.get(case["persona"], set()),
-            "questions": len([q for q in alan if q]), "replyMs": stats([m["ms"] for m in ms if m.get("kind") == "text"]),
-            "duplicateQuestions": dupes, "leaks": [q[:140] for q in alan if q and LEAK.search(q)],
-            "redirects": sum(1 for q in alan if q.startswith(REPEAT_REDIRECTS)), "recycledAnswers": recycled,
-            "cannedOpeners": sum(1 for q in alan if CANNED.match(q)),
-            "questionIssues": [{"issues": question_issues(q), "text": q[:120]} for q in alan if q and question_issues(q)],
+            "questions": len([q for q in buddy if q]), "replyMs": stats([m["ms"] for m in ms if m.get("kind") == "text"]),
+            "duplicateQuestions": dupes, "leaks": [q[:140] for q in buddy if q and LEAK.search(q)],
+            "redirects": sum(1 for q in buddy if q.startswith(REPEAT_REDIRECTS)), "recycledAnswers": recycled,
+            "cannedOpeners": sum(1 for q in buddy if CANNED.match(q)),
+            "questionIssues": [{"issues": question_issues(q), "text": q[:120]} for q in buddy if q and question_issues(q)],
             "planReadySeconds": r.get("planReadySeconds"), "scoringSeconds": r.get("scoringSeconds"),
             "reasons": rep.get("finalVerdictReasonBullets"),
         }

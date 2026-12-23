@@ -1,0 +1,98 @@
+SHORT A graph is a set of points (nodes) with connections (edges). You explore it by walking from node to node and remembering where you have been.
+LIKE A map of cities and roads. A tree is a graph too, but a graph may have loops, so without notes you would walk in circles forever.
+== The basics
+DIAG graph | A-B A-C B-D C-D D-E | hi=A | 5 nodes, 5 edges. From A you can reach B and C in one step
+ROWS Word | Meaning
+| Node | A point: a city, a person, a cell
+| Edge | A connection between two nodes
+| Directed | The edge has an arrow and works one way only
+| Weight | The cost of an edge, such as kilometres
+| Neighbour | A node one edge away
+| Visited | The set of nodes you have already seen
+Store a graph as a dictionary: each node has a list of its neighbours.
+ROWS Node | Neighbours
+| A | B, C
+| B | A, D
+| C | A, D
+| D | B, C, E
+| E | D
+TIP A grid is a graph too. Each cell is a node, and its neighbours are the cells above, below, left and right.
+== Tool 1: BFS, step by step outwards
+BFS uses a queue. It visits everything 1 step away, then 2 steps away, and so on. The first time you reach a node is the shortest way (if all edges cost the same).
+CODE
+from collections import deque
+
+def distances(graph, start):
+    dist = {start: 0}                   # also the "visited" set
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        for nb in graph[node]:
+            if nb not in dist:
+                dist[nb] = dist[node] + 1
+                queue.append(nb)
+    return dist
+END
+TRACE for nb in graph[node] | Take=node | Still in the queue=list(queue) | Distances=dist
+RUN distances({"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "D"], "D": ["B", "C", "E"], "E": ["D"]}, "A") == {"A": 0, "B": 1, "C": 1, "D": 2, "E": 3}
+== Tool 2: DFS, one way to the end
+DFS follows one path as far as it goes, then steps back and tries the next one. Use it to explore everything that is connected, such as an island.
+DIAG grid | 1 1 0 / 0 1 0 / 0 0 1 | hi=0:0,0:1,1:1; alt=2:2 | Two islands. One DFS colours the whole blue island
+CODE
+def count_islands(grid):
+    def sink(r, c):
+        if 0 <= r < len(grid) and 0 <= c < len(grid[0]) and grid[r][c] == 1:
+            grid[r][c] = 0              # visited
+            sink(r + 1, c); sink(r - 1, c); sink(r, c + 1); sink(r, c - 1)
+    count = 0
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if grid[r][c] == 1:
+                count += 1
+                sink(r, c)
+    return count
+END
+RUN count_islands([[1, 1, 0], [0, 1, 0], [0, 0, 1]]) == 2
+ROWS What | BFS | DFS
+| Uses | A queue | Recursion or a stack
+| Explores | Level by level | One path to the end
+| Best for | Shortest way, fewest steps | Connected areas, all paths, loops
+== Tool 3: do things in the right order
+Some tasks need others first. Count for each task how many others it waits for. Start with those that wait for nothing. Each finished task frees others. This is called topological sort.
+DIAG graph | shirt>tie tie>jacket trousers>shoes trousers>jacket | hi=shirt,trousers | Blue tasks wait for nothing, so they can go first
+CODE
+from collections import deque
+
+def order(tasks, before):
+    waits = {t: 0 for t in tasks}
+    for a, b in before:                 # a must come before b
+        waits[b] += 1
+    ready = deque(t for t in tasks if waits[t] == 0)
+    done = []
+    while ready:
+        t = ready.popleft()
+        done.append(t)
+        for a, b in before:
+            if a == t:
+                waits[b] -= 1
+                if waits[b] == 0:
+                    ready.append(b)
+    return done if len(done) == len(tasks) else []   # [] = a loop
+END
+TRACE >done.append(t) | Do=t | Ready next=list(ready) | Still waiting=[x for x in tasks if waits[x] > 0]
+RUN order(["shirt", "tie", "jacket"], [("tie", "jacket"), ("shirt", "tie")]) == ["shirt", "tie", "jacket"]
+== Tool 4: are they in the same group?
+Union-Find gives every group one leader. Two nodes are connected if they have the same leader. To join two groups, one leader follows the other.
+DIAG graph | B>A C>A E>D | pos=A:0.5:0,B:0:1,C:1:1,D:2.2:0,E:2.2:1; hi=A,D | Two groups with the leaders A and D
+== Tool 5: shortest way with costs
+When roads have different lengths, BFS is not enough. Dijkstra always continues with the nearest node found so far, using a heap.
+DIAG graph | A>B:4 A>C:1 C>B:2 | pos=A:0:0.5,B:2.4:0.5,C:1.2:1.4; hi=A,C,B | A → C → B costs 3, cheaper than the direct road with 4
+WARN Dijkstra needs costs of 0 or more. With negative costs use Bellman-Ford.
+== Which tool do I pick?
+ROWS The question says | Try
+| "Fewest steps", "minimum minutes" | BFS
+| "Islands", "connected areas" | DFS or BFS
+| "Prerequisites", "build order" | Topological sort
+| "Connect", "redundant edge", "same group" | Union-Find
+| "Cheapest / fastest route" with costs | Dijkstra
+WARN Mark a node as visited when you put it in the queue, not when you take it out. Otherwise it goes in many times.

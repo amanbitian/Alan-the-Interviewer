@@ -2,11 +2,11 @@
 
 TS → Python mapping of the two infra-bound cases:
 * "is what the STT config exposes to RealtimeTokenService" — the TS reads
-  `Properties.externalServicesConfig.alan.stt.cartesia.turnDetection`; the
-  local `RealtimeTokenService` falls back to `ALAN_CARTESIA_TURN_DETECTION`
+  `Properties.externalServicesConfig.buddy.stt.cartesia.turnDetection`; the
+  local `RealtimeTokenService` falls back to `BUDDY_CARTESIA_TURN_DETECTION`
   directly, so the check is that a mint with no override returns exactly it.
 * "survives NewResponseBuilder validation" — validated through the FastAPI
-  response model `PostAlanRealtimeTokenResponse`.
+  response model `PostBuddyRealtimeTokenResponse`.
 """
 from __future__ import annotations
 
@@ -16,55 +16,55 @@ import math
 
 import pytest
 
-from alan.api.schemas.alan_sessions import PostAlanRealtimeTokenResponse
-from alan.services.alan import constants as constants_module
-from alan.services.alan.constants import (
-    ALAN_CARTESIA_TURN_DETECTION,
-    ALAN_CARTESIA_TURN_LIMITS,
-    ALAN_CARTESIA_TURN_PROFILE,
-    ALAN_CARTESIA_TURN_PROFILES,
-    ALAN_CARTESIA_TURN_THRESHOLD_FIELDS,
+from buddy.api.schemas.buddy_sessions import PostBuddyRealtimeTokenResponse
+from buddy.services.buddy import constants as constants_module
+from buddy.services.buddy.constants import (
+    BUDDY_CARTESIA_TURN_DETECTION,
+    BUDDY_CARTESIA_TURN_LIMITS,
+    BUDDY_CARTESIA_TURN_PROFILE,
+    BUDDY_CARTESIA_TURN_PROFILES,
+    BUDDY_CARTESIA_TURN_THRESHOLD_FIELDS,
 )
-from alan.services.alan.turn_detection import resolve_alan_cartesia_turn_detection
+from buddy.services.buddy.turn_detection import resolve_buddy_cartesia_turn_detection
 
 
-# ── Alan Cartesia turn detection ─────────────────────────────────────────────
+# ── Buddy Cartesia turn detection ─────────────────────────────────────────────
 
 
 def test_ships_with_the_patient_profile_selected():
     # Tripwire for the shipped decision, not an invariant.
-    assert ALAN_CARTESIA_TURN_PROFILE == "patient"
+    assert BUDDY_CARTESIA_TURN_PROFILE == "patient"
 
 
 def test_derives_the_wire_values_from_the_selected_profile_never_a_second_copy():
-    assert ALAN_CARTESIA_TURN_DETECTION == {
-        "profile": ALAN_CARTESIA_TURN_PROFILE,
+    assert BUDDY_CARTESIA_TURN_DETECTION == {
+        "profile": BUDDY_CARTESIA_TURN_PROFILE,
         "source": "code",
-        **ALAN_CARTESIA_TURN_PROFILES[ALAN_CARTESIA_TURN_PROFILE],
+        **BUDDY_CARTESIA_TURN_PROFILES[BUDDY_CARTESIA_TURN_PROFILE],
     }
 
 
 def test_is_unaffected_by_env_vars_no_deployment_can_revert_it_to_balanced(monkeypatch):
     # Re-evaluate the module (as a fresh, separate module object) with the old
     # env names set to prove they are inert rather than merely unused.
-    monkeypatch.setenv("ALAN_CARTESIA_STT_TURN_PROFILE", "responsive")
-    monkeypatch.setenv("ALAN_CARTESIA_STT_TURN_END_TIMEOUT_MS", "640")
-    spec = importlib.util.spec_from_file_location("_alan_constants_reloaded", constants_module.__file__)
+    monkeypatch.setenv("BUDDY_CARTESIA_STT_TURN_PROFILE", "responsive")
+    monkeypatch.setenv("BUDDY_CARTESIA_STT_TURN_END_TIMEOUT_MS", "640")
+    spec = importlib.util.spec_from_file_location("_buddy_constants_reloaded", constants_module.__file__)
     reloaded = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(reloaded)  # type: ignore[union-attr]
-    assert reloaded.ALAN_CARTESIA_TURN_DETECTION == ALAN_CARTESIA_TURN_DETECTION
+    assert reloaded.BUDDY_CARTESIA_TURN_DETECTION == BUDDY_CARTESIA_TURN_DETECTION
 
 
 def test_patient_waits_longer_than_balanced_before_ending_a_turn():
-    patient = ALAN_CARTESIA_TURN_PROFILES["patient"]
-    balanced = ALAN_CARTESIA_TURN_PROFILES["balanced"]
+    patient = BUDDY_CARTESIA_TURN_PROFILES["patient"]
+    balanced = BUDDY_CARTESIA_TURN_PROFILES["balanced"]
     assert patient["endThreshold"] < balanced["endThreshold"]
     assert patient["eagerEndThreshold"] < balanced["eagerEndThreshold"]
     assert patient["endTimeoutMs"] > balanced["endTimeoutMs"]
 
 
 def test_keeps_every_shipped_profile_inside_the_ranges_cartesia_accepts():
-    for profile in ALAN_CARTESIA_TURN_PROFILES.values():
+    for profile in BUDDY_CARTESIA_TURN_PROFILES.values():
         assert 0.5 <= profile["startThreshold"] <= 0.9
         assert 0.3 <= profile["eagerEndThreshold"] <= 0.6
         assert 0.05 <= profile["endThreshold"] <= 0.5
@@ -72,22 +72,22 @@ def test_keeps_every_shipped_profile_inside_the_ranges_cartesia_accepts():
 
 
 def test_keeps_strict_start_gt_eager_end_gt_end_ordering_for_every_shipped_profile():
-    for profile in ALAN_CARTESIA_TURN_PROFILES.values():
+    for profile in BUDDY_CARTESIA_TURN_PROFILES.values():
         assert profile["startThreshold"] > profile["eagerEndThreshold"]
         assert profile["eagerEndThreshold"] > profile["endThreshold"]
 
 
 def test_is_what_the_stt_config_exposes_to_realtime_token_service(monkeypatch):
-    monkeypatch.delenv("ALAN_TURN_DETECTION", raising=False)
-    monkeypatch.delenv("ALAN_TURN_PROFILE", raising=False)
-    from alan.services.alan.realtime_token_service import RealtimeTokenService
+    monkeypatch.delenv("BUDDY_TURN_DETECTION", raising=False)
+    monkeypatch.delenv("BUDDY_TURN_PROFILE", raising=False)
+    from buddy.services.buddy.realtime_token_service import RealtimeTokenService
 
     svc = RealtimeTokenService()
-    assert svc.mint_token("sess-1", 42)["turnDetection"] == ALAN_CARTESIA_TURN_DETECTION
-    assert svc.mint_token("sess-1")["turnDetection"] == ALAN_CARTESIA_TURN_DETECTION
+    assert svc.mint_token("sess-1", 42)["turnDetection"] == BUDDY_CARTESIA_TURN_DETECTION
+    assert svc.mint_token("sess-1")["turnDetection"] == BUDDY_CARTESIA_TURN_DETECTION
 
 
-# ── PostAlanRealtimeTokenResponse ────────────────────────────────────────────
+# ── PostBuddyRealtimeTokenResponse ────────────────────────────────────────────
 
 
 def test_survives_response_validation_with_the_nested_thresholds_intact():
@@ -98,23 +98,23 @@ def test_survives_response_validation_with_the_nested_thresholds_intact():
         "sampleRate": 16000,
         "encoding": "pcm_s16le",
         "apiVersion": "2026-08-14",
-        "turnDetection": ALAN_CARTESIA_TURN_DETECTION,
+        "turnDetection": BUDDY_CARTESIA_TURN_DETECTION,
     }
-    result = PostAlanRealtimeTokenResponse.model_validate(payload)
-    assert result.turnDetection == ALAN_CARTESIA_TURN_DETECTION
-    assert result.model_dump()["turnDetection"] == ALAN_CARTESIA_TURN_DETECTION
+    result = PostBuddyRealtimeTokenResponse.model_validate(payload)
+    assert result.turnDetection == BUDDY_CARTESIA_TURN_DETECTION
+    assert result.model_dump()["turnDetection"] == BUDDY_CARTESIA_TURN_DETECTION
 
 
-# ── resolveAlanCartesiaTurnDetection (GrowthBook override) ───────────────────
+# ── resolveBuddyCartesiaTurnDetection (GrowthBook override) ───────────────────
 
-PATIENT = ALAN_CARTESIA_TURN_PROFILES["patient"]
+PATIENT = BUDDY_CARTESIA_TURN_PROFILES["patient"]
 _UNDEFINED = object()
 
 
 def _resolve(flag_value):
     if flag_value is _UNDEFINED:
-        return resolve_alan_cartesia_turn_detection(None)
-    return resolve_alan_cartesia_turn_detection(flag_value)
+        return resolve_buddy_cartesia_turn_detection(None)
+    return resolve_buddy_cartesia_turn_detection(flag_value)
 
 
 @pytest.mark.parametrize(
@@ -130,12 +130,12 @@ def _resolve(flag_value):
 def test_falls_back_to_the_code_default_when_growthbook_says_nothing(label, flag_value):
     resolved = _resolve(flag_value)
     assert resolved.get("rejection") is None
-    assert resolved["turnDetection"] == ALAN_CARTESIA_TURN_DETECTION
+    assert resolved["turnDetection"] == BUDDY_CARTESIA_TURN_DETECTION
     assert resolved["turnDetection"]["source"] == "code"
 
 
 def test_applies_a_partial_override_on_top_of_the_code_default():
-    resolved = resolve_alan_cartesia_turn_detection({"endThreshold": 0.05})
+    resolved = resolve_buddy_cartesia_turn_detection({"endThreshold": 0.05})
     assert resolved.get("rejection") is None
     assert resolved["turnDetection"] == {
         "profile": "custom",
@@ -148,7 +148,7 @@ def test_applies_a_partial_override_on_top_of_the_code_default():
 
 
 def test_accepts_the_full_four_value_object():
-    resolved = resolve_alan_cartesia_turn_detection(
+    resolved = resolve_buddy_cartesia_turn_detection(
         {"profile": "patient", "startThreshold": 0.8, "eagerEndThreshold": 0.3, "endThreshold": 0.05, "endTimeoutMs": 8000}
     )
     assert resolved.get("rejection") is None
@@ -157,25 +157,25 @@ def test_accepts_the_full_four_value_object():
 
 
 def test_accepts_a_bare_profile_name_for_a_string_typed_flag():
-    resolved = resolve_alan_cartesia_turn_detection("balanced")
+    resolved = resolve_buddy_cartesia_turn_detection("balanced")
     assert resolved.get("rejection") is None
     assert resolved["turnDetection"] == {
         "profile": "balanced",
         "source": "growthbook",
-        **ALAN_CARTESIA_TURN_PROFILES["balanced"],
+        **BUDDY_CARTESIA_TURN_PROFILES["balanced"],
     }
 
 
 def test_accepts_json_handed_over_as_a_string_and_numbers_typed_as_strings():
-    assert resolve_alan_cartesia_turn_detection('{"endThreshold": 0.05}')["turnDetection"]["endThreshold"] == 0.05
-    assert resolve_alan_cartesia_turn_detection({"endThreshold": "0.05"})["turnDetection"]["endThreshold"] == 0.05
+    assert resolve_buddy_cartesia_turn_detection('{"endThreshold": 0.05}')["turnDetection"]["endThreshold"] == 0.05
+    assert resolve_buddy_cartesia_turn_detection({"endThreshold": "0.05"})["turnDetection"]["endThreshold"] == 0.05
 
 
 def test_labels_the_resolved_numbers_with_the_preset_they_match_for_logs():
-    assert resolve_alan_cartesia_turn_detection({"profile": "responsive"})["turnDetection"]["profile"] == "responsive"
+    assert resolve_buddy_cartesia_turn_detection({"profile": "responsive"})["turnDetection"]["profile"] == "responsive"
     # Reconstructing a preset field by field still gets the preset's name.
     assert (
-        resolve_alan_cartesia_turn_detection({**ALAN_CARTESIA_TURN_PROFILES["balanced"]})["turnDetection"]["profile"]
+        resolve_buddy_cartesia_turn_detection({**BUDDY_CARTESIA_TURN_PROFILES["balanced"]})["turnDetection"]["profile"]
         == "balanced"
     )
 
@@ -204,9 +204,9 @@ def test_labels_the_resolved_numbers_with_the_preset_they_match_for_logs():
     ],
 )
 def test_rejects_anything_cartesia_would_refuse_the_handshake_for(label, flag_value):
-    resolved = resolve_alan_cartesia_turn_detection(flag_value)
+    resolved = resolve_buddy_cartesia_turn_detection(flag_value)
     assert isinstance(resolved.get("rejection"), str)
-    assert resolved["turnDetection"] == ALAN_CARTESIA_TURN_DETECTION
+    assert resolved["turnDetection"] == BUDDY_CARTESIA_TURN_DETECTION
     assert resolved["turnDetection"]["source"] == "code"
 
 
@@ -227,8 +227,8 @@ def test_never_returns_values_outside_cartesias_ranges_whatever_the_flag_says():
     ]
     for flag in inputs:
         td = _resolve(flag)["turnDetection"]
-        for field in ALAN_CARTESIA_TURN_THRESHOLD_FIELDS:
-            limit = ALAN_CARTESIA_TURN_LIMITS[field]
+        for field in BUDDY_CARTESIA_TURN_THRESHOLD_FIELDS:
+            limit = BUDDY_CARTESIA_TURN_LIMITS[field]
             assert td[field] >= limit["min"]
             assert td[field] <= limit["max"]
         assert td["startThreshold"] > td["eagerEndThreshold"]
@@ -236,10 +236,10 @@ def test_never_returns_values_outside_cartesias_ranges_whatever_the_flag_says():
 
 
 def test_does_not_mutate_the_preset_table_or_the_code_default():
-    before_profiles = copy.deepcopy(ALAN_CARTESIA_TURN_PROFILES)
-    before_default = copy.deepcopy(ALAN_CARTESIA_TURN_DETECTION)
-    resolve_alan_cartesia_turn_detection({"profile": "patient", "endThreshold": 0.05})
-    assert ALAN_CARTESIA_TURN_PROFILES["patient"]["endThreshold"] == 0.1
-    assert ALAN_CARTESIA_TURN_DETECTION["endThreshold"] == 0.1
-    assert ALAN_CARTESIA_TURN_PROFILES == before_profiles
-    assert ALAN_CARTESIA_TURN_DETECTION == before_default
+    before_profiles = copy.deepcopy(BUDDY_CARTESIA_TURN_PROFILES)
+    before_default = copy.deepcopy(BUDDY_CARTESIA_TURN_DETECTION)
+    resolve_buddy_cartesia_turn_detection({"profile": "patient", "endThreshold": 0.05})
+    assert BUDDY_CARTESIA_TURN_PROFILES["patient"]["endThreshold"] == 0.1
+    assert BUDDY_CARTESIA_TURN_DETECTION["endThreshold"] == 0.1
+    assert BUDDY_CARTESIA_TURN_PROFILES == before_profiles
+    assert BUDDY_CARTESIA_TURN_DETECTION == before_default

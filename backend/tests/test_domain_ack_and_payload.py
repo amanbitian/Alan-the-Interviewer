@@ -1,8 +1,8 @@
 """Port of the 'domain acknowledgement planner' and 'M4 domain payload
 adaptation' blocks of test/server/unit/services/alan/DomainInterview.test.ts
 (the rest of that file covers modules owned by other porters)."""
-from alan.services.alan.brain.domain_ack_planner import plan_domain_ack
-from alan.services.alan.brain.domain_evaluator_payload import adapt_domain_evaluator_payload
+from buddy.services.buddy.brain.domain_ack_planner import plan_domain_ack
+from buddy.services.buddy.brain.domain_evaluator_payload import adapt_domain_evaluator_payload
 
 
 def test_never_repeats_connector_across_consecutive_turns():
@@ -49,7 +49,7 @@ def test_leaves_correct_payload_alone():
 
 
 def test_domain_followup_detects_repeated_question_after_acknowledgement():
-    from alan.services.alan.brain.brain_orchestrator import _repeats_domain_followup
+    from buddy.services.buddy.brain.brain_orchestrator import _repeats_domain_followup
 
     previous = ["That helps. Can you name a specific pandas function you use for data cleaning?"]
     assert _repeats_domain_followup("Can you name a specific Pandas function you use for data cleaning?", previous)
@@ -57,10 +57,10 @@ def test_domain_followup_detects_repeated_question_after_acknowledgement():
 
 
 def test_compact_domain_plan_preserves_order_budgets_and_tool_variants():
-    from alan.services.alan.brain.compact_domain_plan import expand_domain_questions
-    from alan.services.alan.brain.domain_interview import DOMAIN_HANDS_ON_STAGE_IDS, DOMAIN_STAGE_IDS
-    from alan.services.alan.brain.m1_domain_normalizer import normalize_domain_plan
-    from alan.services.alan.brain.types.plan import PlanSchema
+    from buddy.services.buddy.brain.compact_domain_plan import expand_domain_questions
+    from buddy.services.buddy.brain.domain_interview import DOMAIN_HANDS_ON_STAGE_IDS, DOMAIN_STAGE_IDS
+    from buddy.services.buddy.brain.m1_domain_normalizer import normalize_domain_plan
+    from buddy.services.buddy.brain.types.plan import PlanSchema
 
     questions = {
         stage: {"q": f"How would you handle {stage} in [TOOL]?", "e": "Names a specific module.", "tool": 0}

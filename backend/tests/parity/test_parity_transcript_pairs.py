@@ -6,7 +6,7 @@ port — over fixed-seed generated transcripts plus hand-picked edge cases.
 
 The TS takes its turn entities as they are (camelCase properties). The port
 reads two shapes: dicts with the TS keys (compared here directly) and
-`AlanInterviewTurn`-shaped rows with the DB column names (compared here by
+`BuddyInterviewTurn`-shaped rows with the DB column names (compared here by
 feeding the port the row twin of each generated dict).
 """
 from __future__ import annotations
@@ -16,8 +16,8 @@ import random
 from types import SimpleNamespace
 from typing import Any, Callable
 
-from alan.services.alan.brain.scoring import transcript_pairs as tp
-from alan.services.alan.types.enums import TurnRole
+from buddy.services.buddy.brain.scoring import transcript_pairs as tp
+from buddy.services.buddy.types.enums import TurnRole
 from tests.parity.m5_bridge import js_normalize
 from tests.parity.ts_bridge import requires_ts, ts_call_batch
 
@@ -54,7 +54,7 @@ def _put(d: dict[str, Any], key: str, value: Any) -> None:
 
 ROLES: list[Any] = (
     ["interviewer"] * 9 + ["candidate"] * 9
-    + ["INTERVIEWER", "Candidate", "system", "alan", "", " interviewer", None, MISSING, 0, True]
+    + ["INTERVIEWER", "Candidate", "system", "buddy", "", " interviewer", None, MISSING, 0, True]
 )
 
 
@@ -134,7 +134,7 @@ def test_pair_transcript_turns():
 
 
 def _row(turn: dict[str, Any], r: random.Random) -> Any:
-    """The `AlanInterviewTurn`-shaped twin of a TS turn object: DB column
+    """The `BuddyInterviewTurn`-shaped twin of a TS turn object: DB column
     names as attributes, role as the enum member or its string value."""
     role = turn.get("role")
     if role in ("interviewer", "candidate") and r.random() < 0.5:

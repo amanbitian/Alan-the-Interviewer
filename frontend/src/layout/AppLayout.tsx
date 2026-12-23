@@ -43,9 +43,9 @@ const items = [
     label: 'Admin',
     key: 'g-admin',
     children: [
-      { key: '/admin/alan/sessions', icon: <FileSearchOutlined />, label: 'Sessions' },
-      { key: '/admin/alan/monitoring', icon: <DashboardOutlined />, label: 'Monitoring' },
-      { key: '/admin/alan_ai_prompts', icon: <MessageOutlined />, label: 'AI Prompts' },
+      { key: '/admin/buddy/sessions', icon: <FileSearchOutlined />, label: 'Sessions' },
+      { key: '/admin/buddy/monitoring', icon: <DashboardOutlined />, label: 'Monitoring' },
+      { key: '/admin/buddy_ai_prompts', icon: <MessageOutlined />, label: 'AI Prompts' },
       { key: '/admin/candidates', icon: <TeamOutlined />, label: 'Candidates' },
       { key: '/admin/challenges', icon: <TrophyOutlined />, label: 'Challenges' },
       { key: '/admin/tech/problems', icon: <CodeOutlined />, label: 'Problem bank' },
@@ -70,8 +70,8 @@ export const AppLayout: React.FC = () => {
   const [auth, setAuthState] = useState(() => getAuth('admin'));
   useEffect(() => {
     const h = () => setAuthState(getAuth('admin'));
-    window.addEventListener('alan-auth-changed', h);
-    return () => window.removeEventListener('alan-auth-changed', h);
+    window.addEventListener('buddy-auth-changed', h);
+    return () => window.removeEventListener('buddy-auth-changed', h);
   }, []);
 
   // B6: an admin call answered 401. With auth enabled on the backend, drop the
@@ -118,9 +118,9 @@ export const AppLayout: React.FC = () => {
 
   const menu = (
     <>
-      <div className="alan-brand">
-        <div className="alan-brand-mark">A</div>
-        <span>Alan Local</span>
+      <div className="buddy-brand">
+        <div className="buddy-brand-mark">B</div>
+        <span>Interview Buddy</span>
       </div>
       <Menu
         mode="inline"
@@ -143,8 +143,8 @@ export const AppLayout: React.FC = () => {
         <Sider
           width={232}
           style={{
-            background: 'var(--alan-sider)',
-            borderRight: '1px solid var(--alan-border)',
+            background: 'var(--buddy-sider)',
+            borderRight: '1px solid var(--buddy-border)',
             position: 'sticky',
             top: 0,
             height: '100vh',
@@ -163,11 +163,11 @@ export const AppLayout: React.FC = () => {
       >
         {menu}
       </Drawer>
-      <Layout style={{ background: 'var(--alan-bg)' }}>
+      <Layout style={{ background: 'var(--buddy-bg)' }}>
         <Header
           style={{
-            background: 'var(--alan-surface)',
-            borderBottom: '1px solid var(--alan-border)',
+            background: 'var(--buddy-surface)',
+            borderBottom: '1px solid var(--buddy-border)',
             padding: '0 16px',
             display: 'flex',
             alignItems: 'center',
@@ -200,7 +200,7 @@ export const AppLayout: React.FC = () => {
           </Space>
         </Header>
         <Content>
-          <div className="alan-content">
+          <div className="buddy-content">
             <Outlet />
           </div>
         </Content>

@@ -3,8 +3,8 @@
   python evaluation/dataset/judge_compare.py --tag 8b-plain --backend backend_opt [--n 150] [--folds 1,2,3]
 
 The model lane and the correctness review are set by environment variables:
-  ALAN_AMD_FAST_LANE=r9700      judge on the 27B instead of the 8B
-  ALAN_CORRECTNESS_REVIEW=false no 27B second opinion
+  BUDDY_AMD_FAST_LANE=r9700      judge on the 27B instead of the 8B
+  BUDDY_CORRECTNESS_REVIEW=false no 27B second opinion
 Writes results/judge-<tag>.jsonl and prints agreement metrics.
 """
 from __future__ import annotations
@@ -34,18 +34,18 @@ def main():
     sys.path.insert(0, str(HERE))
     import grade_answers as ga  # inserts ROOT/backend; ours goes in front of it
 
-    assert "alan" not in sys.modules
+    assert "buddy" not in sys.modules
     sys.path.insert(0, str(ROOT / args.backend))
-    os.environ.update(ALAN_FIDELITY_MODE="improved", ALAN_LLM_RUNTIME="amd_dual_gpu", ALAN_AMD_GATEWAY_URL=args.gateway,
-                      ALAN_LLM_THINK_CALL_TYPES="qa_no_reasoning", ALAN_AMD_SUPPRESS_THINKING="true",
-                      ALAN_DATABASE_URL="sqlite:///" + (Path(os.environ.get("TEMP", "/tmp")) / f"judge-{args.tag}.db").as_posix())
-    from alan.db import init_db
+    os.environ.update(BUDDY_FIDELITY_MODE="improved", BUDDY_LLM_RUNTIME="amd_dual_gpu", BUDDY_AMD_GATEWAY_URL=args.gateway,
+                      BUDDY_LLM_THINK_CALL_TYPES="qa_no_reasoning", BUDDY_AMD_SUPPRESS_THINKING="true",
+                      BUDDY_DATABASE_URL="sqlite:///" + (Path(os.environ.get("TEMP", "/tmp")) / f"judge-{args.tag}.db").as_posix())
+    from buddy.db import init_db
 
     init_db()
-    from alan.container import Container
-    from alan.services.alan.brain.answer_assessment import assess
-    from alan.services.alan.brain.brain_llm_client import BrainLlmClient
-    from alan.services.alan.brain.response_evaluator import ResponseEvaluator
+    from buddy.container import Container
+    from buddy.services.buddy.brain.answer_assessment import assess
+    from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
+    from buddy.services.buddy.brain.response_evaluator import ResponseEvaluator
 
     folds = json.loads((HERE / "data" / "role_folds.json").read_text(encoding="utf-8"))
     roles = {r for f in args.folds.split(",") for r in folds[f"fold{f}"]}
@@ -70,7 +70,7 @@ def main():
             t = time.time()
             try:
                 if args.rescore:
-                    from alan.services.alan.brain.answer_rescorer import rescore
+                    from buddy.services.buddy.brain.answer_rescorer import rescore
 
                     c = cands[a["cid"]]
                     res = rescore(judge.brain, question=a["question"], answer=a["answer"],

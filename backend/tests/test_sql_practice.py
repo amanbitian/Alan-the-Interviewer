@@ -6,11 +6,11 @@ from random import Random
 import pytest
 from fastapi.testclient import TestClient
 
-from alan.api import sql_practice as api
-from alan.practice import sql_runner as runner
-from alan.practice.sql_cheatsheets import EXAMPLES, SHEETS
-from alan.practice.sql_datasets import DATASETS, HIDDEN_SEEDS, setup_script, tables, to_script
-from alan.practice.sql_questions import BY_ID, QUESTIONS, TOPICS
+from buddy.api import sql_practice as api
+from buddy.practice import sql_runner as runner
+from buddy.practice.sql_cheatsheets import EXAMPLES, SHEETS
+from buddy.practice.sql_datasets import DATASETS, HIDDEN_SEEDS, setup_script, tables, to_script
+from buddy.practice.sql_questions import BY_ID, QUESTIONS, TOPICS
 
 SEEDS = (0, *HIDDEN_SEEDS)
 BY_TITLE = {q.title: q for q in QUESTIONS}
@@ -208,8 +208,8 @@ def test_large_results_are_cut():
 # ── the API ──────────────────────────────────────────────────────────────────
 @pytest.fixture
 def client():
-    from alan.api.auth import get_current_user
-    from alan.main import app
+    from buddy.api.auth import get_current_user
+    from buddy.main import app
 
     app.dependency_overrides[get_current_user] = lambda: USER
     yield TestClient(app)  # no lifespan: these routes need neither the app database nor its workers

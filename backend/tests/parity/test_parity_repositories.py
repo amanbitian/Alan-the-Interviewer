@@ -24,11 +24,11 @@ import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
-from alan.db import Base
+from buddy.db import Base
 from tests.parity.test_parity_entities import ENTITY_DIR, _load_models, parse_entity
 from tests.parity.ts_bridge import VE_ROOT
 
-REPO_DIR = VE_ROOT / "server" / "domain" / "repositories" / "alan"
+REPO_DIR = VE_ROOT / "server" / "domain" / "repositories" / "buddy"
 pytestmark = pytest.mark.skipif(not REPO_DIR.exists(), reason="vetting_engine repo not available")
 
 
@@ -63,10 +63,10 @@ def _obj_keys(text: str) -> list:
 
 def _simple_queries():
     out = []
-    for path in sorted(REPO_DIR.glob("Alan*Repository.ts")):
+    for path in sorted(REPO_DIR.glob("Buddy*Repository.ts")):
         src = re.sub(r"/\*[\s\S]*?\*/|//[^\n]*", "", path.read_text())
         entity = re.search(r"@EntityRepository\((\w+)\)", src).group(1)
-        ent = parse_entity(ENTITY_DIR / "alan" / f"{entity}.ts")
+        ent = parse_entity(ENTITY_DIR / "buddy" / f"{entity}.ts")
         props = {c["prop"]: n for n, c in ent["columns"].items()}
         for name, params, body in _methods(src):
             m = re.match(r"\s*(?:if \([^)]*\)[^;]*;\s*)?return this\.(find|findOne|count)\(\{([\s\S]*)\}\);\s*$", body)
@@ -127,7 +127,7 @@ def sqlite_session():
 
 
 def _repo_instance(repo_stem: str):
-    mod = importlib.import_module(f"alan.repositories.alan.{_snake(repo_stem)}")
+    mod = importlib.import_module(f"buddy.repositories.buddy.{_snake(repo_stem)}")
     return getattr(mod, repo_stem)()
 
 
@@ -172,8 +172,8 @@ def test_simple_query_matches_typescript(q, sqlite_session):
 def test_track_score_dimension_order_is_enum_order(sqlite_session):
     """MySQL orders an ENUM column by declaration index; the port's CASE must use
     the TS TrackDimension declaration order (which is the column's enum)."""
-    from alan.repositories.alan.alan_track_score_repository import _DIMENSION_ORDER
-    from alan.services.alan.types.enums import TrackDimension
+    from buddy.repositories.buddy.buddy_track_score_repository import _DIMENSION_ORDER
+    from buddy.services.buddy.types.enums import TrackDimension
 
     ts_enum = re.search(r"export enum TrackDimension\s*\{([^}]*)\}",
                         (VE_ROOT / "server/services/alan/types/enums.ts").read_text()).group(1)
@@ -181,9 +181,9 @@ def test_track_score_dimension_order_is_enum_order(sqlite_session):
     assert [d.value for d in TrackDimension] == ts_order
     s, captured = sqlite_session
     captured.clear()
-    from alan.repositories.alan.alan_track_score_repository import AlanTrackScoreRepository
+    from buddy.repositories.buddy.buddy_track_score_repository import BuddyTrackScoreRepository
 
-    AlanTrackScoreRepository().find_by_session(s, "x")
+    BuddyTrackScoreRepository().find_by_session(s, "x")
     assert "case" in captured[-1].lower() and "order by" in captured[-1].lower()
     assert _DIMENSION_ORDER is not None
 
@@ -192,28 +192,28 @@ def test_query_builder_methods(sqlite_session):
     """Hand-audited QueryBuilder methods: the filters / grouping / ordering the TS
     builds, checked on the emitted SQL."""
     s, captured = sqlite_session
-    from alan.repositories.alan import (
-        AlanAuditLogRepository,
-        AlanBrainPromptRepository,
-        AlanReviewerDispositionRepository,
-        AlanRiskFlagRepository,
+    from buddy.repositories.buddy import (
+        BuddyAuditLogRepository,
+        BuddyBrainPromptRepository,
+        BuddyReviewerDispositionRepository,
+        BuddyRiskFlagRepository,
     )
 
     def last():
         return " ".join(captured[-1].split()).lower()
 
     captured.clear()
-    assert AlanRiskFlagRepository().count_by_session_ids(s, []) == {} and not captured
-    AlanRiskFlagRepository().count_by_session_ids(s, ["a", "b"])
+    assert BuddyRiskFlagRepository().count_by_session_ids(s, []) == {} and not captured
+    BuddyRiskFlagRepository().count_by_session_ids(s, ["a", "b"])
     assert "count(" in last() and "alan_risk_flags.session_id in (" in last() and "group by alan_risk_flags.session_id" in last()
-    AlanReviewerDispositionRepository().count_by_session_ids(s, ["a"])
+    BuddyReviewerDispositionRepository().count_by_session_ids(s, ["a"])
     assert "group by alan_reviewer_dispositions.session_id" in last()
     captured.clear()
-    assert AlanAuditLogRepository().count_actions_by_session(s, "sid", []) == {} and not captured
-    AlanAuditLogRepository().count_actions_by_session(s, "sid", ["x"])
+    assert BuddyAuditLogRepository().count_actions_by_session(s, "sid", []) == {} and not captured
+    BuddyAuditLogRepository().count_actions_by_session(s, "sid", ["x"])
     assert "alan_audit_log.session_id = " in last() and "alan_audit_log.action in (" in last() and "group by alan_audit_log.action" in last()
 
-    repo = AlanBrainPromptRepository()
+    repo = BuddyBrainPromptRepository()
     repo.find_active_by_key_and_challenge(s, "m1_plan", None)
     sql = last()
     assert "left outer join alan_ai_models" in sql

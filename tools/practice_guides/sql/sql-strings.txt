@@ -1,0 +1,58 @@
+### Customers per Email Domain
+IDEA Find where the @ is, take everything after it, and group by that part.
+- Position of @ :: `instr` returns the position, counting from 1. :: SELECT email, instr(email, '@') AS at_position FROM customers
+- The domain :: `substr(text, start)` goes to the end. Start one after the @. :: SELECT email, substr(email, instr(email, '@') + 1) AS domain FROM customers
+- Count per domain :: Group by the part you cut out. :: =
+DIAG array | a,n,a,@,x,.,i,o | hi=4,5,6,7; at=3 | Start one step after the @
+WATCH Without `+ 1` the domain starts with the @.
+
+### Names Starting With a Vowel
+IDEA Cut out the first letter and check whether it is in the list of vowels.
+- First letter :: `substr(name, 1, 1)`: start at 1, take 1 letter. :: SELECT name, substr(name, 1, 1) AS first_letter FROM customers
+- Is it a vowel? :: `IN` checks the list. :: =
+WATCH SQL counts letters from 1, not from 0 as Python does.
+WATCH If names can start with a small letter, compare `upper(substr(name, 1, 1))`.
+
+### Surname First
+IDEA The space splits the name in two. Take what is before it and what is after it, and join them in the new order.
+- Two parts :: Before the space is `space - 1` letters long. After the space starts at `space + 1`. :: SELECT name, substr(name, 1, instr(name, ' ') - 1) AS first_name, substr(name, instr(name, ' ') + 1) AS last_name FROM employees
+- Joined :: `||` glues text together. `upper` makes capitals. :: =
+DIAG array | H,a,n,a,_,K,i,m | alt=0,1,2,3; hi=5,6,7; space=4 | Amber is the first name, blue is the last name
+WATCH In MySQL use `CONCAT(a, b)`. There `||` means OR.
+
+### Products per Category as a List
+IDEA `GROUP_CONCAT` is like `SUM` for text: it joins all values of a group into one string.
+- Names by category :: The values that will be joined. :: SELECT category, name FROM products ORDER BY category, name
+- One text per category :: The second argument is the separator. The `ORDER BY` inside sorts the names in the list. :: =
+WATCH An `ORDER BY` at the end of the query sorts the rows, not the names inside the text.
+WATCH PostgreSQL and SQL Server call it `STRING_AGG`.
+
+### Phone Numbers, Digits Only
+IDEA `replace(text, 'x', '')` deletes every x. Put one replace inside another, one for each character you want to remove.
+- Raw numbers :: Every number is written differently. :: SELECT id, phone FROM contacts WHERE phone IS NOT NULL
+- Without spaces and hyphens :: The inner replace runs first, and its result goes to the outer one. :: SELECT id, replace(replace(phone, ' ', ''), '-', '') AS phone FROM contacts WHERE phone IS NOT NULL
+- Digits only :: Add brackets and the plus sign. :: =
+DIAG flow | +1 044-881 > +1044-881 > +1044881 > 1044881 | | Each replace removes one kind of character
+WATCH Keep the result as text. As a number, a leading 0 would be lost.
+
+### Duplicate Email Addresses
+IDEA First clean the values so that equal emails look equal. Then group and keep groups with more than one row.
+- Cleaned emails :: `trim` removes outer spaces, `lower` makes small letters. :: SELECT email, lower(trim(email)) AS cleaned FROM contacts WHERE email IS NOT NULL ORDER BY cleaned
+- Count per email :: Group by the cleaned value. :: SELECT lower(trim(email)) AS email, COUNT(*) AS contacts FROM contacts WHERE email IS NOT NULL GROUP BY lower(trim(email))
+- More than one :: `HAVING` keeps the repeated ones. :: =
+WATCH Grouping by the raw `email` treats `Ana@x.io` and `ana@x.io` as different.
+
+### Find Invalid Emails
+IDEA It is easier to describe a good email than all the bad ones. Write the rules for a good one, then turn them around with `NOT`.
+- Emails present :: Missing emails are not part of the question. :: SELECT id, email FROM contacts WHERE email IS NOT NULL
+- Valid ones :: `_` is exactly one character and `%` is any number. So `'_%@_%._%'` means: something, @, something, dot, something. :: SELECT id, email FROM contacts WHERE trim(email) LIKE '_%@_%._%' AND trim(email) NOT LIKE '%@%@%' AND trim(email) NOT LIKE '% %'
+- Not valid :: Everything that is present but does not follow the rules. :: =
+DIAG array | _%,@,_%,.,_% | hi=1,3; alt=0,2,4 | The amber parts need at least one character each
+WATCH Put brackets around the three rules before `NOT`. Otherwise NOT covers only the first.
+
+### Keep One Row per Contact
+IDEA Number the copies of each email 1, 2, 3... and keep number 1. Contacts without an email are all kept.
+- Numbered copies :: The numbering starts again for each cleaned email. All missing emails share one group. :: =numbered
+- Keep number 1 :: `OR email IS NULL` keeps every contact without an email. :: =
+DIAG grid | 1 ana@x.io 1 / 5 ana@x.io 2 / 7 NULL 1 / 9 NULL 2 | cols=id,email,copy; hi=0:0,0:1,0:2,2:0,2:1,2:2,3:0,3:1,3:2; alt=1:0,1:1,1:2 | Only the amber row is removed
+WATCH Without the NULL rule, all contacts without an email collapse into one.

@@ -1,0 +1,58 @@
+SHORT Set operations combine two results by putting one under the other, or by comparing the two lists.
+LIKE Two guest lists for two parties. You can glue them together, ask who is on both, or ask who is only on the first one.
+== Joins go sideways, sets go down
+DIAG grid | 1 1 a / 2 2 b | cols=id,id,x; hi=0:0,1:0; alt=0:1,0:2,1:1,1:2 | JOIN: more columns
+DIAG grid | 1 / 2 / 2 / 3 | cols=id; hi=0:0,1:0; alt=2:0,3:0 | UNION ALL: more rows
+== The four operations
+Take list A = 1, 2, 3 and list B = 3, 4.
+ROWS Operation | Result | In plain words
+| A UNION ALL B | 1, 2, 3, 3, 4 | Glue together, keep repeats
+| A UNION B | 1, 2, 3, 4 | Glue together, each value once
+| A INTERSECT B | 3 | On both lists
+| A EXCEPT B | 1, 2 | On A but not on B
+DIAG intervals | 0-4*:only_in_A 4-6:in_both 6-10:only_in_B | plain=1 | UNION takes all three parts, INTERSECT only the middle one, A EXCEPT B only the first (blue)
+== Glue two lists together
+Both queries need the same number of columns, in the same order. A fixed text shows where each row came from.
+SQL rides 4
+SELECT name, 'driver' AS role FROM drivers
+UNION ALL
+SELECT name, 'rider' FROM riders
+END
+TIP Use `UNION ALL` unless you really want to remove repeats. It is faster, because nothing has to be compared.
+== Each value once
+SQL rides
+SELECT city FROM drivers
+UNION
+SELECT city FROM riders
+ORDER BY city
+END
+`ORDER BY` comes once, at the very end. It sorts the whole result.
+== On both lists, or only on one
+SQL app
+SELECT user_id FROM posts
+INTERSECT
+SELECT user_id FROM likes
+END
+SQL app
+SELECT user_id FROM logins
+EXCEPT
+SELECT user_id FROM posts
+END
+The second one finds users who logged in but never posted. INTERSECT and EXCEPT remove repeats by themselves.
+WARN For EXCEPT the order matters. A minus B is not B minus A.
+== A useful trick: one row becomes two
+A football match has a home team and an away team in one row. For a league table you want one row per team. Write the table twice, the second time with the sides swapped, and glue both together.
+DIAG ntree | Everton_3-2_Boca(Everton_3_2*,Boca_2_3*) | | One match, two rows: each from one team's point of view
+SQL classics
+SELECT home_team AS team, home_goals AS scored, away_goals AS conceded FROM matches
+UNION ALL
+SELECT away_team, away_goals, home_goals FROM matches
+END
+WARN Here `UNION` would be wrong. Two matches with the same score would become one.
+== Which one do I pick?
+ROWS The question says | Try
+| "One list of A and B" | UNION ALL
+| "All different ..." from two tables | UNION
+| "Both ... and ..." | INTERSECT
+| "... but not ..." | EXCEPT
+| "Add a total row" | UNION ALL with a second query

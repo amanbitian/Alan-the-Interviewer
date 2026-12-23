@@ -1,11 +1,11 @@
-"""Grade every workbook answer with Alan's own live judge and compare with the expected scores.
+"""Grade every workbook answer with Buddy's own live judge and compare with the expected scores.
 
   python evaluation/dataset/grade_answers.py --tag <name> [--mode real|structure|oracle] [--limit N] [--only AT-001,...]
 
 Each answer goes through the same code a live interview uses:
 ResponseEvaluator.evaluate_fast (today's prompt files, the domain or general
 judge by the candidate's track) and then answer_assessment.assess, which gives
-Alan's final label and its 1-5 answer score. Alan sees the job context, the
+Buddy's final label and its 1-5 answer score. Buddy sees the job context, the
 question and the candidate's answer only (answers.jsonl); the reference
 answer, rationale and expected score (hidden_labels.jsonl) are read only by the
 scoring step at the end.
@@ -19,8 +19,8 @@ Modes
              reads the hidden labels and must never be reported as a result.
 
 Writes evaluation/dataset/results/grade-<tag>.json (summary) and
-grade-<tag>-answers.jsonl (every answer: Alan's label, parts, score, expected
-score), and prints the summary, including the length-only baseline Alan has to
+grade-<tag>-answers.jsonl (every answer: Buddy's label, parts, score, expected
+score), and prints the summary, including the length-only baseline Buddy has to
 beat (in this dataset answer length alone predicts the score closely).
 """
 from __future__ import annotations
@@ -39,7 +39,7 @@ from types import SimpleNamespace
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA, RESULTS = HERE / "data", HERE / "results"
-BACKEND = ROOT / os.environ.get("ALAN_EVAL_BACKEND", "backend")
+BACKEND = ROOT / os.environ.get("BUDDY_EVAL_BACKEND", "backend")
 PROMPTS = BACKEND / "prompts" / "defaults"
 sys.path.insert(0, str(BACKEND))
 
@@ -53,7 +53,7 @@ GENERAL_STAGE = {"Résumé probe": "employment0", "Résumé deep dive": "project
 BAR = "A correct approach to what the question asks, with the key step or check it needs."
 # Live non-technical interviews ask the workbook questions as a question bank
 # (backend question_bank.py); the replay judges each answer the same way.
-BANK = os.environ.get("ALAN_GRADE_BANK", "true").lower() not in ("0", "false", "no")
+BANK = os.environ.get("BUDDY_GRADE_BANK", "true").lower() not in ("0", "false", "no")
 BANK_BAR = ("Answers the question asked with a sound method, the specific steps or numbers it needs, "
             "and how they would check the result.")
 
@@ -63,7 +63,7 @@ def load(name):
 
 
 class FilePromptStore:
-    """The shipped prompt files, as Alan's PromptStore would serve them."""
+    """The shipped prompt files, as Buddy's PromptStore would serve them."""
 
     def get_system_prompt_with_model(self, key, track_challenge_id=None):
         body = (PROMPTS / f"{key}.md").read_text(encoding="utf-8").split("---", 2)[2].strip()
@@ -90,7 +90,7 @@ class StandInModel:
         self.calls = 0
 
     def call(self, args):
-        from alan.services.alan.brain import brain_llm_client as blc
+        from buddy.services.buddy.brain import brain_llm_client as blc
 
         self.calls += 1
         if self.mode == "oracle":
@@ -121,7 +121,7 @@ def evaluator_args(cand, ans):
     if track in ("domain", "technical") or BANK:
         apps = cand["applications"] or ["Python"]
         domain = {"domain": cand["domain"] or "Software engineering", "application": ", ".join(apps), "applications": apps}
-        from alan.services.alan.brain.domain_interview import DEFAULT_DOMAIN_HIRING_POLICY
+        from buddy.services.buddy.brain.domain_interview import DEFAULT_DOMAIN_HIRING_POLICY
 
         stage = DOMAIN_STAGE.get(ans["type"], "app_capabilities")
         if BANK and track != "technical":
@@ -165,13 +165,13 @@ def spearman(a, b):
 def agreement(pairs):
     if not pairs:
         return {}
-    alan, exp = [p[0] for p in pairs], [p[1] for p in pairs]
+    buddy, exp = [p[0] for p in pairs], [p[1] for p in pairs]
     good = [(a >= 4) == (e >= 4) for a, e in pairs if e != 3]
     return {"n": len(pairs), "exact": round(sum(a == e for a, e in pairs) / len(pairs), 3),
             "within1": round(sum(abs(a - e) <= 1 for a, e in pairs) / len(pairs), 3),
-            "mae": round(statistics.mean(abs(a - e) for a, e in pairs), 2), "spearman": spearman(alan, exp),
+            "mae": round(statistics.mean(abs(a - e) for a, e in pairs), 2), "spearman": spearman(buddy, exp),
             "goodVsWeak": round(sum(good) / len(good), 3) if good else None,
-            "meanAlan": round(statistics.mean(alan), 2), "meanExpected": round(statistics.mean(exp), 2)}
+            "meanBuddy": round(statistics.mean(buddy), 2), "meanExpected": round(statistics.mean(exp), 2)}
 
 
 def length_baseline(rows):
@@ -189,12 +189,12 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--gateway", default="http://127.0.0.1:18090")
     args = ap.parse_args()
-    os.environ.setdefault("ALAN_FIDELITY_MODE", "improved")
+    os.environ.setdefault("BUDDY_FIDELITY_MODE", "improved")
     if args.mode == "real":
-        os.environ.update(ALAN_LLM_RUNTIME="amd_dual_gpu", ALAN_AMD_GATEWAY_URL=args.gateway,
-                          ALAN_LLM_THINK_CALL_TYPES="qa_no_reasoning", ALAN_AMD_SUPPRESS_THINKING="true")
-    from alan.services.alan.brain.answer_assessment import assess
-    from alan.services.alan.brain.response_evaluator import ResponseEvaluator
+        os.environ.update(BUDDY_LLM_RUNTIME="amd_dual_gpu", BUDDY_AMD_GATEWAY_URL=args.gateway,
+                          BUDDY_LLM_THINK_CALL_TYPES="qa_no_reasoning", BUDDY_AMD_SUPPRESS_THINKING="true")
+    from buddy.services.buddy.brain.answer_assessment import assess
+    from buddy.services.buddy.brain.response_evaluator import ResponseEvaluator
 
     cands = {c["id"]: c for c in load("candidates.jsonl")}
     answers = load("answers.jsonl")
@@ -208,11 +208,11 @@ def main():
     cand_expected = {h["cid"]: h["candidateScore"] for h in hidden if "candidateScore" in h}
 
     if args.mode == "real":
-        from alan.db import init_db
+        from buddy.db import init_db
 
         init_db()  # the model client logs every call; it needs its tables
-        from alan.container import Container
-        from alan.services.alan.brain.brain_llm_client import BrainLlmClient
+        from buddy.container import Container
+        from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
 
         model = Container.get(BrainLlmClient)
     else:
@@ -222,9 +222,9 @@ def main():
     RESULTS.mkdir(parents=True, exist_ok=True)
     rows, failures = [], []
     started = time.time()
-    # ALAN_GRADE_RESCORE: also score each answer the way a finished question-bank
+    # BUDDY_GRADE_RESCORE: also score each answer the way a finished question-bank
     # interview does (post-session, background model; backend answer_rescorer.py).
-    rescore_on = args.mode == "real" and os.environ.get("ALAN_GRADE_RESCORE", "").lower() in ("1", "true", "yes")
+    rescore_on = args.mode == "real" and os.environ.get("BUDDY_GRADE_RESCORE", "").lower() in ("1", "true", "yes")
 
     def grade_one(ans):
         cand = cands[ans["cid"]]
@@ -242,7 +242,7 @@ def main():
         score = live = final.get("answerScore")
         dims = final.get("dims")
         if rescore_on and cand["track"] != "technical" and not final.get("dontKnow"):
-            from alan.services.alan.brain.answer_rescorer import combine, rescore
+            from buddy.services.buddy.brain.answer_rescorer import combine, rescore
 
             res = rescore(model, question=ans["question"], answer=ans["answer"],
                           role=f"{cand['title']} ({cand['level']})", session_id=f"eval-{cand['id']}", live_dims=dims)
@@ -255,7 +255,7 @@ def main():
 
     from concurrent.futures import ThreadPoolExecutor
 
-    workers = int(os.environ.get("ALAN_GRADE_WORKERS", "3")) if args.mode == "real" else 1
+    workers = int(os.environ.get("BUDDY_GRADE_WORKERS", "3")) if args.mode == "real" else 1
     with ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(grade_one, answers))
     for result in results:
@@ -280,7 +280,7 @@ def main():
     for r in scored:
         by_text[r["answer"].strip()].add(r["score"])
     repeated = [v for v in by_text.values() if len(v) >= 1]
-    # Length control: does Alan rank answers of similar length correctly?
+    # Length control: does Buddy rank answers of similar length correctly?
     length_bins = defaultdict(list)
     for r in scored:
         length_bins[min(4, len(r["answer"].split()) // 12)].append((r["score"], r["expected"]))

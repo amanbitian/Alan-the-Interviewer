@@ -1,4 +1,4 @@
-# Alan — Software Design Document
+# Interview Buddy — Software Design Document
 
 Revision: local review, 31 October 2026. Scope: existing three-track system, response-time changes,
 and a proposed design for ten role families. “Implemented” below means present in source; it does
@@ -7,7 +7,7 @@ is preserved verbatim, including historical claims and its original detailed tec
 
 ## 1. Purpose and requirements
 
-Alan prepares an interview from a candidate profile and challenge, captures answers and work,
+Buddy prepares an interview from a candidate profile and challenge, captures answers and work,
 conducts a structured conversation, and produces evidence-backed assessment for a reviewer.
 
 | Requirement | Current status |
@@ -83,7 +83,7 @@ planning, live evaluation and scoring, with tests for challenge-scoped overrides
 
 ## 5. Workspace and execution contracts
 
-| Endpoint suffix under `/api/alan/sessions/{id}/tech` | Purpose |
+| Endpoint suffix under `/api/buddy/sessions/{id}/tech` | Purpose |
 |---|---|
 | `GET /state` | Current section/phase, sanitized problem, code and last-run summary |
 | `POST /tick` | Activity heartbeat, policy turn and updated state |
@@ -200,7 +200,7 @@ concurrency-at-scale and all-ten-role validation remain outstanding.
 
 ## 11. AMD dual-GPU runtime extension (31 October 2026)
 
-`ALAN_LLM_RUNTIME=amd_dual_gpu` selects a preloaded Dual GPU Studio deployment with independent live
+`BUDDY_LLM_RUNTIME=amd_dual_gpu` selects a preloaded Dual GPU Studio deployment with independent live
 and background lanes. It overrides provider/model pins without editing stored prompts, disables hosted
 fallback, uses the OpenAI-compatible gateway with existing structured-output contracts, skips Ollama
 detection, and separates circuit breakers. Background work can proceed alongside live inference.

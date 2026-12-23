@@ -1,4 +1,4 @@
-"""alan.locks: a lease lock shared through the database."""
+"""buddy.locks: a lease lock shared through the database."""
 from __future__ import annotations
 
 import threading
@@ -10,14 +10,14 @@ import pytest
 
 @pytest.fixture
 def db(tmp_path, monkeypatch):
-    from alan.db import init_db
+    from buddy.db import init_db
 
     init_db()
     yield
 
 
 def test_one_holder_at_a_time(db):
-    from alan.locks import held
+    from buddy.locks import held
 
     inside, overlap = [0], []
 
@@ -37,19 +37,19 @@ def test_one_holder_at_a_time(db):
 
 
 def test_expired_lease_is_taken_over_and_a_live_one_times_out(db):
-    from alan.db import db_session
-    from alan.locks import LockTimeout, _now, held
-    from alan.models.alan.alan_lock import AlanLock
+    from buddy.db import db_session
+    from buddy.locks import LockTimeout, _now, held
+    from buddy.models.buddy.buddy_lock import BuddyLock
 
     with db_session() as s:  # another process holds it, lease still running
-        s.merge(AlanLock(name="test-lock-foreign", owner="other:1", expires_at=_now() + timedelta(seconds=30)))
+        s.merge(BuddyLock(name="test-lock-foreign", owner="other:1", expires_at=_now() + timedelta(seconds=30)))
     with pytest.raises(LockTimeout):
         with held("test-lock-foreign", wait_s=0.2, lease_s=5):
             pass
     with db_session() as s:  # ...then it crashed: the lease has expired
-        s.merge(AlanLock(name="test-lock-foreign", owner="other:1", expires_at=_now() - timedelta(seconds=1)))
+        s.merge(BuddyLock(name="test-lock-foreign", owner="other:1", expires_at=_now() - timedelta(seconds=1)))
     with held("test-lock-foreign", wait_s=1, lease_s=5):
         with db_session() as s:
-            assert s.get(AlanLock, "test-lock-foreign").owner != "other:1"
+            assert s.get(BuddyLock, "test-lock-foreign").owner != "other:1"
     with db_session() as s:
-        assert s.get(AlanLock, "test-lock-foreign") is None  # released
+        assert s.get(BuddyLock, "test-lock-foreign") is None  # released

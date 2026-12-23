@@ -22,7 +22,8 @@ import { javascript } from '@codemirror/lang-javascript';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useThemeMode } from '@/theme';
 import { Walkthrough } from './Walkthrough';
-import { CheatsheetView, CompanyChips, DifficultyPill, ListTags } from './components';
+import { CheatsheetView } from './CheatsheetView';
+import { CompanyChips, DifficultyPill, ListTags } from './components';
 import { fmtClock, useDeferredSave, usePracticeProgress, useQuestionTimer } from './progress';
 import { TOPIC_BY_ID, loadTopic } from './registry';
 import type { PracticeQuestion, PracticeTopic, Status } from './types';
@@ -306,7 +307,7 @@ export const PracticeQuestionPage: React.FC = () => {
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
       >
-        <CheatsheetView sheet={topic.cheatsheet} color={meta.color} />
+        <CheatsheetView topicId={topic.id} sheet={topic.cheatsheet} />
       </Drawer>
     </div>
   );

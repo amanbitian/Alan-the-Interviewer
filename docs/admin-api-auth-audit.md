@@ -32,14 +32,14 @@ The page map follows imports from concrete files under `pages/admin` (including 
 - `POST /api/admin/get_challenges_for_prompts`
 - `PUT /api/admin/update_ai_vetting_prompt`
 
-### `/admin/alan_ai_prompts`
+### `/admin/buddy_ai_prompts`
 
-- `GET /api/admin/get_alan_ai_models`
-- `POST /api/admin/copy_alan_ai_prompts`
-- `POST /api/admin/create_alan_ai_prompt`
-- `POST /api/admin/get_alan_ai_prompts`
-- `POST /api/admin/get_alan_challenges_for_prompts`
-- `PUT /api/admin/update_alan_ai_prompt`
+- `GET /api/admin/get_buddy_ai_models`
+- `POST /api/admin/copy_buddy_ai_prompts`
+- `POST /api/admin/create_buddy_ai_prompt`
+- `POST /api/admin/get_buddy_ai_prompts`
+- `POST /api/admin/get_buddy_challenges_for_prompts`
+- `PUT /api/admin/update_buddy_ai_prompt`
 
 ### `/admin/autograde_rlhf`
 

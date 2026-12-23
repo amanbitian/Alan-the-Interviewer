@@ -1,6 +1,6 @@
 """BrainLlmClient local-latency controls (roadmap B2/B12, reduce_latency C1–C4,
 L16): request body per call type, fast-server routing, the live/background
-priority gate, warm-up, and the Alan Tech call-type registry.
+priority gate, warm-up, and the Buddy Tech call-type registry.
 
 HTTP is always faked (`client._http`); no test talks to a real server."""
 from __future__ import annotations
@@ -13,9 +13,9 @@ import typing
 
 import pytest
 
-from alan import config
-from alan.services.alan.brain import brain_llm_client as blc
-from alan.services.alan.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
+from buddy import config
+from buddy.services.buddy.brain import brain_llm_client as blc
+from buddy.services.buddy.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
 
 BASE = "http://base:11434/v1"
 FAST = "http://fast:11435/v1"
@@ -331,7 +331,7 @@ class TestPriorityGate:
     def test_background_proceeds_after_max_wait(self, monkeypatch, caplog):
         client = make_client(monkeypatch, live_priority_window_s=60, background_max_wait_s=0.2)
         client.note_live_activity()
-        caplog.set_level(logging.INFO, logger="alan.brain_llm")
+        caplog.set_level(logging.INFO, logger="buddy.brain_llm")
         started = time.monotonic()
         call(client, "tech_observer")
         elapsed = time.monotonic() - started
@@ -450,7 +450,7 @@ class TestWarmUp:
             raise RuntimeError("boom")
 
         client = make_client(monkeypatch, http=FakeHttp(on_post=on_post), warm_up=True)
-        caplog.set_level(logging.WARNING, logger="alan.brain_llm")
+        caplog.set_level(logging.WARNING, logger="buddy.brain_llm")
         client.warm_up("m4_evaluator_fast", "SYS")
         _join_warm_up(client)
         assert any("warm-up failed" in r.getMessage() for r in caplog.records)
@@ -467,7 +467,7 @@ class TestWarmUp:
         _join_warm_up(client)
 
 
-# ── Alan Tech call types ────────────────────────────────────────────────────
+# ── Buddy Tech call types ────────────────────────────────────────────────────
 
 
 class TestTechCallTypes:

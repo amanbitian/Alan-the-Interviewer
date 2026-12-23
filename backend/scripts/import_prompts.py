@@ -30,7 +30,7 @@ Options:
                  try those providers.
   --deactivate-missing-models
                  Set `model_id = NULL` on prompts whose model id was not imported
-                 (they then use ALAN_LLM_MODEL / ALAN_LLM_FAST_MODEL).
+                 (they then use BUDDY_LLM_MODEL / BUDDY_LLM_FAST_MODEL).
 """
 from __future__ import annotations
 
@@ -48,9 +48,9 @@ if __package__ in (None, ""):  # allow `python scripts/import_prompts.py`
 
 from sqlalchemy import select  # noqa: E402
 
-from alan.db import db_session, init_db  # noqa: E402
+from buddy.db import db_session, init_db  # noqa: E402
 
-logger = logging.getLogger("alan.scripts.import_prompts")
+logger = logging.getLogger("buddy.scripts.import_prompts")
 
 PROMPT_TABLE = "alan_brain_prompts"
 MODEL_TABLE = "alan_ai_models"
@@ -130,9 +130,9 @@ def _parse_values(sql: str, pos: int) -> tuple[list[list[Any]], int]:
 
 
 def _table_columns(table: str) -> list[str]:
-    from alan.models.alan import AlanAiModel, AlanBrainPrompt
+    from buddy.models.buddy import BuddyAiModel, BuddyBrainPrompt
 
-    model = AlanBrainPrompt if table == PROMPT_TABLE else AlanAiModel
+    model = BuddyBrainPrompt if table == PROMPT_TABLE else BuddyAiModel
     return [c.name for c in model.__table__.columns]
 
 
@@ -217,18 +217,18 @@ def import_rows(
     model_name: Optional[str] = None,
     deactivate_missing_models: bool = False,
 ) -> dict[str, int]:
-    from alan.models.alan import AlanAiModel, AlanBrainPrompt
-    from alan.services.alan.brain.brain_fallback_policy import infer_provider
+    from buddy.models.buddy import BuddyAiModel, BuddyBrainPrompt
+    from buddy.services.buddy.brain.brain_fallback_policy import infer_provider
 
     init_db()
     stats = {"modelsUpserted": 0, "promptsCreated": 0, "promptsUpdated": 0, "promptsDeactivated": 0}
     with db_session() as s:
         for row in _chunks(exports.get(MODEL_TABLE, [])):
-            existing = s.get(AlanAiModel, int(row["id"])) if row.get("id") is not None else None
-            by_name = s.scalars(select(AlanAiModel).where(AlanAiModel.model_name == row["model_name"]).limit(1)).first()
+            existing = s.get(BuddyAiModel, int(row["id"])) if row.get("id") is not None else None
+            by_name = s.scalars(select(BuddyAiModel).where(BuddyAiModel.model_name == row["model_name"]).limit(1)).first()
             target = existing or by_name
             if target is None:
-                target = AlanAiModel(id=int(row["id"]) if row.get("id") is not None else None)
+                target = BuddyAiModel(id=int(row["id"]) if row.get("id") is not None else None)
                 s.add(target)
             target.model_name = row["model_name"]
             target.display_name = row.get("display_name")
@@ -239,21 +239,21 @@ def import_rows(
 
         local_model_id: Optional[int] = None
         if model_name:
-            m = s.scalars(select(AlanAiModel).where(AlanAiModel.model_name == model_name).limit(1)).first()
+            m = s.scalars(select(BuddyAiModel).where(BuddyAiModel.model_name == model_name).limit(1)).first()
             if m is None:
-                m = AlanAiModel(model_name=model_name, display_name=f"{model_name} (local)", provider=infer_provider(model_name), is_active=1)
+                m = BuddyAiModel(model_name=model_name, display_name=f"{model_name} (local)", provider=infer_provider(model_name), is_active=1)
                 s.add(m)
                 s.flush()
             local_model_id = m.id
-        known_model_ids = {mid for mid in s.scalars(select(AlanAiModel.id))}
+        known_model_ids = {mid for mid in s.scalars(select(BuddyAiModel.id))}
 
         touched: list[str] = []
         for row in _chunks(exports.get(PROMPT_TABLE, [])):
             pid = str(row["id"])
-            prompt = s.get(AlanBrainPrompt, pid)
+            prompt = s.get(BuddyBrainPrompt, pid)
             created = prompt is None
             if created:
-                prompt = AlanBrainPrompt(id=pid)
+                prompt = BuddyBrainPrompt(id=pid)
                 s.add(prompt)
             prompt.prompt_key = row["prompt_key"]
             prompt.category = row.get("category") or "system_prompt"
@@ -285,9 +285,9 @@ def import_rows(
             # the most recently updated active row.
             seen: set[tuple[str, Optional[str]]] = set()
             rows = s.scalars(
-                select(AlanBrainPrompt)
-                .where(AlanBrainPrompt.challenge_id.is_(None), AlanBrainPrompt.is_active == 1)
-                .order_by(AlanBrainPrompt.updated_at.desc())
+                select(BuddyBrainPrompt)
+                .where(BuddyBrainPrompt.challenge_id.is_(None), BuddyBrainPrompt.is_active == 1)
+                .order_by(BuddyBrainPrompt.updated_at.desc())
             )
             for p in rows:
                 key = (p.prompt_key, p.subcategory)
@@ -299,8 +299,8 @@ def import_rows(
             s.flush()
 
     try:
-        from alan.container import Container
-        from alan.services.alan.brain.prompt_store import PromptStore
+        from buddy.container import Container
+        from buddy.services.buddy.brain.prompt_store import PromptStore
 
         Container.get(PromptStore).invalidate()
     except Exception:  # noqa: BLE001

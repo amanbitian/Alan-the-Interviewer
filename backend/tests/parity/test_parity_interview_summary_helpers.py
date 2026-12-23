@@ -11,14 +11,14 @@ from __future__ import annotations
 import random
 from types import SimpleNamespace
 
-from alan.services.alan.interview_summary_service import (
+from buddy.services.buddy.interview_summary_service import (
     InterviewSummaryService,
     dedupe_key_concerns,
     merge_risk_flags,
     normalise_concern,
     snake_block,
 )
-from alan.services.alan.routing_engine_service import RoutingEngineService
+from buddy.services.buddy.routing_engine_service import RoutingEngineService
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import normalize, requires_ts
 

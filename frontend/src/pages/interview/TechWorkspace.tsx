@@ -1,12 +1,12 @@
 /**
- * Alan Tech shared workspace: the problem on the left, the editor and test
+ * Buddy Tech shared workspace: the problem on the left, the editor and test
  * results on the right.
  *
  * Code reaches the server as debounced snapshots (3 s after the last
  * keystroke, plus on language change and before every run). The largest
  * paste since the previous snapshot rides along so reviewers can see it.
  * Typing is reported to the room through `onTyping` — typing counts as
- * activity, so Alan never interrupts someone who is coding.
+ * activity, so Buddy never interrupts someone who is coding.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Collapse, Empty, Select, Space, Tag, Tooltip, Typography } from 'antd';
@@ -52,7 +52,7 @@ export const TechProblemPanel: React.FC<{ state: TechState }> = ({ state }) => {
         <>
           <Text strong>Examples</Text>
           {p.examples.map((e, i) => (
-            <pre key={i} className="alan-tech-example">
+            <pre key={i} className="buddy-tech-example">
               {`Input:  ${e.input}\nOutput: ${e.output}`}
             </pre>
           ))}
@@ -61,7 +61,7 @@ export const TechProblemPanel: React.FC<{ state: TechState }> = ({ state }) => {
       {p.schema && (
         <>
           <Text strong>Tables (SQLite)</Text>
-          <pre className="alan-tech-example">{p.schema}</pre>
+          <pre className="buddy-tech-example">{p.schema}</pre>
           <Text type="secondary">Write one SQL query (a SELECT). Each test builds these tables with its own rows.</Text>
         </>
       )}
@@ -84,7 +84,7 @@ export const TechEditor: React.FC<{
   /** "I'm finished" with this problem (saves the code first). */
   onDone?: () => void;
   doneBusy?: boolean;
-  /** Alan is speaking or thinking: a hint request would be dropped. */
+  /** Buddy is speaking or thinking: a hint request would be dropped. */
   hintDisabled?: boolean;
 }> = ({ sessionId, state, disabled, onTyping, onHint, hintBusy, hintDisabled, onDone, doneBusy }) => {
   const { mode } = useThemeMode();
@@ -246,7 +246,7 @@ export const TechEditor: React.FC<{
             Run tests
           </Button>
           {onDone && (
-            <Tooltip title="Tell Alan you have finished this problem.">
+            <Tooltip title="Tell Buddy you have finished this problem.">
               <Button size="small" icon={<CheckOutlined />} onClick={finish} loading={doneBusy} disabled={disabled || hintDisabled}>
                 I&apos;m finished
               </Button>
@@ -297,7 +297,7 @@ export const TechEditor: React.FC<{
                 </Space>
               ),
               children: (
-                <pre className="alan-tech-example">
+                <pre className="buddy-tech-example">
                   {`Input:    ${fmt(r.args)}\nExpected: ${fmt(r.expected)}\nOutput:   ${r.error ? r.error : fmt(r.actual)}${r.stdout ? `\nPrinted:  ${r.stdout}` : ''}`}
                 </pre>
               ),

@@ -1,0 +1,57 @@
+SHORT CASE is "if ... then ... else" for SQL. With it you can label rows, count by condition, and turn rows into columns.
+LIKE A doorman with a list of rules. He reads them from top to bottom. The first rule that fits you decides. If none fits, the last line, "everybody else", applies.
+== How to read a CASE
+DIAG flow | salary < 60000? low > salary < 100000? mid > everybody else: high | | The rules are checked in this order. The first true one wins
+SQL company
+SELECT name, salary,
+       CASE WHEN salary < 60000 THEN 'low'
+            WHEN salary < 100000 THEN 'mid'
+            ELSE 'high' END AS band
+FROM employees
+END
+The second rule does not need "and at least 60000". Lower salaries were already caught by the first rule.
+ROWS Part | Meaning
+| WHEN ... THEN ... | If this is true, use this value
+| ELSE | For all other rows. Without it you get NULL
+| END | Closes the CASE. Easy to forget
+| AS band | The name of the new column
+== Count by condition
+Give each row a 1 if it fits and a 0 if not. Add up the ones and you have counted.
+DIAG grid | completed 1 0 / completed 1 0 / returned 0 1 / SUM 2 1 | cols=status,is completed,is returned; hi=3:1,3:2 | Adding up the flags counts them
+SQL shop
+SELECT customer_id,
+       SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
+       SUM(CASE WHEN status = 'returned' THEN 1 ELSE 0 END) AS returned
+FROM orders
+GROUP BY customer_id
+END
+Why not use WHERE? WHERE would remove the other rows, and you could count only one status at a time.
+== Rows become columns (pivot)
+The query above is already a pivot. The status values were in rows, and now each has its own column. The recipe: one `SUM(CASE ...)` per new column.
+DIAG grid | Jan 5 1 / Feb 7 0 | cols=month,completed,returned; hi=0:1,1:1; alt=0:2,1:2 | One row per month, one column per status
+ROWS You want in the column | Write inside SUM
+| A count | CASE WHEN rule THEN 1 ELSE 0 END
+| An amount | CASE WHEN rule THEN amount ELSE 0 END
+== Percentages
+The average of ones and zeros is the share of ones: (1 + 0 + 0 + 1) / 4 = 0.5, which is 50%.
+SQL app
+SELECT country,
+       ROUND(100.0 * AVG(CASE WHEN plan = 'pro' THEN 1.0 ELSE 0.0 END), 1) AS pro_percent
+FROM users
+GROUP BY country
+END
+WARN Whole number divided by whole number loses the decimals: 1 / 2 gives 0. Write 1.0 or 100.0.
+== Your own sort order
+Sort by a number that you make up. Smaller numbers come first.
+SQL shop
+SELECT category, name
+FROM products
+ORDER BY CASE WHEN category = 'Electronics' THEN 0 ELSE 1 END, category, name
+END
+== Which form do I pick?
+ROWS The question says | Try
+| "Label", "band", "group into" | CASE in SELECT
+| "In separate columns" | SUM(CASE ...) per column
+| "Percentage of ... that ..." | AVG of 1 and 0
+| "Show X first" | CASE in ORDER BY
+| "Swap two values" | CASE with one rule for each value

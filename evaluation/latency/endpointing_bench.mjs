@@ -89,7 +89,7 @@ for (const recognizer of [true, false]) {
     const firstSound = [], question = [];
     for (const w of r.waits) {
       const server = pickServer();
-      // old: Alan speaks when the reply arrives; the late filler (1.8 s) covers only slow replies
+      // old: Buddy speaks when the reply arrives; the late filler (1.8 s) covers only slow replies
       const reply = w.ms + server + SPEAK_START;
       const lateFiller = server > 1800 ? w.ms + 1800 + SPEAK_START : Infinity;
       const instant = rule === 'new' && (w.kind === 'complete' || w.kind === 'micOnly');

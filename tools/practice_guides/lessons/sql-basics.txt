@@ -1,0 +1,59 @@
+SHORT SQL is a language for asking questions about tables. You say what you want, and the database works out how to get it.
+LIKE You tell a librarian: "Show me the title and author of all books from 2020, sorted by title." You do not explain which shelf to walk to.
+== What a table is
+A table is like a sheet in Excel. Each row is one thing. Each column is one fact about it.
+DIAG grid | 1 Ana 90 1 / 2 Ben 60 2 / 3 Cy 75 NULL | cols=id,name,salary,dept_id; hi=1:0,1:1,1:2,1:3 | The blue row is one employee. NULL means: no value is stored
+== The parts of a query
+ROWS Part | What it does | In plain words
+| SELECT | Picks columns | Show me these facts
+| FROM | Picks the table | From this list
+| WHERE | Keeps some rows | Only if this is true
+| ORDER BY | Sorts | In this order
+| LIMIT | Cuts the result | Only the first few
+SQL company
+SELECT name, salary
+FROM employees
+WHERE salary > 100000
+ORDER BY salary DESC
+LIMIT 3
+END
+Read it aloud: show the name and salary, from employees, only if the salary is above 100000, highest first, only 3.
+== The order in which it runs
+You write SELECT first, but the database does it almost last. This explains many error messages.
+DIAG flow | FROM: get the table > WHERE: drop rows > SELECT: pick columns > ORDER BY: sort > LIMIT: cut | | The real order of work
+TIP `WHERE` runs before `SELECT`. So a new name that you give in SELECT does not exist yet in WHERE.
+== Conditions
+ROWS You want | Write
+| Equal / not equal | city = 'London' / city <> 'London'
+| One of several | city IN ('London', 'Berlin')
+| Between, both ends included | price BETWEEN 50 AND 200
+| Starts with A | name LIKE 'A%'
+| No value | city IS NULL
+| Both must be true | a AND b
+| At least one is true | a OR b
+`AND` is done before `OR`. If you mix them, use brackets.
+SQL company
+SELECT name, dept_id, salary
+FROM employees
+WHERE (dept_id = 1 OR dept_id = 2) AND salary >= 100000
+END
+== The NULL trap
+NULL means "unknown". Is unknown equal to 5? Nobody can say, so the answer is unknown too. `WHERE` keeps only rows where the answer is a clear yes.
+DIAG grid | 1 no yes / 2 yes no / NULL unknown unknown | cols=dept_id,dept_id = 2,dept_id <> 2; alt=2:1,2:2 | The NULL row is in neither result
+SQL company
+SELECT name, dept_id
+FROM employees
+WHERE dept_id <> 1 OR dept_id IS NULL
+ORDER BY dept_id
+END
+WARN `= NULL` never finds anything, and it gives no error. Always write `IS NULL`.
+== No repeats
+`DISTINCT` shows each different row once.
+SQL shop
+SELECT DISTINCT category
+FROM products
+END
+== Pages
+`OFFSET` skips rows, `LIMIT` takes rows. Page 2 with 5 rows per page: skip 5, take 5.
+DIAG array | 1,2,3,4,5,6,7,8,9,10,11,12 | alt=0,1,2,3,4; hi=5,6,7,8,9 | LIMIT 5 OFFSET 5
+WARN Always sort before you use LIMIT. Without ORDER BY the database may give you any rows it likes.

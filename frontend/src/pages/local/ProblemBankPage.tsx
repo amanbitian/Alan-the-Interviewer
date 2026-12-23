@@ -1,5 +1,5 @@
 /**
- * Alan Tech problem bank: browse, verify, approve / retire, and edit or add
+ * Buddy Tech problem bank: browse, verify, approve / retire, and edit or add
  * problems as JSON. Only `approved` problems are selected for interviews;
  * every save re-validates the entry and regenerates expected outputs from the
  * reference solution.
@@ -154,7 +154,7 @@ export const ProblemBankPage: React.FC = () => {
       }
     >
       <Paragraph type="secondary">
-        Problems Alan Tech chooses from. Selection is done in code: closest difficulty to the target level, never a problem the
+        Problems Buddy Tech chooses from. Selection is done in code: closest difficulty to the target level, never a problem the
         candidate has seen, lowest exposure first. Clarifications are answered verbatim, hints are spoken from the ladder, and
         expected outputs are computed from the reference solution when you save.
       </Paragraph>

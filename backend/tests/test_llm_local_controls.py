@@ -16,8 +16,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from alan.services.alan.brain import evaluator_warm_up  # noqa: E402
-from alan.services.alan.brain.brain_llm_client import (  # noqa: E402
+from buddy.services.buddy.brain import evaluator_warm_up  # noqa: E402
+from buddy.services.buddy.brain.brain_llm_client import (  # noqa: E402
     CTX_OUTPUT_RESERVE_TOKENS,
     BrainCallArgs,
     estimate_prompt_tokens,
@@ -41,7 +41,7 @@ def text_call(user: str = "USER", call_type: str = "m5_scorer_lightweight", max_
 
 def test_every_ollama_call_asks_the_server_to_keep_the_model_loaded(monkeypatch):
     wire = ollama()
-    client, _trace = make_client(monkeypatch, wire, ALAN_LLM_KEEP_ALIVE="-1")
+    client, _trace = make_client(monkeypatch, wire, BUDDY_LLM_KEEP_ALIVE="-1")
     client.call(text_call())
     (body,) = wire.bodies("/api/chat")
     # A JSON number, not the string "-1" (which Ollama rejects as a duration).
@@ -51,7 +51,7 @@ def test_every_ollama_call_asks_the_server_to_keep_the_model_loaded(monkeypatch)
 @pytest.mark.parametrize("value, sent", [("10m", "10m"), ("300", 300), ("0.5", 0.5)])
 def test_keep_alive_durations_and_seconds(monkeypatch, value, sent):
     wire = ollama()
-    client, _trace = make_client(monkeypatch, wire, ALAN_LLM_KEEP_ALIVE=value)
+    client, _trace = make_client(monkeypatch, wire, BUDDY_LLM_KEEP_ALIVE=value)
     client.call(text_call())
     assert wire.bodies("/api/chat")[0]["keep_alive"] == sent
 
@@ -88,7 +88,7 @@ def test_prompt_estimate_errs_high_and_reads_text_parts():
 
 def test_an_oversized_prompt_gets_a_larger_window_for_that_call_only(monkeypatch, caplog):
     wire = ollama()
-    client, _trace = make_client(monkeypatch, wire, ALAN_LLM_NUM_CTX="8192", ALAN_LLM_NUM_CTX_MAX="32768")
+    client, _trace = make_client(monkeypatch, wire, BUDDY_LLM_NUM_CTX="8192", BUDDY_LLM_NUM_CTX_MAX="32768")
     client.call(text_call(user="t" * 40_000, call_type="m5_scorer_domain", max_tokens=8_192))  # ~11.4k tokens + reserve
     client.call(text_call())
     big, small = wire.bodies("/api/chat")
@@ -99,7 +99,7 @@ def test_an_oversized_prompt_gets_a_larger_window_for_that_call_only(monkeypatch
 
 def test_the_window_bump_can_be_switched_off(monkeypatch):
     wire = ollama()
-    client, _trace = make_client(monkeypatch, wire, ALAN_LLM_NUM_CTX="8192", ALAN_LLM_NUM_CTX_MAX="8192")
+    client, _trace = make_client(monkeypatch, wire, BUDDY_LLM_NUM_CTX="8192", BUDDY_LLM_NUM_CTX_MAX="8192")
     client.call(text_call(user="t" * 40_000))
     assert wire.bodies("/api/chat")[0]["options"]["num_ctx"] == 8192
 
@@ -109,7 +109,7 @@ def test_the_window_bump_can_be_switched_off(monkeypatch):
 
 def test_warm_up_primes_the_system_prompt_without_tracing_or_json_mode(monkeypatch):
     wire = ollama()
-    client, trace = make_client(monkeypatch, wire, ALAN_LLM_WARM_UP="true")
+    client, trace = make_client(monkeypatch, wire, BUDDY_LLM_WARM_UP="true")
     client.warm_up("m4_domain", "EVALUATOR SYSTEM PROMPT")
     client._warm_up_thread.join(timeout=10)
     (body,) = wire.bodies("/api/chat")
@@ -123,9 +123,9 @@ def test_warm_up_primes_the_system_prompt_without_tracing_or_json_mode(monkeypat
 
 def test_warm_up_does_nothing_when_switched_off_or_for_a_hosted_model(monkeypatch):
     wire = ollama()
-    off, _ = make_client(monkeypatch, wire, ALAN_LLM_WARM_UP="false")
+    off, _ = make_client(monkeypatch, wire, BUDDY_LLM_WARM_UP="false")
     off.warm_up("m4_domain", "PROMPT")
-    on, _ = make_client(monkeypatch, wire, ALAN_LLM_WARM_UP="true", ALAN_ANTHROPIC_API_KEY="k")
+    on, _ = make_client(monkeypatch, wire, BUDDY_LLM_WARM_UP="true", BUDDY_ANTHROPIC_API_KEY="k")
     on.warm_up("m4_domain", "PROMPT", "claude-haiku-4-5")
     on.warm_up("m4_domain", "   ")
     for client in (off, on):
@@ -136,7 +136,7 @@ def test_warm_up_does_nothing_when_switched_off_or_for_a_hosted_model(monkeypatc
 
 def test_warm_up_never_raises_when_the_server_is_down(monkeypatch):
     wire = Wire({"/api/version": (200, {"version": "0.9.0"}), "/api/chat": (500, {"error": "boom"})})
-    client, _trace = make_client(monkeypatch, wire, ALAN_LLM_WARM_UP="true")
+    client, _trace = make_client(monkeypatch, wire, BUDDY_LLM_WARM_UP="true")
     client.warm_up("m4_evaluator_fast", "PROMPT")
     client._warm_up_thread.join(timeout=10)
     assert len(wire.bodies("/api/chat")) == 1
@@ -224,7 +224,7 @@ def test_the_helper_stays_out_of_the_way(monkeypatch):
 
 def test_warm_up_sequence_primes_each_prompt_in_the_order_given(monkeypatch):
     wire = ollama()
-    client, trace = make_client(monkeypatch, wire, ALAN_LLM_WARM_UP="true")
+    client, trace = make_client(monkeypatch, wire, BUDDY_LLM_WARM_UP="true")
     client.warm_up_sequence(
         [("dynamic_followup", "FOLLOW-UP PROMPT", None), ("m4_evaluator_fast", "EVALUATOR PROMPT", None)]
     )
@@ -240,11 +240,11 @@ def test_warm_up_sequence_primes_each_prompt_in_the_order_given(monkeypatch):
 
 def test_warm_up_sequence_skips_what_warm_up_would_skip(monkeypatch):
     wire = ollama()
-    off, _ = make_client(monkeypatch, wire, ALAN_LLM_WARM_UP="false")
+    off, _ = make_client(monkeypatch, wire, BUDDY_LLM_WARM_UP="false")
     off.warm_up_sequence([("m4_evaluator_fast", "PROMPT", None)])
     assert off._warm_up_thread is None
 
-    on, _ = make_client(monkeypatch, wire, ALAN_LLM_WARM_UP="true", ALAN_ANTHROPIC_API_KEY="k")
+    on, _ = make_client(monkeypatch, wire, BUDDY_LLM_WARM_UP="true", BUDDY_ANTHROPIC_API_KEY="k")
     on.warm_up_sequence([("dynamic_followup", "HOSTED", "claude-haiku-4-5"), ("dynamic_followup", "  ", None)])
     assert on._warm_up_thread is None  # nothing left to warm: no thread at all
     on.warm_up_sequence(
@@ -257,7 +257,7 @@ def test_warm_up_sequence_skips_what_warm_up_would_skip(monkeypatch):
 def test_warm_up_sequence_carries_on_past_a_failed_prompt(monkeypatch):
     replies = iter([(500, {"error": "boom"}), CHAT_REPLY])
     wire = Wire({"/api/version": (200, {"version": "0.9.0"}), "/api/chat": lambda _body: next(replies)})
-    client, _trace = make_client(monkeypatch, wire, ALAN_LLM_WARM_UP="true")
+    client, _trace = make_client(monkeypatch, wire, BUDDY_LLM_WARM_UP="true")
     client.warm_up_sequence([("dynamic_followup", "FIRST", None), ("m4_evaluator_fast", "SECOND", None)])
     client._warm_up_thread.join(timeout=10)
     assert [b["messages"][0]["content"] for b in wire.bodies("/api/chat")] == ["FIRST", "SECOND"]

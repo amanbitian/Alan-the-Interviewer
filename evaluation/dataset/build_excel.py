@@ -4,11 +4,11 @@
 
 Tabs
   Candidates    candidate_id, jd_id, cohort, role, level, track, jd, resume, expected score,
-                Alan's score (mean of its 1-5 answer scores), Alan's report score, verdict, outcome
+                Buddy's score (mean of its 1-5 answer scores), Buddy's report score, verdict, outcome
   Interview     candidate_id, jd_id, verdict, score, expected score, reason for verdict, then for
-                every turn: question_k, answer_k, score_k (Alan, 1-5), expected_k (the dataset
+                every turn: question_k, answer_k, score_k (Buddy, 1-5), expected_k (the dataset
                 score of the answer the candidate gave, when it was a dataset answer)
-  Grader replay every workbook answer graded by Alan's judge (if --grader is given)
+  Grader replay every workbook answer graded by Buddy's judge (if --grader is given)
   Summary       agreement with the expected scores, by track and cohort
 """
 from __future__ import annotations
@@ -157,7 +157,7 @@ def main():
         bank = rep.get("questionBank") or tech_bank(tech) or {}
         if bank.get("questions"):
             # Question-bank interview: one block per workbook question, scored with
-            # Alan's final per-question score (best answer in that question's stage).
+            # Buddy's final per-question score (best answer in that question's stage).
             by_question = {" ".join((a["question"] or "").split()): a for a in s["datasetAnswers"]}
             answers_given = {(t["answer"] or "").strip() for t in turns}
             for q in bank["questions"]:
@@ -169,7 +169,7 @@ def main():
                 if q.get("score") is not None:
                     scores.append(q["score"])
                     if exp is not None and answer is not None:
-                        summary_pairs["answers (bank questions, Alan's final score)"].append((q["score"], exp))
+                        summary_pairs["answers (bank questions, Buddy's final score)"].append((q["score"], exp))
                     if exp is not None and answer is not None and q.get("liveScore") is not None:
                         summary_pairs["answers (bank questions, live judge score)"].append((q["liveScore"], exp))
             max_turns = max(max_turns, len(bank["questions"]))
@@ -179,7 +179,7 @@ def main():
             exp = q_expected.get(qid) if qid else None
             if t["score"] is None and qid in grader and grader[qid].get("score") is not None:
                 # The live judge did not score this turn (the technical track scores code, not
-                # answers): use Alan's own judge on the same answer from the grader replay.
+                # answers): use Buddy's own judge on the same answer from the grader replay.
                 t = {**t, "score": grader[qid]["score"]}
                 fallback_used += 1
             cells += [t["question"], t["answer"], t["score"], exp, None]
@@ -188,41 +188,41 @@ def main():
                 if exp is not None:
                     summary_pairs["answers (dataset answers in live interviews)"].append((t["score"], exp))
         max_turns = max(max_turns, len(turns))
-        alan = round(statistics.mean(scores), 2) if scores else None
+        buddy = round(statistics.mean(scores), 2) if scores else None
         bank = rep.get("questionBank") or {}
         if bank.get("score") is not None:
-            alan = round(float(bank["score"]), 2)  # mean of the best score per bank question
+            buddy = round(float(bank["score"]), 2)  # mean of the best score per bank question
         tech_score = (tech.get("report") or {}).get("weightedScore")
         if c["track"] == "technical" and tech_score is not None:
-            alan = round(float(tech_score), 2)  # the coding round's own 1-5 rubric
-        if alan is not None:
-            summary_pairs[f"candidates · {c['track']}"].append((alan, c_expected[cid]))
-            summary_pairs["candidates · all"].append((alan, c_expected[cid]))
+            buddy = round(float(tech_score), 2)  # the coding round's own 1-5 rubric
+        if buddy is not None:
+            summary_pairs[f"candidates · {c['track']}"].append((buddy, c_expected[cid]))
+            summary_pairs["candidates · all"].append((buddy, c_expected[cid]))
         status = r.get("finalStatus") or ("not run" if not r else "incomplete")
         cand_rows.append([cid, c["jdRef"], c["cohort"], c["role"], c["level"], c["track"], c["jobDescription"], c["resume"],
-                          round(c_expected[cid], 2), alan, score_of(rep, tech), verdict, outcome, len(scores), status,
+                          round(c_expected[cid], 2), buddy, score_of(rep, tech), verdict, outcome, len(scores), status,
                           "; ".join(r.get("errors") or [])])
-        interview_rows.append([cid, c["jdRef"], verdict, alan, round(c_expected[cid], 2), reason, *cells])
+        interview_rows.append([cid, c["jdRef"], verdict, buddy, round(c_expected[cid], 2), reason, *cells])
 
     wb = Workbook()
     wb.remove(wb.active)
     sheet(wb, "Candidates", ["candidate_id", "jd_id", "cohort", "role", "level", "track", "jd", "resume",
-                             "expected_score_1to5", "alan_score_1to5", "alan_report_score_0to100", "verdict", "outcome",
+                             "expected_score_1to5", "buddy_score_1to5", "buddy_report_score_0to100", "verdict", "outcome",
                              "answers_scored", "status", "errors"], cand_rows,
           [10, 10, 12, 18, 10, 10, 60, 60, 10, 10, 10, 14, 14, 8, 10, 30])
-    head = ["candidate_id", "jd_id", "verdict", "alan_score_1to5", "expected_score_1to5", "reason_for_verdict"]
+    head = ["candidate_id", "jd_id", "verdict", "buddy_score_1to5", "expected_score_1to5", "reason_for_verdict"]
     for k in range(1, max_turns + 1):
         head += [f"question_{k}", f"answer_{k}", f"score_{k}", f"expected_{k}", f"live_score_{k}"]
     ws = sheet(wb, "Interview", head, interview_rows, [10, 10, 14, 10, 10, 50] + [40, 40, 8, 8, 8] * max_turns)
     for row in ws.iter_rows(min_row=2):
         for cell in row:
             cell.alignment = WRAP
-    sheet(wb, "Transcript", ["candidate_id", "turn", "speaker", "text", "alan_label", "alan_live_score"],
+    sheet(wb, "Transcript", ["candidate_id", "turn", "speaker", "text", "buddy_label", "buddy_live_score"],
           transcript_rows, [10, 6, 12, 100, 16, 10])
     if args.grader and Path(args.grader).exists():
         g = jsonl(args.grader)
         sheet(wb, "Grader replay", ["qid", "candidate_id", "role", "track", "question_type", "stage", "answer",
-                                    "alan_score_1to5", "expected_score_1to5", "alan_label", "correctness", "completeness",
+                                    "buddy_score_1to5", "expected_score_1to5", "buddy_label", "correctness", "completeness",
                                     "verification"],
               [[x["qid"], x["cid"], x["role"], x["track"], x["type"], x["stage"], x["answer"], x["score"], x["expected"],
                 x["label"], (x.get("dims") or {}).get("correctness"), (x.get("dims") or {}).get("completeness"),
@@ -241,9 +241,9 @@ def main():
                      round(sum(round(x) == round(y) for x, y in pairs) / len(pairs), 3),
                      round(sum(abs(x - y) <= 1 for x, y in pairs) / len(pairs), 3),
                      round(statistics.mean(a), 2), round(statistics.mean(e), 2)])
-    rows.append([f"note: {fallback_used} interview answers carry Alan's grader-replay score (no live score)",
+    rows.append([f"note: {fallback_used} interview answers carry Buddy's grader-replay score (no live score)",
                  None, None, None, None, None, None, None])
-    sheet(wb, "Summary", ["comparison", "n", "mean_abs_error", "spearman", "exact", "within_1", "mean_alan", "mean_expected"],
+    sheet(wb, "Summary", ["comparison", "n", "mean_abs_error", "spearman", "exact", "within_1", "mean_buddy", "mean_expected"],
           rows, [44, 8, 14, 10, 8, 10, 10, 12])
     wb.save(args.out)
     print(f"wrote {args.out}: {len(cand_rows)} candidates, longest interview {max_turns} answers")

@@ -1,4 +1,4 @@
-"""The vocabulary hint for speech recognition (ALAN_WHISPER_VOCABULARY).
+"""The vocabulary hint for speech recognition (BUDDY_WHISPER_VOCABULARY).
 
 Names are pulled from the interview plan and handed to Whisper as `hotwords`.
 No model is used here: the extractor is pure text, and the recogniser is a
@@ -15,8 +15,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from alan.services.alan import speech_vocabulary  # noqa: E402
-from alan.services.alan.speech_vocabulary import MAX_CHARS, MAX_TERMS, extract_terms, vocabulary_hint  # noqa: E402
+from buddy.services.buddy import speech_vocabulary  # noqa: E402
+from buddy.services.buddy.speech_vocabulary import MAX_CHARS, MAX_TERMS, extract_terms, vocabulary_hint  # noqa: E402
 
 GENERAL_PLAN = {
     "candidateName": "Priya Raman",
@@ -139,11 +139,11 @@ def _props(on: bool):
 
 
 def test_off_by_default_and_then_the_plan_is_not_even_read(monkeypatch):
-    from alan.config import SpeechConfig
+    from buddy.config import SpeechConfig
 
-    monkeypatch.delenv("ALAN_WHISPER_VOCABULARY", raising=False)
+    monkeypatch.delenv("BUDDY_WHISPER_VOCABULARY", raising=False)
     assert SpeechConfig().whisper_vocabulary is False
-    monkeypatch.setenv("ALAN_WHISPER_VOCABULARY", "true")
+    monkeypatch.setenv("BUDDY_WHISPER_VOCABULARY", "true")
     assert SpeechConfig().whisper_vocabulary is True
 
     read = []
@@ -207,10 +207,10 @@ class _Model:
 def stt(monkeypatch):
     pytest.importorskip("numpy")
     pytest.importorskip("av")
-    from alan import config
-    from alan.services.alan.speech_to_text_service import SpeechToTextService
+    from buddy import config
+    from buddy.services.buddy.speech_to_text_service import SpeechToTextService
 
-    monkeypatch.setenv("ALAN_STT_PROVIDER", "auto")
+    monkeypatch.setenv("BUDDY_STT_PROVIDER", "auto")
     monkeypatch.setattr(SpeechToTextService, "is_whisper_installed", staticmethod(lambda: True))
     config.get_properties.cache_clear()
 
@@ -249,14 +249,14 @@ def test_a_whisper_too_old_for_hotwords_still_transcribes_the_answer(stt):
 
 
 def test_the_health_status_says_whether_the_hint_is_on(monkeypatch):
-    from alan import config
-    from alan.services.alan.speech_to_text_service import SpeechToTextService
+    from buddy import config
+    from buddy.services.buddy.speech_to_text_service import SpeechToTextService
 
     try:
-        monkeypatch.delenv("ALAN_WHISPER_VOCABULARY", raising=False)
+        monkeypatch.delenv("BUDDY_WHISPER_VOCABULARY", raising=False)
         config.get_properties.cache_clear()
         assert SpeechToTextService().status()["vocabularyHint"] is False
-        monkeypatch.setenv("ALAN_WHISPER_VOCABULARY", "true")
+        monkeypatch.setenv("BUDDY_WHISPER_VOCABULARY", "true")
         config.get_properties.cache_clear()
         assert SpeechToTextService().status()["vocabularyHint"] is True
     finally:

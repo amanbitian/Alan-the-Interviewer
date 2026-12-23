@@ -15,16 +15,16 @@ from unittest import mock
 
 import pytest
 
-from alan.container import Container
-from alan.services.alan import realtime_token_service as rts
-from alan.services.alan.audit_log_service import AuditLogService
-from alan.services.alan.realtime_token_service import (
+from buddy.container import Container
+from buddy.services.buddy import realtime_token_service as rts
+from buddy.services.buddy.audit_log_service import AuditLogService
+from buddy.services.buddy.realtime_token_service import (
     STT_TOKEN_MINT_FAILED_ACTION,
     STT_TOKEN_MINT_RETRIED_ACTION,
     RealtimeTokenService,
 )
-from alan.services.alan.speech_to_text_service import SpeechToTextService
-from alan.services.alan.stt_token_retry import STT_TOKEN_MINT_RETRY_DELAY_MS
+from buddy.services.buddy.speech_to_text_service import SpeechToTextService
+from buddy.services.buddy.stt_token_retry import STT_TOKEN_MINT_RETRY_DELAY_MS
 
 SESSION_ID = "6d39ecbf-1e77-4342-b85e-8f4fa63cbb90"
 
@@ -51,7 +51,7 @@ def _ok(token: str) -> dict:
 def flush() -> None:
     """The audit write is fire-and-forget (a daemon thread); let it settle."""
     for t in list(threading.enumerate()):
-        if t.name == "alan-stt-token-audit":
+        if t.name == "buddy-stt-token-audit":
             t.join(timeout=5)
 
 
@@ -96,7 +96,7 @@ def test_action_names_are_the_upstream_ones():
 def test_mints_on_the_first_attempt_and_records_a_success(ctx, caplog):
     ctx.request.side_effect = [_ok("tok-1")]
 
-    with caplog.at_level(logging.INFO, logger="alan.realtime_token_service"):
+    with caplog.at_level(logging.INFO, logger="buddy.realtime_token_service"):
         result = ctx.service.mint_token(SESSION_ID)
     flush()
 
@@ -121,7 +121,7 @@ def test_mints_on_the_first_attempt_and_records_a_success(ctx, caplog):
 def test_retries_once_after_a_timeout_succeeds_and_leaves_a_retried_audit_row(ctx, caplog):
     ctx.request.side_effect = [TIMEOUT, _ok("tok-2")]
 
-    with caplog.at_level(logging.INFO, logger="alan.realtime_token_service"):
+    with caplog.at_level(logging.INFO, logger="buddy.realtime_token_service"):
         result = ctx.service.mint_token(SESSION_ID)
     flush()
 
@@ -137,7 +137,7 @@ def test_retries_once_after_a_timeout_succeeds_and_leaves_a_retried_audit_row(ct
     assert set(args[4]) == {"attempt", "code", "status", "message", "latency_ms"}
     ctx.media_failure.assert_not_called()
     assert ctx.token_mint.call_args.kwargs["outcome"] == "success"
-    assert "'attempts': 2" in caplog.text and "[AlanSttToken] minted" in caplog.text
+    assert "'attempts': 2" in caplog.text and "[BuddySttToken] minted" in caplog.text
     assert "failed transiently; retrying once" in caplog.text
 
 
@@ -199,12 +199,12 @@ def test_never_lets_an_audit_log_failure_escape_the_mint_path(ctx, caplog):
     ctx.audit.side_effect = [RuntimeError("db down")]
     ctx.request.side_effect = [TIMEOUT, _ok("tok-3")]
 
-    with caplog.at_level(logging.WARNING, logger="alan.realtime_token_service"):
+    with caplog.at_level(logging.WARNING, logger="buddy.realtime_token_service"):
         result = ctx.service.mint_token(SESSION_ID)
         flush()
 
     assert result["accessToken"] == "tok-3"
-    assert "[AlanSttToken] could not write the mint audit row" in caplog.text
+    assert "[BuddySttToken] could not write the mint audit row" in caplog.text
     assert STT_TOKEN_MINT_RETRIED_ACTION in caplog.text
 
 

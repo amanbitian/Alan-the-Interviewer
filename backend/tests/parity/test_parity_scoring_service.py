@@ -1,7 +1,7 @@
 """Scenario + parity: ScoringService.ts (legacy seven-dimension scorer) vs scoring_service.py.
 
 The Python service runs for real on a throwaway SQLite DB (seeded in a
-subprocess so `ALAN_DATABASE_URL` is set before `alan` is imported) with a
+subprocess so `BUDDY_DATABASE_URL` is set before `buddy` is imported) with a
 fake LlmService. The ORIGINAL TS `scoreSession` runs under Node on the same
 rows through injected fake repositories / LlmService. Compared:
 
@@ -80,53 +80,53 @@ SCRIPT = textwrap.dedent(
     r'''
     import json, sys, uuid
     from types import SimpleNamespace
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
     from sqlalchemy import select
-    from alan.models.alan import (AlanClaim, AlanContradiction, AlanEvidence, AlanInterviewSession,
-                                  AlanInterviewTurn, AlanProfileSnapshot, AlanRiskFlag, AlanTimelineIssue,
-                                  AlanTimelineNode, AlanTrackScore)
-    from alan.services.alan.llm_service import LlmCompletion
-    from alan.services.alan.scoring_service import ScoringService
+    from buddy.models.buddy import (BuddyClaim, BuddyContradiction, BuddyEvidence, BuddyInterviewSession,
+                                  BuddyInterviewTurn, BuddyProfileSnapshot, BuddyRiskFlag, BuddyTimelineIssue,
+                                  BuddyTimelineNode, BuddyTrackScore)
+    from buddy.services.buddy.llm_service import LlmCompletion
+    from buddy.services.buddy.scoring_service import ScoringService
 
     cfg = json.loads(sys.stdin.read())
     data, scores = cfg["data"], cfg["scores"]
     sid = str(uuid.uuid4())
     other = str(uuid.uuid4())
     with db_session() as s:
-        snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
+        snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
         s.add(snap); s.flush()
         for x in (sid, other):
-            s.add(AlanInterviewSession(id=x, user_id=1, profile_snapshot_id=snap.id, submit_id=1,
+            s.add(BuddyInterviewSession(id=x, user_id=1, profile_snapshot_id=snap.id, submit_id=1,
                                        track_challenge_id=1, status="processing"))
         s.flush()
         for c in data["claims"]:
-            s.add(AlanClaim(session_id=sid, claim_id=c["claimId"], category=c["category"], subtype="x",
+            s.add(BuddyClaim(session_id=sid, claim_id=c["claimId"], category=c["category"], subtype="x",
                             claim_text=c["claimText"], normalized={}, source_origin="resume",
                             importance=c["importance"]))
         for e in data["evidence"]:
-            s.add(AlanEvidence(session_id=sid, evidence_id=e["evidenceId"], claim_id=e["claimId"],
+            s.add(BuddyEvidence(session_id=sid, evidence_id=e["evidenceId"], claim_id=e["claimId"],
                                source_type="transcript", snippet=e["snippet"], direction=e["direction"],
                                strength=e["strength"]))
         for k in data["contradictions"]:
-            s.add(AlanContradiction(session_id=sid, contradiction_id=k["contradictionId"], related_claim_ids=[],
+            s.add(BuddyContradiction(session_id=sid, contradiction_id=k["contradictionId"], related_claim_ids=[],
                                     type=k["type"], severity=k["severity"], description=k["description"],
                                     sources=[]))
         for t in data["turns"]:
-            s.add(AlanInterviewTurn(session_id=sid, sequence_num=t["sequenceNum"], role=t["role"],
+            s.add(BuddyInterviewTurn(session_id=sid, sequence_num=t["sequenceNum"], role=t["role"],
                                     content_text=t["contentText"]))
         for n in data["nodes"]:
-            s.add(AlanTimelineNode(session_id=sid, node_id=n["nodeId"], type=n["type"], label=n["label"],
+            s.add(BuddyTimelineNode(session_id=sid, node_id=n["nodeId"], type=n["type"], label=n["label"],
                                    start_date=n["startDate"], end_date=n["endDate"]))
         for i in data["issues"]:
-            s.add(AlanTimelineIssue(session_id=sid, issue_id=i["issueId"], type=i["type"], severity=i["severity"],
+            s.add(BuddyTimelineIssue(session_id=sid, issue_id=i["issueId"], type=i["type"], severity=i["severity"],
                                     description=i["description"], related_node_ids=[]))
         # pre-existing rows: this session's must be replaced, the other session's kept
         for x in (sid, other):
-            s.add(AlanTrackScore(session_id=x, dimension="education", status="unclear", score=3, confidence=0.5,
+            s.add(BuddyTrackScore(session_id=x, dimension="education", status="unclear", score=3, confidence=0.5,
                                  summary="old", top_evidence=[], top_concerns=[]))
-            s.add(AlanRiskFlag(session_id=x, flag="track_score_high_risk", severity="high", description="old"))
-            s.add(AlanRiskFlag(session_id=x, flag="other_flag", severity="low", description="keep"))
+            s.add(BuddyRiskFlag(session_id=x, flag="track_score_high_risk", severity="high", description="old"))
+            s.add(BuddyRiskFlag(session_id=x, flag="other_flag", severity="low", description="keep"))
 
     calls = []
     def batch_completion(system, user, schema, temperature=None, max_tokens=None, meta=None):
@@ -141,10 +141,10 @@ SCRIPT = textwrap.dedent(
         with db_session() as s:
             ts = [dict(dimension=r.dimension, status=r.status, score=float(r.score), confidence=str(r.confidence),
                        summary=r.summary, topEvidence=r.top_evidence, topConcerns=r.top_concerns)
-                  for r in s.scalars(select(AlanTrackScore).where(AlanTrackScore.session_id == x)
-                                     .order_by(AlanTrackScore.created_at, AlanTrackScore.id)).all()]
+                  for r in s.scalars(select(BuddyTrackScore).where(BuddyTrackScore.session_id == x)
+                                     .order_by(BuddyTrackScore.created_at, BuddyTrackScore.id)).all()]
             rf = [dict(flag=r.flag, severity=r.severity, description=r.description)
-                  for r in s.scalars(select(AlanRiskFlag).where(AlanRiskFlag.session_id == x)).all()]
+                  for r in s.scalars(select(BuddyRiskFlag).where(BuddyRiskFlag.session_id == x)).all()]
         return {"trackScores": ts, "riskFlags": rf}
 
     print(json.dumps({"ret": ret, "calls": calls, "mine": dump(sid), "other": dump(other)}))
@@ -153,8 +153,8 @@ SCRIPT = textwrap.dedent(
 
 
 def _run_python(tmp_path: Path, scores: list) -> dict:
-    env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{tmp_path / 'scoring.db'}", "PYTHONPATH": str(BACKEND),
-           "ALAN_SKIP_SEED": "1"}
+    env = {**os.environ, "BUDDY_DATABASE_URL": f"sqlite:///{tmp_path / 'scoring.db'}", "PYTHONPATH": str(BACKEND),
+           "BUDDY_SKIP_SEED": "1"}
     proc = subprocess.run([sys.executable, "-c", SCRIPT], input=json.dumps({"data": DATA, "scores": scores}),
                           capture_output=True, text=True, cwd=BACKEND, env=env)
     assert proc.returncode == 0, proc.stderr[-4000:]

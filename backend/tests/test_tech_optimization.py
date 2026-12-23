@@ -8,15 +8,15 @@ import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
-from alan import db
-from alan.tech import brain, problem_bank, workspace
-from alan.tech.models import AlanCodeRun, AlanCodeSnapshot, TechProblem, TechProblemTest
+from buddy import db
+from buddy.tech import brain, problem_bank, workspace
+from buddy.tech.models import BuddyCodeRun, BuddyCodeSnapshot, TechProblem, TechProblemTest
 
 
 @pytest.fixture
 def storage(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
-    for table in (AlanCodeRun.__table__, AlanCodeSnapshot.__table__, TechProblem.__table__, TechProblemTest.__table__):
+    for table in (BuddyCodeRun.__table__, BuddyCodeSnapshot.__table__, TechProblem.__table__, TechProblemTest.__table__):
         table.create(engine)
     monkeypatch.setattr(db, 'SessionLocal', sessionmaker(bind=engine, expire_on_commit=False))
     yield engine
@@ -27,13 +27,13 @@ def test_activity_preserves_streak_progress_and_latest_failure(storage):
     start = datetime(2026, 1, 1)
     with db.db_session() as s:
         for i, (passed, failed) in enumerate([(1, 1), (2, 0), (1, 1), (1, 1)]):
-            s.add(AlanCodeRun(session_id='s', section_id='a', kind='visible', language='python',
+            s.add(BuddyCodeRun(session_id='s', section_id='a', kind='visible', language='python',
                 passed=passed, failed=failed, total=2, created_at=start + timedelta(seconds=i),
                 results=[{'idx': 0, 'passed': False, 'args': [i], 'actual': 0, 'expected': 1}]))
-        s.add(AlanCodeRun(session_id='s', section_id='a', kind='hidden', language='python', passed=99, created_at=start + timedelta(seconds=10)))
-        s.add(AlanCodeRun(session_id='other', section_id='a', kind='visible', language='python', passed=99))
+        s.add(BuddyCodeRun(session_id='s', section_id='a', kind='hidden', language='python', passed=99, created_at=start + timedelta(seconds=10)))
+        s.add(BuddyCodeRun(session_id='other', section_id='a', kind='visible', language='python', passed=99))
         for seq, code, changed, observer in [(1, 'old', 10, {'progress': .2}), (2, '  new code  ', 2, None)]:
-            s.add(AlanCodeSnapshot(session_id='s', section_id='a', seq=seq, language='python', code=code,
+            s.add(BuddyCodeSnapshot(session_id='s', section_id='a', seq=seq, language='python', code=code,
                 chars_added=changed, observer=observer, created_at=start + timedelta(seconds=seq)))
     activity = brain.load_activity('s', 'a', {'lastCandidateAt': 50}, {})
     assert activity['codeChars'] == 8

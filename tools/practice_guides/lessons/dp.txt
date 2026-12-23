@@ -1,0 +1,81 @@
+SHORT Dynamic programming (DP) means: solve small versions of the problem first, write down the answers, and use them for the bigger ones.
+LIKE Someone asks "what is 1 + 1 + 1 + 1 + 1?". You count: 5. They add "+ 1". You say 6 at once, because you remembered the 5. You did not count again.
+== Why remembering helps
+To climb n stairs with steps of 1 or 2, the last step came from stair n - 1 or n - 2. So ways(n) = ways(n - 1) + ways(n - 2). Written as plain recursion, the same questions are asked again and again.
+DIAG ntree | f<4>(f<3>(f<2>*(f<1>,f<0>),f<1>),f<2>*(f<1>,f<0>)) | | f(2) is worked out twice. With bigger numbers it happens millions of times
+ROWS n | Calls without notes | Calls with notes
+| 5 | 15 | 9
+| 20 | 21,891 | 39
+| 40 | 331,160,281 | 79
+== The five questions to answer
+Do not start with code. Answer these five questions in words first.
+ROWS Question | For climbing stairs
+| 1. What does dp[i] mean? | The number of ways to reach stair i
+| 2. How do I get dp[i] from smaller ones? | dp[i] = dp[i - 1] + dp[i - 2]
+| 3. What do I know without calculating? | dp[0] = 1 and dp[1] = 1
+| 4. In which order do I fill it? | From small i to large i
+| 5. Where is the answer? | dp[n]
+DIAG array | 1,1,2,3,5,8 | hi=5; alt=3,4 | dp[5] = dp[4] + dp[3] = 5 + 3 = 8
+CODE
+def climb(n):
+    dp = [1, 1]
+    for i in range(2, n + 1):
+        dp.append(dp[i - 1] + dp[i - 2])
+    return dp[n]
+END
+TRACE >dp.append | Stair=i | dp=dp
+RUN climb(5) == 8
+== Two ways to write it
+ROWS What | Top-down | Bottom-up
+| Idea | Recursion with a memory | A loop that fills a table
+| Start | From the big question | From the smallest question
+| Good because | Easy to write first | Fast, no recursion limit
+CODE
+from functools import lru_cache
+
+def climb_top_down(n):
+    @lru_cache(None)                    # the memory
+    def ways(i):
+        return 1 if i < 2 else ways(i - 1) + ways(i - 2)
+    return ways(n)
+END
+RUN climb_top_down(5) == 8
+TIP In an interview, say the recursion first, then add the memory. That is already a full DP solution.
+== Type 1: take it or skip it
+House Robber: you may not rob two neighbours. At each house, choose the better of two: skip it (keep the old best) or take it (its money + the best from two houses back).
+DIAG array | 2,7,9,3,1 | hi=0,2,4 | Rob houses 0, 2 and 4: 2 + 9 + 1 = 12
+CODE
+def rob(money):
+    two_back = one_back = 0
+    for m in money:
+        two_back, one_back = one_back, max(one_back, two_back + m)
+    return one_back
+END
+TRACE two_back, one_back = one_back, max | Money=m | If I skip=one_back | If I take=two_back + m
+RUN rob([2, 7, 9, 3, 1]) == 12
+== Type 2: fill up an amount
+Coin Change: dp[a] is the fewest coins for amount a. For each coin, look at the amount without that coin and add 1.
+DIAG array | 0,1,1,2,2,1,2 | hi=6; alt=1,4,5 | Coins 1, 2, 5. dp[6] = 1 + the smallest of dp[5], dp[4], dp[1] = 2
+CODE
+def fewest_coins(coins, amount):
+    dp = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a:
+                dp[a] = min(dp[a], dp[a - c] + 1)
+    return dp[amount] if dp[amount] < float("inf") else -1
+END
+RUN fewest_coins([1, 2, 5], 6) == 2
+RUN fewest_coins([5], 3) == -1
+== Type 3: a table with two directions
+When you compare two strings or walk on a grid, you need two numbers to say where you are. Each cell uses its neighbours: above, left, or diagonal.
+DIAG grid | 1 1 1 / 1 2 3 / 1 3 6 | hi=2:2; alt=1:2,2:1 | Unique Paths: 6 = 3 (from above) + 3 (from the left)
+== Which type do I pick?
+ROWS The question says | Try
+| "How many ways to reach" | Add the ways of the smaller steps
+| "Best total, no neighbours" | Take it or skip it
+| "Fewest coins", "fill a bag" | dp by amount
+| "Two strings", "edit distance" | Table with two directions
+| "Grid, only right and down" | Table with two directions
+| "Best on a range, last one to burst" | dp[left][right]
+WARN If greedy fails on a small example, that is a strong sign for DP.

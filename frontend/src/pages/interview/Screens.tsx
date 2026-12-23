@@ -25,9 +25,9 @@ import {
   WifiOutlined,
 } from '@ant-design/icons';
 import type {
-  AlanInterviewTestStatusResponse,
-  CheckAlanSpeechBody,
-  CheckAlanSpeechResponse,
+  BuddyInterviewTestStatusResponse,
+  CheckBuddySpeechBody,
+  CheckBuddySpeechResponse,
 } from '@/api/types';
 import { blobToDataUrl, detectBrowser, detectOs, formatDuration, networkInfo, pickAudioMimeType } from '@/lib/media';
 import { currentVoice, speakWithBrowser } from '@/lib/tts';
@@ -35,19 +35,19 @@ import { AnswerCapture, DEFAULT_TURN_DETECTION, speechRecognitionSupported } fro
 
 const { Title, Text, Paragraph } = Typography;
 
-export const ALAN_INTERVIEWER_UNAVAILABLE_MESSAGE =
+export const BUDDY_INTERVIEWER_UNAVAILABLE_MESSAGE =
   "We're facing a technical issue on our side and are working on a fix. Please try again later.";
 
-export const CONSENT_TEXT_VERSION = 'alan-local-consent-v1';
+export const CONSENT_TEXT_VERSION = 'buddy-local-consent-v1';
 
 export const Shell: React.FC<{ children: React.ReactNode; width?: number }> = ({ children, width = 760 }) => (
   <div style={{ maxWidth: width, margin: '0 auto', padding: '32px 16px' }}>{children}</div>
 );
 
-// ─── Meet Alan ──────────────────────────────────────────────────────────────
+// ─── Meet Buddy ──────────────────────────────────────────────────────────────
 
 export const IntroScreen: React.FC<{
-  testStatus: AlanInterviewTestStatusResponse | null;
+  testStatus: BuddyInterviewTestStatusResponse | null;
   busy: boolean;
   warning?: string | null;
   onContinue: () => void;
@@ -61,15 +61,15 @@ export const IntroScreen: React.FC<{
       <Card>
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <div style={{ textAlign: 'center' }}>
-            <div className="alan-orb" />
+            <div className="buddy-orb" />
             <Title level={3} style={{ marginTop: 16, marginBottom: 4 }}>
-              Meet Alan, your AI interviewer
+              Meet Buddy, your AI interviewer
             </Title>
-            <Text type="secondary">{testStatus?.challenge?.name ?? 'Alan interview'}</Text>
+            <Text type="secondary">{testStatus?.challenge?.name ?? 'Buddy interview'}</Text>
           </div>
           <Paragraph>
-            Alan will have a short spoken conversation with you about your background and experience.
-            He asks a question out loud, you answer naturally — when you stop speaking Alan moves on.
+            Buddy will have a short spoken conversation with you about your background and experience.
+            He asks a question out loud, you answer naturally — when you stop speaking Buddy moves on.
             {total ? ` Plan for about ${Math.round(total / 60)} minutes.` : ''}
           </Paragraph>
           <ul style={{ marginTop: 0 }}>
@@ -133,12 +133,12 @@ export const WelcomeBackScreen: React.FC<{
     <Shell>
       <Card>
         <Space direction="vertical" size="large" style={{ width: '100%', textAlign: 'center' }}>
-          <div className="alan-orb" />
+          <div className="buddy-orb" />
           <Title level={3} style={{ margin: 0 }}>
             Welcome back
           </Title>
           <Paragraph style={{ margin: 0 }}>
-            Your answers so far are saved. Check your camera, microphone and screen share again, and Alan will repeat
+            Your answers so far are saved. Check your camera, microphone and screen share again, and Buddy will repeat
             the question you were on.
           </Paragraph>
           {left !== null && <Text type="secondary">Your interview is paused. Continue within {formatDuration(left * 1000)}.</Text>}
@@ -242,7 +242,7 @@ type SpeechTest =
   | { state: 'idle' }
   | { state: 'listening'; heard: string }
   | { state: 'checking' }
-  | { state: 'done'; result: CheckAlanSpeechResponse; roundTripMs: number }
+  | { state: 'done'; result: CheckBuddySpeechResponse; roundTripMs: number }
   | { state: 'error'; message: string };
 
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
@@ -259,12 +259,12 @@ export interface SpeechCheckStatus {
 /**
  * The spoken-sentence test: the candidate reads one sentence and it goes
  * through the recognition the interview will use. A working microphone level
- * alone does not prove Alan can hear words. Shared by the assigned interview's
+ * alone does not prove Buddy can hear words. Shared by the assigned interview's
  * device check and the mock interview.
  */
 export const SpeechCheck: React.FC<{
   stream: MediaStream | null;
-  onSpeechCheck: (body: CheckAlanSpeechBody) => Promise<CheckAlanSpeechResponse>;
+  onSpeechCheck: (body: CheckBuddySpeechBody) => Promise<CheckBuddySpeechResponse>;
   onChange?: (status: SpeechCheckStatus) => void;
 }> = ({ stream, onSpeechCheck, onChange }) => {
   const [speech, setSpeech] = useState<SpeechTest>({ state: 'idle' });
@@ -274,7 +274,7 @@ export const SpeechCheck: React.FC<{
   const speechOk = speech.state === 'done' && speech.result.usable;
   const speechBusy = speech.state === 'listening' || speech.state === 'checking';
   // The test must not be a dead end: after two failed attempts the candidate may
-  // go on, with a plain warning that Alan may not understand them.
+  // go on, with a plain warning that Buddy may not understand them.
   const speechSkippable = !speechOk && speechFails >= 2;
 
   useEffect(
@@ -387,7 +387,7 @@ export const SpeechCheck: React.FC<{
           message={
             speech.result.problem === 'not_understood'
               ? `Heard “${speech.result.heardText}”, which is not the sentence. Try again, a little slower.`
-              : 'Alan could not make out any words.'
+              : 'Buddy could not make out any words.'
           }
           description={
             speech.result.problem === 'not_understood'
@@ -412,9 +412,9 @@ export const DeviceCheckScreen: React.FC<{
   /**
    * Sends one spoken sentence through the recognition the interview will use.
    * When given, the candidate cannot continue until the sentence was understood
-   * — a working microphone level alone does not prove Alan can hear words.
+   * — a working microphone level alone does not prove Buddy can hear words.
    */
-  onSpeechCheck?: (body: CheckAlanSpeechBody) => Promise<CheckAlanSpeechResponse>;
+  onSpeechCheck?: (body: CheckBuddySpeechBody) => Promise<CheckBuddySpeechResponse>;
   /** Practice interview: a window or tab share is accepted too. */
   anySurface?: boolean;
 }> = ({ busy, error, missing, onSubmit, onScreenShare, onSpeechCheck, anySurface }) => {
@@ -498,7 +498,7 @@ export const DeviceCheckScreen: React.FC<{
   };
 
   const testSpeaker = () => {
-    const h = speakWithBrowser('Hi, this is Alan. If you can hear me clearly, your speakers are working.');
+    const h = speakWithBrowser('Hi, this is Buddy. If you can hear me clearly, your speakers are working.');
     h.done.then(() => setSpeakerOk((v) => (v === null ? null : v)));
     setSpeakerOk(null);
   };
@@ -515,7 +515,7 @@ export const DeviceCheckScreen: React.FC<{
       <Card title="Check your camera, microphone, speakers and screen">
         <Row gutter={[24, 24]}>
           <Col xs={24} md={12}>
-            <video ref={videoRef} autoPlay muted playsInline className="alan-video" />
+            <video ref={videoRef} autoPlay muted playsInline className="buddy-video" />
             {mediaError && (
               <Alert
                 style={{ marginTop: 12 }}
@@ -574,7 +574,7 @@ export const DeviceCheckScreen: React.FC<{
               />
               {voice && (
                 <Text type={voice.local ? 'secondary' : 'warning'} style={{ fontSize: 12 }}>
-                  Alan&apos;s voice: {voice.name}
+                  Buddy&apos;s voice: {voice.name}
                   {voice.local ? ' (on this device)' : ' — a network voice; it needs internet and can start late'}
                 </Text>
               )}
@@ -652,7 +652,7 @@ export const DeviceCheckScreen: React.FC<{
                   type="warning"
                   showIcon
                   message="The speech test has not passed"
-                  description="You can continue, but Alan may not understand your answers. Trying again with a different microphone or browser is safer."
+                  description="You can continue, but Buddy may not understand your answers. Trying again with a different microphone or browser is safer."
                 />
               )}
             </Space>
@@ -675,12 +675,12 @@ export const ReadyScreen: React.FC<{
   <Shell>
     <Card>
       <Space direction="vertical" size="large" style={{ width: '100%', textAlign: 'center' }}>
-        <div className={planReady ? 'alan-orb' : 'alan-orb thinking'} />
+        <div className={planReady ? 'buddy-orb' : 'buddy-orb thinking'} />
         <Title level={3} style={{ margin: 0 }}>
           {planReady ? 'You’re all set' : 'Preparing your interview questions…'}
         </Title>
         <Paragraph type="secondary" style={{ margin: 0 }}>
-          Alan will speak first. Answer out loud; when you pause, Alan takes his turn. You can also press
+          Buddy will speak first. Answer out loud; when you pause, Buddy takes his turn. You can also press
           “Done answering”. The interview opens in fullscreen.
         </Paragraph>
         {planReady && (

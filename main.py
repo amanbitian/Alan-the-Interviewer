@@ -1,4 +1,4 @@
-"""Run the whole of Alan with one command.
+"""Run the whole of Buddy with one command.
 
     python main.py              start everything, open the browser; Ctrl+C stops it all
     python main.py --check      only check that everything needed is in place
@@ -11,18 +11,18 @@ and then left running on exit, since this launcher did not start it):
   1. Dual GPU gateway   127.0.0.1:18090  one llama.cpp server per GPU:
                         fast lane (RX 9070 XT) for live judging, background lane
                         (R9700) for planning and scoring
-  2. Voice server       127.0.0.1:18095  Alan's cloned voice (Chatterbox)
+  2. Voice server       127.0.0.1:18095  Buddy's cloned voice (Chatterbox)
   3. Docker Desktop                      runs candidates' code in coding rounds
-  4. Alan               127.0.0.1:18120  API + interface (frontend/dist, rebuilt
+  4. Buddy               127.0.0.1:18120  API + interface (frontend/dist, rebuilt
                                          when the source is newer)
 
-Everything stays on this computer: Alan runs in strict offline mode and
+Everything stays on this computer: Buddy runs in strict offline mode and
 listens on 127.0.0.1 only. Logs go to data/logs/. Only the standard library
 is used here, so any Python 3.11+ can run this file.
 
 Settings come from the command line (python main.py --help), or from these
-environment variables: ALAN_GATEWAY_APP, ALAN_GATEWAY_CONFIG,
-ALAN_GATEWAY_DATA, ALAN_FAST_MODEL, ALAN_BACKGROUND_MODEL, ALAN_HOME_DIR.
+environment variables: BUDDY_GATEWAY_APP, BUDDY_GATEWAY_CONFIG,
+BUDDY_GATEWAY_DATA, BUDDY_FAST_MODEL, BUDDY_BACKGROUND_MODEL, BUDDY_HOME_DIR.
 """
 from __future__ import annotations
 
@@ -45,13 +45,18 @@ IS_WINDOWS = os.name == "nt"
 LOG_DIR = ROOT / "data" / "logs"
 
 # Defaults for this machine; each can be changed with a flag or environment variable.
+# Settings from before the rename: ALAN_X counts as BUDDY_X.
+for _name, _value in list(os.environ.items()):
+    if _name.startswith("ALAN_"):
+        os.environ.setdefault("BUDDY_" + _name[5:], _value)
+
 DEFAULTS = {
-    "gateway_app": os.environ.get("ALAN_GATEWAY_APP", r"F:\Projects\Dual_gpu_setup\app.py"),
-    "gateway_config": os.environ.get("ALAN_GATEWAY_CONFIG", str(ROOT / "data" / "model-benchmark-2026-11-30" / "gateway.toml")),
-    "gateway_data": os.environ.get("ALAN_GATEWAY_DATA", str(ROOT / "data" / "model-benchmark-2026-11-30" / "gateway-data")),
-    "fast_model": os.environ.get("ALAN_FAST_MODEL", "Qwen3-8B-Q4_K_M.gguf"),
-    "background_model": os.environ.get("ALAN_BACKGROUND_MODEL", "Qwen3.8-27B-Q4_K_M.gguf"),
-    "home": os.environ.get("ALAN_HOME_DIR", str(ROOT / "data" / "my-interview")),
+    "gateway_app": os.environ.get("BUDDY_GATEWAY_APP", r"F:\Projects\Dual_gpu_setup\app.py"),
+    "gateway_config": os.environ.get("BUDDY_GATEWAY_CONFIG", str(ROOT / "data" / "model-benchmark-2026-11-30" / "gateway.toml")),
+    "gateway_data": os.environ.get("BUDDY_GATEWAY_DATA", str(ROOT / "data" / "model-benchmark-2026-11-30" / "gateway-data")),
+    "fast_model": os.environ.get("BUDDY_FAST_MODEL", "Qwen3-8B-Q4_K_M.gguf"),
+    "background_model": os.environ.get("BUDDY_BACKGROUND_MODEL", "Qwen3.8-27B-Q4_K_M.gguf"),
+    "home": os.environ.get("BUDDY_HOME_DIR", str(ROOT / "data" / "my-interview")),
 }
 DOCKER_DESKTOP = next((p for p in (
     Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "DockerDesktop" / "Docker Desktop.exe",
@@ -102,7 +107,7 @@ def kill_tree(pid: int) -> None:
 
 class _ChildJob:
     """Windows: the parts this launcher starts go into a job object that closes with
-    the launcher, so if its window is closed or the launcher is killed, Alan, the
+    the launcher, so if its window is closed or the launcher is killed, Buddy, the
     voice server, the gateway and its llama.cpp servers all stop too (nothing is
     left holding a GPU or a port). Ctrl+C still stops them in order first."""
 
@@ -196,7 +201,7 @@ class Service:
         self.log_file.write(f"\n===== {time.strftime('%Y-%m-%d %H:%M:%S')} started by main.py =====\n")
         self.log_file.flush()
         # Own process group: Ctrl+C reaches only this launcher, which then stops
-        # the parts in the right order (Alan first, the gateway last).
+        # the parts in the right order (Buddy first, the gateway last).
         flags = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if IS_WINDOWS else {"start_new_session": True}
         self.process = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=self.log_file, stderr=subprocess.STDOUT, **flags)
         if CHILD_JOB:
@@ -248,15 +253,15 @@ class Stack:
         self.home = Path(args.home).resolve()
         self.gateway = Service("Dual GPU gateway", args.gateway_port, "/api/health", "gateway.log")
         self.voice = Service("Voice server", args.voice_port, "/health", "voice.log")
-        self.alan = Service("Alan", args.port, "/api/local/health", "alan.log")
-        self.alan_python = venv_python(ROOT / ".venv-win") if IS_WINDOWS else venv_python(ROOT / ".venv")
+        self.buddy = Service("Buddy", args.port, "/api/local/health", "buddy.log")
+        self.buddy_python = venv_python(ROOT / ".venv-win") if IS_WINDOWS else venv_python(ROOT / ".venv")
         rocm, cpu = venv_python(ROOT / "voice" / ".venv-rocm"), venv_python(ROOT / "voice" / ".venv")
         self.voice_python = rocm if rocm.exists() else cpu
 
     # -- checks ---------------------------------------------------------------
     def preflight(self) -> list[tuple[str, bool, str]]:
         a, rows = self.a, []
-        rows.append(("Alan Python environment", self.alan_python.exists(), str(self.alan_python.relative_to(ROOT))))
+        rows.append(("Buddy Python environment", self.buddy_python.exists(), str(self.buddy_python.relative_to(ROOT))))
         dist = ROOT / "frontend" / "dist" / "index.html"
         rows.append(("Interface build", dist.exists() or bool(shutil.which("npm")),
                      "frontend/dist" + ("" if dist.exists() else " missing: will build with npm")))
@@ -345,7 +350,7 @@ class Stack:
             say(f"Voice server already running on {v.url}: reusing it.")
             return
         say(f"Starting the voice server on {v.url} …")
-        env = {**os.environ, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1", "ALAN_VOICE_PORT": str(v.port)}
+        env = {**os.environ, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1", "BUDDY_VOICE_PORT": str(v.port)}
         v.launch([str(self.voice_python), "-u", str(ROOT / "voice" / "server.py")], cwd=ROOT, env=env)
         v.wait_until(lambda: v.health() is not None, 120, "the voice server to answer")
 
@@ -356,7 +361,7 @@ class Stack:
         if h.get("ready"):
             say(f"Cloned voice ready on {h.get('device')}.")
         elif h.get("error"):
-            say(f"⚠ The voice model failed to load ({h['error']}); Alan will use the browser voice. See data/logs/voice.log.")
+            say(f"⚠ The voice model failed to load ({h['error']}); Buddy will use the browser voice. See data/logs/voice.log.")
         else:
             say("The voice model is still loading in the background; the cloned voice will be ready in a minute.")
 
@@ -380,7 +385,7 @@ class Stack:
             time.sleep(3)
         say("⚠ Docker did not become ready within 2 minutes; coding rounds will fail until it is.")
 
-    # -- 4. alan --------------------------------------------------------------
+    # -- 4. buddy --------------------------------------------------------------
     def build_ui(self) -> None:
         ui = ROOT / "frontend"
         index = ui / "dist" / "index.html"
@@ -408,20 +413,20 @@ class Stack:
             raise RuntimeError(f"Interface build failed:\n{tail}")
         say("Interface built.")
 
-    def alan_env(self) -> dict:
+    def buddy_env(self) -> dict:
         a, home = self.a, self.home
         env = dict(os.environ)
         env.update({
-            "ALAN_BIND_HOST": "127.0.0.1",
-            "ALAN_AUTH_DISABLED": "true",                 # loopback only, so no login on this computer
-            "ALAN_DATABASE_URL": f"sqlite:///{(home / 'alan.db').as_posix()}",
-            "ALAN_DATA_DIR": (home / "media").as_posix(),
-            "ALAN_FIDELITY_MODE": "improved",
-            "ALAN_OFFLINE_STRICT": "false" if a.allow_internet else "true",
+            "BUDDY_BIND_HOST": "127.0.0.1",
+            "BUDDY_AUTH_DISABLED": "true",                 # loopback only, so no login on this computer
+            "BUDDY_DATABASE_URL": f"sqlite:///{(home / 'alan.db').as_posix()}",
+            "BUDDY_DATA_DIR": (home / "media").as_posix(),
+            "BUDDY_FIDELITY_MODE": "improved",
+            "BUDDY_OFFLINE_STRICT": "false" if a.allow_internet else "true",
             "HF_HUB_OFFLINE": "1",
-            "ALAN_REALITY_DEFENDER_API_KEY": "",          # cloud deepfake check off: nothing leaves this computer
-            "ALAN_VOICE_SERVER_URL": self.voice.url,
-            "ALAN_TECH_SANDBOX": "docker" if IS_WINDOWS else env.get("ALAN_TECH_SANDBOX", "local"),
+            "BUDDY_REALITY_DEFENDER_API_KEY": "",          # cloud deepfake check off: nothing leaves this computer
+            "BUDDY_VOICE_SERVER_URL": self.voice.url,
+            "BUDDY_TECH_SANDBOX": "docker" if IS_WINDOWS else env.get("BUDDY_TECH_SANDBOX", "local"),
             "PYTHONUTF8": "1",
             "PYTHONPATH": str(ROOT / "backend"),
         })
@@ -429,53 +434,53 @@ class Stack:
         # 127.0.0.1:3900; it restarts with Docker Desktop). Its key file sits next to its
         # start script; settings already in the environment win.
         studio_key = ROOT.parent / "voicestudio-local" / "api_key.txt"
-        env.setdefault("ALAN_VOICESTUDIO_URL", "http://127.0.0.1:3900")
-        env.setdefault("ALAN_VOICESTUDIO_MODEL", "voxcpm2")
+        env.setdefault("BUDDY_VOICESTUDIO_URL", "http://127.0.0.1:3900")
+        env.setdefault("BUDDY_VOICESTUDIO_MODEL", "voxcpm2")
         if studio_key.is_file():
-            env.setdefault("ALAN_VOICESTUDIO_KEY_FILE", str(studio_key))
+            env.setdefault("BUDDY_VOICESTUDIO_KEY_FILE", str(studio_key))
         if a.no_gateway and a.llm_url:
-            env.update({"ALAN_LLM_RUNTIME": "default", "ALAN_LLM_BASE_URL": a.llm_url})
+            env.update({"BUDDY_LLM_RUNTIME": "default", "BUDDY_LLM_BASE_URL": a.llm_url})
         else:
             env.update({
-                "ALAN_LLM_RUNTIME": "amd_dual_gpu",
-                "ALAN_AMD_GATEWAY_URL": self.gateway.url,
-                "ALAN_AMD_PROJECT": "alan-my-interview",   # the name in the gateway's token-usage view
-                "ALAN_LLM_THINK_CALL_TYPES": "qa_no_reasoning",
-                "ALAN_AMD_SUPPRESS_THINKING": "true",
+                "BUDDY_LLM_RUNTIME": "amd_dual_gpu",
+                "BUDDY_AMD_GATEWAY_URL": self.gateway.url,
+                "BUDDY_AMD_PROJECT": "alan-my-interview",   # the name in the gateway's token-usage view
+                "BUDDY_LLM_THINK_CALL_TYPES": "qa_no_reasoning",
+                "BUDDY_AMD_SUPPRESS_THINKING": "true",
             })
         return env
 
-    def start_alan(self) -> None:
-        al = self.alan
+    def start_buddy(self) -> None:
+        al = self.buddy
         if al.health():
-            say(f"Alan is already running on {al.url}: reusing it.")
+            say(f"Buddy is already running on {al.url}: reusing it.")
             return
         if listening_pid(al.port):
             raise RuntimeError(f"Port {al.port} is taken by another program. Use --port to choose another.")
         self.build_ui()
-        env = self.alan_env()
+        env = self.buddy_env()
         backend = ROOT / "backend"
         if not (self.home / "alan.db").exists():
             say(f"Creating a new interview database in {self.home} …")
             (self.home / "media").mkdir(parents=True, exist_ok=True)
-            subprocess.run([str(self.alan_python), "-c", "from alan.db import init_db; init_db(); from scripts.seed import seed; seed()"],
+            subprocess.run([str(self.buddy_python), "-c", "from buddy.db import init_db; init_db(); from scripts.seed import seed; seed()"],
                            cwd=backend, env=env, check=True)
-        say(f"Starting Alan on {al.url} …")
-        al.launch([str(self.alan_python), "-m", "uvicorn", "alan.main:app", "--host", "127.0.0.1", "--port", str(al.port),
+        say(f"Starting Buddy on {al.url} …")
+        al.launch([str(self.buddy_python), "-m", "uvicorn", "buddy.main:app", "--host", "127.0.0.1", "--port", str(al.port),
                    "--no-access-log"], cwd=backend, env=env)
-        al.wait_until(lambda: al.health() is not None, 180, "Alan to answer")
+        al.wait_until(lambda: al.health() is not None, 180, "Buddy to answer")
 
     # -- run / stop ---------------------------------------------------------
     def owned(self) -> list[Service]:
-        return [s for s in (self.alan, self.voice, self.gateway) if s.owned]
+        return [s for s in (self.buddy, self.voice, self.gateway) if s.owned]
 
     def shutdown(self) -> None:
         if not self.owned():
             return
         say("Stopping …")
-        if self.alan.owned:
-            self.alan.stop()
-            say("  Alan stopped.")
+        if self.buddy.owned:
+            self.buddy.stop()
+            say("  Buddy stopped.")
         if self.voice.owned:
             self.voice.stop()
             say("  Voice server stopped.")
@@ -497,7 +502,7 @@ class Stack:
                 self.start_voice()
             if not a.no_docker:
                 self.start_docker()
-            self.start_alan()
+            self.start_buddy()
             self.voice_ready_note()
         except (RuntimeError, subprocess.CalledProcessError) as err:
             say(f"✗ {err}")
@@ -507,13 +512,13 @@ class Stack:
             self.shutdown()
             return 1
         say("")
-        say(f"Alan is ready:  {self.alan.url}")
+        say(f"Buddy is ready:  {self.buddy.url}")
         if not a.no_gateway:
             say(f"GPU dashboard:  {self.gateway.url}")
         say(f"Logs:           {LOG_DIR}")
         say("Press Ctrl+C to stop everything this launcher started.")
         if not a.no_browser:
-            webbrowser.open(self.alan.url)
+            webbrowser.open(self.buddy.url)
         try:
             while True:
                 time.sleep(2)
@@ -532,7 +537,7 @@ class Stack:
 
     def status(self) -> int:
         rows = [
-            ("Alan", self.alan, lambda h: "running"),
+            ("Buddy", self.buddy, lambda h: "running"),
             ("Voice server", self.voice, lambda h: "ready on " + str(h.get("device")) if h.get("ready") else ("loading" if h.get("loading") else f"error: {h.get('error')}")),
             ("Dual GPU gateway", self.gateway, lambda h: "running, both models loaded" if self.lanes_ready() else "running, models not loaded"),
         ]
@@ -545,7 +550,7 @@ class Stack:
     def stop_running(self) -> int:
         """Stop a stack started earlier (by this launcher or by hand), found by its ports."""
         stopped = False
-        for svc in (self.alan, self.voice):
+        for svc in (self.buddy, self.voice):
             pid = listening_pid(svc.port)
             if pid:
                 kill_tree(pid)
@@ -568,12 +573,12 @@ class Stack:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Run Alan with its model gateway, voice server and code runner.")
+    p = argparse.ArgumentParser(description="Run Buddy with its model gateway, voice server and code runner.")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="check that everything needed is in place, then exit")
     mode.add_argument("--status", action="store_true", help="show which parts are running")
     mode.add_argument("--stop", action="store_true", help="stop a stack that is already running")
-    p.add_argument("--port", type=int, default=18120, help="Alan's port (default 18120)")
+    p.add_argument("--port", type=int, default=18120, help="Buddy's port (default 18120)")
     p.add_argument("--gateway-port", type=int, default=18090, help="gateway port (default 18090)")
     p.add_argument("--voice-port", type=int, default=18095, help="voice server port (default 18095)")
     p.add_argument("--home", default=DEFAULTS["home"], help="folder holding alan.db and media (default data/my-interview)")
@@ -584,11 +589,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--gateway-data", default=DEFAULTS["gateway_data"], help="gateway data folder (token usage history)")
     p.add_argument("--no-gateway", action="store_true", help="do not start the gateway (use one already running, or --llm-url)")
     p.add_argument("--llm-url", help="with --no-gateway: an OpenAI-compatible server instead (e.g. http://127.0.0.1:11434/v1)")
-    p.add_argument("--no-voice", action="store_true", help="no cloned voice (Alan uses the browser voice)")
+    p.add_argument("--no-voice", action="store_true", help="no cloned voice (Buddy uses the browser voice)")
     p.add_argument("--no-docker", action="store_true", help="do not start Docker (coding rounds cannot run code)")
     p.add_argument("--no-browser", action="store_true", help="do not open the browser")
     p.add_argument("--rebuild-ui", action="store_true", help="rebuild the interface even if it looks current")
-    p.add_argument("--allow-internet", action="store_true", help="turn off strict offline mode for Alan")
+    p.add_argument("--allow-internet", action="store_true", help="turn off strict offline mode for Buddy")
     return p.parse_args(argv)
 
 

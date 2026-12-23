@@ -3,7 +3,7 @@ import { Alert, Button, Card, Space, Spin, Tag, Typography } from 'antd';
 import { AudioOutlined } from '@ant-design/icons';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, errorMessage } from '@/api/client';
-import type { AlanTurn, MockFeedbackPoint, MockInterviewStatus, MockTranscriptTurn } from '@/api/types';
+import type { BuddyTurn, MockFeedbackPoint, MockInterviewStatus, MockTranscriptTurn } from '@/api/types';
 import { setBrowserRecognitionAllowed } from '@/lib/answerCapture';
 import { InterviewRoom } from './Room';
 import { SpeechCheck, type SpeechCheckStatus } from './Screens';
@@ -35,15 +35,15 @@ export default function MockInterview() {
 function MockSession({ sessionId }: { sessionId: string }) {
   const [view, setView] = useState<MockInterviewStatus>();
   const [room, setRoom] = useState<{
-    stream: MediaStream; turn: AlanTurn; earlierTurns: MockTranscriptTurn[]; endsAt: number;
+    stream: MediaStream; turn: BuddyTurn; earlierTurns: MockTranscriptTurn[]; endsAt: number;
   }>();
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string>();
   const [pollError, setPollError] = useState<string>();
   const [refresh, setRefresh] = useState(0);
-  // A first start reads one sentence aloud before Alan begins: the microphone
-  // being live does not prove Alan can understand it.
+  // A first start reads one sentence aloud before Buddy begins: the microphone
+  // being live does not prove Buddy can understand it.
   const [checking, setChecking] = useState<MediaStream>();
   const [speech, setSpeech] = useState<SpeechCheckStatus>({ ok: false, busy: false, skippable: false });
   const onSpeechChange = useCallback((status: SpeechCheckStatus) => setSpeech(status), []);
@@ -179,7 +179,7 @@ function MockSession({ sessionId }: { sessionId: string }) {
           cameraAvailable: false, microphoneAvailable: stream.getAudioTracks().some((track) => track.readyState === 'live'),
           screenShareAvailable: false,
         });
-        if (!check.ready) throw new Error('Alan could not access the microphone.');
+        if (!check.ready) throw new Error('Buddy could not access the microphone.');
       }
       const started = await api.start(sessionId);
       if (!mounted.current) return;
@@ -233,7 +233,7 @@ function MockSession({ sessionId }: { sessionId: string }) {
       <InterviewRoom sessionId={sessionId} cameraStream={room.stream} videoRef={videoRef}
         firstTurn={room.turn} earlierTurns={room.earlierTurns} practice={{ ...view.setup, endsAt: room.endsAt }}
         onComplete={complete} onLeave={complete}
-        onUnavailable={() => recover('Alan is temporarily unavailable. You can reconnect to this session.')}
+        onUnavailable={() => recover('Buddy is temporarily unavailable. You can reconnect to this session.')}
         onEnded={recover}
       />
     );
@@ -247,7 +247,7 @@ function MockSession({ sessionId }: { sessionId: string }) {
         <Link to="/mock-interview">← Mock Interview</Link>
         <div>
           <Title level={3} style={{ margin: '0 0 8px' }}>
-            {feedback ? 'Practice feedback' : 'Mock Interview with Alan'}
+            {feedback ? 'Practice feedback' : 'Mock Interview with Buddy'}
           </Title>
           {view && <Space wrap><Text strong>{view.setup.topic}</Text><Tag>{view.setup.difficulty}</Tag>
             <Tag>{view.setup.durationMinutes} min</Tag></Space>}
@@ -267,28 +267,28 @@ function MockSession({ sessionId }: { sessionId: string }) {
         )}
         {!view && !pollError && <Spin />}
         {view?.planFailed && <Alert type="warning" showIcon message={view.retryPending
-          ? 'Alan is retrying question preparation…'
-          : 'Alan couldn’t prepare the questions.'}
+          ? 'Buddy is retrying question preparation…'
+          : 'Buddy couldn’t prepare the questions.'}
           action={!view.retryPending && <Button loading={busy} onClick={retryPlan}>Try again</Button>} />}
         {view && !view.planReady && !view.planFailed && (
-          <Space><Spin size="small" /><Text>Alan is preparing your questions…</Text></Space>
+          <Space><Spin size="small" /><Text>Buddy is preparing your questions…</Text></Space>
         )}
         {view?.status === 'abandoned' && <Text>This practice session has ended.</Text>}
         {view?.status === 'failed' && <Alert type="warning" showIcon message={view.retryPending
-          ? 'Alan is retrying the feedback…'
-          : 'Alan couldn’t prepare feedback for this session.'}
+          ? 'Buddy is retrying the feedback…'
+          : 'Buddy couldn’t prepare feedback for this session.'}
           action={!view.retryPending && <Button loading={busy} onClick={retryFeedback}>Retry feedback</Button>} />}
         {(view?.status === 'processing' || (finishing && !error && view?.status === 'in_progress')) && (
-          <Space><Spin size="small" /><Text>Alan is preparing your feedback…</Text></Space>
+          <Space><Spin size="small" /><Text>Buddy is preparing your feedback…</Text></Space>
         )}
         {checking && !finishing && (
-          <Card title="Check that Alan can hear you">
+          <Card title="Check that Buddy can hear you">
             <Space direction="vertical" style={{ width: '100%' }}>
               <SpeechCheck stream={checking} onSpeechCheck={(body) => api.speechCheck(sessionId, body)}
                 onChange={onSpeechChange} />
               {speech.skippable && (
                 <Alert type="warning" showIcon message="The speech test has not passed"
-                  description="You can continue, but Alan may not understand your answers. Trying again with a different microphone or browser is safer." />
+                  description="You can continue, but Buddy may not understand your answers. Trying again with a different microphone or browser is safer." />
               )}
               <Space>
                 <Button type="primary" loading={busy} disabled={speech.busy || (!speech.ok && !speech.skippable)}
@@ -305,7 +305,7 @@ function MockSession({ sessionId }: { sessionId: string }) {
         )}
         {canStart && !finishing && !checking && (
           <Card>
-            <Paragraph type="secondary">Use your microphone to speak with Alan. Headphones help keep his voice out of your recording.</Paragraph>
+            <Paragraph type="secondary">Use your microphone to speak with Buddy. Headphones help keep his voice out of your recording.</Paragraph>
             <Button type="primary" icon={<AudioOutlined />} loading={busy} onClick={start}>
               {view.status === 'in_progress' ? 'Resume interview' : 'Enable microphone and start'}
             </Button>

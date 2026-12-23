@@ -21,17 +21,17 @@ SCRIPT = textwrap.dedent(
     import json, uuid
     from datetime import datetime
     from types import SimpleNamespace
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
     from sqlalchemy import select
-    from alan.container import Container
-    from alan.models.alan import (AlanFinalReport, AlanInterviewSession, AlanProfileSnapshot, AlanRiskFlag,
-                                  AlanTrackScore)
-    from alan.services.alan.brain.brain_llm_client import BrainLlmClient
-    from alan.services.alan.brain.prompt_store import PromptStore
-    from alan.services.alan.domain_track_resolver import DomainTrackResolver
-    from alan.services.alan.alan_mixpanel_service import AlanMixpanelService
-    import alan.services.alan.domain_scoring_pipeline as dsp
+    from buddy.container import Container
+    from buddy.models.buddy import (BuddyFinalReport, BuddyInterviewSession, BuddyProfileSnapshot, BuddyRiskFlag,
+                                  BuddyTrackScore)
+    from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
+    from buddy.services.buddy.brain.prompt_store import PromptStore
+    from buddy.services.buddy.domain_track_resolver import DomainTrackResolver
+    from buddy.services.buddy.buddy_mixpanel_service import BuddyMixpanelService
+    import buddy.services.buddy.domain_scoring_pipeline as dsp
 
     m5 = {
         "auto_disqualifiers": {"any_triggered": False},
@@ -50,17 +50,17 @@ SCRIPT = textwrap.dedent(
     Container.set(PromptStore, SimpleNamespace(get_system_prompt_with_model=lambda k, tc: SimpleNamespace(
         content="sys", modelName=None, promptId=None, version=1)))
     Container.set(DomainTrackResolver, SimpleNamespace(resolve_for_session=lambda it, tc: None))
-    Container.set(AlanMixpanelService, SimpleNamespace(track=lambda *a: tracked.append(a)))
+    Container.set(BuddyMixpanelService, SimpleNamespace(track=lambda *a: tracked.append(a)))
 
     sid = str(uuid.uuid4())
     with db_session() as s:
-        snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
+        snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
         s.add(snap); s.flush()
-        s.add(AlanInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=1,
+        s.add(BuddyInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=1,
                                    track_challenge_id=1, status="processing",
                                    interview_type="domain_expertise_screen"))
         s.flush()
-        s.add(AlanTrackScore(session_id=sid, dimension="education", status="unclear", score=3,
+        s.add(BuddyTrackScore(session_id=sid, dimension="education", status="unclear", score=3,
                              confidence=0.5, summary="old", top_evidence=[], top_concerns=[]))
 
     # Make building the rows fail, as the hosted ENUM insert would.
@@ -68,12 +68,12 @@ SCRIPT = textwrap.dedent(
     dsp.DomainScoringPipeline().run(sid)
 
     with db_session() as s:
-        assert s.scalars(select(AlanTrackScore).where(AlanTrackScore.session_id == sid)).all() == []
-        rep = s.scalars(select(AlanFinalReport).where(AlanFinalReport.session_id == sid)).one()
+        assert s.scalars(select(BuddyTrackScore).where(BuddyTrackScore.session_id == sid)).all() == []
+        rep = s.scalars(select(BuddyFinalReport).where(BuddyFinalReport.session_id == sid)).one()
         assert rep.schema_version == "domain-1.0" and rep.report["finalVerdict"] in ("PASS", "FAIL")
-        flags = s.scalars(select(AlanRiskFlag).where(AlanRiskFlag.session_id == sid)).all()
+        flags = s.scalars(select(BuddyRiskFlag).where(BuddyRiskFlag.session_id == sid)).all()
         assert [f.description for f in flags] == ["application_proficiency rated Weak: thin"]
-        row = s.get(AlanInterviewSession, sid)
+        row = s.get(BuddyInterviewSession, sid)
         # report.decisionRationale does not exist at the top level, so the TS
         # `String(report.decisionRationale ?? '')` routing reason is always ''.
         assert row.recommendation_reason == ""
@@ -85,7 +85,7 @@ SCRIPT = textwrap.dedent(
 
 
 def test_track_score_failure_is_best_effort(tmp_path):
-    env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{tmp_path / 'scn.db'}", "PYTHONPATH": str(BACKEND)}
+    env = {**os.environ, "BUDDY_DATABASE_URL": f"sqlite:///{tmp_path / 'scn.db'}", "PYTHONPATH": str(BACKEND)}
     proc = subprocess.run([sys.executable, "-c", SCRIPT], capture_output=True, text=True, cwd=BACKEND, env=env)
     assert proc.returncode == 0, proc.stderr[-4000:]
     assert proc.stdout.strip().endswith("OK")

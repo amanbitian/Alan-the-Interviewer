@@ -4,8 +4,8 @@ from __future__ import annotations
 import random
 import re
 
-from alan.services.alan.brain import role_resolver
-from alan.services.alan.brain.role_resolver import resolve_role, resolve_role_with_confidence
+from buddy.services.buddy.brain import role_resolver
+from buddy.services.buddy.brain.role_resolver import resolve_role, resolve_role_with_confidence
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import VE_ROOT, normalize, requires_ts, ts_call_batch
 

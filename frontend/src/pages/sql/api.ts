@@ -1,4 +1,4 @@
-/** SQL practice API (backend/alan/api/sql_practice.py) and its cached catalog. */
+/** SQL practice API (backend/buddy/api/sql_practice.py) and its cached catalog. */
 import { useCallback, useEffect, useState } from 'react';
 import { errorMessage, request } from '@/api/client';
 import type { PracticeQuestion, PracticeTopic } from '@/pages/practice/types';

@@ -7,7 +7,7 @@ import copy
 import random
 from types import SimpleNamespace
 
-from alan.services.alan import prompt_selector_service as ps
+from buddy.services.buddy import prompt_selector_service as ps
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import normalize, requires_ts
 

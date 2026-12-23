@@ -1,7 +1,7 @@
 """Python side of the BrainScoringPipeline.run() parity runs.
 
 Run as a subprocess (`python -m tests.parity.brain_scoring_driver`) with
-`ALAN_DATABASE_URL` pointing at a throwaway SQLite file. Reads the SAME specs
+`BUDDY_DATABASE_URL` pointing at a throwaway SQLite file. Reads the SAME specs
 `tools/ts_parity/shims/brainScoringShim.ts` receives (camelCase TS rows +
 canonical collaborator outcomes), seeds the rows, runs the port with canned
 collaborators (`Container.set`) and prints, per spec, `{calls, mp, error,
@@ -20,22 +20,22 @@ from typing import Any
 
 from sqlalchemy import select, text
 
-from alan.container import Container
-from alan.db import db_session, init_db
-from alan.models.alan import (
-    AlanAuditLog,
-    AlanClaim,
-    AlanFinalReport,
-    AlanInterviewPlan,
-    AlanInterviewSession,
-    AlanInterviewTurn,
-    AlanLivenessResult,
-    AlanProfileSnapshot,
-    AlanRiskFlag,
-    AlanTrackScore,
-    AlanTurnEvaluation,
+from buddy.container import Container
+from buddy.db import db_session, init_db
+from buddy.models.buddy import (
+    BuddyAuditLog,
+    BuddyClaim,
+    BuddyFinalReport,
+    BuddyInterviewPlan,
+    BuddyInterviewSession,
+    BuddyInterviewTurn,
+    BuddyLivenessResult,
+    BuddyProfileSnapshot,
+    BuddyRiskFlag,
+    BuddyTrackScore,
+    BuddyTurnEvaluation,
 )
-from alan.models.platform import Dv2ChallengeSubmit, Ms2JobDetails
+from buddy.models.platform import Dv2ChallengeSubmit, Ms2JobDetails
 
 
 def snake(k: str) -> str:
@@ -65,58 +65,58 @@ def seed(spec: dict) -> None:
             vals = {snake(k): v for k, v in s.items()}
             if vals.get("started_at"):
                 vals["started_at"] = parse_iso(vals["started_at"])
-            db.add(AlanInterviewSession(**vals))
+            db.add(BuddyInterviewSession(**vals))
         for x in t["submits"]:
             db.add(Dv2ChallengeSubmit(submit_id=x["submitId"], job_id=x["jobId"], user_id=1, challenge_id=1))
         for x in t["jobDetails"]:
             db.add(Ms2JobDetails(id=x["jobId"], job_id=x["jobId"], summarised_public_description=x["summarisedPublicDescription"]))
         for x in t["turns"]:
-            db.add(AlanInterviewTurn(**{snake(k): v for k, v in x.items()}))
+            db.add(BuddyInterviewTurn(**{snake(k): v for k, v in x.items()}))
         for x in t["evaluations"]:
             vals = {snake(k): v for k, v in x.items()}
             vals["created_at"] = parse_iso(vals["created_at"])
-            db.add(AlanTurnEvaluation(confidence=Decimal("0.50"), **vals))
+            db.add(BuddyTurnEvaluation(confidence=Decimal("0.50"), **vals))
         for x in t["plans"]:
-            db.add(AlanInterviewPlan(session_id=x["sessionId"], plan_json=x["planJson"], prompt_version="p", generated_at=datetime(2026, 1, 1)))
+            db.add(BuddyInterviewPlan(session_id=x["sessionId"], plan_json=x["planJson"], prompt_version="p", generated_at=datetime(2026, 1, 1)))
         for x in t["snapshots"]:
-            db.add(AlanProfileSnapshot(id=x["id"], user_id=1, source_types=[], raw_profile=x["rawProfile"], claims_json=x["claimsJson"], checksum=x["id"]))
+            db.add(BuddyProfileSnapshot(id=x["id"], user_id=1, source_types=[], raw_profile=x["rawProfile"], claims_json=x["claimsJson"], checksum=x["id"]))
         for x in t["claims"]:
             db.add(
-                AlanClaim(
+                BuddyClaim(
                     id=x["id"], session_id=x["sessionId"], claim_id=x["id"], category=x["category"], subtype=x["subtype"],
                     claim_text="t", normalized=x["normalized"], source_origin="resume", importance=x["importance"],
                 )
             )
         for x in t["liveness"]:
             db.add(
-                AlanLivenessResult(
+                BuddyLivenessResult(
                     id=x["id"], session_id=x["sessionId"], challenge_type="periodic", outcome=x["outcome"],
                     raw_signal=x["rawSignal"], confidence=None if x["confidence"] is None else Decimal(x["confidence"]),
                     multiple_faces_seen=x["multipleFacesSeen"], virtual_background_active=x["virtualBackgroundActive"],
                 )
             )
         for x in t["audit"]:
-            db.add(AlanAuditLog(session_id=x["sessionId"], actor_type="system", action=x["action"]))
+            db.add(BuddyAuditLog(session_id=x["sessionId"], actor_type="system", action=x["action"]))
         for x in t["trackScores"]:
             db.add(
-                AlanTrackScore(
+                BuddyTrackScore(
                     id=x["id"], session_id=x["sessionId"], dimension=x["dimension"], status="unclear", confidence=Decimal("0.5"),
                     summary="", top_evidence=[], top_concerns=[], label=x["label"], score=x["score"],
                 )
             )
         for x in t["finalReports"]:
-            db.add(AlanFinalReport(id=x["id"], session_id=x["sessionId"], schema_version=x["schemaVersion"], report=x["report"]))
+            db.add(BuddyFinalReport(id=x["id"], session_id=x["sessionId"], schema_version=x["schemaVersion"], report=x["report"]))
         for x in t["riskFlags"]:
-            db.add(AlanRiskFlag(**{snake(k): v for k, v in x.items()}))
+            db.add(BuddyRiskFlag(**{snake(k): v for k, v in x.items()}))
 
 
 def install(spec: dict, out: dict) -> None:
-    from alan.services.alan.alan_mixpanel_service import AlanMixpanelService
-    from alan.services.alan.brain.cx_scorer import CxScorer
-    from alan.services.alan.brain.m5_claim_scorer import M5ClaimScorer
-    from alan.services.alan.brain.m5_lightweight_scorer import M5LightweightScorer
-    from alan.services.alan.brain.scorer import Scorer
-    from alan.services.alan.fraud_stack_pipeline import FraudStackPipeline
+    from buddy.services.buddy.buddy_mixpanel_service import BuddyMixpanelService
+    from buddy.services.buddy.brain.cx_scorer import CxScorer
+    from buddy.services.buddy.brain.m5_claim_scorer import M5ClaimScorer
+    from buddy.services.buddy.brain.m5_lightweight_scorer import M5LightweightScorer
+    from buddy.services.buddy.brain.scorer import Scorer
+    from buddy.services.buddy.fraud_stack_pipeline import FraudStackPipeline
 
     llm = spec["llm"]
 
@@ -195,16 +195,16 @@ def install(spec: dict, out: dict) -> None:
             write_scorecard=write_scorecard,
         ),
     )
-    Container.set(AlanMixpanelService, ns(track=lambda ev, sid, props: out["mp"].append([ev, sid, clone(props)])))
+    Container.set(BuddyMixpanelService, ns(track=lambda ev, sid, props: out["mp"].append([ev, sid, clone(props)])))
 
 
 def dump(spec: dict) -> dict:
     sid = spec["tables"]["sessions"][0]["id"]
     with db_session() as db:
-        sess = db.get(AlanInterviewSession, sid)
-        ts = db.scalars(select(AlanTrackScore).where(AlanTrackScore.session_id == sid).order_by(text("rowid"))).all()
-        fr = db.scalars(select(AlanFinalReport).where(AlanFinalReport.session_id == sid)).all()
-        rf = db.scalars(select(AlanRiskFlag).where(AlanRiskFlag.session_id == sid).order_by(text("rowid"))).all()
+        sess = db.get(BuddyInterviewSession, sid)
+        ts = db.scalars(select(BuddyTrackScore).where(BuddyTrackScore.session_id == sid).order_by(text("rowid"))).all()
+        fr = db.scalars(select(BuddyFinalReport).where(BuddyFinalReport.session_id == sid)).all()
+        rf = db.scalars(select(BuddyRiskFlag).where(BuddyRiskFlag.session_id == sid).order_by(text("rowid"))).all()
         return {
             "sessions": [{"id": sess.id, "recommendedAction": sess.recommended_action, "recommendationReason": sess.recommendation_reason}],
             "trackScores": [
@@ -232,7 +232,7 @@ def dump(spec: dict) -> dict:
 
 
 def run(spec: dict) -> dict:
-    from alan.services.alan.brain_scoring_pipeline import BrainScoringPipeline
+    from buddy.services.buddy.brain_scoring_pipeline import BrainScoringPipeline
 
     out: dict[str, Any] = {"calls": [], "mp": []}
     seed(spec)
@@ -243,7 +243,7 @@ def run(spec: dict) -> dict:
             raise Exception("job lookup down")
 
         pipeline._find_summarised_description_by_job_id = boom  # type: ignore[method-assign]
-    import alan.services.alan.brain_scoring_pipeline as bsp
+    import buddy.services.buddy.brain_scoring_pipeline as bsp
 
     real_entity = bsp._track_score_entity
     if spec.get("trackInsertFails"):

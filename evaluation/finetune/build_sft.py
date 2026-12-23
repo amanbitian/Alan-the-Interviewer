@@ -2,7 +2,7 @@
 
   python evaluation/finetune/build_sft.py [--holdout fold4]
 
-For every workbook answer it records the exact request Alan's judge sends
+For every workbook answer it records the exact request Buddy's judge sends
 (system prompt + user message, through ResponseEvaluator, so the training
 format is the production format) and a target reply in the judge's JSON
 format, whose eight answer parts encode the expected 1-5 score on the rubric
@@ -48,7 +48,7 @@ class Recorder:
         self.last = None
 
     def call(self, args):
-        from alan.services.alan.brain import brain_llm_client as blc
+        from buddy.services.buddy.brain import brain_llm_client as blc
 
         self.last = args
         return blc.BrainCallResult(text="{}", usage=blc.TokenUsage(inputTokens=0, outputTokens=0), latencyMs=0,
@@ -78,8 +78,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--holdout", default="fold4")
     args = ap.parse_args()
-    os.environ.setdefault("ALAN_FIDELITY_MODE", "improved")
-    from alan.services.alan.brain.response_evaluator import ResponseEvaluator
+    os.environ.setdefault("BUDDY_FIDELITY_MODE", "improved")
+    from buddy.services.buddy.brain.response_evaluator import ResponseEvaluator
 
     folds = json.loads((ROOT / "evaluation" / "dataset" / "data" / "role_folds.json").read_text(encoding="utf-8"))
     held_roles = set(folds[args.holdout])

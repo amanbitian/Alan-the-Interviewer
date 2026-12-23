@@ -1,4 +1,4 @@
-# Alan architecture
+# Interview Buddy architecture
 
 Verified against local source on 31 October 2026. This describes the application as implemented;
 the multi-role expansion in the SDD is proposed. No GitHub publication was performed.
@@ -39,21 +39,21 @@ model inference latency, and visiting every page still downloads its respective 
 
 | Boundary | Source | Responsibility |
 |---|---|---|
-| Entry/lifecycle | `backend/alan/main.py`, `run.sh` | Startup, seeding, jobs, stale-session sweeper, SPA serving |
+| Entry/lifecycle | `backend/buddy/main.py`, `run.sh` | Startup, seeding, jobs, stale-session sweeper, SPA serving |
 | Configuration/DI | `config.py`, `container.py`, `tech/config.py` | Environment settings and shared services |
 | Authentication | `api/auth.py`, `security.py` | Candidate/admin identity, bind safety, media signing |
-| API contracts | `api/alan_sessions.py`, `api/alan_tech.py`, `api/alan_review.py` | Request validation, ownership and envelopes |
-| Session orchestration | `services/alan/session_service.py`, `orchestrator_service.py` | Lifecycle and live turn integration |
-| Track selection | `tech/resolver.py`, `services/alan/domain_track_resolver.py` | Challenge configuration and prompt readiness gates |
+| API contracts | `api/buddy_sessions.py`, `api/buddy_tech.py`, `api/buddy_review.py` | Request validation, ownership and envelopes |
+| Session orchestration | `services/buddy/session_service.py`, `orchestrator_service.py` | Lifecycle and live turn integration |
+| Track selection | `tech/resolver.py`, `services/buddy/domain_track_resolver.py` | Challenge configuration and prompt readiness gates |
 | Technical planning | `tech/plan.py`, `problem_bank.py`, `profile.py` | Bank selection, resume/JD relevance, deterministic plan |
 | Technical live loop | `tech/brain.py`, `state.py`, `policy.py`, `clarify.py` | Transitions, intent fast paths, hints and timing |
 | Workspace/execution | `tech/workspace.py`, `sandbox.py` | Snapshots, observer, test execution |
-| Scoring/review | `tech/scoring.py`, `review.py`, `services/alan/post_session_pipeline_service.py` | Evidence, adjusted scores, report and review routing |
-| LLM transport | `services/alan/brain/brain_llm_client.py`, `prompt_store.py` | Provider/model resolution, pooling, timeouts, retries and logging |
+| Scoring/review | `tech/scoring.py`, `review.py`, `services/buddy/post_session_pipeline_service.py` | Evidence, adjusted scores, report and review routing |
+| LLM transport | `services/buddy/brain/brain_llm_client.py`, `prompt_store.py` | Provider/model resolution, pooling, timeouts, retries and logging |
 | Persistence | `db.py`, `models/`, `tech/models.py`, `queues.py` | SQLAlchemy tables and durable job state |
 | Browser flow | `frontend/src/pages/interview/{InterviewFlow,Room,TechWorkspace}.tsx` | Consent/devices, voice loop, editor and heartbeat |
 
-Paths in the table are relative to `backend/alan` unless otherwise shown.
+Paths in the table are relative to `backend/buddy` unless otherwise shown.
 
 ## Live technical turn
 
@@ -96,7 +96,7 @@ run in daemon threads. Post-session hidden tests and scoring run through the dur
 - Shared report, evidence, audit and LLM-call tables support review and diagnostics.
 - `alan_local_jobs` persists preparation and scoring work; local media files are outside the DB.
 
-The full existing ER reference is [here](docs/alan-data-er-diagram.md). Technical tables are defined in
+The full existing ER reference is [here](docs/buddy-data-er-diagram.md). Technical tables are defined in
 `tech/models.py`. References use foreign-key declarations, but the SQLite connection hook currently
 does not enable `PRAGMA foreign_keys=ON`; do not assume SQLite enforces those declarations.
 
@@ -135,7 +135,7 @@ work even though primary jobs are durable.
 
 In `amd_dual_gpu` mode, BrainLlmClient talks to the GPU service gateway, which forwards each tier to
 its configured preloaded llama-server lane. GPU ownership, ROCm, model placement and memory budgets
-stay outside Alan. `amd_runtime.py` validates a parallel deployment at startup and supplies health
-status. No deployment or unload API is called by Alan. Two lanes use independent circuit breakers;
+stay outside Buddy. `amd_runtime.py` validates a parallel deployment at startup and supplies health
+status. No deployment or unload API is called by Buddy. Two lanes use independent circuit breakers;
 the background priority wait is bypassed only in this explicit profile. Candidate code uses Docker
 by default and does not share the inference runtime. See [setup](docs/amd-dual-gpu.md).

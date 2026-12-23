@@ -11,9 +11,9 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from alan import amd_runtime, config
-from alan.services.alan.brain import brain_llm_client as blc
-from alan.tech.config import TechConfig
+from buddy import amd_runtime, config
+from buddy.services.buddy.brain import brain_llm_client as blc
+from buddy.tech.config import TechConfig
 
 
 def settings(**overrides):
@@ -94,7 +94,7 @@ def test_both_tiers_use_gateway_and_preserve_json_contract(client):
         assert body['max_tokens'] == 140 and body['stream'] is False
         assert request.headers['X-DGPU-No-History'] == 'true'
         assert request.headers['X-DGPU-Capture-Content'] == 'false'
-    # Thinking is switched off for every call outside ALAN_LLM_THINK_CALL_TYPES
+    # Thinking is switched off for every call outside BUDDY_LLM_THINK_CALL_TYPES
     # m1_tech can reason; m5_tech uses its output budget for evidence-backed JSON.
     bodies = [json.loads(r.content) for r in requests]
     for body, thinks in zip(bodies, (False, False, True, False, False)):
@@ -242,11 +242,11 @@ def test_unreachable_gateway_is_not_ready(monkeypatch):
 
 
 def test_amd_uses_docker_without_changing_default_runtime(monkeypatch):
-    monkeypatch.setenv('ALAN_TECH_SANDBOX', 'local')
-    monkeypatch.delenv('ALAN_AMD_SANDBOX', raising=False)
-    monkeypatch.setenv('ALAN_LLM_RUNTIME', 'amd_dual_gpu')
+    monkeypatch.setenv('BUDDY_TECH_SANDBOX', 'local')
+    monkeypatch.delenv('BUDDY_AMD_SANDBOX', raising=False)
+    monkeypatch.setenv('BUDDY_LLM_RUNTIME', 'amd_dual_gpu')
     assert TechConfig().sandbox == 'docker'
-    monkeypatch.setenv('ALAN_LLM_RUNTIME', 'default')
+    monkeypatch.setenv('BUDDY_LLM_RUNTIME', 'default')
     assert TechConfig().sandbox == 'local'
 
 

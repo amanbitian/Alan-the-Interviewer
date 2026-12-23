@@ -12,17 +12,21 @@ import {
   ConsoleSqlOutlined,
   EyeOutlined,
   LeftOutlined,
+  ReadOutlined,
   RightOutlined,
   StarFilled,
   StarOutlined,
 } from '@ant-design/icons';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { errorMessage } from '@/api/client';
-import { CheatsheetView, CompanyChips, DifficultyPill } from '@/pages/practice/components';
+import { CheatsheetView } from '@/pages/practice/CheatsheetView';
+import { CompanyChips, DifficultyPill } from '@/pages/practice/components';
 import { fmtClock, useDeferredSave, usePracticeProgress, useQuestionTimer } from '@/pages/practice/progress';
 import type { Status } from '@/pages/practice/types';
 import { BASE, sqlApi, useCatalog, type CheckResult, type Dataset, type RunResult, type SqlTopic } from './api';
-import { CatalogError, DialectHelp, Grid, RunOutput, SchemaBrowser, SqlEditor } from './components';
+import { SqlWalkthrough } from './SqlWalkthrough';
+import { CatalogError, DialectHelp, Grid, RunOutput, SchemaBrowser } from './components';
+import { SqlEditor } from './SqlEditor';
 
 export const SqlQuestionPage: React.FC = () => {
   const { topicId, questionId } = useParams();
@@ -83,6 +87,7 @@ const Solve: React.FC<{ topic: SqlTopic; index: number; dataset: Dataset }> = ({
   const [sql, setSql] = useState(rec?.code?.sql ?? '');
   const [notes, setNotes] = useState(rec?.notes ?? '');
   const [showHint, setShowHint] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const [solution, setSolution] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [busy, setBusy] = useState<'run' | 'check' | null>(null);
@@ -186,19 +191,29 @@ const Solve: React.FC<{ topic: SqlTopic; index: number; dataset: Dataset }> = ({
           <div className="pr-section-label">Commonly asked at</div>
           <CompanyChips companies={q.companies} max={10} />
 
-          <div className="pr-section-label">Stuck?</div>
-          <Space wrap>
-            <Button icon={<BulbOutlined />} disabled={showHint} onClick={() => setShowHint(true)}>
-              Show a hint
+          <div className="pr-section-label">Hint</div>
+          {showHint && <div className="pr-hintbox">{q.hint}</div>}
+          <Space wrap style={{ marginTop: showHint ? 10 : 0 }}>
+            {!showHint && (
+              <Button icon={<BulbOutlined />} onClick={() => setShowHint(true)}>
+                Show a hint
+              </Button>
+            )}
+            <Button icon={<ReadOutlined />} aria-expanded={showGuide} onClick={() => setShowGuide(!showGuide)}>
+              {showGuide ? 'Hide the full walkthrough' : 'Show the full walkthrough'}
             </Button>
+          </Space>
+          {showGuide && <SqlWalkthrough topicId={topic.id} questionId={q.id} />}
+
+          <div className="pr-section-label">Still stuck?</div>
+          <Space wrap>
             <Button icon={<BookOutlined />} onClick={() => setSheetOpen(true)}>
-              Cheatsheet
+              Open the cheatsheet
             </Button>
             <Button icon={<EyeOutlined />} disabled={solution !== null} onClick={showSolution}>
               Show the solution
             </Button>
           </Space>
-          {showHint && <div className="pr-hintbox" style={{ marginTop: 10 }}>{q.hint}</div>}
           {solution !== null && <pre className="pr-code">{solution}</pre>}
 
           <div className="pr-section-label">Your notes</div>
@@ -267,7 +282,7 @@ const Solve: React.FC<{ topic: SqlTopic; index: number; dataset: Dataset }> = ({
         onClose={() => setSheetOpen(false)}
       >
         <div className="pr-root">
-          <CheatsheetView sheet={topic.cheatsheet} color={topic.color} />
+          <CheatsheetView topicId={topic.id} sheet={topic.cheatsheet} />
         </div>
       </Drawer>
     </div>

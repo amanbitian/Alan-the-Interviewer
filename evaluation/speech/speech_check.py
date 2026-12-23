@@ -1,4 +1,4 @@
-"""Speech recognition check (PRD gap 5): how much do Alan's transcripts change
+"""Speech recognition check (PRD gap 5): how much do Buddy's transcripts change
 with the Whisper model, and how fast is each on this CPU?
 
     .venv-win/Scripts/python.exe evaluation/speech/speech_check.py                 # stored interview answers
@@ -66,7 +66,7 @@ def main() -> None:
     from faster_whisper import WhisperModel
 
     sys.path.insert(0, str(ROOT / "backend"))
-    from alan.services.alan.voice_clone import decode_to_mono   # Alan's own decoder (16 kHz mono)
+    from buddy.services.buddy.voice_clone import decode_to_mono   # Buddy's own decoder (16 kHz mono)
 
     items = samples(args.folder)
     audio = {label: decode_to_mono(path.read_bytes(), 16000) for label, path, _ in items}

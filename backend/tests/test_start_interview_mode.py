@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from alan.services.alan.start_interview_mode import resolve_start_interview_mode, started_at_for_mode
-from alan.services.alan.types.enums import SessionStatus
+from buddy.services.buddy.start_interview_mode import resolve_start_interview_mode, started_at_for_mode
+from buddy.services.buddy.types.enums import SessionStatus
 
 TURN = {"id": "q1", "sequenceNum": 1}
 

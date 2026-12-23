@@ -38,15 +38,15 @@ ISSUE_UPDATE_COLUMNS = ["type", "severity", "description", "related_node_ids"]
 
 @pytest.fixture(scope="module")
 def db(tmp_path_factory):
-    tmp = tmp_path_factory.mktemp("alan-claim-upsert")
-    saved_env = {k: os.environ.get(k) for k in ("ALAN_DATA_DIR",)}
-    os.environ["ALAN_DATA_DIR"] = str(tmp)
+    tmp = tmp_path_factory.mktemp("buddy-claim-upsert")
+    saved_env = {k: os.environ.get(k) for k in ("BUDDY_DATA_DIR",)}
+    os.environ["BUDDY_DATA_DIR"] = str(tmp)
 
     from sqlalchemy import create_engine
 
-    import alan.db as _db
-    from alan.config import get_properties
-    from alan.container import Container
+    import buddy.db as _db
+    from buddy.config import get_properties
+    from buddy.container import Container
 
     get_properties.cache_clear()
     saved_engine = _db.engine
@@ -78,9 +78,9 @@ _tc = [5000]
 
 
 def _make_session(raw_profile: dict | None = None, challenge_id: int = 1) -> str:
-    from alan.db import db_session
-    from alan.models.alan import AlanInterviewSession, AlanProfileSnapshot
-    from alan.models.platform import Dv2ChallengeSubmit, Dv2TrackChallenge
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyInterviewSession, BuddyProfileSnapshot
+    from buddy.models.platform import Dv2ChallengeSubmit, Dv2TrackChallenge
 
     _tc[0] += 1
     sid = str(uuid.uuid4())
@@ -89,11 +89,11 @@ def _make_session(raw_profile: dict | None = None, challenge_id: int = 1) -> str
         s.add(sub)
         s.flush()
         s.add(Dv2TrackChallenge(track_challenge_id=_tc[0], user_id=1, challenge_id=challenge_id, submit_id=sub.submit_id))
-        snap = AlanProfileSnapshot(user_id=1, source_types=["resume"], raw_profile=raw_profile or {}, checksum=uuid.uuid4().hex)
+        snap = BuddyProfileSnapshot(user_id=1, source_types=["resume"], raw_profile=raw_profile or {}, checksum=uuid.uuid4().hex)
         s.add(snap)
         s.flush()
         s.add(
-            AlanInterviewSession(
+            BuddyInterviewSession(
                 id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=sub.submit_id,
                 track_challenge_id=_tc[0], status="created",
             )
@@ -104,33 +104,33 @@ def _make_session(raw_profile: dict | None = None, challenge_id: int = 1) -> str
 def _rows(model, sid: str, order):
     from sqlalchemy import select
 
-    from alan.db import db_session
+    from buddy.db import db_session
 
     with db_session() as s:
         return list(s.scalars(select(model).where(model.session_id == sid).order_by(order)).all())
 
 
 def _claims(sid):
-    from alan.models.alan import AlanClaim
+    from buddy.models.buddy import BuddyClaim
 
-    return _rows(AlanClaim, sid, AlanClaim.claim_id)
+    return _rows(BuddyClaim, sid, BuddyClaim.claim_id)
 
 
 def _nodes(sid):
-    from alan.models.alan import AlanTimelineNode
+    from buddy.models.buddy import BuddyTimelineNode
 
-    return _rows(AlanTimelineNode, sid, AlanTimelineNode.node_id)
+    return _rows(BuddyTimelineNode, sid, BuddyTimelineNode.node_id)
 
 
 def _issues(sid):
-    from alan.models.alan import AlanTimelineIssue
+    from buddy.models.buddy import BuddyTimelineIssue
 
-    return _rows(AlanTimelineIssue, sid, AlanTimelineIssue.issue_id)
+    return _rows(BuddyTimelineIssue, sid, BuddyTimelineIssue.issue_id)
 
 
 def _service():
     """ClaimExtractionService without its collaborators (the persist helpers use none)."""
-    from alan.services.alan.claim_extraction_service import ClaimExtractionService
+    from buddy.services.buddy.claim_extraction_service import ClaimExtractionService
 
     return ClaimExtractionService.__new__(ClaimExtractionService)
 
@@ -154,19 +154,19 @@ def _claim(claim_id: str, **over) -> dict:
 
 # ── the unique keys the upsert relies on ─────────────────────────────────────
 def test_models_declare_the_unique_keys_the_upsert_targets(db):
-    from alan.models.alan import AlanClaim, AlanTimelineIssue, AlanTimelineNode
-    from alan.repositories.alan.alan_claim_repository import AlanClaimRepository
-    from alan.repositories.alan.alan_timeline_issue_repository import AlanTimelineIssueRepository
-    from alan.repositories.alan.alan_timeline_node_repository import AlanTimelineNodeRepository
+    from buddy.models.buddy import BuddyClaim, BuddyTimelineIssue, BuddyTimelineNode
+    from buddy.repositories.buddy.buddy_claim_repository import BuddyClaimRepository
+    from buddy.repositories.buddy.buddy_timeline_issue_repository import BuddyTimelineIssueRepository
+    from buddy.repositories.buddy.buddy_timeline_node_repository import BuddyTimelineNodeRepository
 
-    assert AlanClaimRepository()._unique_key_columns() == ["session_id", "claim_id"]
-    assert AlanTimelineNodeRepository()._unique_key_columns() == ["session_id", "node_id"]
-    assert AlanTimelineIssueRepository()._unique_key_columns() == ["session_id", "issue_id"]
+    assert BuddyClaimRepository()._unique_key_columns() == ["session_id", "claim_id"]
+    assert BuddyTimelineNodeRepository()._unique_key_columns() == ["session_id", "node_id"]
+    assert BuddyTimelineIssueRepository()._unique_key_columns() == ["session_id", "issue_id"]
     # None of the updated columns is part of a key or the primary key.
     for model, cols, repo in (
-        (AlanClaim, CLAIM_UPDATE_COLUMNS, AlanClaimRepository()),
-        (AlanTimelineNode, NODE_UPDATE_COLUMNS, AlanTimelineNodeRepository()),
-        (AlanTimelineIssue, ISSUE_UPDATE_COLUMNS, AlanTimelineIssueRepository()),
+        (BuddyClaim, CLAIM_UPDATE_COLUMNS, BuddyClaimRepository()),
+        (BuddyTimelineNode, NODE_UPDATE_COLUMNS, BuddyTimelineNodeRepository()),
+        (BuddyTimelineIssue, ISSUE_UPDATE_COLUMNS, BuddyTimelineIssueRepository()),
     ):
         table = model.__table__
         assert all(c in table.c for c in cols)
@@ -175,8 +175,8 @@ def test_models_declare_the_unique_keys_the_upsert_targets(db):
 
 # ── claims ───────────────────────────────────────────────────────────────────
 def test_persisting_the_same_claims_twice_updates_in_place(db):
-    from alan.db import db_session
-    from alan.models.alan import AlanClaim
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyClaim
 
     sid = _make_session()
     svc = _service()
@@ -186,7 +186,7 @@ def test_persisting_the_same_claims_twice_updates_in_place(db):
 
     # The interview / scoring pipeline fills these in between the two runs.
     with db_session() as s:
-        row = s.get(AlanClaim, first["clm_employment_01"].id)
+        row = s.get(BuddyClaim, first["clm_employment_01"].id)
         row.status = "verified"
         row.score = 4
         row.confidence = Decimal("0.875")
@@ -252,8 +252,8 @@ def test_empty_inputs_write_nothing(db):
 
 
 def test_fallback_heuristic_claims_can_be_extracted_twice(db):
-    from alan.db import db_session
-    from alan.models.alan import AlanClaim
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyClaim
 
     sid = _make_session()
     svc = _service()
@@ -265,7 +265,7 @@ def test_fallback_heuristic_claims_can_be_extracted_twice(db):
     assert all(c.source_origin == "heuristic" and c.importance == "medium" for c in first)
 
     with db_session() as s:
-        s.get(AlanClaim, first[0].id).confidence = Decimal("0.9")
+        s.get(BuddyClaim, first[0].id).confidence = Decimal("0.9")
 
     # A different text maps different ranges onto the same fb01/fb02 ids.
     svc._extract_fallback_claims(sid, "2011 - 2015 MIT; 2015–2019 Initech")
@@ -316,9 +316,9 @@ def test_timeline_nodes_are_upserted_on_session_and_node_id(db):
 def test_chronology_analysis_can_run_twice_and_keeps_issue_ids(db):
     from sqlalchemy import select
 
-    from alan.db import db_session
-    from alan.models.alan import AlanRiskFlag, AlanTimelineNode
-    from alan.services.alan.chronology_engine_service import ChronologyEngineService
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyRiskFlag, BuddyTimelineNode
+    from buddy.services.buddy.chronology_engine_service import ChronologyEngineService
 
     sid = _make_session()
     _service()._persist_timeline_nodes(
@@ -340,8 +340,8 @@ def test_chronology_analysis_can_run_twice_and_keeps_issue_ids(db):
     # same issue ids → must not raise on uq_timeline_issues_session_id.
     with db_session() as s:
         node = s.scalars(
-            select(AlanTimelineNode).where(
-                AlanTimelineNode.session_id == sid, AlanTimelineNode.node_id == "node_employment_02"
+            select(BuddyTimelineNode).where(
+                BuddyTimelineNode.session_id == sid, BuddyTimelineNode.node_id == "node_employment_02"
             )
         ).first()
         node.label = "Senior Engineer at Globex Intl"
@@ -360,7 +360,7 @@ def test_chronology_analysis_can_run_twice_and_keeps_issue_ids(db):
     high = [i for i in second if i.severity == "high"]
     with db_session() as s:
         flags = s.scalars(
-            select(AlanRiskFlag).where(AlanRiskFlag.session_id == sid)
+            select(BuddyRiskFlag).where(BuddyRiskFlag.session_id == sid)
         ).all()
     assert len(flags) == len(high)
 
@@ -405,19 +405,19 @@ class _FakeBrain:
 
 
 def test_running_extraction_twice_for_one_session_does_not_raise_and_keeps_row_ids(db, caplog):
-    from alan.container import Container
-    from alan.db import db_session
-    from alan.models.alan import AlanBrainPrompt
-    from alan.models.platform import Dv2Challenge
-    from alan.services.alan.brain.brain_llm_client import BrainLlmClient
+    from buddy.container import Container
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyBrainPrompt
+    from buddy.models.platform import Dv2Challenge
+    from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
 
     with db_session() as s:
         s.add(Dv2Challenge(challenge_id=77, challenge_type_id=1, challenge_name="general", alan_configuration={}))
         for key in ("m0_claim_extractor", "m1_plan"):
-            s.add(AlanBrainPrompt(prompt_key=key, category="system_prompt", version="1", content=f"SYS:{key}", is_active=1))
+            s.add(BuddyBrainPrompt(prompt_key=key, category="system_prompt", version="1", content=f"SYS:{key}", is_active=1))
     Container.set(BrainLlmClient, _FakeBrain())
 
-    from alan.services.alan.claim_extraction_service import ClaimExtractionService
+    from buddy.services.buddy.claim_extraction_service import ClaimExtractionService
 
     svc = ClaimExtractionService()
     sid = _make_session(RESUME, challenge_id=77)
@@ -461,9 +461,9 @@ class _CapturingSession:
 
 
 def _claim_entity(sid: str):
-    from alan.models.alan import AlanClaim
+    from buddy.models.buddy import BuddyClaim
 
-    return AlanClaim(
+    return BuddyClaim(
         id=str(uuid.uuid4()), session_id=sid, claim_id="clm_employment_01", category="employment", subtype="role",
         claim_text="t", normalized={"a": 1}, source_origin="resume", importance="high",
         updated_at=datetime(2026, 11, 1, 10, 0, 0),
@@ -473,10 +473,10 @@ def _claim_entity(sid: str):
 def test_mysql_gets_on_duplicate_key_update_with_the_same_columns(db):
     from sqlalchemy.dialects import mysql
 
-    from alan.repositories.alan.alan_claim_repository import AlanClaimRepository
+    from buddy.repositories.buddy.buddy_claim_repository import BuddyClaimRepository
 
     fake = _CapturingSession("mysql")
-    AlanClaimRepository().insert_or_update(fake, [_claim_entity("s1")], CLAIM_UPDATE_COLUMNS)
+    BuddyClaimRepository().insert_or_update(fake, [_claim_entity("s1")], CLAIM_UPDATE_COLUMNS)
     ((stmt, params),) = fake.executed
     sql = " ".join(str(stmt.compile(dialect=mysql.dialect())).split())
     assert sql.startswith("INSERT INTO alan_claims (")
@@ -493,18 +493,18 @@ def test_mysql_gets_on_duplicate_key_update_with_the_same_columns(db):
 def test_sqlite_and_postgresql_get_on_conflict_do_update_on_the_unique_key(db):
     from sqlalchemy.dialects import postgresql, sqlite
 
-    from alan.models.alan import AlanTimelineIssue, AlanTimelineNode
-    from alan.repositories.alan.alan_timeline_issue_repository import AlanTimelineIssueRepository
-    from alan.repositories.alan.alan_timeline_node_repository import AlanTimelineNodeRepository
+    from buddy.models.buddy import BuddyTimelineIssue, BuddyTimelineNode
+    from buddy.repositories.buddy.buddy_timeline_issue_repository import BuddyTimelineIssueRepository
+    from buddy.repositories.buddy.buddy_timeline_node_repository import BuddyTimelineNodeRepository
 
-    node = AlanTimelineNode(id="n-1", session_id="s1", node_id="node_employment_01", type="employment",
+    node = BuddyTimelineNode(id="n-1", session_id="s1", node_id="node_employment_01", type="employment",
                             label="x", start_date="2019-01", end_date=None)
-    issue = AlanTimelineIssue(id="i-1", session_id="s1", issue_id="iss_overlap_01", type="overlapping_employment",
+    issue = BuddyTimelineIssue(id="i-1", session_id="s1", issue_id="iss_overlap_01", type="overlapping_employment",
                               severity="high", description="d", related_node_ids=["a", "b"])
     for name, dialect in (("sqlite", sqlite.dialect()), ("postgresql", postgresql.dialect())):
         for repo, row, key, cols in (
-            (AlanTimelineNodeRepository(), node, "(session_id, node_id)", NODE_UPDATE_COLUMNS),
-            (AlanTimelineIssueRepository(), issue, "(session_id, issue_id)", ISSUE_UPDATE_COLUMNS),
+            (BuddyTimelineNodeRepository(), node, "(session_id, node_id)", NODE_UPDATE_COLUMNS),
+            (BuddyTimelineIssueRepository(), issue, "(session_id, issue_id)", ISSUE_UPDATE_COLUMNS),
         ):
             fake = _CapturingSession(name)
             repo.insert_or_update(fake, [row], cols)
@@ -518,12 +518,12 @@ def test_sqlite_and_postgresql_get_on_conflict_do_update_on_the_unique_key(db):
 
 def test_unknown_dialects_fall_back_to_select_then_write(db):
     """Same outcome through the portable path (real SQLite, dialect name masked)."""
-    from alan.db import db_session
-    from alan.models.alan import AlanTimelineNode
-    from alan.repositories.alan.alan_timeline_node_repository import AlanTimelineNodeRepository
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyTimelineNode
+    from buddy.repositories.buddy.buddy_timeline_node_repository import BuddyTimelineNodeRepository
 
     sid = _make_session()
-    repo = AlanTimelineNodeRepository()
+    repo = BuddyTimelineNodeRepository()
 
     class _Masked:
         def __init__(self, real) -> None:
@@ -534,7 +534,7 @@ def test_unknown_dialects_fall_back_to_select_then_write(db):
             return self._real.execute(*a, **kw)
 
     def node(label, start):
-        return AlanTimelineNode(id=str(uuid.uuid4()), session_id=sid, node_id="node_employment_01",
+        return BuddyTimelineNode(id=str(uuid.uuid4()), session_id=sid, node_id="node_employment_01",
                                 type="employment", label=label, start_date=start, end_date=None)
 
     with db_session() as s:

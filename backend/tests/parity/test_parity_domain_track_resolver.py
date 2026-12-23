@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from alan.services.alan.domain_track_resolver import DomainTrackResolver
+from buddy.services.buddy.domain_track_resolver import DomainTrackResolver
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import normalize, requires_ts
 
@@ -14,7 +14,7 @@ self.logger = { info() {}, warn() {}, error() {} };
 self.__resolve = async (fn, a, b, config, ready) => {
   const probes = [];
   self.promptStore = {
-    getChallengeAlanConfiguration: async (tc) => { if (config === 'THROW') throw new Error('cfg'); return config; },
+    getChallengeBuddyConfiguration: async (tc) => { if (config === 'THROW') throw new Error('cfg'); return config; },
     hasActiveSystemPrompts: async (keys, tc) => { probes.push([keys, tc]); if (ready === 'THROW') throw new Error('probe'); return ready; },
   };
   try {
@@ -29,7 +29,7 @@ class _Store:
     def __init__(self, config, ready):
         self.config, self.ready, self.probes = config, ready, []
 
-    def get_challenge_alan_configuration(self, tc):
+    def get_challenge_buddy_configuration(self, tc):
         if self.config == "THROW":
             raise RuntimeError("cfg")
         return self.config

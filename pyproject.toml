@@ -1,7 +1,7 @@
 [project]
-name = "alan-local"
+name = "interview-buddy"
 version = "0.1.0"
-description = "Local Python port of the Vetting Engine Alan AI interviewer, running on a local LLM"
+description = "Interview Buddy: a local AI interviewer (Python port of the Vetting Engine interviewer), running on a local LLM"
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115",
@@ -34,4 +34,4 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["backend"]
-include = ["alan*"]
+include = ["buddy*", "alan*"]

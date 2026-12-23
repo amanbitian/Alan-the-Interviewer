@@ -10,7 +10,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '@/api/client';
 import { useDeferredSave } from '@/pages/practice/progress';
 import { BASE, sqlApi, useCatalog, type Dataset, type Example, type PlaygroundResult, type RunResult, type SqlTable } from './api';
-import { CatalogError, DialectHelp, RunOutput, SchemaBrowser, SqlEditor } from './components';
+import { CatalogError, DialectHelp, RunOutput, SchemaBrowser } from './components';
+import { SqlEditor } from './SqlEditor';
 
 const KEY = 'alan.sql.playground.v1';
 const HISTORY = 30;

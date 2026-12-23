@@ -1,4 +1,4 @@
-"""B3 (roadmap §2): durable, DB-backed job queue (`alan.queues` +
+"""B3 (roadmap §2): durable, DB-backed job queue (`buddy.queues` +
 `alan_local_jobs`).
 
 Every scenario runs in a subprocess against a throwaway SQLite file, so no
@@ -56,18 +56,18 @@ PRELUDE = textwrap.dedent(
     import json, os, socket, threading, time, uuid
     from datetime import datetime, timedelta
     from sqlalchemy import func, select
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
-    from alan import queues
-    from alan.models.alan import AlanLocalJob, AlanInterviewSession, AlanProfileSnapshot
+    from buddy import queues
+    from buddy.models.buddy import BuddyLocalJob, BuddyInterviewSession, BuddyProfileSnapshot
     import jobfix
 
     def rows(queue=None):
         with db_session() as s:
-            q = select(AlanLocalJob)
+            q = select(BuddyLocalJob)
             if queue:
-                q = q.where(AlanLocalJob.queue == queue)
-            return list(s.scalars(q.order_by(AlanLocalJob.created_at)).all())
+                q = q.where(BuddyLocalJob.queue == queue)
+            return list(s.scalars(q.order_by(BuddyLocalJob.created_at)).all())
 
     def ran():
         p = jobfix.D / "ran.log"
@@ -82,10 +82,10 @@ def _run(tmp_path: Path, body: str, expect_rc: int = 0, extra_env: dict | None =
     (fix / "jobfix.py").write_text(JOBFIX)
     env = {
         **os.environ,
-        "ALAN_DATABASE_URL": f"sqlite:///{tmp_path / 'jobs.db'}",
-        "ALAN_DATA_DIR": str(tmp_path / "data"),
-        "ALAN_SKIP_SEED": "1",
-        "ALAN_DISABLE_SWEEPER": "1",
+        "BUDDY_DATABASE_URL": f"sqlite:///{tmp_path / 'jobs.db'}",
+        "BUDDY_DATA_DIR": str(tmp_path / "data"),
+        "BUDDY_SKIP_SEED": "1",
+        "BUDDY_DISABLE_SWEEPER": "1",
         "JOBFIX_DIR": str(fix),
         "PYTHONPATH": os.pathsep.join([str(BACKEND), str(fix)]),
         **(extra_env or {}),
@@ -203,17 +203,17 @@ def test_processor_registry_and_builtin_queue_names(tmp_path):
     _run(
         tmp_path,
         r'''
-        from alan.services.alan.post_session_pipeline_service import process_post_session_job
-        from alan.services.alan.claim_extraction_service import process_claim_extraction_job
+        from buddy.services.buddy.post_session_pipeline_service import process_post_session_job
+        from buddy.services.buddy.claim_extraction_service import process_claim_extraction_job
 
-        queues.enqueue_job(queues.ALAN_POST_SESSION_JOB_QUEUE, process_post_session_job, "s1", False, attempts=2)
-        queues.enqueue_job(queues.ALAN_CLAIM_EXTRACTION_JOB_QUEUE, process_claim_extraction_job, "s1", job_id="s1")
+        queues.enqueue_job(queues.BUDDY_POST_SESSION_JOB_QUEUE, process_post_session_job, "s1", False, attempts=2)
+        queues.enqueue_job(queues.BUDDY_CLAIM_EXTRACTION_JOB_QUEUE, process_claim_extraction_job, "s1", job_id="s1")
         # Built-in processors are stored by queue name, not by function path.
         assert {r.queue: r.processor for r in rows()} == {
-            queues.ALAN_POST_SESSION_JOB_QUEUE: queues.ALAN_POST_SESSION_JOB_QUEUE,
-            queues.ALAN_CLAIM_EXTRACTION_JOB_QUEUE: queues.ALAN_CLAIM_EXTRACTION_JOB_QUEUE,
+            queues.BUDDY_POST_SESSION_JOB_QUEUE: queues.BUDDY_POST_SESSION_JOB_QUEUE,
+            queues.BUDDY_CLAIM_EXTRACTION_JOB_QUEUE: queues.BUDDY_CLAIM_EXTRACTION_JOB_QUEUE,
         }
-        assert queues.get_processor(queues.ALAN_POST_SESSION_JOB_QUEUE) is process_post_session_job
+        assert queues.get_processor(queues.BUDDY_POST_SESSION_JOB_QUEUE) is process_post_session_job
 
         # Registered by queue name: enqueue without a callable.
         calls = []
@@ -264,7 +264,7 @@ def test_kill_mid_job_then_restart_resets_and_completes(tmp_path):
         now = datetime.utcnow()
         with db_session() as s:
             for key, age in (("old", 20), ("fresh", 1)):
-                s.add(AlanLocalJob(queue="other-q", job_key=key, processor="jobfix:ok", args=[key],
+                s.add(BuddyLocalJob(queue="other-q", job_key=key, processor="jobfix:ok", args=[key],
                                    status="active", attempts=1, max_attempts=1, backoff_ms=0,
                                    next_run_at=now, locked_by="some-other-host:1",
                                    started_at=now - timedelta(minutes=age)))
@@ -279,23 +279,23 @@ def test_technical_plan_claim_is_isolated_from_other_work(tmp_path):
     _run(
         tmp_path,
         r'''
-        from alan.tech.constants import ALAN_TECH_INTERVIEW_TYPE
+        from buddy.tech.constants import BUDDY_TECH_INTERVIEW_TYPE
 
         ids = [str(uuid.uuid4()) for _ in range(2)]
         with db_session() as s:
-            snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
+            snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
             s.add(snap)
             s.flush()
             for n, sid in enumerate(ids, start=1):
-                session = AlanInterviewSession(
+                session = BuddyInterviewSession(
                     id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=100 + n,
                     track_challenge_id=n, status="preparing", plan_generation_status="queued",
                 )
                 if n == 2:
-                    session.interview_type = ALAN_TECH_INTERVIEW_TYPE
+                    session.interview_type = BUDDY_TECH_INTERVIEW_TYPE
                 s.add(session)
         for sid in ids:
-            queues.enqueue_job(queues.ALAN_CLAIM_EXTRACTION_JOB_QUEUE, None, sid, job_id=sid)
+            queues.enqueue_job(queues.BUDDY_CLAIM_EXTRACTION_JOB_QUEUE, None, sid, job_id=sid)
 
         assert queues.claim_next(technical_plans=True).job_key == ids[1]
         assert queues.claim_next(technical_plans=True) is None
@@ -309,27 +309,27 @@ def test_scorecard_job_publishes_after_completion_and_ignores_stale_results(tmp_
     _run(
         tmp_path,
         r'''
-        from alan.container import Container
-        from alan.models.alan import AlanBrainPrompt, AlanFinalReport, AlanInterviewSummary
-        from alan.services.alan.fraud_stack_pipeline import FraudStackPipeline
-        from alan.services.alan.post_session_pipeline_service import PostSessionPipelineService
+        from buddy.container import Container
+        from buddy.models.buddy import BuddyBrainPrompt, BuddyFinalReport, BuddyInterviewSummary
+        from buddy.services.buddy.fraud_stack_pipeline import FraudStackPipeline
+        from buddy.services.buddy.post_session_pipeline_service import PostSessionPipelineService
 
         sid, revision, prompt_id = (str(uuid.uuid4()) for _ in range(3))
         locked = {"finalVerdict": "UNCERTAIN", "routingDecision": "recruiter_review", "trackScores": {}}
         pending = {**locked, "narrativeStatus": "generating",
                    "pendingScorecard": {"revision": revision, "promptId": prompt_id}}
         with db_session() as db:
-            snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
+            snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
             db.add(snap)
             db.flush()
-            db.add(AlanInterviewSession(
+            db.add(BuddyInterviewSession(
                 id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=123,
                 track_challenge_id=1, status="processing", plan_generation_status="ready",
             ))
-            db.add(AlanBrainPrompt(id=prompt_id, prompt_key="m5_scorer_summary",
+            db.add(BuddyBrainPrompt(id=prompt_id, prompt_key="m5_scorer_summary",
                                    version="test", category="system_prompt", content="test", is_active=1))
-            db.add(AlanFinalReport(session_id=sid, report=pending))
-            db.add(AlanInterviewSummary(session_id=sid, summary_data={}))
+            db.add(BuddyFinalReport(session_id=sid, report=pending))
+            db.add(BuddyInterviewSummary(session_id=sid, summary_data={}))
 
         class Writer:
             replace_before_save = False
@@ -340,7 +340,7 @@ def test_scorecard_job_publishes_after_completion_and_ignores_stale_results(tmp_
                 assert "pendingScorecard" not in args["input"]
                 if self.replace_before_save:
                     with db_session() as db:
-                        final = db.scalars(select(AlanFinalReport)).one()
+                        final = db.scalars(select(BuddyFinalReport)).one()
                         final.report = {"finalVerdict": "REAL"}
                 return {"scorecard": {"overview": {"headline_reason": "Ready"}}}
 
@@ -348,21 +348,21 @@ def test_scorecard_job_publishes_after_completion_and_ignores_stale_results(tmp_
         Container.set(FraudStackPipeline, writer)
         PostSessionPipelineService._update_session(sid, status="completed")
         with db_session() as db:
-            assert db.get(AlanInterviewSession, sid).status == "completed"
-            assert db.scalars(select(AlanFinalReport)).one().report == pending
+            assert db.get(BuddyInterviewSession, sid).status == "completed"
+            assert db.scalars(select(BuddyFinalReport)).one().report == pending
         assert queues.claim_next(technical_plans=False, exclude_scorecards=True) is None
-        assert queues.run_pending(queues=[queues.ALAN_SCORECARD_JOB_QUEUE]) == 1
+        assert queues.run_pending(queues=[queues.BUDDY_SCORECARD_JOB_QUEUE]) == 1
         with db_session() as db:
-            final = db.scalars(select(AlanFinalReport)).one()
+            final = db.scalars(select(BuddyFinalReport)).one()
             assert all(final.report[k] == v for k, v in locked.items())
             assert "narrativeStatus" not in final.report
-            assert final.report["scorecard"] == db.scalars(select(AlanInterviewSummary)).one().summary_data["scorecard"]
+            assert final.report["scorecard"] == db.scalars(select(BuddyInterviewSummary)).one().summary_data["scorecard"]
             final.report = pending
         writer.replace_before_save = True
-        queues.enqueue_job(queues.ALAN_SCORECARD_JOB_QUEUE, None, sid, revision)
-        assert queues.run_pending(queues=[queues.ALAN_SCORECARD_JOB_QUEUE]) == 1
+        queues.enqueue_job(queues.BUDDY_SCORECARD_JOB_QUEUE, None, sid, revision)
+        assert queues.run_pending(queues=[queues.BUDDY_SCORECARD_JOB_QUEUE]) == 1
         with db_session() as db:
-            assert db.scalars(select(AlanFinalReport)).one().report == {"finalVerdict": "REAL"}
+            assert db.scalars(select(BuddyFinalReport)).one().report == {"finalVerdict": "REAL"}
         print("OK")
         ''',
     )
@@ -372,14 +372,14 @@ def test_recovery_sweep_reenqueues_stranded_sessions(tmp_path):
     _run(
         tmp_path,
         r'''
-        from alan.container import Container
-        from alan.services.alan.claim_extraction_service import ClaimExtractionService
-        from alan.services.alan.post_session_pipeline_service import PostSessionPipelineService
+        from buddy.container import Container
+        from buddy.services.buddy.claim_extraction_service import ClaimExtractionService
+        from buddy.services.buddy.post_session_pipeline_service import PostSessionPipelineService
 
         class FakeClaims:
             def extract_claims(self, sid):
                 with db_session() as s:
-                    s.get(AlanInterviewSession, sid).plan_generation_status = "ready"
+                    s.get(BuddyInterviewSession, sid).plan_generation_status = "ready"
             def mark_failed(self, sid, msg):
                 raise AssertionError(msg)
 
@@ -387,14 +387,14 @@ def test_recovery_sweep_reenqueues_stranded_sessions(tmp_path):
             def run(self, sid, opts):
                 assert opts == {"rescore": False}, opts
                 with db_session() as s:
-                    s.get(AlanInterviewSession, sid).status = "completed"
+                    s.get(BuddyInterviewSession, sid).status = "completed"
 
         Container.set(ClaimExtractionService, FakeClaims())
         Container.set(PostSessionPipelineService, FakePost())
 
         ids = {}
         with db_session() as s:
-            snap = AlanProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
+            snap = BuddyProfileSnapshot(user_id=1, source_types=[], raw_profile={}, checksum="x")
             s.add(snap); s.flush()
             for n, (status, plan) in enumerate([
                 ("preparing", "queued"),     # P1: stranded preparing → claim extraction
@@ -406,23 +406,23 @@ def test_recovery_sweep_reenqueues_stranded_sessions(tmp_path):
             ], start=1):
                 sid = str(uuid.uuid4())
                 ids[f"P{n}"] = sid
-                s.add(AlanInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=100 + n,
+                s.add(BuddyInterviewSession(id=sid, user_id=1, profile_snapshot_id=snap.id, submit_id=100 + n,
                                            track_challenge_id=n, status=status, plan_generation_status=plan))
-        queues.enqueue_job(queues.ALAN_CLAIM_EXTRACTION_JOB_QUEUE, None, ids["P2"], job_id=ids["P2"])
+        queues.enqueue_job(queues.BUDDY_CLAIM_EXTRACTION_JOB_QUEUE, None, ids["P2"], job_id=ids["P2"])
 
         out = queues.recover_stuck_sessions()
         assert out == {"claimExtraction": [ids["P1"]], "postSession": [ids["P3"]]}, out
         # Idempotent: a second sweep finds live jobs for both.
         assert queues.recover_stuck_sessions() == {"claimExtraction": [], "postSession": []}
 
-        post = rows(queues.ALAN_POST_SESSION_JOB_QUEUE)[0]
+        post = rows(queues.BUDDY_POST_SESSION_JOB_QUEUE)[0]
         assert (post.args, post.max_attempts, post.backoff_ms) == ([ids["P3"], False], 2, 10_000)
-        claim = [r for r in rows(queues.ALAN_CLAIM_EXTRACTION_JOB_QUEUE) if r.subject_id == ids["P1"]][0]
+        claim = [r for r in rows(queues.BUDDY_CLAIM_EXTRACTION_JOB_QUEUE) if r.subject_id == ids["P1"]][0]
         assert (claim.job_key, claim.max_attempts, claim.backoff_ms) == (ids["P1"], 3, 5_000)
 
         assert queues.run_pending() == 3
         with db_session() as s:
-            got = {k: (s.get(AlanInterviewSession, v).status, s.get(AlanInterviewSession, v).plan_generation_status)
+            got = {k: (s.get(BuddyInterviewSession, v).status, s.get(BuddyInterviewSession, v).plan_generation_status)
                    for k, v in ids.items()}
         assert got["P1"] == ("preparing", "ready") and got["P2"] == ("preparing", "ready")
         assert got["P3"][0] == "completed"
@@ -438,18 +438,18 @@ def test_service_enqueue_call_shapes_persist_rows(tmp_path):
     _run(
         tmp_path,
         r'''
-        from alan.container import Container
-        from alan.services.alan.claim_extraction_service import ClaimExtractionService
-        from alan.services.alan.post_session_pipeline_service import PostSessionPipelineService
+        from buddy.container import Container
+        from buddy.services.buddy.claim_extraction_service import ClaimExtractionService
+        from buddy.services.buddy.post_session_pipeline_service import PostSessionPipelineService
 
         cse = ClaimExtractionService.__new__(ClaimExtractionService)  # no LLM collaborators needed
         cse.enqueue("sess-1")
         cse.enqueue("sess-1")
         PostSessionPipelineService().enqueue("sess-1")
         PostSessionPipelineService().enqueue("sess-1", True)
-        claims = rows(queues.ALAN_CLAIM_EXTRACTION_JOB_QUEUE)
+        claims = rows(queues.BUDDY_CLAIM_EXTRACTION_JOB_QUEUE)
         assert len(claims) == 1 and claims[0].job_key == "sess-1" and claims[0].max_attempts == 3
-        posts = rows(queues.ALAN_POST_SESSION_JOB_QUEUE)
+        posts = rows(queues.BUDDY_POST_SESSION_JOB_QUEUE)
         assert [p.args for p in posts] == [["sess-1", False], ["sess-1", True]]
         print("OK")
         ''',
@@ -474,7 +474,7 @@ def test_worker_threads_and_api_lifecycle(tmp_path):
         # The API lifespan runs the startup sweep, starts the workers, serves
         # GET /api/local/jobs from the table, and stops the workers on exit.
         from fastapi.testclient import TestClient
-        from alan.main import app
+        from buddy.main import app
         with TestClient(app) as c:
             assert queues.workers_running() >= 1
             jobs = c.get("/api/local/jobs").json()["data"]
@@ -484,8 +484,8 @@ def test_worker_threads_and_api_lifecycle(tmp_path):
             health = c.get("/api/local/health").json()["data"]
             assert health["jobs"]["byStatus"]["completed"] == 1 and health["jobs"]["workers"] >= 1
         assert queues.workers_running() == 0
-        assert [t.name for t in threading.enumerate() if t.name.startswith("alan-job")] == []
+        assert [t.name for t in threading.enumerate() if t.name.startswith("buddy-job")] == []
         print("OK")
         ''',
-        extra_env={"ALAN_LLM_BASE_URL": "http://127.0.0.1:9/v1"},
+        extra_env={"BUDDY_LLM_BASE_URL": "http://127.0.0.1:9/v1"},
     )

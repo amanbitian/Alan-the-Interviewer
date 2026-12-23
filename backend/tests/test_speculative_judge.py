@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from alan.services.alan.brain import speculative_judge as sj
+from buddy.services.buddy.brain import speculative_judge as sj
 
 FINISHED = "I would move the conversation to revenue after refunds and ask which products come back."
 

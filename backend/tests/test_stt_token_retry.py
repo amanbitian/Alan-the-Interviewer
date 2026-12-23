@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from alan.services.alan.stt_token_retry import (
+from buddy.services.buddy.stt_token_retry import (
     STT_TOKEN_MINT_ATTEMPTS,
     STT_TOKEN_MINT_RETRY_DELAY_MS,
     is_transient_stt_token_mint_error,

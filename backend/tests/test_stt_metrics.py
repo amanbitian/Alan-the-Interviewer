@@ -2,15 +2,15 @@
 added by the Nov 2026 stability fixes: `recordSttOutage`, `recordSttTokenMint`
 and the `token` media-failure stage.
 
-The local `alan.metrics` keeps in-memory counters (`snapshot()`) instead of
+The local `buddy.metrics` keeps in-memory counters (`snapshot()`) instead of
 prom-client collectors; a counter key is `name{label=value,…}` with the labels
 sorted, and a duration is observed in seconds under `<name>_seconds`.
 """
 from __future__ import annotations
 
-from alan import metrics
-from alan.metrics import (
-    ALAN_METRICS_PREFIX,
+from buddy import metrics
+from buddy.metrics import (
+    BUDDY_METRICS_PREFIX,
     record_media_failure,
     record_session_event,
     record_stt_outage,
@@ -21,12 +21,12 @@ STAGES = {"attempt_1", "attempt_2", "terminal", "unknown"}
 
 
 def _counter(name: str, **labels: str) -> int:
-    key = ALAN_METRICS_PREFIX + name + "{" + ",".join(f"{k}={v}" for k, v in sorted(labels.items())) + "}"
+    key = BUDDY_METRICS_PREFIX + name + "{" + ",".join(f"{k}={v}" for k, v in sorted(labels.items())) + "}"
     return metrics.snapshot()["counters"].get(key, 0)
 
 
 def _stt_outage_keys() -> list[str]:
-    return [k for k in metrics.snapshot()["counters"] if k.startswith(ALAN_METRICS_PREFIX + "stt_outage_count")]
+    return [k for k in metrics.snapshot()["counters"] if k.startswith(BUDDY_METRICS_PREFIX + "stt_outage_count")]
 
 
 def test_record_media_failure_counts_a_dyte_token_reissue_failure_at_start_under_stage_token():
@@ -77,7 +77,7 @@ def test_record_stt_outage_never_throws():
 
 # ── recordSttTokenMint ───────────────────────────────────────────────────────
 def test_record_stt_token_mint_observes_the_mint_by_outcome_in_seconds():
-    name = ALAN_METRICS_PREFIX + "stt_token_mint_seconds"
+    name = BUDDY_METRICS_PREFIX + "stt_token_mint_seconds"
     ok = _counter("stt_token_mint_count", outcome="success")
     err = _counter("stt_token_mint_count", outcome="error")
     observed = metrics.snapshot()["durations"].get(name, {"count": 0})["count"]
@@ -97,7 +97,7 @@ def test_record_stt_token_mint_observes_the_mint_by_outcome_in_seconds():
 def test_record_stt_token_mint_never_throws_and_guards_the_latency():
     import math
 
-    name = ALAN_METRICS_PREFIX + "stt_token_mint_seconds"
+    name = BUDDY_METRICS_PREFIX + "stt_token_mint_seconds"
     observed = metrics.snapshot()["durations"].get(name, {"count": 0})["count"]
     # `toSeconds`: a non-finite / non-positive latency is observed as 0.
     record_stt_token_mint(latencyMs=float("nan"), outcome="success")

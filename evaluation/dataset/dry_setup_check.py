@@ -1,10 +1,10 @@
-"""Dry test: every dataset scenario can be set up in Alan and lands on the intended track. No GPU.
+"""Dry test: every dataset scenario can be set up in Buddy and lands on the intended track. No GPU.
 
   python evaluation/dataset/dry_setup_check.py
 
-Runs Alan in-process on a throwaway database (FastAPI TestClient, model calls
+Runs Buddy in-process on a throwaway database (FastAPI TestClient, model calls
 replaced by a stand-in), and for each of the 77 scenarios creates the
-candidate, uploads the résumé, creates the challenge with the scenario's Alan
+candidate, uploads the résumé, creates the challenge with the scenario's Buddy
 configuration, assigns it and opens a session, exactly as run_live.py does.
 Checks the session's interview type against the scenario's track, and that the
 dataset candidate gives an answer to a few typical questions.
@@ -19,11 +19,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-tmp = Path(tempfile.mkdtemp(prefix="alan-dry-"))
-os.environ.update(ALAN_DATABASE_URL=f"sqlite:///{(tmp / 'dry.db').as_posix()}", ALAN_DATA_DIR=str(tmp),
-                  ALAN_AUTH_DISABLED="true", ALAN_DISABLE_SWEEPER="true", ALAN_FIDELITY_MODE="improved",
-                  ALAN_LLM_WARM_UP="false", ALAN_LLM_BASE_URL="http://127.0.0.1:9/v1", ALAN_STT_PROVIDER="client",
-                  ALAN_WHISPER_PRELOAD="false", ALAN_JOB_WORKERS="0", ALAN_LLM_RUNTIME="default")
+tmp = Path(tempfile.mkdtemp(prefix="buddy-dry-"))
+os.environ.update(BUDDY_DATABASE_URL=f"sqlite:///{(tmp / 'dry.db').as_posix()}", BUDDY_DATA_DIR=str(tmp),
+                  BUDDY_AUTH_DISABLED="true", BUDDY_DISABLE_SWEEPER="true", BUDDY_FIDELITY_MODE="improved",
+                  BUDDY_LLM_WARM_UP="false", BUDDY_LLM_BASE_URL="http://127.0.0.1:9/v1", BUDDY_STT_PROVIDER="client",
+                  BUDDY_WHISPER_PRELOAD="false", BUDDY_JOB_WORKERS="0", BUDDY_LLM_RUNTIME="default")
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "evaluation"))
 
@@ -32,13 +32,13 @@ EXPECTED_TYPE = {"technical_interview": "technical_interview", "domain_expertise
 
 
 def main():
-    from alan.db import init_db
+    from buddy.db import init_db
 
     init_db()
     from scripts.seed import seed
 
     seed()
-    from alan.services.alan.brain import brain_llm_client as blc
+    from buddy.services.buddy.brain import brain_llm_client as blc
 
     def stand_in(self, args):
         return blc.BrainCallResult(text="{}", usage=blc.TokenUsage(inputTokens=0, outputTokens=0), latencyMs=0,
@@ -47,7 +47,7 @@ def main():
     blc.BrainLlmClient.call = stand_in
     from fastapi.testclient import TestClient
 
-    from alan.main import app
+    from buddy.main import app
     from harness.candidate import make_candidate
     from run_live import identity, prepare, request
 
@@ -59,7 +59,7 @@ def main():
             try:
                 prepared = prepare(c, admin, sc, "dry")
                 cand = identity(c, userId=prepared["userId"], admin=False)
-                session = request(c, "POST", "/api/alan/sessions", cand,
+                session = request(c, "POST", "/api/buddy/sessions", cand,
                                   json={"trackChallengeId": prepared["trackChallengeId"], "consentSigned": True})
                 got = session.get("interviewType")
                 want = EXPECTED_TYPE[sc["track"]]

@@ -1,0 +1,68 @@
+SHORT A string is a row of letters. You can read any letter by its position, but you cannot change a letter in place.
+LIKE A string is like a printed word on paper. You can point at any letter. To change one, you print a new paper.
+== The basics
+Positions start at 0. Negative positions count from the end.
+DIAG array | p,y,t,h,o,n | hi=0; alt=5 | s[0] is "p" and s[-1] is "n"
+ROWS You want to | Python | Example with s = "python"
+| One letter | s[1] | "y"
+| A piece (slice) | s[1:4] | "yth", because the end is not included
+| Reverse | s[::-1] | "nohtyp"
+| Length | len(s) | 6
+| Letter to number | ord("a") | 97
+WARN `s = s + "x"` in a loop copies the whole string each time. Collect the pieces in a list and use `"".join(pieces)` once at the end.
+== Tool 1: count the letters
+Two words are anagrams if they use the same letters the same number of times. So count the letters of both and compare.
+DIAG grid | 1 1 1 0 / 1 1 1 0 | rows=eat,tea; cols=a,e,t,others; hi=0:0,0:1,0:2,1:0,1:1,1:2 | Same counts, so they are anagrams
+CODE
+from collections import Counter
+
+def is_anagram(a, b):
+    return Counter(a) == Counter(b)
+END
+RUN is_anagram("eat", "tea") == True
+RUN is_anagram("eat", "tee") == False
+== Tool 2: two pointers from both ends
+A palindrome reads the same in both directions. Put one finger on the first letter and one on the last. Compare, move both inward, and stop when they meet.
+DIAG array | l,e,v,e,l | L=0; R=4; hi=0,4 | l and l match. Move both fingers inward
+CODE
+def is_palindrome(s):
+    left, right = 0, len(s) - 1
+    while left < right:
+        if s[left] != s[right]:
+            return False
+        left += 1
+        right -= 1
+    return True
+END
+TRACE if s[left] != s[right] | left=left | right=right | Letters=s[left] + " and " + s[right]
+RUN is_palindrome("level") == True
+== Tool 3: sliding window
+A window is a piece of the string between two positions. Move the right side to take in a letter. When the window breaks a rule, move the left side until it is fine again.
+Example: the longest piece without a repeated letter.
+DIAG array | a,b,c,a,b,b | L=1; R=3; hi=1,2,3 | The second "a" arrived, so the left side moved past the first "a"
+CODE
+def longest_unique(s):
+    seen, left, best = set(), 0, 0
+    for right, ch in enumerate(s):
+        while ch in seen:               # repeated: shrink from the left
+            seen.remove(s[left])
+            left += 1
+        seen.add(ch)
+        best = max(best, right - left + 1)
+    return best
+END
+TRACE >best = max(best, right - left + 1) | New letter=ch | Window=s[left:right + 1] | Best=best
+RUN longest_unique("abcabb") == 3
+== Tool 4: grow from the middle
+Every palindrome has a centre. Start at each centre and grow in both directions while the letters match. The centre can be one letter ("aba") or lie between two letters ("abba").
+DIAG array | b,a,b,a,d | l=0; centre=1; r=2; hi=0,1,2 | Centre "a": both neighbours are "b", so "bab" is a palindrome
+== Tool 5: a stack for brackets
+When you see an opening bracket, remember it. When you see a closing one, it must match the last one you remembered.
+DIAG stack | read (: ( / read [: ( [ / read ]: ( / read ): | | "([])" ends with an empty stack, so it is correct
+== Which tool do I pick?
+ROWS The question says | Try
+| "Anagram", "same letters" | Count the letters
+| "Palindrome" | Two pointers, or grow from the middle
+| "Longest substring without / with at most ..." | Sliding window
+| "Valid brackets", "decode 3[ab]" | Stack
+| "Convert one string to another" | Dynamic programming on two strings

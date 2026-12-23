@@ -346,7 +346,7 @@ export const AssignmentsPage: React.FC = () => {
             <Input.TextArea readOnly autoSize value={invite.url} onFocus={(e) => e.target.select()} />
             <Button onClick={() => navigator.clipboard?.writeText(invite.url).then(() => message.success('Link copied'))}>Copy link</Button>
             <Alert type="warning" showIcon message="This link is shown only once."
-              description="Alan stores only a fingerprint of it. The candidate's computer must be able to reach this Alan (today it listens on this PC only)." />
+              description="Buddy stores only a fingerprint of it. The candidate's computer must be able to reach this Buddy (today it listens on this PC only)." />
           </Space>
         )}
       </Modal>

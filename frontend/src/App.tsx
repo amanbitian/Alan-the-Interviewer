@@ -1,12 +1,12 @@
 import React, { lazy, Suspense, useEffect } from 'react';
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppLayout } from './layout/AppLayout';
 import { getAuth, loginAs } from './api/client';
 
-const AlanReviewerSessionList = lazy(() => import('./admin/AlanReviewer/SessionList').then(m => ({ default: m.AlanReviewerSessionList })));
-const AlanReviewerSessionDetail = lazy(() => import('./admin/AlanReviewer/SessionDetail').then(m => ({ default: m.AlanReviewerSessionDetail })));
-const AlanMonitoring = lazy(() => import('./admin/AlanMonitoring'));
-const AlanAiPromptsManagement = lazy(() => import('./admin/AlanAiPrompts'));
+const BuddyReviewerSessionList = lazy(() => import('./admin/BuddyReviewer/SessionList').then(m => ({ default: m.BuddyReviewerSessionList })));
+const BuddyReviewerSessionDetail = lazy(() => import('./admin/BuddyReviewer/SessionDetail').then(m => ({ default: m.BuddyReviewerSessionDetail })));
+const BuddyMonitoring = lazy(() => import('./admin/BuddyMonitoring'));
+const BuddyAiPromptsManagement = lazy(() => import('./admin/BuddyAiPrompts'));
 const CandidatesPage = lazy(() => import('./pages/local/CandidatesPage').then(m => ({ default: m.CandidatesPage })));
 const ChallengesPage = lazy(() => import('./pages/local/ChallengesPage').then(m => ({ default: m.ChallengesPage })));
 const ProblemBankPage = lazy(() => import('./pages/local/ProblemBankPage').then(m => ({ default: m.ProblemBankPage })));
@@ -33,11 +33,17 @@ const InterviewFlow = lazy(() => import('./pages/interview/InterviewFlow').then(
 const SessionDetailRoute: React.FC = () => {
   const { sessionId } = useParams();
   if (!sessionId) return null;
-  return <AlanReviewerSessionDetail key={sessionId} sessionId={sessionId} />;
+  return <BuddyReviewerSessionDetail key={sessionId} sessionId={sessionId} />;
+};
+
+/** Bookmarks from when the app was called Alan. */
+const OldAdminLink: React.FC = () => {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate to={pathname.replace('/admin/alan', '/admin/buddy') + search + hash} replace />;
 };
 
 /**
- * The admin console needs an admin identity. Locally `ALAN_AUTH_DISABLED`
+ * The admin console needs an admin identity. Locally `BUDDY_AUTH_DISABLED`
  * lets token-less requests act as an admin, but we still mint a real admin
  * token when the backend allows it so the same UI works with auth enabled.
  */
@@ -62,7 +68,7 @@ export const App: React.FC = () => {
         <Route path="/interview/:trackChallengeId" element={<InterviewFlow />} />
         <Route path="/login" element={<LoginPage />} />
         <Route element={<AppLayout />}>
-          <Route path="/" element={<Navigate to="/admin/alan/sessions" replace />} />
+          <Route path="/" element={<Navigate to="/admin/buddy/sessions" replace />} />
           <Route path="/start" element={<StartInterviewPage />} />
           <Route path="/mock-interview" element={<MockSetupPage />} />
           <Route path="/practice" element={<PracticePage />} />
@@ -72,10 +78,10 @@ export const App: React.FC = () => {
           <Route path="/sql-practice/playground" element={<SqlPlaygroundPage />} />
           <Route path="/sql-practice/:topicId" element={<SqlTopicPage />} />
           <Route path="/sql-practice/:topicId/:questionId" element={<SqlQuestionPage />} />
-          <Route path="/admin/alan/sessions" element={<AlanReviewerSessionList />} />
-          <Route path="/admin/alan/sessions/:sessionId" element={<SessionDetailRoute />} />
-          <Route path="/admin/alan/monitoring" element={<AlanMonitoring />} />
-          <Route path="/admin/alan_ai_prompts" element={<AlanAiPromptsManagement />} />
+          <Route path="/admin/buddy/sessions" element={<BuddyReviewerSessionList />} />
+          <Route path="/admin/buddy/sessions/:sessionId" element={<SessionDetailRoute />} />
+          <Route path="/admin/buddy/monitoring" element={<BuddyMonitoring />} />
+          <Route path="/admin/buddy_ai_prompts" element={<BuddyAiPromptsManagement />} />
           <Route path="/admin/candidates" element={<CandidatesPage />} />
           <Route path="/admin/challenges" element={<ChallengesPage />} />
           <Route path="/admin/tech/problems" element={<ProblemBankPage />} />
@@ -85,7 +91,9 @@ export const App: React.FC = () => {
           <Route path="/admin/resumes/:resumeId?" element={<ResumeScorer />} />
           <Route path="/admin/voice" element={<VoicePage />} />
           <Route path="/admin/health" element={<HealthPage />} />
-          <Route path="*" element={<Navigate to="/admin/alan/sessions" replace />} />
+          <Route path="/admin/alan/*" element={<OldAdminLink />} />
+          <Route path="/admin/alan_ai_prompts" element={<OldAdminLink />} />
+          <Route path="*" element={<Navigate to="/admin/buddy/sessions" replace />} />
         </Route>
       </Routes>
     </Suspense>

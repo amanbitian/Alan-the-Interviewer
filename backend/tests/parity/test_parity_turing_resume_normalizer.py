@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import random
 
-from alan.services.alan.brain.turing_resume_normalizer import TuringResumeNormalizer
+from buddy.services.buddy.brain.turing_resume_normalizer import TuringResumeNormalizer
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import normalize, requires_ts
 

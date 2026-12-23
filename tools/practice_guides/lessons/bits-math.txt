@@ -1,0 +1,83 @@
+SHORT Computers store numbers as rows of 0 and 1. A few tricks on those rows solve questions that look hard.
+LIKE A row of light switches. Each switch is off (0) or on (1). The switches are worth 1, 2, 4, 8... Add up the ones that are on.
+== Reading binary
+DIAG grid | 1 0 1 1 | cols=8,4,2,1; hi=0:0,0:2,0:3 | 1011 = 8 + 2 + 1 = 11
+ROWS Word | Meaning
+| Bit | One 0 or 1
+| Set bit | A bit that is 1
+| Shift left `<< 1` | Move all bits left: the number doubles
+| Shift right `>> 1` | Move all bits right: the number halves
+== The operators
+Each operator compares two numbers bit by bit.
+DIAG grid | 1 1 0 0 / 1 0 1 0 / 1 0 0 0 / 1 1 1 0 / 0 1 1 0 | rows=a,b,AND,OR,XOR; hi=2:0,3:0,3:1,3:2,4:1,4:2 | AND: both are 1. OR: at least one is 1. XOR: exactly one is 1
+ROWS Operator | Python | Memory aid
+| AND | a & b | Both
+| OR | a or b, written with a vertical bar | At least one
+| XOR | a ^ b | Different
+| NOT | ~a | Turn all around
+== Trick 1: XOR removes pairs
+A number XOR itself is 0. A number XOR 0 stays the same. So if you XOR a whole list, every pair disappears and the single number is left.
+DIAG flow | 4 ^ 1 ^ 2 ^ 1 ^ 2 > 4 ^ (1 ^ 1) ^ (2 ^ 2) > 4 ^ 0 ^ 0 > 4 | | The order does not matter
+CODE
+def single_number(nums):
+    result = 0
+    for x in nums:
+        result ^= x
+    return result
+END
+TRACE >result ^= x | Number=x | Result=result | Result in binary=format(result, "03b")
+RUN single_number([4, 1, 2, 1, 2]) == 4
+== Trick 2: remove the last 1
+`n & (n - 1)` turns the lowest 1 into 0. Count how often you can do it and you know how many ones there are.
+DIAG grid | 1 1 0 0 / 1 0 1 1 / 1 0 0 0 | rows=12,11,12 & 11; hi=0:1 | The lowest 1 of 12 is gone
+CODE
+def count_ones(n):
+    count = 0
+    while n:
+        n &= n - 1
+        count += 1
+    return count
+END
+TRACE >count += 1 | Count=count | Left=format(n, "04b")
+RUN count_ones(12) == 2
+TIP A power of two has exactly one 1. So `n > 0 and n & (n - 1) == 0` tests for it.
+== Trick 3: a number as a list of yes and no
+With 3 items there are 8 groups: 000 to 111. Bit i says whether item i is in the group.
+ROWS Number | Bits | Group from [a, b, c]
+| 0 | 000 | empty
+| 1 | 001 | a
+| 5 | 101 | a, c
+| 7 | 111 | a, b, c
+== Maths tool 1: the greatest common divisor
+To find the largest number that divides both, replace the pair (a, b) by (b, a % b) until b is 0.
+CODE
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+END
+TRACE a, b = b, a % b | a=a | b=b | Rest=a % b
+RUN gcd(48, 18) == 6
+== Maths tool 2: fast powers
+2¹⁰ does not need 10 multiplications. Square the base and halve the exponent.
+DIAG flow | 2¹⁰ > 4⁵ > 4 · 16² > 4 · 256 > 1024 | | Only a few steps, even for huge exponents
+CODE
+def power(x, n):
+    result = 1
+    while n:
+        if n % 2:                       # odd: take one out
+            result *= x
+        x *= x
+        n //= 2
+    return result
+END
+TRACE if n % 2 | Base=x | Exponent=n | Result=result
+RUN power(2, 10) == 1024
+== Which trick do I pick?
+ROWS The question says | Try
+| "Every number appears twice except one" | XOR everything
+| "Count the ones", "power of two" | n & (n - 1)
+| "Missing number from 0 to n" | Expected sum minus real sum, or XOR
+| "All subsets", n is small | Numbers from 0 to 2ⁿ - 1
+| "Digits of a number" | % 10 and // 10
+WARN Python numbers never overflow. If the question says "32-bit", cut the result with `& 0xFFFFFFFF`.

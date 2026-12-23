@@ -1,4 +1,4 @@
-"""Alan speaking in a recorded voice (voice_clone.py, CloneTextToSpeechService)."""
+"""Buddy speaking in a recorded voice (voice_clone.py, CloneTextToSpeechService)."""
 from __future__ import annotations
 
 import math
@@ -7,7 +7,7 @@ import httpx
 import numpy as np
 import pytest
 
-from alan.services.alan import voice_clone as vc
+from buddy.services.buddy import voice_clone as vc
 
 RATE = vc.SAMPLE_RATE
 
@@ -93,7 +93,7 @@ def test_synthesize_enrols_again_when_the_server_lost_the_voice(monkeypatch):
 
 
 def test_engine_health_when_the_server_is_down(monkeypatch):
-    monkeypatch.setenv("ALAN_VOICE_SERVER_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("BUDDY_VOICE_SERVER_URL", "http://127.0.0.1:9")
     vc._health_cache.update(at=0.0, value=None)
     h = vc.engine_health(max_age_s=0)
     assert h["reachable"] is False and h["ready"] is False and "not reachable" in h["error"]
@@ -101,9 +101,9 @@ def test_engine_health_when_the_server_is_down(monkeypatch):
 
 # ── provider choice ──────────────────────────────────────────────────────────
 def test_browser_provider_switches_to_the_clone_only_with_an_active_voice(monkeypatch):
-    from alan.services.alan.tts.impl.browser_text_to_speech_service import BrowserTextToSpeechService
-    from alan.services.alan.tts.impl.clone_text_to_speech_service import CloneTextToSpeechService
-    from alan.services.alan.tts.text_to_speech_service import resolve_text_to_speech_service
+    from buddy.services.buddy.tts.impl.browser_text_to_speech_service import BrowserTextToSpeechService
+    from buddy.services.buddy.tts.impl.clone_text_to_speech_service import CloneTextToSpeechService
+    from buddy.services.buddy.tts.text_to_speech_service import resolve_text_to_speech_service
 
     monkeypatch.setattr(vc, "active_profile", lambda: None)
     assert isinstance(resolve_text_to_speech_service(), BrowserTextToSpeechService)
@@ -114,7 +114,7 @@ def test_browser_provider_switches_to_the_clone_only_with_an_active_voice(monkey
 
 
 def test_clone_provider_makes_no_audio_while_the_engine_is_not_ready(monkeypatch):
-    from alan.services.alan.tts.impl.clone_text_to_speech_service import CloneTextToSpeechService
+    from buddy.services.buddy.tts.impl.clone_text_to_speech_service import CloneTextToSpeechService
 
     monkeypatch.setattr(vc, "active_profile", lambda: {"id": "p1", "name": "Me", "referencePath": "voices/p1.wav"})
     monkeypatch.setattr(vc, "engine_health", lambda max_age_s=10.0: {"ready": False})
@@ -124,7 +124,7 @@ def test_clone_provider_makes_no_audio_while_the_engine_is_not_ready(monkeypatch
 
 
 def test_clone_stream_has_no_hosted_fallback(monkeypatch):
-    from alan.services.alan.tts.impl.clone_text_to_speech_service import CloneTextToSpeechService
+    from buddy.services.buddy.tts.impl.clone_text_to_speech_service import CloneTextToSpeechService
 
     monkeypatch.setattr(vc, "active_profile", lambda: {"id": "p1", "name": "Me", "referencePath": "voices/p1.wav"})
 
@@ -160,7 +160,7 @@ def test_stream_is_passed_through_and_stored_only_when_complete():
     stored.clear()
     gen = vc.stream_and_store(24000, iter([b"ab", b"cd"]), stored.append)
     next(gen), next(gen)
-    gen.close()                     # the candidate interrupted Alan mid-stream
+    gen.close()                     # the candidate interrupted Buddy mid-stream
     assert stored == []             # not stored: the next request makes it again
 
 
@@ -210,14 +210,14 @@ def test_a_stream_that_fails_midway_is_not_stored():
 @pytest.fixture
 def voice_db(tmp_path, monkeypatch):
     """A fresh voice store in tmp_path with one voice, "p1"."""
-    from alan.models.alan.alan_voice_profile import AlanVoiceProfile
-    from alan.services.alan import voice_store
+    from buddy.models.buddy.buddy_voice_profile import BuddyVoiceProfile
+    from buddy.services.buddy import voice_store
 
-    monkeypatch.setenv("ALAN_VOICE_STORE_DIR", str(tmp_path / "voices"))
-    monkeypatch.setenv("ALAN_VOICE_IMPORT_LEGACY", "false")
+    monkeypatch.setenv("BUDDY_VOICE_STORE_DIR", str(tmp_path / "voices"))
+    monkeypatch.setenv("BUDDY_VOICE_IMPORT_LEGACY", "false")
     voice_store.reset()
     with voice_store.session() as s:
-        s.add(AlanVoiceProfile(id="p1", name="Me", consent_text="ok", reference_path="voices/p1.wav", active=False))
+        s.add(BuddyVoiceProfile(id="p1", name="Me", consent_text="ok", reference_path="voices/p1.wav", active=False))
     voice_store.recording_path("p1").write_bytes(vc.to_wav(_tone(12)))
     deleted: list[str] = []
     monkeypatch.setattr(vc, "_delete_fillers", lambda pid: deleted.append(pid))
@@ -263,7 +263,7 @@ def test_changing_the_tone_remakes_the_filler_clips(voice_db):
     vc.set_tone("p1", {"exaggeration": 0.7, "cfgWeight": 0.5})
     vc.set_tone("p1", {"exaggeration": 0.7, "cfgWeight": 0.5})      # unchanged: keep the clips
     assert voice_db == ["p1"]
-    from alan.errors import NotFoundError
+    from buddy.errors import NotFoundError
     with pytest.raises(NotFoundError):
         vc.set_tone("nope", {})
 
@@ -289,7 +289,7 @@ def test_live_stream_uses_the_saved_tone(voice_db, monkeypatch):
 def _fake_voicestudio(monkeypatch, calls: list):
     import json
 
-    from alan.services.alan import voicestudio as vs
+    from buddy.services.buddy import voicestudio as vs
 
     def handler(request: httpx.Request) -> httpx.Response:
         calls.append((request.method, request.url.path, request.headers.get("authorization")))
@@ -297,7 +297,7 @@ def _fake_voicestudio(monkeypatch, calls: list):
             return httpx.Response(200, json={"ok": True})
         if request.url.path == "/profiles":
             assert b"I'm recording my own voice" in request.content            # the guide transcript is sent
-            return httpx.Response(200, json={"id": "vs-123", "name": "Alan - Me"})
+            return httpx.Response(200, json={"id": "vs-123", "name": "Buddy - Me"})
         if request.url.path == "/v1/audio/speech":
             body = json.loads(request.content)
             calls.append(("body", body))
@@ -307,7 +307,7 @@ def _fake_voicestudio(monkeypatch, calls: list):
         return httpx.Response(204)
 
     transport = httpx.MockTransport(handler)
-    monkeypatch.setenv("ALAN_VOICESTUDIO_KEY", "secret-key")
+    monkeypatch.setenv("BUDDY_VOICESTUDIO_KEY", "secret-key")
     monkeypatch.setattr(vs, "_client", lambda timeout: httpx.Client(
         base_url="http://vs", transport=transport, headers={"Authorization": "Bearer secret-key"}))
     vs._health_cache.update(at=0.0, value=None)
@@ -333,8 +333,8 @@ def test_switching_a_voice_to_voicestudio_clones_it_and_routes_speech(voice_db, 
 
 
 def test_unknown_engine_is_refused_and_a_failed_clone_keeps_the_old_engine(voice_db, monkeypatch):
-    from alan.errors import BadRequestError
-    from alan.services.alan import voicestudio as vs
+    from buddy.errors import BadRequestError
+    from buddy.services.buddy import voicestudio as vs
 
     with pytest.raises(BadRequestError):
         vc.set_engine("p1", "elevenlabs")
@@ -353,7 +353,7 @@ def _no_engines(monkeypatch):
 
 
 def test_a_deleted_voice_keeps_its_recording_and_can_be_restored(voice_db, monkeypatch):
-    from alan.services.alan import voice_store
+    from buddy.services.buddy import voice_store
 
     _no_engines(monkeypatch)
     vc.set_active("p1")
@@ -369,7 +369,7 @@ def test_a_deleted_voice_keeps_its_recording_and_can_be_restored(voice_db, monke
 
 
 def test_a_deleted_voice_cannot_be_made_active_or_deleted_twice(voice_db, monkeypatch):
-    from alan.errors import NotFoundError
+    from buddy.errors import NotFoundError
 
     _no_engines(monkeypatch)
     vc.delete_profile("p1")
@@ -394,7 +394,7 @@ def _old_database(path, rows):
 
 
 def test_voices_in_older_databases_are_imported_once(voice_db, tmp_path, monkeypatch):
-    from alan.services.alan import voice_store
+    from buddy.services.buddy import voice_store
 
     old = tmp_path / "old" / "alan.db"
     media = tmp_path / "old" / "media"
@@ -419,7 +419,7 @@ def test_voices_in_older_databases_are_imported_once(voice_db, tmp_path, monkeyp
 
 
 def test_a_deleted_voice_is_not_imported_back(voice_db, tmp_path, monkeypatch):
-    from alan.services.alan import voice_store
+    from buddy.services.buddy import voice_store
 
     _no_engines(monkeypatch)
     old = tmp_path / "old" / "alan.db"
@@ -432,7 +432,7 @@ def test_a_deleted_voice_is_not_imported_back(voice_db, tmp_path, monkeypatch):
 
 
 def test_the_store_is_backed_up_each_time_it_opens(voice_db):
-    from alan.services.alan import voice_store
+    from buddy.services.buddy import voice_store
 
     voice_store.reset()
     voice_store.engine()
@@ -446,8 +446,8 @@ def test_the_store_is_backed_up_each_time_it_opens(voice_db):
 
 
 def test_a_worktree_uses_the_main_checkouts_store(tmp_path, monkeypatch):
-    from alan import config
-    from alan.services.alan import voice_store
+    from buddy import config
+    from buddy.services.buddy import voice_store
 
     main = tmp_path / "repo"
     worktree = main / ".claude" / "worktrees" / "w1"
@@ -455,22 +455,22 @@ def test_a_worktree_uses_the_main_checkouts_store(tmp_path, monkeypatch):
     worktree.mkdir(parents=True)
     (worktree / ".git").write_text(f"gitdir: {(main / '.git' / 'worktrees' / 'w1').as_posix()}\n")
     monkeypatch.setattr(config, "PROJECT_ROOT", worktree)
-    monkeypatch.delenv("ALAN_VOICE_STORE_DIR", raising=False)
+    monkeypatch.delenv("BUDDY_VOICE_STORE_DIR", raising=False)
     assert voice_store.main_repo_root() == main
     assert voice_store.db_path() == main / "data" / "voices" / "voices.db"
 
 
 # ── originals and kept clips ─────────────────────────────────────────────────
 def test_the_original_upload_is_kept_exactly(voice_db, monkeypatch):
-    from alan.models.alan.alan_voice_profile import AlanVoiceProfile
-    from alan.services.alan import voice_store
+    from buddy.models.buddy.buddy_voice_profile import BuddyVoiceProfile
+    from buddy.services.buddy import voice_store
 
     monkeypatch.setattr(vc, "guide_match", lambda *_: (0.95, "ok"))
     monkeypatch.setattr(vc, "enroll", lambda pid, wav=None: True)
     upload = vc.to_wav(np.concatenate([np.zeros(RATE, np.float32), _tone(20)]))   # leading silence gets trimmed
     pid = vc.create_profile(name="New", audio_bytes=upload, mime_type="audio/wav", owner_user_id=1, consent=True)["profile"]["id"]
     with voice_store.session() as s:
-        row = s.get(AlanVoiceProfile, pid)
+        row = s.get(BuddyVoiceProfile, pid)
     assert row.original_path == f"originals/{pid}.wav"
     assert voice_store.path_in_store(row.original_path).read_bytes() == upload
     assert voice_store.recording_path(pid).read_bytes() != upload                   # the cleaned copy differs
@@ -478,7 +478,7 @@ def test_the_original_upload_is_kept_exactly(voice_db, monkeypatch):
 
 
 def test_a_kept_clip_stores_the_audio_text_and_tone(voice_db):
-    from alan.services.alan import voice_store
+    from buddy.services.buddy import voice_store
 
     vc.set_tone("p1", {"exaggeration": 0.5, "cfgWeight": 0.45})
     saved = vc.keep_clip("p1", text="Tell me about a project.", audio_bytes=b"RIFFclip", audio_ms=1400)
@@ -491,8 +491,8 @@ def test_a_kept_clip_stores_the_audio_text_and_tone(voice_db):
 
 
 def test_a_removed_clip_is_hidden_but_its_file_stays(voice_db):
-    from alan.errors import BadRequestError
-    from alan.services.alan import voice_store
+    from buddy.errors import BadRequestError
+    from buddy.services.buddy import voice_store
 
     clip = vc.keep_clip("p1", text="hi", audio_bytes=b"RIFFx")
     vc.delete_clip(clip["id"])
@@ -503,7 +503,7 @@ def test_a_removed_clip_is_hidden_but_its_file_stays(voice_db):
 
 
 def test_paths_cannot_leave_the_store(voice_db):
-    from alan.services.alan import voice_store
+    from buddy.services.buddy import voice_store
 
     with pytest.raises(ValueError):
         voice_store.path_in_store("../outside.wav")

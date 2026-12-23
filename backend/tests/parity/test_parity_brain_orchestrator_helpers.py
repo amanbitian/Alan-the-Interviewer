@@ -12,7 +12,7 @@ import copy
 import random
 from types import SimpleNamespace
 
-from alan.services.alan.brain.brain_orchestrator import BrainOrchestrator
+from buddy.services.buddy.brain.brain_orchestrator import BrainOrchestrator
 from tests.parity.ts_bridge import normalize, requires_ts
 from tests.parity.ts_orchestrator import ts_eval_batch
 from tests.parity.ts_orchestrator.gen import WS, rand_text

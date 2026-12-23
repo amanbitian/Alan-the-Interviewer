@@ -71,7 +71,7 @@ function pickVoice(): SpeechSynthesisVoice | null {
   return best(english.filter((v) => v.localService)) ?? best(english) ?? voices[0] ?? null;
 }
 
-/** The voice Alan will speak with on this device, or null before voices load. */
+/** The voice Buddy will speak with on this device, or null before voices load. */
 export function currentVoice(): VoiceInfo | null {
   const v = typeof window !== 'undefined' && window.speechSynthesis ? pickVoice() : null;
   return v ? { name: v.name, lang: v.lang, local: Boolean(v.localService) } : null;
@@ -171,7 +171,7 @@ export function speakWithBrowser(text: string, rate = 1): PlaybackHandle {
 }
 
 /**
- * Local addition: play a WAV that is still being made (Alan's cloned voice is
+ * Local addition: play a WAV that is still being made (Buddy's cloned voice is
  * streamed sentence by sentence). An <audio> element waits for several seconds
  * of an open-ended stream before it starts (measured: first audio at the
  * client after 2.3 s, sound after 8.9 s), so the PCM is read as it arrives and

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Status } from './types';
 
 const KEY = 'alan.practice.v1';
-const EVENT = 'alan-practice-changed';
+const EVENT = 'buddy-practice-changed';
 
 export interface QuestionRecord {
   status: Status;

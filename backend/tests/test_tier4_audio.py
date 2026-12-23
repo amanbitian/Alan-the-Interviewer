@@ -19,8 +19,8 @@ from typing import Any, Callable, Optional
 import httpx
 import pytest
 
-from alan.services.alan.brain.tier4 import audio_pipeline
-from alan.services.alan.brain.tier4.audio_pipeline import (
+from buddy.services.buddy.brain.tier4 import audio_pipeline
+from buddy.services.buddy.brain.tier4.audio_pipeline import (
     RD_MAX_AUDIO_BYTES,
     RD_POLL_INTERVAL_MS,
     RD_POLL_TIMEOUT_MS,
@@ -33,7 +33,7 @@ from alan.services.alan.brain.tier4.audio_pipeline import (
     merge_clips,
     run_audio_pipeline,
 )
-from alan.services.alan.brain.tier4.reality_defender_client import (
+from buddy.services.buddy.brain.tier4.reality_defender_client import (
     RD_TERMINAL_STATUSES,
     REALITY_DEFENDER_DEFAULT_BASE_URL,
     RealityDefenderClient,
@@ -103,13 +103,13 @@ def test_client_presign_upload_and_detail_success():
     rd = FakeRealityDefender([detail("AUTHENTIC", 12.5)])
     client = rd.client()
 
-    presign = client.presign("alan-s1.m4a")
+    presign = client.presign("buddy-s1.m4a")
     assert presign == {"signedUrl": SIGNED_URL, "requestId": REQUEST_ID}
     request = rd.requests[0]
     assert str(request.url) == f"{BASE_URL}/api/files/aws-presigned"
     assert request.headers["x-api-key"] == "rd-key"
     assert request.headers["content-type"] == "application/json"
-    assert json.loads(request.content) == {"fileName": "alan-s1.m4a"}
+    assert json.loads(request.content) == {"fileName": "buddy-s1.m4a"}
 
     client.upload(presign["signedUrl"], b"\x00\x01audio-bytes")
     put = rd.requests[1]
@@ -311,7 +311,7 @@ class Clock:
 @pytest.fixture
 def media_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A local media directory (`properties.media_dir`) with three recorded answers."""
-    from alan.services.alan.media_service import MediaService
+    from buddy.services.buddy.media_service import MediaService
 
     root = (tmp_path / "media").resolve()
     (root / "s1" / "utterances").mkdir(parents=True)
@@ -344,10 +344,10 @@ def ffmpeg(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
 def session_media(clips: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
     if clips is None:
         clips = [
-            {"sequenceNum": 2, "audioUrl": "/api/alan/media/s1/utterances/turn1.webm", "audioFormat": "webm"},
-            {"sequenceNum": 4, "audioUrl": "/api/alan/media/s1/utterances/turn2.webm", "audioFormat": "webm"},
+            {"sequenceNum": 2, "audioUrl": "/api/buddy/media/s1/utterances/turn1.webm", "audioFormat": "webm"},
+            {"sequenceNum": 4, "audioUrl": "/api/buddy/media/s1/utterances/turn2.webm", "audioFormat": "webm"},
             {"sequenceNum": 6, "audioUrl": None, "audioFormat": None},  # signing failed upstream: skipped
-            {"sequenceNum": 8, "audioUrl": "/api/alan/media/s1/utterances/turn3.webm", "audioFormat": None},
+            {"sequenceNum": 8, "audioUrl": "/api/buddy/media/s1/utterances/turn3.webm", "audioFormat": None},
         ]
     return {
         "sessionId": "s1",
@@ -435,14 +435,14 @@ def test_pipeline_no_clips(media, clock):
 def test_pipeline_no_clip_could_be_downloaded(media_root, clock, caplog):
     media = session_media(
         [
-            {"sequenceNum": 1, "audioUrl": "/api/alan/media/s1/utterances/missing.webm", "audioFormat": "webm"},
-            {"sequenceNum": 2, "audioUrl": "/api/alan/media/../../etc/passwd", "audioFormat": "webm"},
+            {"sequenceNum": 1, "audioUrl": "/api/buddy/media/s1/utterances/missing.webm", "audioFormat": "webm"},
+            {"sequenceNum": 2, "audioUrl": "/api/buddy/media/../../etc/passwd", "audioFormat": "webm"},
             {"sequenceNum": 3, "audioUrl": "/etc/hosts", "audioFormat": "webm"},  # outside the media root
         ]
     )
     (media_root / "s1" / "utterances" / "empty.webm").write_bytes(b"")
     media["alanInterview"]["candidateAudio"].append(
-        {"sequenceNum": 4, "audioUrl": "/api/alan/media/s1/utterances/empty.webm", "audioFormat": "webm"}
+        {"sequenceNum": 4, "audioUrl": "/api/buddy/media/s1/utterances/empty.webm", "audioFormat": "webm"}
     )
     with caplog.at_level(logging.WARNING, logger="test.tier4.audio"):
         result = run_audio_pipeline(context(None, media))
@@ -515,7 +515,7 @@ def test_pipeline_real_voice_end_to_end(media_root, clock, ffmpeg):
         "latencyMs": 2 * RD_POLL_INTERVAL_MS,
     }
     assert clock.sleeps == [RD_POLL_INTERVAL_MS, RD_POLL_INTERVAL_MS]
-    assert json.loads(rd.requests[0].content) == {"fileName": "alan-s1.m4a"}
+    assert json.loads(rd.requests[0].content) == {"fileName": "buddy-s1.m4a"}
     assert rd.uploaded == b"merged-audio"
 
     # ffmpeg: one decode per clip to 16 kHz mono WAV, then one concat → AAC/m4a.
@@ -684,7 +684,7 @@ def test_pipeline_survives_some_clips_failing(media_root, clock, monkeypatch):
     monkeypatch.setattr(audio_pipeline, "_run_ffmpeg", flaky)
     media = session_media()
     media["alanInterview"]["candidateAudio"].append(
-        {"sequenceNum": 10, "audioUrl": "/api/alan/media/s1/utterances/gone.webm", "audioFormat": "webm"}
+        {"sequenceNum": 10, "audioUrl": "/api/buddy/media/s1/utterances/gone.webm", "audioFormat": "webm"}
     )
     result = run_audio_pipeline(context(FakeRealityDefender([detail("REAL", 2)]), media, clock))
     assert (result["finalVerdict"], result["clipsTotal"], result["clipsMerged"]) == ("REAL", 4, 3)
@@ -740,18 +740,18 @@ def test_merge_clips_quotes_the_concat_list_and_reports_failures(tmp_path):
 def test_local_clip_urls_resolve_inside_the_media_root_only(media_root):
     resolve: Callable[[str], Optional[Path]] = audio_pipeline._local_clip_path
     expected = media_root / "s1" / "utterances" / "turn1.webm"
-    assert resolve("/api/alan/media/s1/utterances/turn1.webm") == expected
-    assert resolve("/api/alan/media/s1/utterances/turn1.webm?v=2#t=1") == expected
-    assert resolve("/api/alan/media/s1/utterances/turn%31.webm") == expected
+    assert resolve("/api/buddy/media/s1/utterances/turn1.webm") == expected
+    assert resolve("/api/buddy/media/s1/utterances/turn1.webm?v=2#t=1") == expected
+    assert resolve("/api/buddy/media/s1/utterances/turn%31.webm") == expected
     assert resolve(str(expected)) == expected  # a filesystem path under the media root
     assert resolve("s1/utterances/turn1.webm") == expected  # an object key
     assert resolve(expected.as_uri()) == expected
     assert resolve("https://storage.example.test/signed/clip.webm") is None  # fetched over HTTP
-    assert resolve("HTTP://localhost:8000/api/alan/media/s1/x.webm") is None
-    for outside in ("/api/alan/media/../secret.webm", "/etc/hosts", "../secret.webm", str(media_root.parent / "x")):
+    assert resolve("HTTP://localhost:8000/api/buddy/media/s1/x.webm") is None
+    for outside in ("/api/buddy/media/../secret.webm", "/etc/hosts", "../secret.webm", str(media_root.parent / "x")):
         with pytest.raises(ValueError):
             resolve(outside)
-    assert audio_pipeline._fetch_clip("/api/alan/media/s1/utterances/turn2.webm") == b"clip-2"
+    assert audio_pipeline._fetch_clip("/api/buddy/media/s1/utterances/turn2.webm") == b"clip-2"
 
 
 # ─── parity with the ORIGINAL TypeScript (skipped without the Node harness) ───

@@ -1,0 +1,59 @@
+### Generate a Number Series
+IDEA A recursive query has two parts: a start, and a step that builds the next row from the last one. It stops when the step finds nothing.
+- The numbers :: Start with 1, add 1, stop at 20. :: =numbers
+- With squares :: Use the list like any table. :: =
+DIAG flow | 1 > 2 > 3 > ... > 20 > stop | | Each step reads the row before it and adds 1
+WATCH `WHERE n < 20` checks the old n. The last row made is 20.
+WATCH Without a stop rule the query never ends.
+
+### Big Spenders and Their Orders
+IDEA Joining items repeats the order: one order with 3 items becomes 3 rows. Bring it back to one row per order first, then count.
+- The trap :: After the join, the same order id comes several times. :: SELECT o.id, o.customer_id, oi.product_id FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'completed' ORDER BY o.id
+- One row per order :: Add up the items of each order. :: =order_totals
+- Per customer :: Now `COUNT(*)` really counts orders. :: =
+DIAG ntree | order_5(item_1*,item_2*,item_3*) | | Joined with its items, one order becomes three rows
+WATCH `COUNT(DISTINCT o.id)` also fixes the count. One row per order is easier to check.
+
+### Levels of the Org Chart
+IDEA Start with the CEO. Then add everyone whose manager is already in the list, one level deeper, and repeat.
+- The start :: The CEO is level 1. :: SELECT id, name, 1 AS level FROM employees WHERE id = 1
+- The whole tree :: Each round adds the people who report to the last round. :: =tree
+- Sorted :: By level, then name. :: =
+DIAG ntree | CEO:_1*(Yara:_2(Ana:_3,Ben:_3),Diya:_2(Cy:_3)) | | Each round goes one level down
+WATCH The step joins on `e.manager_id = t.id`: the new person's manager is already in the tree.
+
+### Everyone Under a Manager
+IDEA The same walk down the tree, but start with the direct reports instead of the manager, so the manager is not in the result.
+- Direct reports :: Everyone whose manager is employee 2. :: SELECT id, name FROM employees WHERE manager_id = 2
+- And their reports :: Keep adding the people below. :: =
+WATCH Starting with `WHERE id = 2` would include the manager.
+
+### Orders per Day, Including Quiet Days
+IDEA Days without orders are not in the orders table. Make a list of all 31 days, then attach the orders.
+- Days with orders only :: Quiet days are missing here. :: SELECT order_date, COUNT(*) AS orders FROM orders WHERE order_date >= '2025-01-01' AND order_date < '2025-02-01' GROUP BY order_date
+- All 31 days :: Start at January 1 and add one day at a time. :: =calendar
+- Calendar with orders :: `LEFT JOIN` keeps every day. `COUNT(o.id)` gives 0 for a quiet day. :: =
+WATCH `COUNT(*)` would show 1 for a quiet day. Count `o.id`.
+
+### Reporting Line as Text
+IDEA Walk down the org chart and carry a text with you. At each step, add " > " and the next name.
+- The start :: The CEO's path is just the name. :: SELECT id, name AS path FROM employees WHERE id = 1
+- The paths :: Each person's path is their manager's path plus their own name. :: =
+DIAG flow | Victor > Victor + Yara > Victor + Yara + Ana | | The path grows by one name per level
+WATCH Some databases need the first path cast to a longer text type, or it is cut off.
+
+### Cost of Each Manager's Whole Team
+IDEA Walk down from every manager at the same time, and remember in each row which boss you started from.
+- Boss and direct report :: One row per employee who has a manager. :: SELECT manager_id AS boss_id, id, salary FROM employees WHERE manager_id IS NOT NULL
+- Boss and everyone below :: `boss_id` stays the same while the walk goes deeper. :: =below
+- Per boss :: Count the people and add up their salaries. :: =
+DIAG ntree | CEO*(Yara*(Ana,Ben),Diya) | | Ana counts for Yara and for the CEO, so she appears twice
+WATCH Each person appears once for every boss above them. That is intended here.
+
+### People You May Know
+IDEA First find the people user 1 follows. Then see whom those people follow, and remove user 1 and everyone user 1 already follows.
+- People user 1 follows :: Give this list a name, because you need it twice. :: =mine
+- Whom they follow :: The candidates, before cleaning. :: SELECT follower_id, followee_id FROM follows WHERE follower_id IN (SELECT followee_id FROM follows WHERE follower_id = 1)
+- Cleaned and counted :: Remove user 1 and the people already followed. Count how many friends follow each candidate. :: =
+DIAG graph | 1>2 1>3 2>4 3>4 2>3 | pos=1:0:0.5,2:1.2:0,3:1.2:1,4:2.4:0.5; hi=4 | 2 and 3 both follow 4, so 4 is suggested with count 2. 3 is already followed
+WATCH `NOT IN` is safe here because `followee_id` is never NULL. If it could be, use `NOT EXISTS`.

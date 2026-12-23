@@ -419,7 +419,7 @@ def rtier4(rng: random.Random) -> dict:
     }
     audio = rng.choice(
         [
-            {"pipeline": "audio", "status": "disabled", "finalVerdict": "NOT_CHECKED", "reason": "Reality Defender API key not configured (ALAN_REALITY_DEFENDER_API_KEY).", "latencyMs": 0},
+            {"pipeline": "audio", "status": "disabled", "finalVerdict": "NOT_CHECKED", "reason": "Reality Defender API key not configured (BUDDY_REALITY_DEFENDER_API_KEY).", "latencyMs": 0},
             {"pipeline": "audio", "status": "ok", "finalVerdict": rng.choice(["REAL", "AI_VOICE", "VOICE_SUSPICIOUS"]), "requestId": "rd-1", "rdStatus": "FAKE", "rdScore": rng.choice([12, 50, 91.5]), "rdModels": [], "clipsTotal": 4, "clipsMerged": 4, "latencyMs": 9000},
             {"pipeline": "audio", "status": "error", "finalVerdict": "INSUFFICIENT_DATA", "error": "ffmpeg_missing", "latencyMs": 3},
         ]

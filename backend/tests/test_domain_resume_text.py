@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from alan.services.alan.brain.domain_candidate_context import (  # noqa: E402
+from buddy.services.buddy.brain.domain_candidate_context import (  # noqa: E402
     RESUME_TEXT_CONTEXT_MAX_CHARS,
     domain_candidate_context,
     local_domain_candidate_context,
@@ -133,12 +133,12 @@ class TestResumeTextContext:
 SCRIPT = textwrap.dedent(
     r'''
     import json, time
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
     from scripts.seed import DEMO_DOMAIN_CHALLENGE_NAME, seed
     seed()
-    from alan.services.alan.brain import brain_llm_client as blc
-    from alan.services.alan.brain.domain_interview import DOMAIN_STAGE_IDS
+    from buddy.services.buddy.brain import brain_llm_client as blc
+    from buddy.services.buddy.brain.domain_interview import DOMAIN_STAGE_IDS
 
     RESUME = """Rahul Verma
     rahul.verma@example.com | +91 98765 43210
@@ -173,8 +173,8 @@ SCRIPT = textwrap.dedent(
     blc.BrainLlmClient.warm_up_sequence = lambda self, prompts: sequences.append([(c, len(s), m) for c, s, m in prompts])
 
     from fastapi.testclient import TestClient
-    from alan.main import app
-    from alan.models.alan import AlanInterviewSession
+    from buddy.main import app
+    from buddy.models.buddy import BuddyInterviewSession
 
     with TestClient(app) as client:
         r = client.post("/api/local/candidates", json={"fullName": "Rahul Verma", "email": "rahul@example.com", "country": "India"})
@@ -187,13 +187,13 @@ SCRIPT = textwrap.dedent(
         challenges = {c["challengeName"]: c["challengeId"] for c in client.get("/api/local/challenges", headers=headers).json()["data"]}
         r = client.post("/api/local/assignments", json={"userId": uid, "challengeId": challenges[DEMO_DOMAIN_CHALLENGE_NAME]}, headers=headers)
         assert r.status_code == 200, r.text
-        r = client.post("/api/alan/sessions", json={"trackChallengeId": r.json()["data"]["trackChallengeId"], "consentSigned": True}, headers=headers)
+        r = client.post("/api/buddy/sessions", json={"trackChallengeId": r.json()["data"]["trackChallengeId"], "consentSigned": True}, headers=headers)
         assert r.status_code == 200, r.text
         sid = r.json()["data"]["sessionId"]
         deadline, status = time.time() + 60, None
         while time.time() < deadline and status not in ("ready", "failed"):
             with db_session() as s:
-                status = s.get(AlanInterviewSession, sid).plan_generation_status
+                status = s.get(BuddyInterviewSession, sid).plan_generation_status
             time.sleep(0.1)
         assert status == "ready", status
 
@@ -219,11 +219,11 @@ SCRIPT = textwrap.dedent(
 
 def test_an_uploaded_resume_file_reaches_the_domain_planner(tmp_path):
     env = dict(os.environ)
-    env["ALAN_DATABASE_URL"] = f"sqlite:///{tmp_path / 'resume.db'}"
-    env["ALAN_DATA_DIR"] = str(tmp_path)
-    env["ALAN_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
-    env["ALAN_AUTH_DISABLED"] = "true"
-    env["ALAN_DISABLE_SWEEPER"] = "true"
-    env["ALAN_LLM_WARM_UP"] = "true"
+    env["BUDDY_DATABASE_URL"] = f"sqlite:///{tmp_path / 'resume.db'}"
+    env["BUDDY_DATA_DIR"] = str(tmp_path)
+    env["BUDDY_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
+    env["BUDDY_AUTH_DISABLED"] = "true"
+    env["BUDDY_DISABLE_SWEEPER"] = "true"
+    env["BUDDY_LLM_WARM_UP"] = "true"
     proc = subprocess.run([sys.executable, "-c", SCRIPT], cwd=str(BACKEND), env=env, capture_output=True, text=True, timeout=180)
     assert "RESUME_TEXT_E2E_OK" in proc.stdout, proc.stdout[-3000:] + proc.stderr[-6000:]

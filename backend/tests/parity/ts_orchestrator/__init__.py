@@ -43,7 +43,7 @@ const fn = eval('(' + process.argv[2] + ')');
 
 def _bundle() -> Path:
     stamp = [(HERE / "driver.ts").stat().st_mtime_ns, (HERE / "build.mjs").stat().st_mtime_ns]
-    stamp.append(max(p.stat().st_mtime_ns for p in (VE_ROOT / "server" / "services" / "alan" / "brain").rglob("*.ts")))
+    stamp.append(max(p.stat().st_mtime_ns for p in (VE_ROOT / "server" / "services" / "buddy" / "brain").rglob("*.ts")))
     digest = hashlib.sha1(str(stamp).encode()).hexdigest()[:12]
     CACHE.mkdir(exist_ok=True)
     out = CACHE / f"brain-driver-{digest}.cjs"

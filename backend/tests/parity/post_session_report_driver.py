@@ -1,7 +1,7 @@
 """Python side of the post-session evidence/report parity runs.
 
 Run as a subprocess (`python -m tests.parity.post_session_report_driver`) with
-`ALAN_DATABASE_URL` pointing at a throwaway SQLite file. Reads a JSON list of
+`BUDDY_DATABASE_URL` pointing at a throwaway SQLite file. Reads a JSON list of
 specs on stdin — the SAME specs `tools/ts_parity/shims/postSessionReportShim.ts`
 receives (camelCase TS-entity rows per table, canned LLM texts) — seeds the
 rows, runs the ported service with a fake BrainLlmClient / PromptStore and
@@ -21,37 +21,37 @@ from typing import Any
 
 from sqlalchemy import text
 
-from alan.container import Container
-from alan.db import db_session, init_db
-from alan.models.alan import (
-    AlanClaim,
-    AlanContradiction,
-    AlanEvidence,
-    AlanFinalReport,
-    AlanInterviewSession,
-    AlanInterviewSummary,
-    AlanInterviewTurn,
-    AlanProfileSnapshot,
-    AlanRiskFlag,
-    AlanTimelineIssue,
-    AlanTimelineNode,
-    AlanTrackScore,
+from buddy.container import Container
+from buddy.db import db_session, init_db
+from buddy.models.buddy import (
+    BuddyClaim,
+    BuddyContradiction,
+    BuddyEvidence,
+    BuddyFinalReport,
+    BuddyInterviewSession,
+    BuddyInterviewSummary,
+    BuddyInterviewTurn,
+    BuddyProfileSnapshot,
+    BuddyRiskFlag,
+    BuddyTimelineIssue,
+    BuddyTimelineNode,
+    BuddyTrackScore,
 )
-from alan.services.alan.brain.brain_llm_client import BrainLlmClient
-from alan.services.alan.brain.prompt_store import PromptStore
+from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
+from buddy.services.buddy.brain.prompt_store import PromptStore
 
 TABLE_MODELS = {
-    "sessions": AlanInterviewSession,
-    "turns": AlanInterviewTurn,
-    "claims": AlanClaim,
-    "evidence": AlanEvidence,
-    "contradictions": AlanContradiction,
-    "riskFlags": AlanRiskFlag,
-    "timelineNodes": AlanTimelineNode,
-    "timelineIssues": AlanTimelineIssue,
-    "trackScores": AlanTrackScore,
-    "finalReports": AlanFinalReport,
-    "summaries": AlanInterviewSummary,
+    "sessions": BuddyInterviewSession,
+    "turns": BuddyInterviewTurn,
+    "claims": BuddyClaim,
+    "evidence": BuddyEvidence,
+    "contradictions": BuddyContradiction,
+    "riskFlags": BuddyRiskFlag,
+    "timelineNodes": BuddyTimelineNode,
+    "timelineIssues": BuddyTimelineIssue,
+    "trackScores": BuddyTrackScore,
+    "finalReports": BuddyFinalReport,
+    "summaries": BuddyInterviewSummary,
 }
 DATE_KEYS = {"startedAt", "completedAt", "endedAt", "createdAt"}
 DECIMAL_KEYS = {"confidence"}  # MySQL decimal columns TypeORM hands back as strings
@@ -102,14 +102,14 @@ class FakePromptStore:
 def seed(spec: dict) -> None:
     with db_session() as db:
         for row in spec["tables"].get("sessions", []):
-            snap = AlanProfileSnapshot(user_id=row.get("userId", 1), source_types=[], raw_profile={}, checksum=str(uuid.uuid4()))
+            snap = BuddyProfileSnapshot(user_id=row.get("userId", 1), source_types=[], raw_profile={}, checksum=str(uuid.uuid4()))
             db.add(snap)
             db.flush()
             vals = {snake(k): (parse_iso(v) if k in DATE_KEYS and isinstance(v, str) else v) for k, v in row.items()}
             vals.setdefault("user_id", 1)
             vals.setdefault("submit_id", 1)
             vals.setdefault("track_challenge_id", 1)
-            db.add(AlanInterviewSession(profile_snapshot_id=snap.id, **vals))
+            db.add(BuddyInterviewSession(profile_snapshot_id=snap.id, **vals))
         db.flush()
         for table, model in TABLE_MODELS.items():
             if table == "sessions":
@@ -148,11 +148,11 @@ def dump(session_ids: set[str]) -> dict[str, list[dict]]:
 
 
 def run(spec: dict) -> dict:
-    from alan.services.alan.contradiction_service import ContradictionService
-    from alan.services.alan.evidence_extraction_service import EvidenceExtractionService
-    from alan.services.alan.interview_summary_service import InterviewSummaryService
-    from alan.services.alan.report_assembler_service import ReportAssemblerService
-    from alan.services.alan.routing_engine_service import RoutingEngineService
+    from buddy.services.buddy.contradiction_service import ContradictionService
+    from buddy.services.buddy.evidence_extraction_service import EvidenceExtractionService
+    from buddy.services.buddy.interview_summary_service import InterviewSummaryService
+    from buddy.services.buddy.report_assembler_service import ReportAssemblerService
+    from buddy.services.buddy.routing_engine_service import RoutingEngineService
 
     brain_calls: list = []
     prompt_calls: list = []

@@ -4,16 +4,16 @@
  *   interviewer turn → speak it (ttsAudioUrl or speechSynthesis)
  *     → listen (MediaRecorder + SpeechRecognition + silence detection)
  *     → POST utterance {audio, mimeType, clientTranscript, timing…}
- *     → "Alan is thinking…" → next turn | null (complete)
+ *     → "Buddy is thinking…" → next turn | null (complete)
  *
- * Answer continuation (AnswerContinuation.ts): while Alan is thinking the
+ * Answer continuation (AnswerContinuation.ts): while Buddy is thinking the
  * browser keeps listening; if the candidate resumes, the in-flight response's
  * next question is NOT played — the continuation is submitted with
  * `supersedesAnswerToTurnId` = the question being answered and the server
  * rolls the half-answer back. The candidate can also trigger this manually
  * ("I wasn't finished") until they submit an answer to the new question.
  *
- * Alan Tech (technical_interview sessions, detected from /tech/state):
+ * Buddy Tech (technical_interview sessions, detected from /tech/state):
  *   - the shared editor and problem panel replace the orb layout;
  *   - a `silent` reply means "nothing to say" — keep listening, don't speak;
  *   - in quiet phases (coding / testing) there is no no-speech timeout, and a
@@ -32,7 +32,7 @@ import {
   UndoOutlined,
 } from '@ant-design/icons';
 import { api, ApiError, errorMessage } from '@/api/client';
-import type { AlanTurn, SubmitAlanUtteranceResponse } from '@/api/types';
+import type { BuddyTurn, SubmitBuddyUtteranceResponse } from '@/api/types';
 import {
   AnswerCapture,
   type CaptureResult,
@@ -51,7 +51,7 @@ const { Text, Title } = Typography;
 type Phase = 'loading' | 'speaking' | 'listening' | 'thinking' | 'error' | 'done';
 
 const NO_SPEECH_TIMEOUT_MS = 90_000;
-// After the candidate asked for a moment ("give me a second") Alan waits: the silence check-in is
+// After the candidate asked for a moment ("give me a second") Buddy waits: the silence check-in is
 // spaced out, and a silent stretch never ends the interview (see the hold branch in submitPayload).
 const WAIT_NO_SPEECH_TIMEOUT_MS = 300_000;
 // When the evaluator is unavailable the server stores nothing for that answer, so the same answer
@@ -61,13 +61,13 @@ const UNAVAILABLE_RETRY_DELAYS_MS = [5_000, 30_000];
 /** Shortest voice that counts as the candidate continuing their answer. */
 const CONTINUATION_MIN_SPEECH_MS = 600;
 const TECH_TICK_MS = 5_000;
-// Alan Tech: a reply slower than this gets a short neutral filler first.
+// Buddy Tech: a reply slower than this gets a short neutral filler first.
 const FILLER_AFTER_MS = 900;
 // General and domain tracks: their replies always need a model call, so only a
 // noticeably slow one gets the filler.
 const CONVERSATION_FILLER_AFTER_MS = 1800;
 const FILLERS = ['Okay.', 'Mm-hm.', 'Right.'];
-// Said before Alan has judged the answer, so never anything that sounds like
+// Said before Buddy has judged the answer, so never anything that sounds like
 // agreement ("Right."): only a neutral backchannel.
 const INSTANT_FILLERS = ['Mm-hm.', 'Okay.'];
 
@@ -86,7 +86,7 @@ function isSessionNotInProgress(e: unknown): boolean {
 
 interface PendingSubmit {
   result: CaptureResult;
-  answeredTurn: AlanTurn;
+  answeredTurn: BuddyTurn;
   tts: { startedAt?: Date; endedAt?: Date };
   supersedes?: string;
   /** How many times this answer has been re-sent after an "interviewer unavailable" reply. */
@@ -100,9 +100,9 @@ interface PendingSubmit {
 
 export const InterviewRoom: React.FC<{
   sessionId: string;
-  firstTurn: AlanTurn | null;
+  firstTurn: BuddyTurn | null;
   /** The conversation before `firstTurn`, when coming back to a session. */
-  earlierTurns?: { role: 'alan' | 'you'; text: string }[];
+  earlierTurns?: { role: 'buddy' | 'you'; text: string }[];
   cameraStream: MediaStream;
   videoRef: React.RefObject<HTMLVideoElement>;
   durationSec?: number;
@@ -130,13 +130,13 @@ export const InterviewRoom: React.FC<{
   onEnded,
 }) => {
   const [phase, setPhase] = useState<Phase>('loading');
-  const [turn, setTurn] = useState<AlanTurn | null>(null);
+  const [turn, setTurn] = useState<BuddyTurn | null>(null);
   const [finalText, setFinalText] = useState('');
   const [interim, setInterim] = useState('');
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [continuingNote, setContinuingNote] = useState<string | null>(null);
-  const [history, setHistory] = useState<{ role: 'alan' | 'you'; text: string }[]>(() => earlierTurns ?? []);
+  const [history, setHistory] = useState<{ role: 'buddy' | 'you'; text: string }[]>(() => earlierTurns ?? []);
   const [startedAt] = useState(() => Date.now() - elapsedSec * 1000);
   const [now, setNow] = useState(Date.now());
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
@@ -154,10 +154,10 @@ export const InterviewRoom: React.FC<{
   const fillerPlayback = useRef<PlaybackHandle | null>(null);
   const capture = useRef<AnswerCapture | null>(null);
   const contCapture = useRef<AnswerCapture | null>(null);
-  const currentTurn = useRef<AlanTurn | null>(null);
+  const currentTurn = useRef<BuddyTurn | null>(null);
   const ttsTimes = useRef<{ startedAt?: Date; endedAt?: Date }>({});
-  const lastAnswered = useRef<{ turn: AlanTurn; tts: { startedAt?: Date; endedAt?: Date } } | null>(null);
-  const supersedeTarget = useRef<{ turn: AlanTurn; tts: { startedAt?: Date; endedAt?: Date } } | null>(null);
+  const lastAnswered = useRef<{ turn: BuddyTurn; tts: { startedAt?: Date; endedAt?: Date } } | null>(null);
+  const supersedeTarget = useRef<{ turn: BuddyTurn; tts: { startedAt?: Date; endedAt?: Date } } | null>(null);
   const submitting = useRef(false);
   const retryPayload = useRef<PendingSubmit | null>(null);
   const unmounted = useRef(false);
@@ -237,7 +237,7 @@ export const InterviewRoom: React.FC<{
         capture.current = null;
         retryPayload.current = payload;
         setError(
-          'Alan could not reply just now. Your answer has been kept. Wait a moment, then press Retry.'
+          'Buddy could not reply just now. Your answer has been kept. Wait a moment, then press Retry.'
         );
         setPhase('error');
         return;
@@ -266,7 +266,7 @@ export const InterviewRoom: React.FC<{
   }, [sessionId]);
 
   const startListening = useCallback(
-    (supersedes?: { turn: AlanTurn; tts: { startedAt?: Date; endedAt?: Date } }) => {
+    (supersedes?: { turn: BuddyTurn; tts: { startedAt?: Date; endedAt?: Date } }) => {
       if (unmounted.current) return;
       // Coding / testing: silence is thinking, not a missing answer.
       const quiet = Boolean(techRef.current?.current.quiet);
@@ -313,11 +313,11 @@ export const InterviewRoom: React.FC<{
   );
 
   const presentTurn = useCallback(
-    async (t: AlanTurn) => {
+    async (t: BuddyTurn) => {
       if (unmounted.current) return;
       currentTurn.current = t;
       setTurn(t);
-      if (t.contentText) setHistory((h) => [...h, { role: 'alan', text: t.contentText as string }]);
+      if (t.contentText) setHistory((h) => [...h, { role: 'buddy', text: t.contentText as string }]);
       setPhase('speaking');
       ttsTimes.current = {};
       const techRefresh = t.awaiting === 'interview_complete' ? undefined : refreshTech();
@@ -359,7 +359,7 @@ export const InterviewRoom: React.FC<{
   );
 
   const send = useCallback(
-    async (p: PendingSubmit): Promise<SubmitAlanUtteranceResponse> => {
+    async (p: PendingSubmit): Promise<SubmitBuddyUtteranceResponse> => {
       const { result, tts, supersedes } = p;
       // The question this answers, so a resubmit (reload, retry, double send)
       // gets the current question back instead of advancing twice. A
@@ -407,7 +407,7 @@ export const InterviewRoom: React.FC<{
         setHistory((h) => [...h, { role: 'you', text: (p.supersedes ? '… ' : '') + p.result.transcript }]);
       }
 
-      // Keep listening while Alan thinks (answer continuation).
+      // Keep listening while Buddy thinks (answer continuation).
       let resumed = false;
       resumedRef.current = false;
       let contDone: (() => void) | null = null;
@@ -444,9 +444,9 @@ export const InterviewRoom: React.FC<{
       };
       if (continuationEnabled.current && !p.typed && !p.finishAfterSubmit) startCont();
 
-      // Alan Tech: if the reply is slow (a model turn), say a short neutral
+      // Buddy Tech: if the reply is slow (a model turn), say a short neutral
       // filler so the candidate isn't left in silence. The "wasn't finished"
-      // listener is paused while it plays so Alan's own voice can't be
+      // listener is paused while it plays so Buddy's own voice can't be
       // mistaken for the candidate resuming; it restarts right after.
       let settled = false;
       let fillerTimer: number | null = null;
@@ -460,9 +460,9 @@ export const InterviewRoom: React.FC<{
       const fillerOn = techRef.current ? Boolean(techRef.current.fillerAck) : thinkingFiller.current.enabled;
       // Instant acknowledgement (local addition): when the answer clearly ended,
       // a neutral "Okay." plays at once instead of after a noticeably slow reply,
-      // and the server is told so Alan does not add a second acknowledgement.
+      // and the server is told so Buddy does not add a second acknowledgement.
       // Never after a trailing answer (the candidate may go on) or a timeout.
-      // Only when the browser can say it: the flag makes Alan drop its own one.
+      // Only when the browser can say it: the flag makes Buddy drop its own one.
       const instantAck = !techRef.current && fillerOn && thinkingFiller.current.instant && !p.supersedes
         && typeof window !== 'undefined' && Boolean(window.speechSynthesis)
         && (p.result.endKind === 'complete' || p.result.endKind === 'micOnly');
@@ -477,7 +477,7 @@ export const InterviewRoom: React.FC<{
           contCapture.current = null;
           const pool = p.instantAck ? INSTANT_FILLERS : FILLERS;
           const fillerText = pool[fillerIdx.current++ % pool.length];
-          // In Alan's recorded voice when one is active (falls back to the browser voice).
+          // In Buddy's recorded voice when one is active (falls back to the browser voice).
           const clip = !techRef.current ? thinkingFiller.current.clips?.[fillerText] : undefined;
           const filler = clip ? playTurn({ ttsAudioUrl: clip, contentText: fillerText }) : speakWithBrowser(fillerText);
           fillerPlayback.current = filler;
@@ -489,7 +489,7 @@ export const InterviewRoom: React.FC<{
         }, fillerAfterMs);
       }
 
-      let res: SubmitAlanUtteranceResponse;
+      let res: SubmitBuddyUtteranceResponse;
       let receivedAt = new Date();
       try {
         res = await send(p);
@@ -505,7 +505,7 @@ export const InterviewRoom: React.FC<{
           // A short outage (the model reloading, a tripped circuit breaker) should not end the
           // interview. Nothing was stored for this answer, so send it again after a pause.
           setPhase('thinking');
-          setContinuingNote('Alan is taking longer than usual. One moment, please.');
+          setContinuingNote('Buddy is taking longer than usual. One moment, please.');
           await new Promise((resolve) => window.setTimeout(resolve, UNAVAILABLE_RETRY_DELAYS_MS[attempt]));
           if (unmounted.current) return;
           setContinuingNote(null);
@@ -537,7 +537,7 @@ export const InterviewRoom: React.FC<{
         setContinuingNote(null);
         // offline_plan 1.13: a cough, a keyboard or a chair is not "kept
         // talking". Only real speech (words heard, or over ~0.6 s of voice)
-        // replaces Alan's finished reply; otherwise the reply is played.
+        // replaces Buddy's finished reply; otherwise the reply is played.
         const voicedFor = r2.speechStartedAt && r2.lastSpeechAt
           ? r2.lastSpeechAt.getTime() - r2.speechStartedAt.getTime() : 0;
         if (r2.transcript.trim() || voicedFor >= CONTINUATION_MIN_SPEECH_MS) {
@@ -563,7 +563,7 @@ export const InterviewRoom: React.FC<{
       }
       if (!res.nextTurn) {
         if (res.completeAvailable === false) {
-          // A hold, not the end: the candidate asked for a moment and this turn was silence. Alan has
+          // A hold, not the end: the candidate asked for a moment and this turn was silence. Buddy has
           // nothing new to say, so keep listening on the same turn until they speak.
           ttsTimes.current = {};
           startListening();
@@ -573,7 +573,7 @@ export const InterviewRoom: React.FC<{
         return;
       }
       if (res.nextTurn.silent) {
-        // Alan Tech: nothing to say while the candidate codes — keep listening
+        // Buddy Tech: nothing to say while the candidate codes — keep listening
         // on the same question.
         await refreshTech();
         startListening();
@@ -633,7 +633,7 @@ export const InterviewRoom: React.FC<{
     if (phase === 'listening' && !submitting.current) startListening();
   }, [phase, startListening]);
 
-  // Alan started speaking (a time limit, a re-ask): close the box; the answer was not sent.
+  // Buddy started speaking (a time limit, a re-ask): close the box; the answer was not sent.
   useEffect(() => {
     if (phase !== 'listening' && phase !== 'thinking') setTyping(false);
   }, [phase]);
@@ -737,7 +737,7 @@ export const InterviewRoom: React.FC<{
 
   /** A turn the server produced without an answer (policy tick / hint button). */
   const interjectTurn = useCallback(
-    (t: AlanTurn) => {
+    (t: BuddyTurn) => {
       if (submitting.current || unmounted.current) return;
       capture.current?.cancel();
       capture.current = null;
@@ -776,7 +776,7 @@ export const InterviewRoom: React.FC<{
     }
   }, [handleApiError, interjectTurn, sessionId]);
 
-  // Alan Tech code loop.
+  // Buddy Tech code loop.
   useEffect(() => {
     if (!tech || tech.done) return;
     // One tick in flight at a time: a slow reply must not let the next tick start
@@ -927,12 +927,12 @@ export const InterviewRoom: React.FC<{
   const statusTag =
     phase === 'speaking' ? (
       <Tag color="blue" icon={<SoundOutlined />}>
-        Alan is speaking
+        Buddy is speaking
       </Tag>
     ) : phase === 'listening' ? (
       <Tag color="green">Listening…</Tag>
     ) : phase === 'thinking' ? (
-      <Tag color="purple">Alan is thinking…</Tag>
+      <Tag color="purple">Buddy is thinking…</Tag>
     ) : phase === 'loading' ? (
       <Tag>Connecting…</Tag>
     ) : phase === 'error' ? (
@@ -945,9 +945,9 @@ export const InterviewRoom: React.FC<{
     <div style={{ maxWidth: 1280, margin: '0 auto', padding: 16 }}>
       <Space style={{ justifyContent: 'space-between', width: '100%', marginBottom: 12 }} wrap>
         <Space>
-          <div className="alan-brand-mark">A</div>
+          <div className="buddy-brand-mark">B</div>
           <Title level={5} style={{ margin: 0 }}>
-            {practice ? 'Mock Interview with Alan' : 'Interview with Alan'}
+            {practice ? 'Mock Interview with Buddy' : 'Interview with Buddy'}
           </Title>
           {practice && <Tag>{practice.topic}</Tag>}
           {statusTag}
@@ -1007,7 +1007,7 @@ export const InterviewRoom: React.FC<{
               {formatDuration(tech.current.minutesLeft * 60_000)} left in this section
             </Tag>
           )}
-          {tech.current.quiet && <Text type="secondary">Alan stays quiet while you code — just talk when you want to.</Text>}
+          {tech.current.quiet && <Text type="secondary">Buddy stays quiet while you code — just talk when you want to.</Text>}
         </Space>
       )}
       {techEditor && tech ? (
@@ -1017,12 +1017,12 @@ export const InterviewRoom: React.FC<{
               <Space direction="vertical" style={{ width: '100%' }}>
                 <Space>
                   <div
-                    className={`alan-orb small ${phase === 'speaking' ? 'speaking' : phase === 'thinking' ? 'thinking' : ''}`}
+                    className={`buddy-orb small ${phase === 'speaking' ? 'speaking' : phase === 'thinking' ? 'thinking' : ''}`}
                   />
-                  <Text strong>Alan</Text>
+                  <Text strong>Buddy</Text>
                 </Space>
-                <div className="alan-question" style={{ fontSize: 15 }}>
-                  {phase === 'loading' ? 'Connecting to Alan…' : turn?.contentText ?? ''}
+                <div className="buddy-question" style={{ fontSize: 15 }}>
+                  {phase === 'loading' ? 'Connecting to Buddy…' : turn?.contentText ?? ''}
                 </div>
                 {phase === 'error' && (
                   <Alert type="error" showIcon message="Something went wrong" description={error}
@@ -1049,7 +1049,7 @@ export const InterviewRoom: React.FC<{
                 {typedPanel}
                 <div style={{ minHeight: 24 }}>
                   <span>{finalText} </span>
-                  <span className="alan-transcript-interim">{interim}</span>
+                  <span className="buddy-transcript-interim">{interim}</span>
                 </div>
                 <Progress percent={Math.round(level * 100)} showInfo={false} size="small" strokeColor={level > 0.08 ? '#52c41a' : undefined} />
               </Space>
@@ -1058,7 +1058,7 @@ export const InterviewRoom: React.FC<{
               <TechProblemPanel state={tech} />
             </div>
             <Card size="small" title="You" style={{ marginTop: 16 }}>
-              <video ref={videoRef} autoPlay muted playsInline className="alan-video" />
+              <video ref={videoRef} autoPlay muted playsInline className="buddy-video" />
             </Card>
           </Col>
           <Col xs={24} lg={15}>
@@ -1077,7 +1077,7 @@ export const InterviewRoom: React.FC<{
               <div style={{ maxHeight: 220, overflow: 'auto' }}>
                 {history.map((m, i) => (
                   <div key={i} style={{ marginBottom: 6 }}>
-                    <Tag color={m.role === 'alan' ? 'blue' : 'green'}>{m.role === 'alan' ? 'Alan' : 'You'}</Tag>
+                    <Tag color={m.role === 'buddy' ? 'blue' : 'green'}>{m.role === 'buddy' ? 'Buddy' : 'You'}</Tag>
                     <Text>{m.text}</Text>
                   </div>
                 ))}
@@ -1096,15 +1096,15 @@ export const InterviewRoom: React.FC<{
           <Card style={{ minHeight: 360 }}>
             <Space direction="vertical" size="large" style={{ width: '100%' }}>
               <div
-                className={`alan-orb ${phase === 'speaking' ? 'speaking' : phase === 'thinking' ? 'thinking' : ''}`}
+                className={`buddy-orb ${phase === 'speaking' ? 'speaking' : phase === 'thinking' ? 'thinking' : ''}`}
               />
-              <div className="alan-question" style={{ textAlign: 'center', minHeight: 64 }}>
-                {phase === 'loading' ? 'Connecting to Alan…' : turn?.contentText ?? ''}
+              <div className="buddy-question" style={{ textAlign: 'center', minHeight: 64 }}>
+                {phase === 'loading' ? 'Connecting to Buddy…' : turn?.contentText ?? ''}
               </div>
-              {turn?.isWait && <Text type="secondary">Take your time — Alan is waiting for you.</Text>}
+              {turn?.isWait && <Text type="secondary">Take your time — Buddy is waiting for you.</Text>}
               {phase === 'thinking' && (
                 <Text type="secondary" style={{ textAlign: 'center', display: 'block' }}>
-                  Alan is thinking…
+                  Buddy is thinking…
                 </Text>
               )}
               {continuingNote && <Alert type="info" showIcon message={continuingNote} />}
@@ -1157,7 +1157,7 @@ export const InterviewRoom: React.FC<{
                   </Tooltip>
                 )}
                 {canContinuePrev && (phase === 'speaking' || phase === 'listening') && !supersedeTarget.current && (
-                  <Tooltip title="Resume your previous answer — Alan will discard this question and consider your full answer.">
+                  <Tooltip title="Resume your previous answer — Buddy will discard this question and consider your full answer.">
                     <Button icon={<UndoOutlined />} onClick={continuePrevious}>
                       I wasn&apos;t finished
                     </Button>
@@ -1172,7 +1172,7 @@ export const InterviewRoom: React.FC<{
               {phase === 'listening' || finalText || interim ? (
                 <>
                   <span>{finalText} </span>
-                  <span className="alan-transcript-interim">{interim}</span>
+                  <span className="buddy-transcript-interim">{interim}</span>
                   {!finalText && !interim && <Text type="secondary">Start speaking when you are ready…</Text>}
                 </>
               ) : (
@@ -1194,7 +1194,7 @@ export const InterviewRoom: React.FC<{
         <Col xs={24} lg={9}>
           {!practice && (
             <Card size="small" title="You">
-              <video ref={videoRef} autoPlay muted playsInline className="alan-video" />
+              <video ref={videoRef} autoPlay muted playsInline className="buddy-video" />
             </Card>
           )}
           <Card size="small" title="Conversation" style={{ marginTop: 16 }}>
@@ -1204,7 +1204,7 @@ export const InterviewRoom: React.FC<{
               ) : (
                 history.map((m, i) => (
                   <div key={i} style={{ marginBottom: 8 }}>
-                    <Tag color={m.role === 'alan' ? 'blue' : 'green'}>{m.role === 'alan' ? 'Alan' : 'You'}</Tag>
+                    <Tag color={m.role === 'buddy' ? 'blue' : 'green'}>{m.role === 'buddy' ? 'Buddy' : 'You'}</Tag>
                     <Text>{m.text}</Text>
                   </div>
                 ))
@@ -1234,7 +1234,7 @@ export const InterviewRoom: React.FC<{
         }}
       >
         {practice
-          ? 'Alan will save any answer in progress, then prepare your feedback.'
+          ? 'Buddy will save any answer in progress, then prepare your feedback.'
           : 'If you leave now the interview ends and cannot be resumed.'}
       </Modal>
     </div>

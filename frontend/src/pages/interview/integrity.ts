@@ -10,13 +10,13 @@
  *     check is sent as challengeType `tracker_unavailable` with an explicit
  *     not-detected result (never an empty one).
  *   - full-session webcam+mic recording, uploaded in chunks
- *     (POST /api/alan/sessions/{id}/recording, `append=true` after the first)
+ *     (POST /api/buddy/sessions/{id}/recording, `append=true` after the first)
  * All signals are best-effort and never interrupt the interview.
  */
 import { useEffect, useRef } from 'react';
 import { api } from '@/api/client';
 import type { ProctoringEventType } from '@/api/types';
-import type { SubmitAlanLivenessBody } from '@/api/types';
+import type { SubmitBuddyLivenessBody } from '@/api/types';
 import { captureFrame, deviceFingerprint, networkInfo, pickVideoMimeType } from '@/lib/media';
 import type { LivenessClientResult } from '@/lib/media';
 import {
@@ -55,7 +55,7 @@ async function buildLivenessBody(
   challengeType: LivenessChallengeType,
   video: HTMLVideoElement | null,
   frame: HTMLCanvasElement
-): Promise<SubmitAlanLivenessBody> {
+): Promise<SubmitBuddyLivenessBody> {
   let clientResult: LivenessClientResult | null = null;
   if (!faceTrackerUnavailable()) {
     if (challengeType === 'periodic_presence_check') clientResult = takeFaceWindow();
@@ -66,7 +66,7 @@ async function buildLivenessBody(
   }
   // multipleFaces / virtualBackground are B4 extensions the backend stores in
   // improved fidelity mode (production mode ignores them).
-  return { challengeType, clientResult: clientResult as SubmitAlanLivenessBody['clientResult'] };
+  return { challengeType, clientResult: clientResult as SubmitBuddyLivenessBody['clientResult'] };
 }
 
 export async function submitLivenessWithSnapshot(
@@ -107,7 +107,7 @@ async function probeNetwork(): Promise<{ ping: number | null; packetLoss: number
   for (let i = 0; i < N; i++) {
     const t0 = performance.now();
     try {
-      const r = await fetch(`/api/alan/_ping?t=${Date.now()}`, { cache: 'no-store' });
+      const r = await fetch(`/api/buddy/_ping?t=${Date.now()}`, { cache: 'no-store' });
       if (!r.ok && r.status >= 500) failed++;
       else samples.push(performance.now() - t0);
     } catch {

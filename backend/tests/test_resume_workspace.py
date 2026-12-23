@@ -8,10 +8,10 @@ import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
-from alan import db, queues
-from alan.models.alan.alan_local_job import AlanLocalJob
-from alan.models.resume import ResumeRun
-from alan.services.resume import assessment, documents, exports, semantic, workspace
+from buddy import db, queues
+from buddy.models.buddy.buddy_local_job import BuddyLocalJob
+from buddy.models.resume import ResumeRun
+from buddy.services.resume import assessment, documents, exports, semantic, workspace
 
 TEXT = """Alex Example
 alex@example.test | +1 (202) 555-0123
@@ -101,7 +101,7 @@ def test_rewrite_verification_revision_and_delete(store):
     assert not source.exists()
     with db.db_session() as session:
         assert session.get(ResumeRun, job["id"]) is None
-        assert session.scalar(select(AlanLocalJob).where(AlanLocalJob.subject_id == job["id"])) is None
+        assert session.scalar(select(BuddyLocalJob).where(BuddyLocalJob.subject_id == job["id"])) is None
 
 
 def test_rewrite_blocks_unsupported_claims():
@@ -182,8 +182,8 @@ def test_partial_report_after_a_model_outage_is_redone_not_reused(store, monkeyp
 
 
 def test_private_inference_rejects_remote_and_hosted_models(monkeypatch):
-    from alan.config import LlmConfig
-    from alan.services.alan.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
+    from buddy.config import LlmConfig
+    from buddy.services.buddy.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
 
     client = BrainLlmClient()
     cfg = replace(LlmConfig(), runtime="default", base_url="http://192.0.2.1/v1", default_model="qwen2.5:7b-instruct")
@@ -200,14 +200,14 @@ def test_private_model_uses_local_transport_and_excludes_content_from_logs(monke
     import httpx
     from types import SimpleNamespace
 
-    from alan.config import LlmConfig
-    from alan.services.alan.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
+    from buddy.config import LlmConfig
+    from buddy.services.buddy.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
 
     def model(request):
         sent = json.loads(request.content)
         assert str(request.url) == "http://127.0.0.1:18090/v1/test-background/scorer/chat/completions"
         assert request.headers["X-DGPU-Capture-Content"] == "false"
-        assert "X-Alan-Resume-Private" not in request.headers
+        assert "X-Buddy-Resume-Private" not in request.headers
         assert sent["model"] == "dgpu:test-background"
         assert sent["messages"][1]["content"] == "local private data"
         return httpx.Response(200, json={"choices": [{"message": {"content": '{"rows": []}'}}]})

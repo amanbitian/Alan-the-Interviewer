@@ -1,0 +1,70 @@
+SHORT A heap is a box that always hands you the smallest item first. Adding and removing are quick, even with a million items.
+LIKE An emergency room. People come in any order, but the most urgent one is always next. Nobody sorts the whole waiting room each time.
+== The basics
+A heap is a tree with one rule: every parent is smaller than its children. So the smallest item is always on top. The rest is only roughly in order.
+DIAG tree | 1,3,2,7,4,5 | hi=1 | Parents are smaller than children. 1 is on top
+Python stores that tree in a plain list. No tree objects are needed.
+DIAG array | 1,3,2,7,4,5 | hi=0; alt=1,2 | The children of box i are in boxes 2i + 1 and 2i + 2
+ROWS You want to | Python | Time
+| Add an item | heapq.heappush(h, x) | O(log n)
+| Take the smallest | heapq.heappop(h) | O(log n)
+| Look at the smallest | h[0] | O(1)
+| Turn a list into a heap | heapq.heapify(h) | O(n)
+| Get the largest first | Push -x, and turn the sign back | O(log n)
+WARN A heap is not a sorted list. Only `h[0]` is certain. Do not read the others in order.
+== Heap, sorted list or plain list?
+ROWS Way | Add one item | Take the smallest
+| Plain list | O(1) | O(n), search it all
+| Sorted list | O(n), move items | O(1)
+| Heap | O(log n) | O(log n)
+Use a heap when you add and take many times, one after the other.
+== Tool 1: the k largest items
+Keep a small heap with only k items. When it grows to k + 1, throw out the smallest. At the end the heap holds the k largest, and the top is the k-th largest.
+DIAG tree | 5,6,8 | hi=5 | The 3 largest of [3, 8, 5, 1, 6]. The top, 5, is the third largest
+CODE
+import heapq
+
+def kth_largest(nums, k):
+    heap = []
+    for x in nums:
+        heapq.heappush(heap, x)
+        if len(heap) > k:
+            heapq.heappop(heap)         # the smallest leaves
+    return heap[0]
+END
+TRACE >if len(heap) > k | Number=x | Heap after adding it=sorted(heap)
+RUN kth_largest([3, 8, 5, 1, 6], 3) == 5
+TIP It sounds odd: for the k largest you use a heap with the smallest on top. The top is the weakest of the winners, the one to throw out next.
+== Tool 2: merge sorted lists
+Put the first item of each list in a heap. Take the smallest, and add the next item from the same list. The heap never holds more than one item per list.
+DIAG graph | 1>4 1'>3 2>6 | pos=1:0:0,4:1:0,1':0:1,3:1:1,2:0:2,6:1:2; hi=1,1',2 | The heap holds the blue items: the front of each list
+CODE
+import heapq
+
+def merge_lists(lists):
+    heap = [(l[0], i, 0) for i, l in enumerate(lists) if l]
+    heapq.heapify(heap)
+    out = []
+    while heap:
+        value, i, j = heapq.heappop(heap)
+        out.append(value)
+        if j + 1 < len(lists[i]):
+            heapq.heappush(heap, (lists[i][j + 1], i, j + 1))
+    return out
+END
+TRACE >out.append(value) | Take=value | From list=i | Result=out
+RUN merge_lists([[1, 4], [1, 3], [2, 6]]) == [1, 1, 2, 3, 4, 6]
+== Tool 3: two heaps for the middle
+To know the median at any time, split the numbers into a small half and a large half. Keep the largest of the small half and the smallest of the large half on top. The middle is always at the tops.
+DIAG array | 2,3,5,8,9 | small_top=2; large_top=3; alt=0,1; hi=2 | Small half {2, 3, 5}, large half {8, 9}. The median is 5
+== Tool 4: always do the best one next
+Many planning questions repeat this: from everything available now, take the best. Then something new becomes available. A heap gives you the best one each time.
+DIAG flow | add what is available > take the best > new things appear > repeat | | The loop behind Task Scheduler and Meeting Rooms
+== Which tool do I pick?
+ROWS The question says | Try
+| "k largest", "k closest", "top k" | Small heap with k items
+| "Merge k sorted lists" | Heap with the front items
+| "Median of a stream" | Two heaps
+| "Always take the largest / cheapest next" | Heap in a loop
+| "Fewest rooms" | Heap of end times
+WARN When you push tuples with equal first values, Python compares the second ones. Add an index if those cannot be compared.

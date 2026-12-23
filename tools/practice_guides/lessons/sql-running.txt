@@ -1,0 +1,64 @@
+SHORT With an order inside the window, each row can look back, look ahead, or add up everything so far.
+LIKE Your bank statement. Next to each payment you see the balance: the sum of everything up to that line.
+== Look at the row before: LAG
+DIAG array | 120,125,130 | hi=2; alt=1; LAG=1; this_row=2 | The row with 130 looks back and sees 125
+SQL finance
+SELECT ticker, trade_date, close,
+       LAG(close) OVER (PARTITION BY ticker ORDER BY trade_date) AS yesterday,
+       close - LAG(close) OVER (PARTITION BY ticker ORDER BY trade_date) AS change
+FROM stock_prices
+END
+The first row has nothing before it, so it gets NULL.
+ROWS Function | Looks at
+| LAG(x) | The previous row
+| LAG(x, 2) | Two rows back
+| LEAD(x) | The next row
+| FIRST_VALUE(x) | The first row of the window
+WARN Use `PARTITION BY ticker`. Otherwise the first day of one stock is compared with the last day of another.
+== Add up as you go: running total
+`SUM` with an ORDER BY in the window adds from the first row to the current one.
+DIAG grid | 50 50 / -20 30 / 70 100 / -10 90 | cols=amount,balance; hi=2:1; alt=0:0,1:0,2:0 | 100 = 50 - 20 + 70
+SQL finance
+SELECT account_id, id, amount,
+       SUM(amount) OVER (PARTITION BY account_id ORDER BY txn_date, id) AS balance
+FROM transactions
+END
+ROWS You write | You get
+| SUM(x) OVER () | The total of all rows, the same everywhere
+| SUM(x) OVER (PARTITION BY a) | The total of the group
+| SUM(x) OVER (PARTITION BY a ORDER BY d) | The running total in the group
+WARN Order by something unique, such as date and id. Rows with the same date are otherwise added in one go.
+== Only some rows: the frame
+A frame says how many rows around the current one are used. For a 3-day average: this row and the two before it.
+DIAG array | 10,12,14,16,18 | alt=0,1; hi=2 | Frame for the value 14
+DIAG array | 10,12,14,16,18 | alt=1,2; hi=3 | One row later the frame has moved on
+SQL finance
+SELECT ticker, trade_date, close,
+       ROUND(AVG(close) OVER (
+         PARTITION BY ticker ORDER BY trade_date
+         ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+       ), 2) AS average_3_days
+FROM stock_prices
+END
+ROWS Frame | Rows used
+| 2 PRECEDING AND CURRENT ROW | 3 rows: two before and this one
+| UNBOUNDED PRECEDING AND CURRENT ROW | Everything so far
+| UNBOUNDED PRECEDING AND 1 PRECEDING | Everything before this row
+| 1 PRECEDING AND 1 FOLLOWING | The neighbours and this row
+== Is today a record?
+Compare today with the best day before today. The frame must end one row before the current one.
+DIAG bars | 10,12,11,15,15 | hi=0,1,3 | Blue: higher than everything before
+== Several equal rows in a row
+Look one and two rows back. If all three are equal, you found three in a row.
+SQL classics
+SELECT id, num, LAG(num, 1) OVER (ORDER BY id) AS one_back,
+       LAG(num, 2) OVER (ORDER BY id) AS two_back
+FROM logs
+END
+== Which one do I pick?
+ROWS The question says | Try
+| "Change from the previous day / month" | LAG
+| "Balance", "so far", "cumulative" | SUM with ORDER BY
+| "Moving average", "last 7 days" | A frame with ROWS
+| "Higher than ever before" | MAX with a frame that ends at 1 PRECEDING
+| "Three times in a row" | LAG twice

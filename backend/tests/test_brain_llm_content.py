@@ -23,10 +23,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from alan.config import Properties  # noqa: E402
-from alan.services.alan.brain import brain_llm_client as client_module  # noqa: E402
-from alan.services.alan.brain.brain_errors import BrainUnavailableError  # noqa: E402
-from alan.services.alan.brain.brain_llm_client import (  # noqa: E402
+from buddy.config import Properties  # noqa: E402
+from buddy.services.buddy.brain import brain_llm_client as client_module  # noqa: E402
+from buddy.services.buddy.brain.brain_errors import BrainUnavailableError  # noqa: E402
+from buddy.services.buddy.brain.brain_llm_client import (  # noqa: E402
     CALL_RETRIES,
     CALL_TIMEOUTS_MS,
     TEXT_CALL_TYPES,
@@ -35,7 +35,7 @@ from alan.services.alan.brain.brain_llm_client import (  # noqa: E402
     BrainLlmClient,
     retries_for,
 )
-from alan.services.alan.brain.brain_llm_content import (  # noqa: E402
+from buddy.services.buddy.brain.brain_llm_content import (  # noqa: E402
     chat_messages_to_ollama,
     has_image_parts,
     image_media_type_from_path,
@@ -58,7 +58,7 @@ MARKER_PREFIX = "<inline image omitted from log: ~"
 def vision_parts() -> list[dict]:
     return [
         text_part("PROMPT"),
-        text_part("Photo A (Alan interview):"),
+        text_part("Photo A (Buddy interview):"),
         image_part(JPEG, "image/jpeg"),
         text_part("Photo B (Turing profile pic):"),
         image_part(PNG, "image/png; charset=binary"),
@@ -104,7 +104,7 @@ def test_redacts_inline_image_bytes_from_the_logged_request_on_both_providers():
 
 
 def test_infers_image_media_types_from_object_keys_falling_back_to_jpeg():
-    assert image_media_type_from_path("alan/x/face_snapshots/1-2.png?X-Goog=1") == "image/png"
+    assert image_media_type_from_path("buddy/x/face_snapshots/1-2.png?X-Goog=1") == "image/png"
     assert image_media_type_from_path("a.webp") == "image/webp"
     assert image_media_type_from_path("a.bin") is None
     fallback = image_part(b"\x00", "application/octet-stream")
@@ -135,7 +135,7 @@ def test_chat_completions_content_and_ollama_messages():
     content = to_chat_completions_user_content(vision_parts())
     assert content == [
         {"type": "text", "text": "PROMPT"},
-        {"type": "text", "text": "Photo A (Alan interview):"},
+        {"type": "text", "text": "Photo A (Buddy interview):"},
         {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{JPEG_B64}"}},
         {"type": "text", "text": "Photo B (Turing profile pic):"},
         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{PNG_B64}"}},
@@ -151,7 +151,7 @@ def test_chat_completions_content_and_ollama_messages():
     assert converted[0] is system
     assert converted[1] == {
         "role": "user",
-        "content": "PROMPT\n\nPhoto A (Alan interview):\n\nPhoto B (Turing profile pic):",
+        "content": "PROMPT\n\nPhoto A (Buddy interview):\n\nPhoto B (Turing profile pic):",
         # Ollama wants bare base64 payloads, in order, not data URIs.
         "images": [JPEG_B64, PNG_B64],
     }
@@ -186,7 +186,7 @@ def test_local_redaction_covers_chat_completions_and_ollama_shapes():
     logged = redact_local_image_payloads(ollama)
     assert logged["messages"][1] == {
         "role": "user",
-        "content": "PROMPT\n\nPhoto A (Alan interview):\n\nPhoto B (Turing profile pic):",
+        "content": "PROMPT\n\nPhoto A (Buddy interview):\n\nPhoto B (Turing profile pic):",
         "images": [f"{MARKER_PREFIX}{len(JPEG_B64) * 3 // 4} bytes>", f"{MARKER_PREFIX}{len(PNG_B64) * 3 // 4} bytes>"],
     }
     # A real http(s) image URL is a reference, not a payload.
@@ -238,22 +238,22 @@ class Wire:
 
 def make_client(monkeypatch, wire: Wire, **env) -> tuple[BrainLlmClient, TraceRecorder]:
     defaults = {
-        "ALAN_LLM_BASE_URL": "http://llm.test:11434/v1",
-        "ALAN_LLM_API_KEY": "local-key",
-        "ALAN_LLM_MODEL": "text-model",
-        "ALAN_LLM_FAST_MODEL": "fast-model",
-        "ALAN_LLM_JSON_MODE": "true",
-        "ALAN_LLM_NUM_CTX": "8192",
-        "ALAN_BRAIN_FALLBACK_ENABLED": "false",
+        "BUDDY_LLM_BASE_URL": "http://llm.test:11434/v1",
+        "BUDDY_LLM_API_KEY": "local-key",
+        "BUDDY_LLM_MODEL": "text-model",
+        "BUDDY_LLM_FAST_MODEL": "fast-model",
+        "BUDDY_LLM_JSON_MODE": "true",
+        "BUDDY_LLM_NUM_CTX": "8192",
+        "BUDDY_BRAIN_FALLBACK_ENABLED": "false",
     }
-    for key in ("ALAN_LLM_VISION_MODEL", "ALAN_ANTHROPIC_API_KEY", "OPENAI_ALAN_API_KEY"):
+    for key in ("BUDDY_LLM_VISION_MODEL", "BUDDY_ANTHROPIC_API_KEY", "OPENAI_BUDDY_API_KEY"):
         monkeypatch.delenv(key, raising=False)
     for key, value in {**defaults, **env}.items():
         monkeypatch.setenv(key, value)
     monkeypatch.setattr(client_module.time, "sleep", lambda _s: None)  # no retry backoff in tests
     client = BrainLlmClient()
     client.properties = Properties()  # a fresh read of the environment above
-    # Alan Tech: the client reads its LLM settings at call time (`_llm()` →
+    # Buddy Tech: the client reads its LLM settings at call time (`_llm()` →
     # `get_properties()`), not off `self.properties`.
     fresh = client.properties
     monkeypatch.setattr(client_module, "get_properties", lambda: fresh)
@@ -293,7 +293,7 @@ def test_ollama_native_sends_images_on_the_message_and_logs_them_redacted(monkey
     assert (result.model, result.usage.inputTokens, result.usage.outputTokens) == ("llava:13b", 812, 21)
 
     (body,) = wire.bodies("/api/chat")
-    # Alan Tech latency controls ride on every native Ollama request (B2 / L5).
+    # Buddy Tech latency controls ride on every native Ollama request (B2 / L5).
     assert body.pop("think") is False and body.pop("keep_alive") == -1
     assert body == {
         "model": "llava:13b",
@@ -301,7 +301,7 @@ def test_ollama_native_sends_images_on_the_message_and_logs_them_redacted(monkey
             {"role": "system", "content": "You are a strict image reviewer. Follow the format exactly."},
             {
                 "role": "user",
-                "content": "PROMPT\n\nPhoto A (Alan interview):\n\nPhoto B (Turing profile pic):",
+                "content": "PROMPT\n\nPhoto A (Buddy interview):\n\nPhoto B (Turing profile pic):",
                 "images": [JPEG_B64, PNG_B64],
             },
         ],
@@ -382,7 +382,7 @@ def test_openai_compatible_chat_completions_sends_image_url_data_uris(monkeypatc
                 "role": "user",
                 "content": [
                     {"type": "text", "text": "PROMPT"},
-                    {"type": "text", "text": "Photo A (Alan interview):"},
+                    {"type": "text", "text": "Photo A (Buddy interview):"},
                     {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{JPEG_B64}"}},
                     {"type": "text", "text": "Photo B (Turing profile pic):"},
                     {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{PNG_B64}"}},
@@ -416,7 +416,7 @@ def test_openai_compatible_server_rejecting_images_surfaces_as_brain_unavailable
 def test_hosted_anthropic_gets_base64_image_sources(monkeypatch):
     wire = Wire({"/v1/messages": (200, {"content": [{"type": "text", "text": "VERDICT: REAL"}],
                                          "usage": {"input_tokens": 900, "output_tokens": 9}})})
-    client, trace = make_client(monkeypatch, wire, ALAN_ANTHROPIC_API_KEY="sk-ant-test")
+    client, trace = make_client(monkeypatch, wire, BUDDY_ANTHROPIC_API_KEY="sk-ant-test")
     result = client.call(vision_args(model="claude-sonnet-4-6", temperature=0))
     assert result.text == "VERDICT: REAL"
 
@@ -433,7 +433,7 @@ def test_hosted_anthropic_gets_base64_image_sources(monkeypatch):
                 "role": "user",
                 "content": [
                     {"type": "text", "text": "PROMPT"},
-                    {"type": "text", "text": "Photo A (Alan interview):"},
+                    {"type": "text", "text": "Photo A (Buddy interview):"},
                     {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": JPEG_B64}},
                     {"type": "text", "text": "Photo B (Turing profile pic):"},
                     {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": PNG_B64}},
@@ -456,7 +456,7 @@ def responses_wire() -> Wire:
 
 def test_hosted_openai_responses_gets_input_image_blocks(monkeypatch):
     wire = responses_wire()
-    client, trace = make_client(monkeypatch, wire, OPENAI_ALAN_API_KEY="sk-openai-test")
+    client, trace = make_client(monkeypatch, wire, OPENAI_BUDDY_API_KEY="sk-openai-test")
     result = client.call(vision_args(call_type="m5_tier4_video", model="gpt-5.4"))
     assert result.text == "VERDICT: FAKE"
 
@@ -471,7 +471,7 @@ def test_hosted_openai_responses_gets_input_image_blocks(monkeypatch):
                 "role": "user",
                 "content": [
                     {"type": "input_text", "text": "PROMPT"},
-                    {"type": "input_text", "text": "Photo A (Alan interview):"},
+                    {"type": "input_text", "text": "Photo A (Buddy interview):"},
                     {"type": "input_image", "image_url": f"data:image/jpeg;base64,{JPEG_B64}"},
                     {"type": "input_text", "text": "Photo B (Turing profile pic):"},
                     {"type": "input_image", "image_url": f"data:image/png;base64,{PNG_B64}"},
@@ -492,7 +492,7 @@ def test_hosted_openai_responses_gets_input_image_blocks(monkeypatch):
 
 
 def build(client: BrainLlmClient, model: str, **kwargs) -> dict:
-    from alan.services.alan.brain.brain_fallback_policy import infer_provider
+    from buddy.services.buddy.brain.brain_fallback_policy import infer_provider
 
     args = BrainCallArgs(
         model=model, system=kwargs.pop("system", "SYSTEM"), user=kwargs.pop("user", "USER TURN"),
@@ -502,7 +502,7 @@ def build(client: BrainLlmClient, model: str, **kwargs) -> dict:
 
 
 def test_json_object_flag_on_the_hosted_openai_path(monkeypatch):
-    client, _trace = make_client(monkeypatch, responses_wire(), OPENAI_ALAN_API_KEY="k")
+    client, _trace = make_client(monkeypatch, responses_wire(), OPENAI_BUDDY_API_KEY="k")
     hint = "Respond with a JSON object."
 
     # Off by default: no `text` block, the input untouched.
@@ -547,12 +547,12 @@ def test_json_mode_on_the_local_path(monkeypatch):
     assert "response_format" not in build(client, "local-model", callType="m5_scorer", expectJson=False)
     assert build(client, "local-model", callType="dynamic_followup", expectJson=True)["response_format"] == json_format
 
-    off, _ = make_client(monkeypatch, chat_completions_wire(), ALAN_LLM_JSON_MODE="false")
+    off, _ = make_client(monkeypatch, chat_completions_wire(), BUDDY_LLM_JSON_MODE="false")
     assert "response_format" not in build(off, "local-model", callType="m5_scorer", jsonObject=True)
 
 
 def test_string_user_requests_are_unchanged_on_every_provider(monkeypatch):
-    client, _trace = make_client(monkeypatch, chat_completions_wire(), ALAN_ANTHROPIC_API_KEY="a", OPENAI_ALAN_API_KEY="o")
+    client, _trace = make_client(monkeypatch, chat_completions_wire(), BUDDY_ANTHROPIC_API_KEY="a", OPENAI_BUDDY_API_KEY="o")
     system_blocks = [{"type": "text", "text": "PART ONE"}, {"type": "text", "text": "PART TWO", "cache_control": {"type": "ephemeral"}}]
 
     local = build(client, "local-model", system=system_blocks, user="USER TURN", temperature=0.7)
@@ -609,7 +609,7 @@ def test_text_call_on_ollama_native_is_what_it_always_was(monkeypatch):
     )
     assert result.text == '{"verdict": "CLEAN"}' and result.model == "text-model"
     (body,) = wire.bodies("/api/chat")
-    # Alan Tech latency controls ride on every native Ollama request (B2 / L5).
+    # Buddy Tech latency controls ride on every native Ollama request (B2 / L5).
     assert body.pop("think") is False and body.pop("keep_alive") == -1
     assert body == {
         "model": "text-model",
@@ -655,7 +655,7 @@ def test_vision_calls_fall_back_to_the_vision_model_when_the_prompt_row_pins_non
     client, _trace = make_client(monkeypatch, chat_completions_wire())
     # No vision model configured: the general default, as for any other call.
     assert client._require_model(None, "m5_tier4_face") == "text-model"
-    client, _trace = make_client(monkeypatch, chat_completions_wire(), ALAN_LLM_VISION_MODEL="llava:13b")
+    client, _trace = make_client(monkeypatch, chat_completions_wire(), BUDDY_LLM_VISION_MODEL="llava:13b")
     for call_type in VISION_CALL_TYPES:
         assert client._require_model(None, call_type) == "llava:13b"
         assert client._require_model("", call_type) == "llava:13b"

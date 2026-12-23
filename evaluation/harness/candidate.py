@@ -35,7 +35,7 @@ from .facts import POOL_EMPLOYERS, POOLS, TOOLS, VAGUE
 from .question_intent import CANDIDATE_TURN, intents, question_part
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
-from alan.services.alan.brain.conversation_guard import content_words, question_similarity  # noqa: E402
+from buddy.services.buddy.brain.conversation_guard import content_words, question_similarity  # noqa: E402
 
 NO_MORE = "No more questions, thanks."
 CANDIDATE_QUESTION = "What does the team work on day to day?"
@@ -241,14 +241,14 @@ _PROBE = re.compile(r"^\s*(walk me through (how|what|the first)|how did (you|tha
 
 
 class DatasetCandidate(Candidate):
-    """A candidate from the eval workbook. Alan asks its own questions, so each
+    """A candidate from the eval workbook. Buddy asks its own questions, so each
     one is answered with this candidate's dataset answer to the most similar
     dataset question (by wording, then by intent). Each dataset answer is given
     once; a follow-up on the same point gets a short restatement of it, and a
     question with no matching answer gets an honest "not something I have done
     in that detail". Background and opening questions are answered from the
     résumé's own profile line. The answers keep the dataset's quality, so
-    Alan's judgement can be compared with the expected scores."""
+    Buddy's judgement can be compared with the expected scores."""
 
     persona = "dataset"
 
@@ -260,7 +260,7 @@ class DatasetCandidate(Candidate):
         self.last_item: int | None = None
         self.used_profile = False
         self.trace: list[dict] = []
-        # Question-bank interviews: Alan asks the workbook questions verbatim, so a
+        # Question-bank interviews: Buddy asks the workbook questions verbatim, so a
         # dataset answer is given only for its own question; anything else is a
         # follow-up and gets an elaboration of the answer just given.
         self.bank = bank
@@ -291,7 +291,7 @@ class DatasetCandidate(Candidate):
             text = "That's the approach I'd take; I don't have more detail to add on that one."
         self.given[pick] = self.given.get(pick, 0) + 1
         self.last_item = pick
-        self.trace.append({"alanQuestion": q, "datasetQid": self.items[pick].get("qid"), "kind": kind,
+        self.trace.append({"buddyQuestion": q, "datasetQid": self.items[pick].get("qid"), "kind": kind,
                            "match": round(best_cover, 2)})
         return self._say(text)
 
@@ -344,7 +344,7 @@ class DatasetCandidate(Candidate):
         elif unused:
             # Never pretend not to know while dataset answers remain: the closest
             # unused one is given (its quality is what is being measured), even
-            # when Alan worded the question differently from the workbook.
+            # when Buddy worded the question differently from the workbook.
             pick, kind = unused[0][1], "answer"
         else:
             pick, kind = best, "elaboration"
@@ -355,7 +355,7 @@ class DatasetCandidate(Candidate):
             text = "To add to that: " + (sentences[1] if len(sentences) > 1 else sentences[0])
         self.given[pick] = self.given.get(pick, 0) + 1
         self.last_item = pick
-        self.trace.append({"alanQuestion": q, "datasetQid": self.items[pick].get("qid"), "kind": kind,
+        self.trace.append({"buddyQuestion": q, "datasetQid": self.items[pick].get("qid"), "kind": kind,
                            "match": round(next(s for s, i in scored if i == pick), 2)})
         return self._say(text)
 

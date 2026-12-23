@@ -1,0 +1,63 @@
+SHORT A subquery is a query inside another query. The inner one answers a small question that the outer one needs.
+LIKE "Who is taller than the average?" First you work out the average. Then you compare everybody with it. The first step is the subquery.
+== The idea
+DIAG flow | inner query: average is 99,565 > outer query: who earns more? > result | | The inner query runs first and hands over its answer
+SQL company
+SELECT AVG(salary) AS average
+FROM employees
+END
+SQL company
+SELECT name, salary
+FROM employees
+WHERE salary > (SELECT AVG(salary) FROM employees)
+END
+You cannot write `WHERE salary > AVG(salary)`. WHERE looks at one row at a time, and one row has no average.
+== What can a subquery return?
+ROWS It returns | Use it with | Example
+| One value | = < > | salary > (SELECT AVG(salary) ...)
+| A list | IN | id IN (SELECT customer_id ...)
+| A table | FROM | FROM (SELECT ...) AS t
+| Yes or no | EXISTS | WHERE EXISTS (SELECT 1 ...)
+WARN If you use `=` and the subquery returns more than one row, most databases stop with an error.
+== Normal or correlated?
+A normal subquery runs once. A correlated one uses a value from the outer row, so its answer is different for each row.
+DIAG grid | Ana Sales 60 50 yes / Ben Sales 40 50 no / Cy Tech 90 90 no | cols=name,dept,salary,dept average,above?; alt=0:3,1:3,2:3; hi=0:4 | Every row is compared with the average of its own department
+SQL company
+SELECT e.name, e.dept_id, e.salary
+FROM employees e
+WHERE e.salary > (
+  SELECT AVG(x.salary) FROM employees x WHERE x.dept_id = e.dept_id
+)
+END
+How to read it: take one employee `e`. Work out the average of their department. Compare. Take the next one.
+== EXISTS: is there at least one?
+`EXISTS` only asks "is there a row?". It stops at the first one it finds. What you select inside does not matter, so people write `SELECT 1`.
+DIAG flow | take a customer > look for a returned order > found one? keep the customer > next customer | | A yes/no question for each customer
+SQL shop
+SELECT c.name
+FROM customers c
+WHERE EXISTS (
+  SELECT 1 FROM orders o
+  WHERE o.customer_id = c.id AND o.status = 'returned'
+)
+END
+== The NOT IN trap
+If the list contains a NULL, `NOT IN` returns nothing at all. "Is 5 not in (1, 2, unknown)?" Nobody can be sure, so the answer is never yes.
+SQL company
+SELECT name FROM departments
+WHERE id NOT IN (SELECT dept_id FROM employees)
+END
+SQL company
+SELECT d.name FROM departments d
+WHERE NOT EXISTS (SELECT 1 FROM employees e WHERE e.dept_id = d.id)
+END
+Both should find the empty department. Only the second one does.
+TIP For "not in", use NOT EXISTS. It is always safe.
+== Which form do I pick?
+ROWS The question says | Try
+| "More than the average" | One value in brackets
+| "More than the average of their group" | Correlated subquery
+| "Has at least one ..." | EXISTS
+| "Has never ..." | NOT EXISTS
+| "Average of the totals" | Subquery in FROM
+| You need the same step twice | A CTE: WITH name AS (...)

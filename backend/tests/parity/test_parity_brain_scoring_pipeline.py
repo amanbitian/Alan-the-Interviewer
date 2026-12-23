@@ -15,7 +15,7 @@ the real implementations on each side.
 
 Compared per spec: every collaborator call in order with its full argument
 object (claim threads, transcripts, qaBreakdown, location signals, overview
-context … — the LLM inputs), the Mixpanel `alan_brain_scored` payload, the
+context … — the LLM inputs), the Mixpanel `buddy_brain_scored` payload, the
 thrown error, and the final state of alan_track_scores (ids excluded),
 alan_final_reports (report blob + schemaVersion), alan_risk_flags (ids of new
 rows excluded) and the session's recommended_action / recommendation_reason.
@@ -54,7 +54,7 @@ def _specs() -> list[dict]:
 
 def _run_python(specs: list[dict]) -> list[dict]:
     with tempfile.TemporaryDirectory() as tmp:
-        env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{tmp}/bsp.db"}
+        env = {**os.environ, "BUDDY_DATABASE_URL": f"sqlite:///{tmp}/bsp.db"}
         proc = subprocess.run(
             [sys.executable, "-m", "tests.parity.brain_scoring_driver"],
             input=json.dumps(specs), capture_output=True, text=True, cwd=BACKEND, env=env,

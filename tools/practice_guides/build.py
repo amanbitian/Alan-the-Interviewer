@@ -1,12 +1,37 @@
-"""Build the Coding practice walkthroughs (Blind 75 and Blind 150).
+"""Build the practice walkthroughs and the topic lessons.
 
     python tools/practice_guides/build.py
 
-Reads content/*.txt and writes frontend/src/pages/practice/guides/*.json.
-Every Python solution is run against its TEST lines, and every dry-run table is
-recorded from a real run, so a wrong solution fails the build.
+    content/*.txt   Blind 75 / Blind 150 walkthroughs  -> frontend/src/pages/practice/guides
+    lessons/*.txt   the lesson in each cheatsheet      -> frontend/src/pages/practice/lessons
+    sql/*.txt       SQL question walkthroughs          -> frontend/src/pages/sql/guides
 
-Content format (one block per question, `## id | title` starts a topic primer):
+Every Python solution is run against its TEST lines, every dry-run table is
+recorded from a real run, and every SQL result comes from the sample data, so
+wrong content fails the build.
+
+Lesson format (file name = topic id; the blocks keep their order):
+
+    SHORT  the topic in one or two plain sentences
+    LIKE   an everyday comparison
+    == Section heading
+    Any other line is a paragraph. `- ` is a bullet, `+ ` a numbered step.
+    DIAG, ROWS with `| ` lines, CODE ... END, TRACE and TEST work as below.
+    RUN    a call on the code above; it is shown with its result. A TRACE line
+           goes before its RUN.
+    SQL dataset [rows] ... END    a query, shown with its result
+    TIP / WARN    a highlighted note
+
+SQL walkthrough format:
+
+    ### Question title
+    IDEA   the key insight
+    - label :: what this step does :: query on one line
+           `=name` runs the solution up to that CTE; `=` is the full solution,
+           and the last step must be that.
+    DIAG / WATCH  as below
+
+Walkthrough format (one block per question, `## id | title` starts a topic primer):
 
     ### slug | Title | 75 or 150 | other titles used in the bank; ...
     EX     input -> output, as shown to the reader
@@ -35,8 +60,16 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-PRACTICE = HERE.parents[1] / "frontend" / "src" / "pages" / "practice"
-OUT = PRACTICE / "guides"
+PAGES = HERE.parents[1] / "frontend" / "src" / "pages"
+PRACTICE = PAGES / "practice"
+OUT = {"content": PRACTICE / "guides", "lessons": PRACTICE / "lessons", "sql": PAGES / "sql" / "guides"}
+SQL_ROWS = 5
+sys.path.insert(0, str(HERE.parents[1] / "backend"))
+
+from buddy.practice import sql_runner  # noqa: E402
+from buddy.practice.sql_datasets import setup_script  # noqa: E402
+from buddy.practice.sql_questions import QUESTIONS, TOPICS  # noqa: E402
+
 MAX_ROWS = 14
 sys.setrecursionlimit(5000)
 
@@ -246,6 +279,7 @@ def parse_ntree(s: str):
 def lay_tree(root) -> dict:
     """Leaves left to right, parents centred. A None child only keeps its space."""
     nodes, edges, cursor = [], [], [0.0]
+    rights: dict[int, float] = {}  # where the last box ends, per depth
 
     def place(n, depth):
         if n is None:
@@ -253,6 +287,7 @@ def lay_tree(root) -> dict:
             return None
         text, hi, kids = n
         w = node_w(text)
+        first = len(nodes)
         placed = [place(k, depth + 1) for k in kids]
         real = [p for p in placed if p is not None]
         if real:
@@ -262,7 +297,17 @@ def lay_tree(root) -> dict:
                 x += 22 if placed[1] is None else -22
         else:
             x = cursor[0] + w / 2
+        # A box wider than its children may reach its neighbour: move the whole branch.
+        shift = max(0.0, rights.get(depth, -1e9) + 6 - (x - w / 2))
+        if shift:
+            for d in {n["y"] // GAP_Y for n in nodes[first:]}:
+                rights[d] += shift
+            for n in nodes[first:]:
+                n["x"] += shift
+            x += shift
+            cursor[0] += shift
         nodes.append({"x": x, "y": depth * GAP_Y, "w": w, "t": text, "hi": hi})
+        rights[depth] = x + w / 2
         cursor[0] = max(cursor[0], x + w / 2 + GAP_X)
         me = len(nodes) - 1
         edges.extend([me, p] for p in real)
@@ -273,6 +318,10 @@ def lay_tree(root) -> dict:
 
 
 def finish_svg(nodes, edges) -> dict:
+    for i, a in enumerate(nodes):
+        for b in nodes[:i]:
+            if abs(a["y"] - b["y"]) < NODE_H and abs(a["x"] - b["x"]) < (a["w"] + b["w"]) / 2:
+                raise Bad(f"the boxes {b['t']!r} and {a['t']!r} overlap")
     left = min(n["x"] - n["w"] / 2 for n in nodes) - 4
     top = min(n["y"] for n in nodes) - NODE_H / 2 - 4
     for n in nodes:
@@ -420,6 +469,8 @@ def diagram(line: str, ns: dict) -> dict:
             a, b = body.rstrip("*").split("-")
             items.append([int(a), int(b), label.replace("_", " ") or f"{a}–{b}", body.endswith("*")])
         d = {"k": "intervals", "items": items}
+        if opts.pop("plain", ""):  # the numbers only place the bars, so do not print them
+            d["plain"] = 1
     elif kind == "stack":
         frames = []
         for f in data.split("/"):
@@ -580,23 +631,202 @@ def build() -> tuple[dict, dict]:
     return files, index
 
 
-def render(files: dict, index: dict) -> dict[str, str]:
-    """File name -> text of every generated file."""
+# ── lessons ─────────────────────────────────────────────────────────────────
+def sql_result(dataset: str, sql: str, limit: int = SQL_ROWS) -> dict:
+    """The result of a query on the sample data, cut to `limit` rows."""
+    columns, rows = sql_runner.query_rows(setup_script(dataset), sql)
+
+    def cell(v: Any) -> str:
+        if v is None:
+            return "NULL"
+        return f"{v:.2f}".rstrip("0").rstrip(".") if isinstance(v, float) else show(v)
+
+    shown = [[cell(v) for v in row] for row in rows[:limit]]
+    return {"head": list(columns), "rows": shown, "total": len(rows)}
+
+
+def build_lesson(text: str) -> dict:
+    lesson: dict[str, Any] = {"blocks": []}
+    out = lesson["blocks"]
+    ns, final, trace = dict(HELPERS), {}, None
+    lines = text.split("\n")
+    i = 0
+
+    def until_end() -> str:
+        nonlocal i
+        end = lines.index("END", i)
+        body = "\n".join(lines[i:end]).strip("\n")
+        i = end + 1
+        return body
+
+    while i < len(lines):
+        line = lines[i].rstrip()
+        i += 1
+        key, _, rest = line.partition(" ")
+        rest = rest.strip()
+        if not line:
+            continue
+        if key in ("SHORT", "LIKE"):
+            lesson[key.lower()] = rest
+        elif key == "==":
+            out.append({"t": "h", "x": rest})
+        elif key in ("-", "+"):
+            kind = "ul" if key == "-" else "ol"
+            if not out or out[-1]["t"] != kind:
+                out.append({"t": kind, "x": []})
+            out[-1]["x"].append(rest)
+        elif key == "DIAG":
+            out.append({"t": "diagram", "d": diagram(rest, {**ns, **final})})
+        elif key == "ROWS":
+            out.append({"t": "table", "head": [c.strip() for c in rest.split(" | ")], "rows": []})
+        elif key == "|":
+            row = [c.strip() for c in rest.split(" | ")]
+            if out[-1]["t"] != "table" or len(row) != len(out[-1]["head"]):
+                raise Bad(f"bad table row {line!r}")
+            out[-1]["rows"].append(row)
+        elif line == "CODE":
+            code = until_end()
+            ns, final, trace = dict(HELPERS), {}, None
+            exec(compile(code, "<guide>", "exec"), ns)  # noqa: S102 - our own content
+            out.append({"t": "code", "x": code})
+        elif key == "TRACE":
+            trace = rest
+        elif key == "RUN":
+            call, _, want = rest.partition(" == ")
+            result, cols, rows, final = run_traced(code, ns, call, trace)
+            if want and result != eval(want, dict(ns)):  # noqa: S307
+                raise Bad(f"run failed: {rest} gave {result!r}")
+            block = {"t": "run", "call": call, "result": show(result, False)}
+            if rows:
+                block["trace"] = {"head": cols, "rows": rows}
+            out.append(block)
+            trace = None
+        elif key == "TEST":
+            if eval(rest, dict(ns)) is not True:  # noqa: S307
+                raise Bad(f"test failed: {rest}")
+        elif key == "SQL":
+            dataset, _, limit = rest.partition(" ")
+            query = until_end()
+            out.append({"t": "sql", "x": query, "result": sql_result(dataset, query, int(limit or SQL_ROWS))})
+        elif key in ("TIP", "WARN"):
+            out.append({"t": key.lower(), "x": rest})
+        elif re.match(r"[A-Z]{3,}$", key) and key not in ("SQL", "NULL", "BFS", "DFS"):
+            raise Bad(f"cannot read {line!r}")
+        else:
+            out.append({"t": "p", "x": line})
+    count = Counter(b["t"] for b in out)
+    if not (lesson.get("short") and lesson.get("like") and count["diagram"] >= 3 and count["table"] >= 2 and count["code"] + count["sql"] >= 2):
+        raise Bad(f"a lesson needs SHORT, LIKE, 3 diagrams, 2 tables and 2 examples; found {dict(count)}")
+    return lesson
+
+
+# ── SQL walkthroughs ────────────────────────────────────────────────────────
+CLAUSES = r"(?:FROM|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|(?:LEFT |FULL OUTER )?JOIN|UNION ALL|UNION|INTERSECT|EXCEPT)\b"
+
+
+def pretty(sql: str) -> str:
+    """Break a one-line query before each clause that is not inside brackets."""
+    out, depth, i = "", 0, 0
+    while i < len(sql):
+        if depth == 0 and sql[i] == " ":
+            if re.match(CLAUSES, sql[i + 1:]) or re.search(r"(?:UNION ALL|UNION|INTERSECT|EXCEPT)$", out):
+                out, i = out + "\n", i + 1
+                continue
+        depth += {"(": 1, ")": -1}.get(sql[i], 0)
+        out, i = out + sql[i], i + 1
+    return out
+
+
+def up_to_cte(solution: str, name: str) -> str:
+    """The solution's WITH clause up to `name`, then SELECT * FROM name."""
+    start = re.search(rf"^(?:WITH (?:RECURSIVE )?)?{name}\b[^\n]*AS \(", solution, re.M)
+    if not start:
+        raise Bad(f"the solution has no CTE {name!r}")
+    i, depth = start.end(), 1
+    while depth:
+        depth += {"(": 1, ")": -1}.get(solution[i], 0)
+        i += 1
+    return f"{solution[:i]}\nSELECT * FROM {name}"
+
+
+def build_sql_guide(lines: list[str], q) -> dict:
+    g: dict[str, Any] = {"steps": [], "watch": [], "diagrams": []}
+    for line in filter(str.strip, lines):
+        key, _, rest = line.partition(" ")
+        rest = rest.strip()
+        if key == "IDEA":
+            g["idea"] = rest
+        elif key == "WATCH":
+            g["watch"].append(rest)
+        elif key == "DIAG":
+            g["diagrams"].append(diagram(rest, dict(HELPERS)))
+        elif key == "-":
+            label, text, sql = [p.strip() for p in rest.split(" :: ")]
+            query = q.solution if sql == "=" else up_to_cte(q.solution, sql[1:]) if sql.startswith("=") else pretty(sql)
+            g["steps"].append({"label": label, "text": text, "sql": query, "result": sql_result(q.dataset, query)})
+        else:
+            raise Bad(f"cannot read {line!r}")
+    if not (g.get("idea") and g["watch"] and len(g["steps"]) >= 2 and g["steps"][-1]["sql"] == q.solution):
+        raise Bad("needs IDEA, WATCH and two steps, the last one `=`")
+    rows = [f"{s['label']}: {n} row{'' if n == 1 else 's'}" for s in g["steps"] for n in [s["result"]["total"]]]
+    g["diagrams"].insert(0, {"k": "flow", "steps": rows, "cap": "What each step gives you on the sample data"})
+    return g
+
+
+def build_extras() -> tuple[dict, dict]:
+    """(lessons by topic id, SQL walkthroughs by topic id and question id)."""
+    lessons, sql, errors = {}, defaultdict(dict), []
+    for f in sorted((HERE / "lessons").glob("*.txt")):
+        try:
+            lessons[f.stem] = build_lesson(f.read_text(encoding="utf-8"))
+        except Exception as e:  # noqa: BLE001 - list every problem at once
+            errors.append(f"lessons/{f.name}: {type(e).__name__}: {e}")
+    topics = re.findall(r"^  t\('([^']+)'", (PRACTICE / "registry.ts").read_text(encoding="utf-8"), re.M)
+    wanted = {*topics, *(i for i, _ in TOPICS)}
+    if not errors and set(lessons) != wanted:
+        errors.append(f"lessons missing or unknown: {sorted(set(lessons) ^ wanted)}")
+    todo = {(q.topic, q.title): q for q in QUESTIONS}
+    for f in sorted((HERE / "sql").glob("*.txt")):
+        for chunk in re.split(r"^(?=### )", f.read_text(encoding="utf-8"), flags=re.M):
+            if not chunk.strip():
+                continue
+            head, *lines = chunk.split("\n")
+            title = head.removeprefix("### ").strip()
+            q = todo.pop((f.stem, title), None)
+            try:
+                if q is None:
+                    raise Bad("no such question, or written twice")
+                sql[f.stem][q.id] = build_sql_guide(lines, q)
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"sql/{f.name}: {title}: {type(e).__name__}: {e}")
+    errors += [f"no walkthrough for {t} / {title}" for t, title in todo]
+    if errors:
+        raise SystemExit("\n".join(errors))
+    return lessons, dict(sql)
+
+
+def render(files: dict, index: dict, lessons: dict, sql: dict) -> dict[Path, str]:
+    """Path -> text of every generated file."""
+    groups = {"content": {**files, "index": index}, "lessons": lessons, "sql": sql}
     return {
-        f"{name}.json": json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
-        for name, data in [*files.items(), ("index", index)]
+        OUT[group] / f"{name}.json": json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
+        for group, items in groups.items()
+        for name, data in items.items()
     }
 
 
 def main() -> None:
     files, index = build()
-    OUT.mkdir(exist_ok=True)
-    for old in OUT.glob("*.json"):
-        old.unlink()
-    for name, text in render(files, index).items():
-        (OUT / name).write_text(text, encoding="utf-8", newline="\n")
+    lessons, sql = build_extras()
+    for folder in OUT.values():
+        folder.mkdir(exist_ok=True)
+        for old in folder.glob("*.json"):
+            old.unlink()
+    for path, text in render(files, index, lessons, sql).items():
+        path.write_text(text, encoding="utf-8", newline="\n")
     flags = [v[1] for v in index["guides"].values()]
     print(f"{len(flags)} walkthroughs ({sum(flags)} in Blind 75), {len(index['ids'])} questions tagged")
+    print(f"{len(lessons)} lessons, {sum(map(len, sql.values()))} SQL walkthroughs")
 
 
 if __name__ == "__main__":

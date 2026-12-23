@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from alan.assessment import outcome
-from alan.services.alan import assignment_options as ao
-from alan.services.alan.brain import interview_time as it
-from alan.tech.resolver import normalize_tech_config
+from buddy.assessment import outcome
+from buddy.services.buddy import assignment_options as ao
+from buddy.services.buddy.brain import interview_time as it
+from buddy.tech.resolver import normalize_tech_config
 
 SPOKEN = {"question_bank": [{"id": f"Q{i}", "question": f"Question {i}?"} for i in range(1, 13)]}
 SPOKEN_WITH_ROUND = {**SPOKEN, "coding_round": {"enabled": True, "minutes": 15}}

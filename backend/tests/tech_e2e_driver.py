@@ -1,4 +1,4 @@
-"""Subprocess driver for test_tech_e2e.py: one full Alan Tech interview through
+"""Subprocess driver for test_tech_e2e.py: one full Buddy Tech interview through
 the HTTP API on a throwaway database, with the LLM unreachable so every
 deterministic path (fast paths, fallbacks, policy, scoring rules) is used.
 Prints one JSON object with what the test asserts on."""
@@ -8,25 +8,25 @@ import sys
 import tempfile
 import time
 
-tmp = tempfile.mkdtemp(prefix="alan-tech-e2e-")
+tmp = tempfile.mkdtemp(prefix="buddy-tech-e2e-")
 os.environ.update(
-    ALAN_DATABASE_URL=f"sqlite:///{tmp}/alan.db",
-    ALAN_DATA_DIR=tmp,
-    ALAN_DISABLE_SWEEPER="true",
-    ALAN_LLM_WARM_UP="false",
-    ALAN_LLM_BASE_URL="http://127.0.0.1:9/v1",
-    ALAN_LLM_BACKGROUND_MAX_WAIT_S="0",
+    BUDDY_DATABASE_URL=f"sqlite:///{tmp}/alan.db",
+    BUDDY_DATA_DIR=tmp,
+    BUDDY_DISABLE_SWEEPER="true",
+    BUDDY_LLM_WARM_UP="false",
+    BUDDY_LLM_BASE_URL="http://127.0.0.1:9/v1",
+    BUDDY_LLM_BACKGROUND_MAX_WAIT_S="0",
     # Polish on: with the model unreachable it fails in the background, and the
     # plan must still be ready at once.
-    ALAN_TECH_M1_LLM="true",
-    ALAN_TECH_OBSERVER_LLM="false",
-    ALAN_FIDELITY_MODE="improved",
+    BUDDY_TECH_M1_LLM="true",
+    BUDDY_TECH_OBSERVER_LLM="false",
+    BUDDY_FIDELITY_MODE="improved",
 )
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from alan.main import app  # noqa: E402
+from buddy.main import app  # noqa: E402
 
 out: dict = {"turns": []}
 
@@ -43,43 +43,43 @@ with TestClient(app) as c:
     chals = {ch["challengeId"]: ch for ch in ok(c.get("/api/local/challenges"))}
     name = "L4 technical screen" if SCENARIO == "screen" else "L4 coding"
     a = next(x for x in ok(c.get("/api/local/assignments", params={"userId": 1})) if name in chals[x["challengeId"]]["challengeName"])
-    sid = ok(c.post("/api/alan/sessions", json={"trackChallengeId": a["trackChallengeId"], "consentSigned": True}, headers=H))["sessionId"]
+    sid = ok(c.post("/api/buddy/sessions", json={"trackChallengeId": a["trackChallengeId"], "consentSigned": True}, headers=H))["sessionId"]
     t_plan = time.time()
     for _ in range(100):
-        st = ok(c.get(f"/api/alan/sessions/{sid}/status", headers=H))
+        st = ok(c.get(f"/api/buddy/sessions/{sid}/status", headers=H))
         if st["planReady"] or st["planFailed"]:
             break
         time.sleep(0.2)
     out["interviewType"], out["planReady"] = st["interviewType"], st["planReady"]
     out["planReadySeconds"] = round(time.time() - t_plan, 2)
-    ok(c.post(f"/api/alan/sessions/{sid}/consent", json={"recordingConsent": True}, headers=H))
-    ok(c.post(f"/api/alan/sessions/{sid}/device-check", json={"cameraAvailable": True, "microphoneAvailable": True, "screenShareAvailable": True}, headers=H))
-    out["opening"] = ok(c.post(f"/api/alan/sessions/{sid}/start", headers=H))["turn"]["contentText"]
+    ok(c.post(f"/api/buddy/sessions/{sid}/consent", json={"recordingConsent": True}, headers=H))
+    ok(c.post(f"/api/buddy/sessions/{sid}/device-check", json={"cameraAvailable": True, "microphoneAvailable": True, "screenShareAvailable": True}, headers=H))
+    out["opening"] = ok(c.post(f"/api/buddy/sessions/{sid}/start", headers=H))["turn"]["contentText"]
 
     def state():
-        return ok(c.get(f"/api/alan/sessions/{sid}/tech/state", headers=H))["current"]
+        return ok(c.get(f"/api/buddy/sessions/{sid}/tech/state", headers=H))["current"]
 
     def say(text):
-        nt = ok(c.post(f"/api/alan/sessions/{sid}/turns", json={"transcriptText": text}, headers=H))["nextTurn"]
+        nt = ok(c.post(f"/api/buddy/sessions/{sid}/turns", json={"transcriptText": text}, headers=H))["nextTurn"]
         cur = state()
-        out["turns"].append({"you": text, "alan": (nt or {}).get("contentText"), "silent": bool((nt or {}).get("silent")), "section": cur["sectionId"], "phase": cur["phase"], "awaiting": (nt or {}).get("awaiting")})
+        out["turns"].append({"you": text, "buddy": (nt or {}).get("contentText"), "silent": bool((nt or {}).get("silent")), "section": cur["sectionId"], "phase": cur["phase"], "awaiting": (nt or {}).get("awaiting")})
         return nt
 
     def write_and_run(run=True):
         cur = state()
-        from alan.tech.problem_bank import load_problem
+        from buddy.tech.problem_bank import load_problem
 
         code = load_problem(cur["problem"]["id"])["referenceSolution"]["python"]
-        ok(c.post(f"/api/alan/sessions/{sid}/tech/snapshot", json={"sectionId": cur["sectionId"], "language": "python", "code": code}, headers=H))
+        ok(c.post(f"/api/buddy/sessions/{sid}/tech/snapshot", json={"sectionId": cur["sectionId"], "language": "python", "code": code}, headers=H))
         if run:
             time.sleep(1.6)
-            r = ok(c.post(f"/api/alan/sessions/{sid}/tech/run", json={"sectionId": cur["sectionId"], "language": "python", "code": code}, headers=H))
+            r = ok(c.post(f"/api/buddy/sessions/{sid}/tech/run", json={"sectionId": cur["sectionId"], "language": "python", "code": code}, headers=H))
             out.setdefault("runs", []).append([r["passed"], r["total"]])
 
     say("I'm a backend engineer with six years of Python experience at a fintech company.")
     if SCENARIO == "screen":
         out["sections"] = []
-        # Distinct answers, as a real candidate gives: Alan treats an answer that
+        # Distinct answers, as a real candidate gives: Buddy treats an answer that
         # repeats an earlier one as a non-answer and stops probing it.
         answers = [
             "In my last role I ran a payments service where we used async IO for the request path and a separate worker "
@@ -107,13 +107,13 @@ with TestClient(app) as c:
                 say("Can I get a hint?")
             say(answers[i % len(answers)])
         say("No more questions, thanks.")
-        ok(c.post(f"/api/alan/sessions/{sid}/complete", headers=H))
+        ok(c.post(f"/api/buddy/sessions/{sid}/complete", headers=H))
         for _ in range(300):
-            st = ok(c.get(f"/api/alan/sessions/{sid}/status", headers=H))
+            st = ok(c.get(f"/api/buddy/sessions/{sid}/status", headers=H))
             if st["status"] in ("completed", "failed"):
                 break
             time.sleep(0.2)
-        rv = ok(c.get(f"/api/alan/review/sessions/{sid}/tech", headers=H))
+        rv = ok(c.get(f"/api/buddy/review/sessions/{sid}/tech", headers=H))
         out["finalStatus"] = st["status"]
         out["scoredTypes"] = sorted({s["type"] for s in rv["report"]["sections"]})
         out["dimensions"] = sorted({
@@ -133,38 +133,38 @@ with TestClient(app) as c:
     say("That's all from me on this one.")
     cur = state()
     out["mainSection"], out["mainProblem"] = cur["sectionId"], cur["problem"]["id"]
-    out["hint"] = (ok(c.post(f"/api/alan/sessions/{sid}/tech/hint", headers=H))["turn"] or {}).get("contentText")
+    out["hint"] = (ok(c.post(f"/api/buddy/sessions/{sid}/tech/hint", headers=H))["turn"] or {}).get("contentText")
     write_and_run(run=False)
-    # Policy tick at the section deadline: Alan moves on without being asked.
+    # Policy tick at the section deadline: Buddy moves on without being asked.
     from sqlalchemy import select
 
-    from alan.db import db_session
-    from alan.models.alan import AlanInterviewState
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyInterviewState
 
     with db_session() as s:
-        row = s.scalars(select(AlanInterviewState).where(AlanInterviewState.session_id == sid)).first()
+        row = s.scalars(select(BuddyInterviewState).where(BuddyInterviewState.session_id == sid)).first()
         ts = dict(row.tech_state)
         ts["sectionStartedAt"] -= 40 * 60_000
         row.tech_state = ts
     time.sleep(1.6)
-    tick = ok(c.post(f"/api/alan/sessions/{sid}/tech/tick", json={}, headers=H))
+    tick = ok(c.post(f"/api/buddy/sessions/{sid}/tech/tick", json={}, headers=H))
     out["tickTurn"] = (tick["turn"] or {}).get("contentText")
     out["afterTick"] = tick["state"]["current"]["sectionId"]
     say("What does the team work on?")
     say("No more questions, thanks.")
-    ok(c.post(f"/api/alan/sessions/{sid}/complete", headers=H))
+    ok(c.post(f"/api/buddy/sessions/{sid}/complete", headers=H))
     for _ in range(300):
-        st = ok(c.get(f"/api/alan/sessions/{sid}/status", headers=H))
+        st = ok(c.get(f"/api/buddy/sessions/{sid}/status", headers=H))
         if st["status"] in ("completed", "failed"):
             break
         time.sleep(0.2)
     out["finalStatus"], out["recommendedAction"] = st["status"], st["recommendedAction"]
-    rv = ok(c.get(f"/api/alan/review/sessions/{sid}/tech", headers=H))
+    rv = ok(c.get(f"/api/buddy/review/sessions/{sid}/tech", headers=H))
     out["decision"] = rv["decision"] and {k: rv["decision"][k] for k in ("hireLevel", "weightedScore", "rulesApplied", "provenance")}
     out["gradingReport"] = {k: rv["report"][k] for k in ("gradingStatus", "weightedScore", "hireLevel", "rulesApplied")}
     out["hiddenRuns"] = [[r["passed"], r["total"]] for r in rv["runs"] if r["kind"] == "hidden"]
     out["hints"] = [[h["level"], h["trigger"]] for h in rv["hints"]]
     out["timelineVia"] = [(e["payload"] or {}).get("via") for e in rv["timeline"] if e["event"] == "tech.turn"]
-    out["reviewDetail"] = c.get(f"/api/alan/review/sessions/{sid}", headers=H).status_code
+    out["reviewDetail"] = c.get(f"/api/buddy/review/sessions/{sid}", headers=H).status_code
 
 print("E2E_RESULT " + json.dumps(out))

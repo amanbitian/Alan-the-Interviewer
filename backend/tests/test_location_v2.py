@@ -23,20 +23,20 @@ import pytest
 from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine
 from sqlalchemy.orm import Session
 
-from alan.models.platform import DeveloperDetail
-from alan.repositories import developer_detail_repository as ddr
-from alan.repositories.developer_detail_repository import DeveloperDetailRepository
-from alan.services.alan.brain.brain_llm_client import BrainCallArgs, BrainCallResult, TokenUsage
-from alan.services.alan.brain.location_v2_extractor import (
+from buddy.models.platform import DeveloperDetail
+from buddy.repositories import developer_detail_repository as ddr
+from buddy.repositories.developer_detail_repository import DeveloperDetailRepository
+from buddy.services.buddy.brain.brain_llm_client import BrainCallArgs, BrainCallResult, TokenUsage
+from buddy.services.buddy.brain.location_v2_extractor import (
     LOCATION_EXTRACTOR_PAIR_COUNT,
     M5_LOCATION_EXTRACTOR_PROMPT_KEY,
     LocationV2Extractor,
     build_location_extractor_user_message,
     normalise_candidate_said,
 )
-from alan.services.alan.brain.prompt_store import SystemPromptConfig
-from alan.services.alan.brain.scoring import location_v2
-from alan.services.alan.brain.scoring.location_v2 import (
+from buddy.services.buddy.brain.prompt_store import SystemPromptConfig
+from buddy.services.buddy.brain.scoring import location_v2
+from buddy.services.buddy.brain.scoring.location_v2 import (
     COUNTRY_TZ_PRIMARY,
     classify_location_v2,
     countries_within_tz_tolerance,
@@ -48,8 +48,8 @@ from alan.services.alan.brain.scoring.location_v2 import (
     tz_matches_country,
     utc_offset_hours,
 )
-from alan.services.alan.brain.scoring.transcript_pairs import build_evidence_index, pair_transcript_turns
-from alan.services.alan.types.enums import TurnRole
+from buddy.services.buddy.brain.scoring.transcript_pairs import build_evidence_index, pair_transcript_turns
+from buddy.services.buddy.types.enums import TurnRole
 
 UTC = timezone.utc
 
@@ -213,7 +213,7 @@ TURNS = [
 
 
 class TestTranscriptPairs:
-    def test_pairs_each_alan_question_with_the_candidate_turn_that_follows_it(self):
+    def test_pairs_each_buddy_question_with_the_candidate_turn_that_follows_it(self):
         pairs = pair_transcript_turns(TURNS)
         assert [p["q"] for p in pairs] == ["Q1", "Q2", "Q3"]
         assert pairs[0] == {
@@ -238,9 +238,9 @@ class TestTranscriptPairs:
         }
         assert build_evidence_index(pair_transcript_turns(TURNS))[2] == {"q": "Q3", "topic": "Still there?"}
 
-    # Local: the pipeline hands over `AlanInterviewTurn` rows (DB column names,
+    # Local: the pipeline hands over `BuddyInterviewTurn` rows (DB column names,
     # role as the stored string), where the TS hands over its entities.
-    def test_reads_alan_interview_turn_rows_like_the_ts_reads_its_entities(self):
+    def test_reads_buddy_interview_turn_rows_like_the_ts_reads_its_entities(self):
         rows = [
             SimpleNamespace(
                 role=t["role"].value,
@@ -274,7 +274,7 @@ class TestLocationV2ExtractorHelpers:
     def test_formats_the_first_five_pairs_as_the_reference_does(self):
         msg = build_location_extractor_user_message(_pairs(7))
         assert len(msg.split("\n\n")) == 5
-        assert msg.startswith("[Q1] ALAN: q1\nCANDIDATE: a1")
+        assert msg.startswith("[Q1] BUDDY: q1\nCANDIDATE: a1")
         assert "[Q6]" not in msg
 
     def test_normalises_the_extractor_answer_like_llm_extract_py(self):
@@ -386,7 +386,7 @@ class TestLocationV2Extractor:
         assert call.model == "gpt-x-mini"
         assert call.system == "EXTRACTOR SYSTEM PROMPT"
         assert call.user == build_location_extractor_user_message(_pairs(LOCATION_EXTRACTOR_PAIR_COUNT))
-        assert call.user.count("ALAN: ") == 5 and "[Q6]" not in call.user
+        assert call.user.count("BUDDY: ") == 5 and "[Q6]" not in call.user
         assert call.maxTokens == 150
         assert call.sessionId == "sess-1"
         assert call.callType == "m5_location_extractor"

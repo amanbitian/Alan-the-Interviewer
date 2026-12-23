@@ -1,0 +1,79 @@
+SHORT Real data work means counting, grouping and matching records. The dictionary is the tool for almost all of it.
+LIKE A dictionary is like the coat check at a theatre. You show your ticket (the key) and get your coat (the value) at once. Nobody searches through all the coats.
+== The basics
+A dictionary (dict) stores pairs: key → value. Finding a key takes the same short time for 10 or 10 million entries.
+DIAG flow | "ana" > the hash function picks a slot > value 31 | | Python calculates where to look, so it does not search
+ROWS Word | Meaning
+| Key | What you look up. Each key exists only once
+| Value | What is stored for the key
+| Hash | The calculation that turns a key into a place in memory
+| Set | A dict with keys only. Good for "have I seen this?"
+ROWS You want to | Python
+| Read, with a fallback | d.get(key, 0)
+| Check for a key | key in d
+| Loop over pairs | for key, value in d.items()
+| Count things | Counter(items)
+| A list for every key | defaultdict(list)
+== Tool 1: count
+Walk through the items once and add 1 for each one you see.
+CODE
+def count(items):
+    counts = {}
+    for x in items:
+        counts[x] = counts.get(x, 0) + 1
+    return counts
+END
+TRACE >counts[x] = counts.get(x, 0) + 1 | See=x | Counts=counts
+RUN count(["tea", "milk", "tea"]) == {"tea": 2, "milk": 1}
+`Counter(items)` does the same in one line. Know both, because interviewers may ask how it works.
+== Tool 2: group
+Decide what the members of a group have in common. That is the key. The value is a list of the members.
+DIAG ntree | words(aet*(eat,tea,ate),ant*(tan,nat)) | | Sorted letters are the key: eat, tea and ate all become "aet"
+CODE
+from collections import defaultdict
+
+def group_words(words):
+    groups = defaultdict(list)
+    for w in words:
+        groups["".join(sorted(w))].append(w)
+    return dict(groups)
+END
+TRACE >groups["".join(sorted(w))].append(w) | Word=w | Key="".join(sorted(w)) | Groups=dict(groups)
+RUN group_words(["eat", "tan", "tea"]) == {"aet": ["eat", "tea"], "ant": ["tan"]}
+== Tool 3: match two lists
+You have users in one list and orders in another. Comparing every order with every user is slow. Build a dictionary of users by id, then each order finds its user in one step.
+DIAG graph | order_101>id_7 order_102>id_9 id_7>Ana id_9>Ben | hi=id_7,id_9 | The blue boxes are the dictionary keys
+CODE
+def join(users, orders):
+    by_id = {u["id"]: u["name"] for u in users}
+    return [(o["order"], by_id.get(o["user"], "unknown")) for o in orders]
+END
+RUN join([{"id": 7, "name": "Ana"}], [{"order": 101, "user": 7}, {"order": 102, "user": 9}]) == [(101, "Ana"), (102, "unknown")]
+ROWS Way | Steps for 1,000 users and 1,000 orders
+| Loop in a loop | 1,000,000
+| Dictionary first | 2,000
+== Tool 4: look for the partner
+To find two numbers with a given sum, walk once. For each number, work out the partner you need and check whether you have already seen it.
+DIAG array | 2,7,11,15 | need=0; x=1; hi=0,1 | Target 9: at 7 you need 2, and you have seen 2
+== Tool 5: data inside data
+Data from the web (JSON) often has dictionaries inside dictionaries. Write a function that calls itself for each inner dictionary.
+CODE
+def flatten(data, prefix=""):
+    flat = {}
+    for key, value in data.items():
+        name = prefix + key
+        if isinstance(value, dict):
+            flat.update(flatten(value, name + "."))
+        else:
+            flat[name] = value
+    return flat
+END
+RUN flatten({"id": 1, "address": {"city": "Pune", "zip": "411"}}) == {"id": 1, "address.city": "Pune", "address.zip": "411"}
+== Which tool do I pick?
+ROWS The question says | Try
+| "How many times", "most frequent" | Count
+| "Group by", "belongs together" | Dictionary of lists
+| "Find the matching record" | Dictionary by id
+| "Seen before", "duplicate" | Set
+| "Two values that add up to" | Look for the partner
+WARN Lists cannot be keys. Turn them into tuples first: `d[tuple(my_list)]`.

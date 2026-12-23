@@ -1,4 +1,4 @@
-"""Alan Tech end to end, through the HTTP API, in a subprocess (own DB, own
+"""Buddy Tech end to end, through the HTTP API, in a subprocess (own DB, own
 env). The LLM is unreachable on purpose: the interview must still run, and
 scoring must preserve the evidence and route the interview to human review."""
 from __future__ import annotations
@@ -36,34 +36,34 @@ def test_opening_follows_experience_rules(result):
 
 def test_intro_answer_moves_to_warmup(result):
     t = _turn(result, "I'm a backend engineer")
-    assert t["section"] == "warmup_1" and t["phase"] == "clarify" and "on your screen" in t["alan"]
+    assert t["section"] == "warmup_1" and t["phase"] == "clarify" and "on your screen" in t["buddy"]
     assert result["warmupProblem"] == "valid_brackets"
 
 
 def test_clarification_fast_path_answers_from_table(result):
-    assert _turn(result, "Can the string be empty")["alan"] == "Yes, an empty string counts as balanced."
+    assert _turn(result, "Can the string be empty")["buddy"] == "Yes, an empty string counts as balanced."
 
 
 def test_approach_with_complexity_goes_straight_to_code(result):
     t = _turn(result, "I'd use a stack")
-    assert t["phase"] == "code" and "code it up" in t["alan"]
+    assert t["phase"] == "code" and "code it up" in t["buddy"]
 
 
 def test_narration_while_coding_is_silent(result):
     t = _turn(result, "okay so the pop")
-    assert t["silent"] and t["alan"]
+    assert t["silent"] and t["buddy"]
 
 
 def test_done_with_tests_and_complexity_goes_to_follow_up(result):
     t = _turn(result, "I think I'm done")
-    assert t["phase"] == "followup" and "?" in t["alan"]
+    assert t["phase"] == "followup" and "?" in t["buddy"]
 
 
 def test_adaptive_main_problem_after_clean_warmup(result):
     # Warm-up solved fast with no hints → one step above L4's default (3).
-    from alan.tech.bank.coding import CODING_PROBLEMS
-    from alan.tech.bank.role_coding import ROLE_CODING_PROBLEMS
-    from alan.tech.bank.topic_coding import TOPIC_CODING_PROBLEMS
+    from buddy.tech.bank.coding import CODING_PROBLEMS
+    from buddy.tech.bank.role_coding import ROLE_CODING_PROBLEMS
+    from buddy.tech.bank.topic_coding import TOPIC_CODING_PROBLEMS
 
     difficulty = {p["id"]: p["difficulty"] for p in CODING_PROBLEMS + ROLE_CODING_PROBLEMS + TOPIC_CODING_PROBLEMS}
     assert result["mainSection"] == "coding_1" and difficulty[result["mainProblem"]] == 4
@@ -111,7 +111,7 @@ def test_verbal_technical_screen_runs_without_editor(screen):
     assert list(dict.fromkeys(screen["sections"])) == ["experience_deep_dive_1", "tech_discussion_1", "tech_discussion_2"]
     assert not screen["editor"]
     hint = next(t for t in screen["turns"] if t["you"] == "Can I get a hint?")
-    assert "reason about it" in hint["alan"]
+    assert "reason about it" in hint["buddy"]
     assert screen["turns"][-1]["awaiting"] == "interview_complete" and screen["finalStatus"] == "completed"
     assert screen["gradingStatus"] == "ungraded"
     assert screen["scoredTypes"] == ["experience_deep_dive", "tech_discussion"]
@@ -119,7 +119,7 @@ def test_verbal_technical_screen_runs_without_editor(screen):
 
 
 def test_deep_dive_is_built_from_the_resume(screen):
-    lines = " ".join(t["alan"] or "" for t in screen["turns"])
+    lines = " ".join(t["buddy"] or "" for t in screen["turns"])
     # The demo résumé: current role at Razorpay, "Designed an idempotent ledger-posting API".
     assert "Razorpay" in lines
     assert "You mention you designed an idempotent ledger-posting API" in lines
@@ -131,10 +131,10 @@ def test_plan_ready_without_waiting_for_the_model(result, screen):
 
 
 def test_offline_probes_target_missed_key_points(screen):
-    from alan.tech.bank.conversational import KEY_POINTS
+    from buddy.tech.bank.conversational import KEY_POINTS
 
     human_probes = {p["probe"] for points in KEY_POINTS.values() for p in points}
-    spoken = [t["alan"] for t in screen["turns"] if t["alan"]]
+    spoken = [t["buddy"] for t in screen["turns"] if t["buddy"]]
     assert any(line in human_probes for line in spoken)
 
 
@@ -143,9 +143,9 @@ def test_planned_interview_keeps_its_problem_version(tmp_path, monkeypatch):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
-    from alan import db
-    from alan.tech import problem_bank
-    from alan.tech.bank.coding import CODING_PROBLEMS
+    from buddy import db
+    from buddy.tech import problem_bank
+    from buddy.tech.bank.coding import CODING_PROBLEMS
 
     engine = create_engine(f"sqlite:///{tmp_path / 'bank.db'}")
     monkeypatch.setattr(db, "engine", engine)

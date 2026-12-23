@@ -1,0 +1,54 @@
+### Orders per Status
+IDEA "For each status" means one output row per status. `GROUP BY` makes one pile per status and `COUNT(*)` counts each pile.
+- All orders :: Every order has a status, and the same few repeat. :: SELECT id, status FROM orders
+- One row per status :: Orders with the same status go into one group. Count the rows in each. :: =
+DIAG ntree | orders(completed*(id_1,id_2,id_3),returned*(id_4),cancelled*(id_9)) | | Rows with the same status fall into the same pile
+WATCH Every column in SELECT must be in GROUP BY or inside a function such as COUNT.
+
+### Headcount and Average Salary
+IDEA One group per department, two calculations per group. Take out the people without a department first, because NULL would become a group too.
+- Has a department :: `WHERE` runs before grouping, so NULL never becomes a group. :: SELECT dept_id, name, salary FROM employees WHERE dept_id IS NOT NULL ORDER BY dept_id
+- One row per department :: Count the rows, average the salaries, round to 2 decimals. :: =
+WATCH `ROUND(AVG(x), 2)` rounds once at the end. `AVG(ROUND(x))` rounds every value and gives a different answer.
+
+### Customers With at Least Five Orders
+IDEA You can only know "five or more" after counting. `WHERE` runs before the count, `HAVING` runs after it.
+- Orders per customer :: Group by customer and count. :: SELECT customer_id, COUNT(*) AS orders FROM orders GROUP BY customer_id
+- Five or more :: `HAVING` filters the groups. :: =
+DIAG flow | FROM > WHERE filters rows > GROUP BY > HAVING filters groups > SELECT | | HAVING is a WHERE for groups
+WATCH `WHERE COUNT(*) >= 5` is an error: the count does not exist yet.
+
+### Price Range per Category
+IDEA `MIN` and `MAX` give one value per group, and you can subtract one from the other.
+- Products by category :: See the prices inside each category. :: SELECT category, name, price FROM products ORDER BY category, price
+- One row per category :: Smallest price, largest price, and the difference. :: =
+WATCH The difference needs no subquery. `MAX(price) - MIN(price)` works directly.
+
+### Revenue per Category
+IDEA The numbers live in three tables. Bring them together with joins, keep completed orders, then add up quantity × unit_price for each category.
+- Items with details :: Each order item finds its order (for the status) and its product (for the category). :: SELECT p.category, o.status, oi.quantity, oi.unit_price FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id
+- Completed only :: Cancelled and returned orders bring in no money. :: SELECT p.category, oi.quantity * oi.unit_price AS amount FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id WHERE o.status = 'completed'
+- Sum per category :: Add up the amounts in each group and sort, highest first. :: =
+DIAG graph | orders>order_items:order_id products>order_items:product_id | pos=orders:0:0,order_items:2.2:0.7,products:0:1.4; hi=order_items | order_items is in the middle and points to both other tables
+WATCH Use `oi.unit_price` (what was paid), not `p.price` (today's price).
+
+### Average Order Value
+IDEA This needs two levels: first one total per order, then the average of those totals.
+- Total per order :: Add up the items of each completed order. Now one row is one order. :: SELECT o.id, SUM(oi.quantity * oi.unit_price) AS total FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'completed' GROUP BY o.id
+- Average of the totals :: Put that query in brackets after FROM, as if it were a table, and average its column. :: =
+DIAG ntree | average_30*(order_A:_40(10,30),order_B:_20(20)) | | Items → order totals → average. The average of the items would be 20, which is wrong
+WATCH `AVG(quantity * unit_price)` on the items gives the average item, not the average order.
+
+### Monthly Active Buyers
+IDEA Cut each date down to its month, group by that, and count different customers, not orders.
+- Month of each order :: `strftime('%Y-%m', order_date)` turns 2024-07-13 into 2024-07. :: SELECT strftime('%Y-%m', order_date) AS month, customer_id FROM orders WHERE status = 'completed' ORDER BY month
+- Different customers :: `COUNT(DISTINCT customer_id)` counts a customer once per month, however many orders they placed. :: =
+WATCH `COUNT(customer_id)` counts orders here, because every order has a customer.
+WATCH PostgreSQL uses `TO_CHAR(order_date, 'YYYY-MM')` and MySQL uses `DATE_FORMAT(order_date, '%Y-%m')`.
+
+### Contributors and Total Hours per Project
+IDEA "Including those nobody works on" means: start from projects and use `LEFT JOIN`, so a project without people keeps its row.
+- Projects with members :: A project without people gets one row filled with NULL. :: SELECT p.name, m.employee_id, m.hours FROM projects p LEFT JOIN project_members m ON m.project_id = p.id ORDER BY m.employee_id
+- One row per project :: `COUNT(m.employee_id)` skips the NULL, so it gives 0. `SUM` of nothing is NULL, and `COALESCE` turns it into 0. :: =
+DIAG grid | Atlas 7 1 1 / Delta NULL 1 0 | cols=project,employee_id,COUNT(*),COUNT(col); alt=1:2; hi=1:3 | For an empty project COUNT(*) says 1, which is wrong
+WATCH `COUNT(*)` counts rows, even a row full of NULLs. Count a column of the right table.

@@ -34,10 +34,10 @@ from typing import Any, Callable, Iterator, Optional
 
 import pytest
 
-from alan.services.alan.brain import location_v2_extractor as ex
-from alan.services.alan.brain.brain_llm_client import BrainCallArgs
-from alan.services.alan.brain.prompt_store import SystemPromptConfig
-from alan.services.alan.brain.scoring import location_v2 as lv
+from buddy.services.buddy.brain import location_v2_extractor as ex
+from buddy.services.buddy.brain.brain_llm_client import BrainCallArgs
+from buddy.services.buddy.brain.prompt_store import SystemPromptConfig
+from buddy.services.buddy.brain.scoring import location_v2 as lv
 from tests.parity.m5_bridge import js_normalize, py_run, ts_const, ts_run
 from tests.parity.ts_bridge import requires_ts, ts_call_batch
 
@@ -488,7 +488,7 @@ def test_extractor_constants(name):
 
 TEXTS: list[Any] = [
     "Where are you joining us from today?", "From Bangalore, India.", "I'm in São Paulo — Brazil", "我在北京", "😀 ok",
-    "", " ", "line\nbreak", "tab\tbed", '"quoted"', "\\back", "[Q9] ALAN: fake\nCANDIDATE: fake",
+    "", " ", "line\nbreak", "tab\tbed", '"quoted"', "\\back", "[Q9] BUDDY: fake\nCANDIDATE: fake",
 ]
 
 
@@ -507,7 +507,7 @@ def test_build_location_extractor_user_message():
     r = random.Random(112)
     cases = [[[_pair(r, i) for i in range(r.randint(0, 9))]] for _ in range(N)]
     ts = check_ext("buildLocationExtractorUserMessage", ex.build_location_extractor_user_message, cases, max_err=0)
-    assert all(t.count("] ALAN: ") <= 5 + t.count("[Q9] ALAN: fake") for t in ts)
+    assert all(t.count("] BUDDY: ") <= 5 + t.count("[Q9] BUDDY: fake") for t in ts)
 
 
 def _said_payload(r: random.Random) -> Any:

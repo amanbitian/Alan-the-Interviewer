@@ -1,11 +1,12 @@
 /** Small diagrams for the walkthroughs. The data comes from tools/practice_guides/build.py. */
 import React from 'react';
+import './diagram.css';
 
 export type Diagram = { cap?: string } & (
   | { k: 'array' | 'list'; cells: string[]; hi?: number[]; alt?: number[]; ptr?: [string, number][]; cycle?: number }
   | { k: 'grid'; cells: string[][]; hi?: number[][]; alt?: number[][]; rows?: string[]; cols?: string[] }
   | { k: 'bars'; cells: number[]; hi?: number[]; alt?: number[]; water?: number[]; box?: number[]; base?: number }
-  | { k: 'intervals'; items: [number, number, string, boolean][] }
+  | { k: 'intervals'; items: [number, number, string, boolean][]; plain?: number }
   | { k: 'stack'; frames: [string, string[]][] }
   | { k: 'flow'; steps: string[] }
   | {
@@ -94,7 +95,7 @@ const Intervals: React.FC<{ d: Of<'intervals'> }> = ({ d }) => {
     <div className="gd-intervals">
       {d.items.map(([a, b, label, hi], i) => (
         <React.Fragment key={i}>
-          <span>{label === `${a}–${b}` ? label : `${label} (${a}–${b})`}</span>
+          <span>{d.plain || label === `${a}–${b}` ? label : `${label} (${a}–${b})`}</span>
           <div className="gd-track">
             <div className={`gd-span${mark(hi)}`} style={{ left: `${((a - min) / span) * 100}%`, width: `${((b - a) / span) * 100}%` }} />
           </div>

@@ -1,6 +1,6 @@
 /**
  * Candidate-side face tracking for the liveness / presence checks
- * (docs/local-alan-roadmap.md B1, B13, B4).
+ * (docs/local-buddy-roadmap.md B1, B13, B4).
  *
  * - MediaPipe FaceLandmarker, loaded once per page (GPU delegate, CPU fallback),
  *   `numFaces: 3`, blendshapes + facial transformation matrix.
@@ -73,7 +73,7 @@ export const VIRTUAL_BACKGROUND_HEURISTIC_ENABLED = true;
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
-/** Production `SubmitAlanLivenessClientResult` shape, plus the B4 extension fields. */
+/** Production `SubmitBuddyLivenessClientResult` shape, plus the B4 extension fields. */
 export interface FaceWindowResult {
   detected: boolean;
   confidence: number;
@@ -124,7 +124,7 @@ let state: FaceTrackerState = { status: 'idle' };
 const listeners = new Set<(s: FaceTrackerState) => void>();
 
 /** Name of the window event fired on every status change (detail: FaceTrackerState). */
-export const FACE_TRACKER_STATUS_EVENT = 'alan-face-tracker-status';
+export const FACE_TRACKER_STATUS_EVENT = 'buddy-face-tracker-status';
 
 function setState(next: FaceTrackerState) {
   state = next;

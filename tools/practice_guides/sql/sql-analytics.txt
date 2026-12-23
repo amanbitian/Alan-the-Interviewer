@@ -1,0 +1,62 @@
+### Daily Active Users
+IDEA A daily active user is a person who logged in that day, counted once. Filter the month, group by day, count different users.
+- Logins in January :: One row per user and day. :: SELECT user_id, login_date FROM logins WHERE login_date >= '2025-01-01' AND login_date < '2025-02-01' ORDER BY login_date
+- Users per day :: Count each user once per day. :: =
+WATCH Use `COUNT(DISTINCT user_id)`. If a user can log in twice a day, `COUNT(*)` is too high.
+
+### Day-1 Retention
+IDEA Retention = users who came back ÷ all users. Attach the login of the next day to each user. Users without one still count in the total.
+- Next-day login :: `LEFT JOIN` on the user and on the exact day after signup. NULL means they did not come back. :: SELECT u.id, u.signup_date, l.login_date AS next_day FROM users u LEFT JOIN logins l ON l.user_id = u.id AND l.login_date = date(u.signup_date, '+1 day')
+- The percentage :: `COUNT(l.user_id)` counts those who came back, `COUNT(*)` counts everyone. :: =
+DIAG array | back,back,-,back | hi=0,1,3 | 3 of 4 users came back: 75%
+WATCH With an inner join, users who left are gone and the result is always 100%.
+
+### Purchase Funnel Totals
+IDEA Three counts in one row. Each `COUNT(DISTINCT CASE ...)` sees only its own kind of event.
+- The trick :: `CASE` without `ELSE` gives NULL for other events, and `COUNT` skips NULL. :: SELECT user_id, event_type, CASE WHEN event_type = 'view' THEN user_id END AS viewer, CASE WHEN event_type = 'purchase' THEN user_id END AS buyer FROM events
+- Three counts :: Count different users in each column. :: =
+DIAG bars | 12,8,5 | hi=0,1,2 | A funnel gets smaller at each step: view, cart, purchase
+WATCH Do not add `ELSE 0`. Then 0 would be counted as one more user.
+
+### Repeat Purchase Rate
+IDEA The rate is about customers, so make one row per customer first. Then see what share has two or more orders.
+- Orders per customer :: Only customers with a completed order are in this list. :: =buyers
+- Share with two or more :: Customers with at least 2 ÷ all customers in the list. :: =
+WATCH Customers without completed orders do not belong in the total here. Read the "among" part of the question closely.
+
+### Ordered Funnel: View, Cart, Purchase
+IDEA Find a view, then a later cart event of the same user, then a later purchase. Join the events table three times, each time asking for a later time.
+- View, then cart :: Same user, next step, later time. :: SELECT v.user_id, v.event_time AS viewed, c.event_time AS added FROM events v JOIN events c ON c.user_id = v.user_id AND c.event_type = 'add_to_cart' AND c.event_time > v.event_time WHERE v.event_type = 'view'
+- Then purchase :: One more join. `DISTINCT` lists each user once, even if they did it several times. :: =
+DIAG flow | view 10:00 > cart 10:05 > purchase 10:20 | | Each step must be later than the one before
+WATCH Checking only that the three events exist also accepts a purchase before the view.
+
+### Longest Login Streak
+IDEA In a streak the date goes up by 1 each day, and so does the row number. So date − row number stays the same. That fixed number names the streak.
+- Date minus row number :: Rows with the same `island` belong to one streak. :: =islands
+- Length of each streak :: Count the rows with the same number. :: =streaks
+- The longest :: The maximum per user. :: =
+DIAG grid | 3 1 2 / 4 2 2 / 5 3 2 / 9 4 5 | cols=day,row no,day - row; hi=0:2,1:2,2:2; alt=3:2 | Days 3, 4 and 5 all give 2, so they are one streak. Day 9 starts a new one
+WATCH This needs one row per user and day. If a user can log in twice a day, use DISTINCT first.
+
+### Count Sessions With a 30-Minute Gap
+IDEA A session starts at the first event, or after a break longer than 30 minutes. Mark those starts with 1 and add up the marks.
+- Seconds since the last event :: `'%s'` turns a time into seconds. The first event has NULL. :: =gaps
+- Count the starts :: NULL or more than 1800 seconds starts a new session. :: =
+DIAG array | 10:00,10:10,11:00,11:20 | hi=0,2 | Blue events start a session: the first one, and the one after a 50-minute break
+WATCH Exactly 30 minutes is still the same session, so use `>`, not `>=`.
+
+### Monthly Cohort Retention
+IDEA A cohort is everyone who signed up in the same month. For each login, work out how many months after signup it was. Then count users per cohort and month number.
+- Cohort and month number :: 12 × year difference + month difference. `DISTINCT` keeps each user once per month. :: =activity
+- Count users :: One row per cohort and month number. :: =
+DIAG grid | 10 6 4 / 8 5 - / 7 - - | rows=Jan,Feb,Mar; cols=month 0,month 1,month 2; hi=0:0,1:0,2:0 | Read a row from left to right to see how a cohort shrinks
+WATCH Month difference alone is wrong across a new year: December to January would be −11.
+
+### Rolling Seven-Day Active Users
+IDEA For each day, look at that day and the six before it, and count different users. Join each day to all logins in its window.
+- Days with logins :: The days to report on. :: =days
+- Users in each window :: Each day is matched with 7 days of logins, then different users are counted. :: =
+DIAG intervals | 1-8:window_of_day_7 2-9:window_of_day_8 3-10*:window_of_day_9 | plain=1 | The window moves one day at a time
+WATCH Seven days including today means `-6 days`, not `-7`.
+WATCH Adding up seven daily counts counts the same person several times.

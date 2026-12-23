@@ -1,0 +1,72 @@
+SHORT Backtracking tries one choice after another. When a choice leads nowhere, it takes the last step back and tries the next one.
+LIKE A maze. You walk until you hit a wall, go back to the last crossing and take the other path. You never have to start again from the entrance.
+== The picture in your head
+Every choice is a branch of a tree. The code walks down one branch, comes back up and takes the next one.
+DIAG ntree | <>(1(12(123*),13),2(23),3) | | Building groups from 1, 2, 3. Each box is one unfinished answer
+ROWS Word | Meaning
+| Path | The choices made so far
+| Choice | What you can add next
+| Undo | Remove the last choice from the path
+| Pruning | Stopping early because this branch cannot work
+== The three steps
+Every backtracking solution has the same three lines in its loop.
++ Choose: add an item to the path.
++ Explore: call the function again.
++ Undo: remove the item.
+DIAG flow | path [1] > choose 2: [1, 2] > explore > undo: [1] > choose 3: [1, 3] | | After the undo, the path looks as if nothing had happened
+CODE
+def subsets(nums):
+    result, path = [], []
+    def go(start):
+        result.append(path[:])          # save a copy
+        for i in range(start, len(nums)):
+            path.append(nums[i])        # choose
+            go(i + 1)                   # explore
+            path.pop()                  # undo
+    go(0)
+    return result
+END
+TRACE result.append(path[:]) | start=start | Path=path
+RUN subsets([1, 2, 3]) == [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+WARN Save `path[:]`, a copy. If you save `path` itself, all results end up empty, because it is the same list and gets undone.
+== What changes from question to question
+ROWS Question | Which choices are allowed | When is it finished
+| Subsets | Only items after the last one | Every path counts
+| Combination sum | The same item again, or later ones | The sum is reached
+| Permutations | Any item not used yet | All items are used
+| N-Queens | A column that is not attacked | Every row has a queen
+| Word search | A neighbour cell with the right letter | The word is complete
+== Example: permutations
+Order matters here, so at every place you may take any item that is not used yet.
+CODE
+def permutations(nums):
+    result, path = [], []
+    def go():
+        if len(path) == len(nums):
+            result.append(path[:])
+            return
+        for x in nums:
+            if x in path:
+                continue                # already used
+            path.append(x)
+            go()
+            path.pop()
+    go()
+    return result
+END
+RUN permutations([1, 2, 3]) == [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+== Stop early
+Most branches are useless. The earlier you notice, the faster the program is.
+Example: combinations with the sum 5. If the numbers are sorted and the next one is too large, all later ones are too large as well. So stop the loop.
+DIAG ntree | 5_left(+2:_3_left(+2:_1_left,+3:_0_left*),+3:_2_left) | | From "1 left" nothing fits, so stop there
+== No duplicates
+With [1, 2, 2] the same group can be built twice. Sort first. Then, at the same level, skip a number that equals the one before it.
+DIAG ntree | <>(1(12(122),12_skip),2(22),2_skip*) | | The second 2 at the same level would repeat a whole branch
+== Queens on a board
+Place one queen per row. Remember the used columns and diagonals in sets, so each check is instant.
+DIAG grid | . Q . . / . . . Q / Q . . . / . . Q . | rows=0,1,2,3; cols=0,1,2,3; hi=0:1,1:3,2:0,3:2 | On one diagonal row + column is always the same. On the other, row - column is
+== How slow is it?
+ROWS Question | Number of results
+| Subsets of n items | 2ⁿ (10 items: 1,024)
+| Permutations of n items | n! (10 items: 3,628,800)
+TIP If n is about 20 or less and the question asks for "all ...", backtracking is what they expect.

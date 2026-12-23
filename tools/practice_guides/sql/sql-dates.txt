@@ -1,0 +1,56 @@
+### Orders in the First Quarter
+IDEA A date filter needs a start and an end. Use "from the first day" and "before the first day after": `>= start AND < next start`.
+- Orders in the range :: January 1 is in, April 1 is out. :: SELECT id, order_date, status FROM orders WHERE order_date >= '2025-01-01' AND order_date < '2025-04-01' ORDER BY order_date
+- Count them :: One number. :: =
+DIAG intervals | 0-3*:Q1_(Jan-Mar) 3-6:Q2_(Apr-Jun) | plain=1 | Q1 ends exactly where Q2 starts, with no gap and no overlap
+WATCH `BETWEEN '2025-01-01' AND '2025-03-31'` misses most of March 31 if the column also stores a time.
+
+### Signups per Month
+IDEA Turn every date into its month, then group by the month.
+- Month of each signup :: `'%Y-%m'` means year, dash, month. :: SELECT name, signup_date, strftime('%Y-%m', signup_date) AS month FROM customers ORDER BY signup_date
+- Count per month :: One row per month. :: =
+WATCH Do not use only the month (`'%m'`). January 2024 and January 2025 would be mixed.
+
+### Warmer Than the Day Before
+IDEA Put today and yesterday in one row by joining the table to itself on the date minus one day.
+- Today beside yesterday :: Days without a reading for the day before have no partner and disappear. :: SELECT w.day, w.temperature, y.temperature AS yesterday FROM weather w JOIN weather y ON y.day = date(w.day, '-1 day') ORDER BY w.day
+- Warmer :: Compare the two temperatures. :: =
+DIAG array | Jan 1,Jan 4,Jan 5 | hi=2; alt=0 | The row before Jan 4 is Jan 1, which is not yesterday. Jan 5 does have a yesterday
+WATCH `LAG` takes the previous row, not the previous day. With missing days that is wrong.
+
+### Weekday or Weekend Trips
+IDEA Find the day of the week, turn it into the word weekend or weekday, and group by that word.
+- Day of the week :: `'%w'` gives 0 for Sunday up to 6 for Saturday, as text. :: SELECT id, requested_at, strftime('%w', requested_at) AS weekday, fare FROM trips WHERE status = 'completed'
+- Two groups :: '0' and '6' are the weekend. Count and average each group. :: =
+WATCH The result of `strftime` is text. Compare with `'0'`, not with the number 0.
+WATCH Other databases number the days differently. Check before you use it.
+
+### Full Years of Service
+IDEA Subtract the years. If this year's anniversary has not come yet, take one year off.
+- Year difference :: The plain difference can be one too high. :: SELECT name, hire_date, strftime('%Y', '2025-06-30') - strftime('%Y', hire_date) AS year_difference FROM employees
+- Anniversary still to come? :: 1 if the month and day are later than June 30, else 0. :: SELECT name, hire_date, strftime('%m-%d', '2025-06-30') < strftime('%m-%d', hire_date) AS still_to_come FROM employees
+- Full years :: Difference minus that 1 or 0. :: =
+DIAG intervals | 0-10*:4_full_years 10-12:not_finished | plain=1 | Hired 2020-07-01: on 2025-06-30 the fifth year is still running
+WATCH Dividing days by 365 is slightly wrong because of leap years.
+
+### Days Between First and Second Order
+IDEA Number each customer's orders 1, 2, 3... Then join number 1 with number 2 and subtract the dates.
+- Numbered orders :: `ROW_NUMBER` starts again at 1 for every customer. :: =numbered
+- First beside second :: Join the list to itself: number 1 with number 2. Customers with one order drop out. `julianday` turns a date into a day count, so you can subtract. :: =
+WATCH Add `id` to the ordering. Two orders on the same day need a fixed order.
+
+### Missing Days in the Weather Log
+IDEA You cannot select rows that do not exist. Build a list of all days first, then remove the days you have.
+- Readings :: There are gaps between the days. :: SELECT day FROM weather ORDER BY day
+- Full calendar :: Start with the first day and keep adding one day until the last. :: =calendar
+- Calendar minus readings :: What is left has no reading. :: =
+DIAG array | 1,2,3,4,5,6 | hi=1,2; alt=0,3,4,5 | Amber days have a reading. The blue days are missing
+WATCH The recursion needs a stop: `WHERE day < (last day)`.
+
+### Busiest Hour per City
+IDEA First count the requests per city and hour. Then rank the hours inside each city and keep place 1.
+- Requests per hour :: `'%H'` takes the hour out of the time. :: =hourly
+- Ranked in each city :: `RANK` gives tied hours the same place. :: =ranked
+- Place 1 :: Keep the winners, ties included. :: =
+WATCH A ranking cannot be used in the `WHERE` of the same query. Rank in one step and filter in the next.
+WATCH `ROW_NUMBER` would keep only one of the tied hours.

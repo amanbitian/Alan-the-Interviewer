@@ -1,4 +1,4 @@
-"""Live question research (alan.research) and mock-interview recording.
+"""Live question research (buddy.research) and mock-interview recording.
 
 Unit tests run in-process; the end-to-end run uses a throwaway database in a
 subprocess, with search, page reading and the model replaced by fakes, so no
@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from alan.research import live
-from alan.research.extract import clean_questions, grounded, question_key
-from alan.research.fetch import FetchRefused, fetch_text, html_to_text, skip_reason
-from alan.research.search import ddgs_search
+from buddy.research import live
+from buddy.research.extract import clean_questions, grounded, question_key
+from buddy.research.fetch import FetchRefused, fetch_text, html_to_text, skip_reason
+from buddy.research.search import ddgs_search
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -43,7 +43,7 @@ def test_window_closes_even_when_the_run_fails():
 
 
 def test_kill_switch_blocks_the_window(monkeypatch):
-    monkeypatch.setenv("ALAN_LIVE_RESEARCH", "false")
+    monkeypatch.setenv("BUDDY_LIVE_RESEARCH", "false")
     with pytest.raises(live.OfflineError):
         with live.live_window():
             pass
@@ -117,11 +117,11 @@ def test_clean_questions_validates_and_dedupes():
 # ── end to end on a throwaway database ───────────────────────────────────────
 E2E = textwrap.dedent(r"""
     import json, sys
-    from alan.db import init_db, db_session
+    from buddy.db import init_db, db_session
     init_db()
-    from alan.research import service, search, fetch, live
-    from alan.research.search import SearchHit
-    from alan.errors import BadRequestError
+    from buddy.research import service, search, fetch, live
+    from buddy.research.search import SearchHit
+    from buddy.errors import BadRequestError
 
     out = {}
     # 1. "Go live" must be explicit.
@@ -163,8 +163,8 @@ E2E = textwrap.dedent(r"""
     service.fetch_text = fake_fetch
     searx = FakeSearx()
     with db_session() as s:
-        from alan.research.models import AlanResearchRun
-        run = AlanResearchRun(company="Acme", role="Backend Engineer", company_key="acme",
+        from buddy.research.models import BuddyResearchRun
+        run = BuddyResearchRun(company="Acme", role="Backend Engineer", company_key="acme",
                               role_key="backend engineer", status="queued", requested_count=10, log=[])
         s.add(run); s.flush(); rid = run.id
     service.execute_run(rid, llm=fake_llm, searx=searx)
@@ -180,7 +180,7 @@ E2E = textwrap.dedent(r"""
 
     # 2. A second run merges instead of duplicating.
     with db_session() as s:
-        run = AlanResearchRun(company="Acme", role="Backend Engineer", company_key="acme",
+        run = BuddyResearchRun(company="Acme", role="Backend Engineer", company_key="acme",
                               role_key="backend engineer", status="queued", requested_count=10, log=[])
         s.add(run); s.flush(); rid2 = run.id
     service.fetch_text = lambda url, timeout_s=15.0: (url + "?v2", "Acme interview", PAGE)
@@ -198,13 +198,13 @@ E2E = textwrap.dedent(r"""
                                                        "round_types": ["system_design"]}))
 
     # 4. question_bank: "trending" (domain track, improved mode) and tech_discussion "trending".
-    from alan import config
+    from buddy import config
     import os
-    os.environ["ALAN_FIDELITY_MODE"] = "improved"; config.get_properties.cache_clear()
-    from alan.services.alan.brain.question_bank import question_bank
+    os.environ["BUDDY_FIDELITY_MODE"] = "improved"; config.get_properties.cache_clear()
+    from buddy.services.buddy.brain.question_bank import question_bank
     qb = question_bank({"question_bank": "trending", "trending": {"company": "Acme", "role": "Backend Engineer", "count": 3}})
     out["domain_bank"] = len(qb)
-    from alan.tech.resolver import normalize_tech_config
+    from buddy.tech.resolver import normalize_tech_config
     cfg = normalize_tech_config({"sections": [{"type": "tech_discussion", "questions": "trending"}],
                                  "trending": {"company": "Acme", "role": "Backend Engineer", "count": 2}})
     out["tech_questions"] = len(next(s for s in cfg["sections"] if s["type"] == "tech_discussion").get("questions") or [])
@@ -216,8 +216,8 @@ E2E = textwrap.dedent(r"""
 def e2e(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("research")
     env = dict(os.environ)
-    env.update(ALAN_DATABASE_URL=f"sqlite:///{tmp / 'r.db'}", ALAN_DATA_DIR=str(tmp),
-               ALAN_LLM_BASE_URL="http://127.0.0.1:9/v1", PYTHONUTF8="1")
+    env.update(BUDDY_DATABASE_URL=f"sqlite:///{tmp / 'r.db'}", BUDDY_DATA_DIR=str(tmp),
+               BUDDY_LLM_BASE_URL="http://127.0.0.1:9/v1", PYTHONUTF8="1")
     proc = subprocess.run([sys.executable, "-c", E2E], cwd=str(BACKEND), env=env, capture_output=True, text=True, timeout=120)
     line = next((ln for ln in proc.stdout.splitlines() if ln.startswith("RESULT")), None)
     assert line, proc.stdout[-2000:] + proc.stderr[-3000:]
@@ -253,12 +253,12 @@ def test_stored_questions_feed_interviews(e2e):
     assert e2e["tech_questions"] == 2
 
 
-# ── strict offline (ALAN_OFFLINE_STRICT, how main.py runs Alan) ──────────────
+# ── strict offline (BUDDY_OFFLINE_STRICT, how main.py runs Buddy) ──────────────
 def test_strict_offline_lets_only_the_live_research_thread_out():
     import socket
     import threading
 
-    from alan.assessment import readiness
+    from buddy.assessment import readiness
 
     def lookup():
         try:

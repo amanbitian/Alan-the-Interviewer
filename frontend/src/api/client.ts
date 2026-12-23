@@ -1,5 +1,5 @@
 /**
- * Fetch wrapper for the local Alan FastAPI backend.
+ * Fetch wrapper for the local Buddy FastAPI backend.
  *
  * - Adds `Authorization: Bearer <token>` (token from `POST /api/local/login`,
  *   kept in localStorage).
@@ -56,7 +56,7 @@ export function setAuth(auth: AuthInfo | null, role: AuthRole = currentRole()): 
   } catch {
     /* storage unavailable */
   }
-  window.dispatchEvent(new Event('alan-auth-changed'));
+  window.dispatchEvent(new Event('buddy-auth-changed'));
 }
 
 /** Append `?secret_token=` so `<audio src>` / `<img src>` can authenticate. */
@@ -75,7 +75,7 @@ export function withToken(url: string | null | undefined): string | undefined {
  * call gets a 401. The admin layout listens and, if the backend has auth
  * enabled, sends the user to the Login page.
  */
-export const AUTH_REQUIRED_EVENT = 'alan-auth-required';
+export const AUTH_REQUIRED_EVENT = 'buddy-auth-required';
 
 function notifyAuthRequired(role: AuthRole): void {
   try {
@@ -283,138 +283,138 @@ export const api = {
     request<T.LocalAssignment[]>('GET', '/api/local/assignments', { query: { userId } }),
   health: () => request<T.LocalHealth>('GET', '/api/local/health'),
   jobs: () => request<T.LocalJob[] | { jobs: T.LocalJob[] }>('GET', '/api/local/jobs'),
-  metrics: () => request<Record<string, unknown>>('GET', '/api/alan/_metrics'),
-  ping: () => request<{ ok: boolean }>('GET', '/api/alan/_ping'),
+  metrics: () => request<Record<string, unknown>>('GET', '/api/buddy/_metrics'),
+  ping: () => request<{ ok: boolean }>('GET', '/api/buddy/_ping'),
   selfCheck: () =>
     request<{ ok: boolean; probes: { name: string; status: string; latencyMs: number; detail: string | null }[] }>(
       'GET',
-      '/api/alan/_self-check'
+      '/api/buddy/_self-check'
     ),
 
-  // ── alan_interview launcher ───────────────────────────────────────────────
+  // ── buddy_interview launcher ───────────────────────────────────────────────
   /** Practice mode for this interview (no fullscreen; switching and copy/paste allowed but recorded). */
-  alanInterviewMode: (trackChallengeId: number) =>
-    request<{ mockInterview: boolean }>('GET', `/api/alan_interview/${trackChallengeId}/mode`),
-  alanInterviewTestStatus: (trackChallengeId: number) =>
-    request<T.AlanInterviewTestStatusResponse>(
+  buddyInterviewMode: (trackChallengeId: number) =>
+    request<{ mockInterview: boolean }>('GET', `/api/buddy_interview/${trackChallengeId}/mode`),
+  buddyInterviewTestStatus: (trackChallengeId: number) =>
+    request<T.BuddyInterviewTestStatusResponse>(
       'GET',
-      `/api/alan_interview/${trackChallengeId}/test_status`
+      `/api/buddy_interview/${trackChallengeId}/test_status`
     ),
-  alanInterviewLoadProblem: (trackChallengeId: number, body: { k: string; iv: string; problemId?: number }) =>
-    request<T.LoadAlanInterviewProblemResponse>(
+  buddyInterviewLoadProblem: (trackChallengeId: number, body: { k: string; iv: string; problemId?: number }) =>
+    request<T.LoadBuddyInterviewProblemResponse>(
       'PUT',
-      `/api/alan_interview/${trackChallengeId}/load_problem`,
+      `/api/buddy_interview/${trackChallengeId}/load_problem`,
       { body }
     ),
-  activeAlanChallenges: () =>
-    request<{ challenges: unknown[] }>('GET', '/api/challenges/alan_interview/active'),
+  activeBuddyChallenges: () =>
+    request<{ challenges: unknown[] }>('GET', '/api/challenges/buddy_interview/active'),
 
   // ── candidate session flow ────────────────────────────────────────────────
   createMockInterview: (body: T.MockSetup & { launchId: string; consentSigned: boolean }) =>
-    request<{ sessionId: string }>('POST', '/api/alan/mock-interviews', { body, role: 'candidate' }),
+    request<{ sessionId: string }>('POST', '/api/buddy/mock-interviews', { body, role: 'candidate' }),
   mockInterview: (sessionId: string) =>
-    request<T.MockInterviewStatus>('GET', `/api/alan/mock-interviews/${enc(sessionId)}`, { role: 'candidate' }),
+    request<T.MockInterviewStatus>('GET', `/api/buddy/mock-interviews/${enc(sessionId)}`, { role: 'candidate' }),
   retryMockFeedback: (sessionId: string) =>
-    request<{ sessionId: string }>('POST', `/api/alan/mock-interviews/${enc(sessionId)}/retry-feedback`, { role: 'candidate' }),
+    request<{ sessionId: string }>('POST', `/api/buddy/mock-interviews/${enc(sessionId)}/retry-feedback`, { role: 'candidate' }),
   retryMockPlan: (sessionId: string) =>
-    request<{ sessionId: string }>('POST', `/api/alan/mock-interviews/${enc(sessionId)}/retry-plan`, { role: 'candidate' }),
-  createSession: (body: T.CreateAlanSessionBody) =>
-    request<T.CreateAlanSessionResponse>('POST', '/api/alan/sessions', { body }),
+    request<{ sessionId: string }>('POST', `/api/buddy/mock-interviews/${enc(sessionId)}/retry-plan`, { role: 'candidate' }),
+  createSession: (body: T.CreateBuddySessionBody) =>
+    request<T.CreateBuddySessionResponse>('POST', '/api/buddy/sessions', { body }),
   sessionStatus: (sessionId: string) =>
-    request<T.GetAlanSessionStatusResponse>('GET', `/api/alan/sessions/${enc(sessionId)}/status`),
+    request<T.GetBuddySessionStatusResponse>('GET', `/api/buddy/sessions/${enc(sessionId)}/status`),
   /** Re-queue a failed interview plan (offline_plan 1.11). */
   retryPlan: (sessionId: string) =>
-    request<T.GetAlanSessionStatusResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/retry-plan`),
-  consent: (sessionId: string, body: T.SubmitAlanConsentBody) =>
-    request<T.SubmitAlanConsentResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/consent`, { body }),
-  deviceCheck: (sessionId: string, body: T.SubmitAlanDeviceCheckBody) =>
-    request<T.SubmitAlanDeviceCheckResponse>(
+    request<T.GetBuddySessionStatusResponse>('POST', `/api/buddy/sessions/${enc(sessionId)}/retry-plan`),
+  consent: (sessionId: string, body: T.SubmitBuddyConsentBody) =>
+    request<T.SubmitBuddyConsentResponse>('POST', `/api/buddy/sessions/${enc(sessionId)}/consent`, { body }),
+  deviceCheck: (sessionId: string, body: T.SubmitBuddyDeviceCheckBody) =>
+    request<T.SubmitBuddyDeviceCheckResponse>(
       'POST',
-      `/api/alan/sessions/${enc(sessionId)}/device-check`,
+      `/api/buddy/sessions/${enc(sessionId)}/device-check`,
       { body }
     ),
   prepareRecording: (sessionId: string) =>
-    request<T.PrepareAlanRecordingResponse>(
+    request<T.PrepareBuddyRecordingResponse>(
       'POST',
-      `/api/alan/sessions/${enc(sessionId)}/prepare_recording`
+      `/api/buddy/sessions/${enc(sessionId)}/prepare_recording`
     ),
   start: (sessionId: string) =>
-    request<T.StartAlanSessionResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/start`),
+    request<T.StartBuddySessionResponse>('POST', `/api/buddy/sessions/${enc(sessionId)}/start`),
   realtimeToken: (sessionId: string) =>
-    request<T.PostAlanRealtimeTokenResponse>(
+    request<T.PostBuddyRealtimeTokenResponse>(
       'POST',
-      `/api/alan/sessions/${enc(sessionId)}/realtime_token`
+      `/api/buddy/sessions/${enc(sessionId)}/realtime_token`
     ),
   currentTurn: (sessionId: string) =>
-    request<T.GetAlanCurrentTurnResponse>('GET', `/api/alan/sessions/${enc(sessionId)}/current_turn`),
-  utterance: (sessionId: string, body: T.SubmitAlanUtteranceBody) =>
-    request<T.SubmitAlanUtteranceResponse>(
+    request<T.GetBuddyCurrentTurnResponse>('GET', `/api/buddy/sessions/${enc(sessionId)}/current_turn`),
+  utterance: (sessionId: string, body: T.SubmitBuddyUtteranceBody) =>
+    request<T.SubmitBuddyUtteranceResponse>(
       'POST',
-      `/api/alan/sessions/${enc(sessionId)}/utterance`,
+      `/api/buddy/sessions/${enc(sessionId)}/utterance`,
       { body }
     ),
   /** Local-only: transcribe the answer so far (the candidate is pausing). */
   earlyTranscript: (sessionId: string, body: T.EarlyTranscriptBody) =>
-    request<{ text: string | null }>('POST', `/api/alan/sessions/${enc(sessionId)}/early_transcript`, { body }),
+    request<{ text: string | null }>('POST', `/api/buddy/sessions/${enc(sessionId)}/early_transcript`, { body }),
   /** Local-only: one spoken sentence through the recognition the interview will use. */
-  speechCheck: (sessionId: string, body: T.CheckAlanSpeechBody) =>
-    request<T.CheckAlanSpeechResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/speech_check`, { body }),
-  /** Local-only: the moments the browser observed for one of Alan's replies. */
-  turnTiming: (sessionId: string, body: T.SubmitAlanTurnTimingBody) =>
-    request<{ accepted: boolean }>('POST', `/api/alan/sessions/${enc(sessionId)}/turn_timing`, {
+  speechCheck: (sessionId: string, body: T.CheckBuddySpeechBody) =>
+    request<T.CheckBuddySpeechResponse>('POST', `/api/buddy/sessions/${enc(sessionId)}/speech_check`, { body }),
+  /** Local-only: the moments the browser observed for one of Buddy's replies. */
+  turnTiming: (sessionId: string, body: T.SubmitBuddyTurnTimingBody) =>
+    request<{ accepted: boolean }>('POST', `/api/buddy/sessions/${enc(sessionId)}/turn_timing`, {
       body,
       keepalive: true,
     }),
   audioTiming: (sessionId: string) =>
     request<T.AudioTimingResponse>('GET', `/api/local/sessions/${enc(sessionId)}/audio_timing`),
-  turns: (sessionId: string, body: T.SubmitAlanTurnBody) =>
-    request<T.SubmitAlanTurnResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/turns`, { body }),
+  turns: (sessionId: string, body: T.SubmitBuddyTurnBody) =>
+    request<T.SubmitBuddyTurnResponse>('POST', `/api/buddy/sessions/${enc(sessionId)}/turns`, { body }),
   complete: (sessionId: string) =>
-    request<T.CompleteAlanSessionResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/complete`),
+    request<T.CompleteBuddySessionResponse>('POST', `/api/buddy/sessions/${enc(sessionId)}/complete`),
   leave: (sessionId: string) =>
-    request<T.LeaveAlanSessionResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/leave`),
+    request<T.LeaveBuddySessionResponse>('POST', `/api/buddy/sessions/${enc(sessionId)}/leave`),
   /** The page is closing or reloading: pause the interview so the candidate can come back. */
   disconnected: (sessionId: string) =>
-    request<T.LeaveAlanSessionResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/leave`, {
+    request<T.LeaveBuddySessionResponse>('POST', `/api/buddy/sessions/${enc(sessionId)}/leave`, {
       body: { reason: 'disconnected' },
       keepalive: true,
     }),
   proctoringEvent: (sessionId: string, body: T.SubmitProctoringEventBody) =>
     request<{ accepted: boolean }>(
       'POST',
-      `/api/alan/sessions/${enc(sessionId)}/proctoring_event`,
+      `/api/buddy/sessions/${enc(sessionId)}/proctoring_event`,
       { body }
     ),
-  networkTelemetry: (sessionId: string, body: T.SubmitAlanNetworkTelemetryBody) =>
+  networkTelemetry: (sessionId: string, body: T.SubmitBuddyNetworkTelemetryBody) =>
     request<{ accepted: boolean }>(
       'POST',
-      `/api/alan/sessions/${enc(sessionId)}/network_telemetry`,
+      `/api/buddy/sessions/${enc(sessionId)}/network_telemetry`,
       { body }
     ),
-  networkEnvironment: (sessionId: string, body: T.SubmitAlanNetworkEnvironmentBody) =>
+  networkEnvironment: (sessionId: string, body: T.SubmitBuddyNetworkEnvironmentBody) =>
     request<{ accepted: boolean }>(
       'POST',
-      `/api/alan/sessions/${enc(sessionId)}/network_environment`,
+      `/api/buddy/sessions/${enc(sessionId)}/network_environment`,
       { body }
     ),
-  liveness: (sessionId: string, body: T.SubmitAlanLivenessBody) =>
-    request<T.SubmitAlanLivenessResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/liveness`, {
+  liveness: (sessionId: string, body: T.SubmitBuddyLivenessBody) =>
+    request<T.SubmitBuddyLivenessResponse>('POST', `/api/buddy/sessions/${enc(sessionId)}/liveness`, {
       body,
     }),
-  faceSnapshot: (sessionId: string, body: T.SubmitAlanFaceSnapshotBody) =>
-    request<T.SubmitAlanFaceSnapshotResponse>(
+  faceSnapshot: (sessionId: string, body: T.SubmitBuddyFaceSnapshotBody) =>
+    request<T.SubmitBuddyFaceSnapshotResponse>(
       'POST',
-      `/api/alan/sessions/${enc(sessionId)}/face_snapshot`,
+      `/api/buddy/sessions/${enc(sessionId)}/face_snapshot`,
       { body }
     ),
-  screenSnapshot: (sessionId: string, body: T.SubmitAlanScreenSnapshotBody) =>
-    request<T.SubmitAlanScreenSnapshotResponse>(
+  screenSnapshot: (sessionId: string, body: T.SubmitBuddyScreenSnapshotBody) =>
+    request<T.SubmitBuddyScreenSnapshotResponse>(
       'POST',
-      `/api/alan/sessions/${enc(sessionId)}/screen_snapshot`,
+      `/api/buddy/sessions/${enc(sessionId)}/screen_snapshot`,
       { body }
     ),
-  feedback: (sessionId: string, body: T.SubmitAlanFeedbackBody) =>
-    request<T.SubmitAlanFeedbackResponse>('POST', `/api/alan/sessions/${enc(sessionId)}/feedback`, {
+  feedback: (sessionId: string, body: T.SubmitBuddyFeedbackBody) =>
+    request<T.SubmitBuddyFeedbackResponse>('POST', `/api/buddy/sessions/${enc(sessionId)}/feedback`, {
       body,
     }),
   /** Local-only: full-session webcam+mic recording (webm), chunked via `append=true`. */
@@ -423,56 +423,56 @@ export const api = {
     fd.append('file', blob, filename);
     fd.append('filename', filename);
     if (append) fd.append('append', 'true');
-    return request<unknown>('POST', `/api/alan/sessions/${enc(sessionId)}/recording`, {
+    return request<unknown>('POST', `/api/buddy/sessions/${enc(sessionId)}/recording`, {
       formData: fd,
     });
   },
   claimGraph: (sessionId: string) =>
-    request<T.GetAlanClaimGraphResponse>('GET', `/api/alan/sessions/${enc(sessionId)}/claim-graph`),
+    request<T.GetBuddyClaimGraphResponse>('GET', `/api/buddy/sessions/${enc(sessionId)}/claim-graph`),
 
   // ── reviewer ──────────────────────────────────────────────────────────────
-  reviewSessions: (query: T.ListAlanReviewerSessionsQuery) =>
-    request<T.ListAlanReviewerSessionsResponse>('GET', '/api/alan/review/sessions', {
+  reviewSessions: (query: T.ListBuddyReviewerSessionsQuery) =>
+    request<T.ListBuddyReviewerSessionsResponse>('GET', '/api/buddy/review/sessions', {
       query: query as Query,
     }),
   reviewSession: (sessionId: string) =>
-    request<any>('GET', `/api/alan/review/sessions/${enc(sessionId)}`),
+    request<any>('GET', `/api/buddy/review/sessions/${enc(sessionId)}`),
   reviewReport: (sessionId: string) =>
-    request<any>('GET', `/api/alan/review/sessions/${enc(sessionId)}/report`),
+    request<any>('GET', `/api/buddy/review/sessions/${enc(sessionId)}/report`),
   reviewTranscript: (sessionId: string) =>
-    request<any>('GET', `/api/alan/review/sessions/${enc(sessionId)}/transcript`),
+    request<any>('GET', `/api/buddy/review/sessions/${enc(sessionId)}/transcript`),
   reviewSummary: (sessionId: string) =>
-    request<any>('GET', `/api/alan/review/sessions/${enc(sessionId)}/summary`),
+    request<any>('GET', `/api/buddy/review/sessions/${enc(sessionId)}/summary`),
   reviewDispositions: (sessionId: string) =>
-    request<any>('GET', `/api/alan/review/sessions/${enc(sessionId)}/dispositions`),
-  createDisposition: (sessionId: string, body: T.CreateAlanDispositionBody) =>
-    request<any>('POST', `/api/alan/review/sessions/${enc(sessionId)}/dispositions`, { body }),
-  reviewCost: (sessionId: string) => request<any>('GET', `/api/alan/review/${enc(sessionId)}/cost`),
+    request<any>('GET', `/api/buddy/review/sessions/${enc(sessionId)}/dispositions`),
+  createDisposition: (sessionId: string, body: T.CreateBuddyDispositionBody) =>
+    request<any>('POST', `/api/buddy/review/sessions/${enc(sessionId)}/dispositions`, { body }),
+  reviewCost: (sessionId: string) => request<any>('GET', `/api/buddy/review/${enc(sessionId)}/cost`),
   reviewProfileSnapshot: (sessionId: string) =>
-    request<any>('GET', `/api/alan/review/${enc(sessionId)}/profile_snapshot`),
+    request<any>('GET', `/api/buddy/review/${enc(sessionId)}/profile_snapshot`),
   reviewFaceSnapshots: (sessionId: string) =>
-    request<any>('GET', `/api/alan/review/sessions/${enc(sessionId)}/face_snapshots`),
+    request<any>('GET', `/api/buddy/review/sessions/${enc(sessionId)}/face_snapshots`),
   reviewRecording: (sessionId: string) =>
-    request<any>('GET', `/api/alan/review/sessions/${enc(sessionId)}/recording`),
+    request<any>('GET', `/api/buddy/review/sessions/${enc(sessionId)}/recording`),
   reviewDebug: (sessionId: string) =>
-    request<any>('GET', `/api/alan/review/sessions/${enc(sessionId)}/debug`),
-  rescore: (body: T.RescoreAlanSessionsBody) =>
-    request<T.RescoreAlanSessionsResponse>('POST', '/api/alan/review/rescore', { body }),
+    request<any>('GET', `/api/buddy/review/sessions/${enc(sessionId)}/debug`),
+  rescore: (body: T.RescoreBuddySessionsBody) =>
+    request<T.RescoreBuddySessionsResponse>('POST', '/api/buddy/review/rescore', { body }),
 
   // ── admin: prompts + monitoring ──────────────────────────────────────────
-  getAlanAiPrompts: (body: T.GetAlanAiPromptsListBody) =>
-    request<any>('POST', '/api/admin/get_alan_ai_prompts', { body }),
-  createAlanAiPrompt: (body: T.CreateAlanAiPromptBody) =>
-    request<any>('POST', '/api/admin/create_alan_ai_prompt', { body }),
-  updateAlanAiPrompt: (body: T.UpdateAlanAiPromptBody) =>
-    request<any>('PUT', '/api/admin/update_alan_ai_prompt', { body }),
-  copyAlanAiPrompts: (body: T.CopyAlanAiPromptsBody) =>
-    request<any>('POST', '/api/admin/copy_alan_ai_prompts', { body }),
-  getAlanAiModels: () => request<any>('GET', '/api/admin/get_alan_ai_models'),
-  getAlanChallengesForPrompts: () =>
-    request<any>('POST', '/api/admin/get_alan_challenges_for_prompts'),
+  getBuddyAiPrompts: (body: T.GetBuddyAiPromptsListBody) =>
+    request<any>('POST', '/api/admin/get_buddy_ai_prompts', { body }),
+  createBuddyAiPrompt: (body: T.CreateBuddyAiPromptBody) =>
+    request<any>('POST', '/api/admin/create_buddy_ai_prompt', { body }),
+  updateBuddyAiPrompt: (body: T.UpdateBuddyAiPromptBody) =>
+    request<any>('PUT', '/api/admin/update_buddy_ai_prompt', { body }),
+  copyBuddyAiPrompts: (body: T.CopyBuddyAiPromptsBody) =>
+    request<any>('POST', '/api/admin/copy_buddy_ai_prompts', { body }),
+  getBuddyAiModels: () => request<any>('GET', '/api/admin/get_buddy_ai_models'),
+  getBuddyChallengesForPrompts: () =>
+    request<any>('POST', '/api/admin/get_buddy_challenges_for_prompts'),
   monitoringOverview: (body: T.MonitoringOverviewBody) =>
-    request<any>('POST', '/api/admin/alan/monitoring/overview', { body }),
+    request<any>('POST', '/api/admin/buddy/monitoring/overview', { body }),
 };
 
 /** Login helper: obtains a token from POST /api/local/login and stores it for `role`. */

@@ -50,11 +50,11 @@ _ASKING = re.compile(r"\?|\b(tell me|walk me|describe|explain|give me|share|talk
 
 
 def question_part(text: str) -> str:
-    """The question itself, without Alan's acknowledgement in front of it
+    """The question itself, without Buddy's acknowledgement in front of it
     ("Right — SQL views feeding Power BI. Describe a recent project…"), but with
     the question's own framing sentence ("You coordinated a retention
     initiative where churn fell 12%. What was the main driver?")."""
-    from alan.services.alan.brain.conversation_guard import strip_leading_ack
+    from buddy.services.buddy.brain.conversation_guard import strip_leading_ack
 
     original = (text or "").strip()
     body = strip_leading_ack(original)

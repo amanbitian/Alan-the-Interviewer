@@ -1,0 +1,69 @@
+SHORT Text questions are about three things: cleaning a value, cutting a part out of it, and checking its shape.
+LIKE Washing vegetables before cooking. " Ana@Mail.com " and "ana@mail.com" are the same email, but the database sees two different texts until you clean them.
+== Letters have positions
+Unlike Python, SQL starts counting at 1.
+DIAG grid | 1 2 3 4 5 6 7 8 / a n a @ x . i o | rows=position,letter; hi=1:4,1:5,1:6,1:7; alt=1:3 | The @ is at position 4. The domain starts at 5
+ROWS You want to | Write | Example | Result
+| Take a part | substr(text, start, length) | substr('hello', 2, 3) | ell
+| Find a position | instr(text, part) | instr('hello', 'l') | 3
+| Change letters | replace(text, old, new) | replace('a-b', '-', '') | ab
+| Remove outer spaces | trim(text) | trim('  hi ') | hi
+| Small / capital letters | lower(text), upper(text) | upper('hi') | HI
+| Length | length(text) | length('hello') | 5
+To glue texts together, write two vertical bars between them: `'a' || 'b'` gives `ab`. In MySQL use `CONCAT('a', 'b')`.
+== Cut at a separator
+Two steps: find where the separator is, then take what is before it or after it.
++ `instr(email, '@')` gives the position of the @.
++ One step further is the start of the domain.
+SQL shop
+SELECT email,
+       instr(email, '@') AS at_position,
+       substr(email, instr(email, '@') + 1) AS domain
+FROM customers
+END
+WARN Without the `+ 1` the @ is part of the result.
+== Clean first, then compare
+DIAG flow | " Ana@Mail.com " > trim: "Ana@Mail.com" > lower: "ana@mail.com" | | Now equal emails really look equal
+SQL classics
+SELECT lower(trim(email)) AS email, COUNT(*) AS contacts
+FROM contacts
+WHERE email IS NOT NULL
+GROUP BY lower(trim(email))
+HAVING COUNT(*) > 1
+END
+== Check the shape with LIKE
+ROWS Sign | Means | Example | Finds
+| % | Any number of letters, also none | 'A%' | Ana, Al, A
+| _ | Exactly one letter | '_na' | Ana, Una
+| %x% | x somewhere | '%an%' | Diana, Anand
+For an email, `'_%@_%._%'` means: at least one letter, @, at least one letter, a dot, at least one letter.
+DIAG array | _%,@,_%,.,_% | hi=1,3; alt=0,2,4 | Amber: at least one letter. Blue: exactly this sign
+SQL classics
+SELECT id, email
+FROM contacts
+WHERE email NOT LIKE '_%@_%._%'
+END
+== Many rows into one text
+`GROUP_CONCAT` works like SUM, but for text. In PostgreSQL and SQL Server it is called `STRING_AGG`.
+DIAG flow | rows: Atlas / Novel / Cookbook > one text: Atlas, Cookbook, Novel | | The values of a group are joined, in the order you ask for
+SQL shop
+SELECT category, group_concat(name, ', ' ORDER BY name) AS products
+FROM products
+GROUP BY category
+END
+== Remove duplicates
+Number the copies of each cleaned value and keep number 1.
+SQL classics
+SELECT id, full_name, email,
+       ROW_NUMBER() OVER (PARTITION BY lower(trim(email)) ORDER BY id) AS copy
+FROM contacts
+WHERE email IS NOT NULL
+ORDER BY lower(trim(email)), id
+END
+== Which tool do I pick?
+ROWS The question says | Try
+| "Domain", "first name", "part before" | instr and substr
+| "Same email, ignoring case" | lower and trim, then GROUP BY
+| "Starts with", "contains", "valid" | LIKE
+| "Digits only", "remove the dashes" | replace, one inside the other
+| "As a comma-separated list" | group_concat

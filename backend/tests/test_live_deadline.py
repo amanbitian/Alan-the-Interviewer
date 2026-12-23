@@ -1,4 +1,4 @@
-"""One time budget per live LLM call (ALAN_LLM_LIVE_DEADLINE): the wait for a
+"""One time budget per live LLM call (BUDDY_LLM_LIVE_DEADLINE): the wait for a
 free slot, every attempt and the back-off between attempts share the call
 type's timeout, so a busy or failing model can no longer hold a candidate's
 turn for several timeouts in a row.
@@ -11,8 +11,8 @@ import time
 
 import pytest
 
-from alan.services.alan.brain import brain_llm_client as blc
-from alan.services.alan.brain.brain_errors import BrainUnavailableError
+from buddy.services.buddy.brain import brain_llm_client as blc
+from buddy.services.buddy.brain.brain_errors import BrainUnavailableError
 from tests.test_llm_brain_client import FakeHttp, _Resp, call, chat_posts, make_client
 
 LIVE = "m4_evaluator_fast"
@@ -176,7 +176,7 @@ REVIEW = "m4_correctness_review"
 class TestTheSecondOpinionInsideATurn:
     """The correctness review is a background-model call made while the candidate
     waits: it must not sit out the live-priority window, and it gives up after
-    its own short budget (ALAN_LLM_CORRECTNESS_REVIEW_BUDGET_S)."""
+    its own short budget (BUDDY_LLM_CORRECTNESS_REVIEW_BUDGET_S)."""
 
     def test_it_does_not_wait_out_the_live_priority_window(self, monkeypatch):
         client = _client(monkeypatch, FakeHttp(), live_priority_window_s=30, background_max_wait_s=900)
@@ -247,7 +247,7 @@ class TestTheSecondOpinionInsideATurn:
     def test_on_the_amd_lane_it_leaves_the_queue_when_the_budget_runs_out(self, monkeypatch):
         import dataclasses
 
-        from alan import config
+        from buddy import config
 
         cfg = config.LlmConfig(**{
             "runtime": "amd_dual_gpu", "amd_gateway_url": "http://gpu:8090",

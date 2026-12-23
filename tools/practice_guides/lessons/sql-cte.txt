@@ -1,0 +1,74 @@
+SHORT A CTE gives a name to a step of your query. Then you can read a long query from top to bottom, like a recipe.
+LIKE A recipe says: "Make the dough. Make the sauce. Now put the sauce on the dough." Without names for the steps, it would be one endless sentence.
+== The basic form
+DIAG flow | WITH step1 AS (...) > step2 AS (...) > SELECT ... FROM step2 | | Each step can use the ones before it
+SQL shop
+WITH order_totals AS (
+  SELECT order_id, SUM(quantity * unit_price) AS total
+  FROM order_items
+  GROUP BY order_id
+)
+SELECT COUNT(*) AS orders, ROUND(AVG(total), 2) AS average, MAX(total) AS largest
+FROM order_totals
+END
+ROWS What | Subquery | CTE
+| Where it stands | In the middle of the query | At the top
+| Has a name | Only a short one | Yes, and you can use it several times
+| Good for | One small value | Several steps
+| Can repeat itself | No | Yes, with RECURSIVE
+TIP Build long queries step by step. Write the first CTE, look at its result, then write the next one.
+== A query that repeats itself
+A recursive CTE has two parts. The first part gives the start. The second part takes the last result and adds the next rows. It stops when nothing new comes.
+DIAG flow | start: 1 > step: 2 > step: 3 > step: 4 > nothing new: stop | | n + 1, as long as n is below 4
+SQL classics
+WITH RECURSIVE numbers(n) AS (
+  SELECT 1
+  UNION ALL
+  SELECT n + 1 FROM numbers WHERE n < 4
+)
+SELECT n FROM numbers
+END
+ROWS Part | In the example | Job
+| Start | SELECT 1 | The first row
+| Glue | UNION ALL | Puts the results together
+| Step | SELECT n + 1 FROM numbers | Make the next row from the last one
+| Stop | WHERE n < 4 | Without it, the query never ends
+== Walk down a family tree
+An employee row knows only its own manager. To find everybody below the boss, go one level at a time.
+DIAG ntree | boss:_level_1*(Yara:_level_2(Ana:_level_3,Ben:_level_3),Diya:_level_2) | | Each step finds the people below the last ones
+SQL company
+WITH RECURSIVE tree AS (
+  SELECT id, name, 1 AS level FROM employees WHERE id = 1
+  UNION ALL
+  SELECT e.id, e.name, t.level + 1
+  FROM employees e
+  JOIN tree t ON e.manager_id = t.id
+)
+SELECT level, COUNT(*) AS people
+FROM tree
+GROUP BY level
+END
++ Start: the boss, level 1.
++ Step: everyone whose manager is already in the tree, one level deeper.
++ Stop: when nobody new is found.
+To go up instead of down, turn the rule around: `e.id = t.manager_id`.
+== Make a calendar
+A list of days is the same idea as a list of numbers. Use it to show days on which nothing happened.
+DIAG array | 01-01,01-02,01-03,01-04 | hi=1,3; alt=0,2 | Amber days have orders. Without a calendar, the blue days would be missing
+SQL shop
+WITH RECURSIVE calendar(day) AS (
+  SELECT '2025-01-01'
+  UNION ALL
+  SELECT date(day, '+1 day') FROM calendar WHERE day < '2025-01-05'
+)
+SELECT day FROM calendar
+END
+== One row per thing, then join
+When you join orders with items, an order appears several times. Bring the items down to one row per order in a CTE first. Then the later steps count correctly.
+== Which form do I pick?
+ROWS The question says | Try
+| Several steps, or the same step twice | CTE
+| "Everyone below", "all levels" | Recursive CTE, walking down
+| "The chain up to the top" | Recursive CTE, walking up
+| "Numbers 1 to n", "every day" | Recursive CTE as a counter
+WARN If a recursive query never stops, look for a missing WHERE, or for a loop in the data.

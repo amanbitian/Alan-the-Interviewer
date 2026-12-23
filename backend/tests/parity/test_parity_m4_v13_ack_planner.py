@@ -5,7 +5,7 @@ record → promote) replayed on both sides."""
 import copy
 import random
 
-from alan.services.alan.brain import m4_v13_ack_planner as P
+from buddy.services.buddy.brain import m4_v13_ack_planner as P
 from tests.parity.ts_bridge import normalize, requires_ts
 from tests.parity.ts_orchestrator import ts_eval_batch
 from tests.parity.ts_orchestrator.gen import rand_text

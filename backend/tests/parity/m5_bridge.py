@@ -121,7 +121,7 @@ def ts_const(module: str, name: str) -> Any:
 
 def js_normalize(value: Any) -> Any:
     """Python value → what JSON.stringify + JSON.parse of the JS twin gives."""
-    from alan.services.alan.brain.scoring.m5_aggregator import js_json_dumps
+    from buddy.services.buddy.brain.scoring.m5_aggregator import js_json_dumps
 
     return json.loads(js_json_dumps(value))
 
@@ -164,7 +164,7 @@ class FakeBrain:
 
 class FakePromptStore:
     def __init__(self, prompt: Any = "default") -> None:
-        from alan.services.alan.brain.prompt_store import SystemPromptConfig
+        from buddy.services.buddy.brain.prompt_store import SystemPromptConfig
 
         if prompt == "default":
             prompt = {"content": "SYSTEM PROMPT", "modelName": "m-model", "promptId": 7, "version": "v9"}

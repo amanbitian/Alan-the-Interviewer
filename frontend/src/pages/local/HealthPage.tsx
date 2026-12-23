@@ -47,8 +47,8 @@ export const HealthPage: React.FC = () => {
   const [auto, setAuto] = React.useState(true);
   const health = useQuery(['local-health'], api.health, { refetchInterval: auto ? 15000 : false });
   const jobs = useQuery(['local-jobs'], api.jobs, { refetchInterval: auto ? 5000 : false });
-  const metrics = useQuery(['alan-metrics'], api.metrics, { refetchInterval: auto ? 15000 : false });
-  const selfCheck = useQuery(['alan-self-check'], api.selfCheck, { enabled: false, retry: false });
+  const metrics = useQuery(['buddy-metrics'], api.metrics, { refetchInterval: auto ? 15000 : false });
+  const selfCheck = useQuery(['buddy-self-check'], api.selfCheck, { enabled: false, retry: false });
 
   const h = health.data;
   const jobRows: LocalJob[] = Array.isArray(jobs.data)
@@ -166,7 +166,7 @@ export const HealthPage: React.FC = () => {
                   )}
                 </Descriptions.Item>
                 {h.stt?.configuredProvider != null && (
-                  <Descriptions.Item label="ALAN_STT_PROVIDER">
+                  <Descriptions.Item label="BUDDY_STT_PROVIDER">
                     <Tag>{String(h.stt.configuredProvider)}</Tag>
                   </Descriptions.Item>
                 )}
@@ -193,7 +193,7 @@ export const HealthPage: React.FC = () => {
                     {h.stt?.vocabularyHint ? (
                       <Tag color="green">on — names from each interview plan</Tag>
                     ) : (
-                      <Tag>off (ALAN_WHISPER_VOCABULARY)</Tag>
+                      <Tag>off (BUDDY_WHISPER_VOCABULARY)</Tag>
                     )}
                   </Descriptions.Item>
                 )}
@@ -223,7 +223,7 @@ export const HealthPage: React.FC = () => {
                 {h.offline && (
                   <Descriptions.Item label="Strict offline">
                     <Space wrap>
-                      <Tag color={h.offline.installed ? 'green' : 'default'}>{h.offline.installed ? 'on: only this computer' : 'off (ALAN_OFFLINE_STRICT)'}</Tag>
+                      <Tag color={h.offline.installed ? 'green' : 'default'}>{h.offline.installed ? 'on: only this computer' : 'off (BUDDY_OFFLINE_STRICT)'}</Tag>
                       {h.offline.blocked > 0 && <Tag color="red">{h.offline.blocked} blocked (last: {h.offline.lastBlocked})</Tag>}
                     </Space>
                   </Descriptions.Item>
@@ -268,7 +268,7 @@ export const HealthPage: React.FC = () => {
                     <Tag color="green">{h.fraudStack.visionModel}</Tag>
                   ) : (
                     <Text type="secondary">
-                      not set — add <Text code>ALAN_LLM_VISION_MODEL</Text> to switch on the three image checks
+                      not set — add <Text code>BUDDY_LLM_VISION_MODEL</Text> to switch on the three image checks
                     </Text>
                   )}
                 </Descriptions.Item>
@@ -409,7 +409,7 @@ export const HealthPage: React.FC = () => {
             items={[
               {
                 key: 'self',
-                label: 'Alan self-check (GET /api/alan/_self-check)',
+                label: 'Buddy self-check (GET /api/buddy/_self-check)',
                 extra: (
                   <Button
                     size="small"
@@ -449,11 +449,11 @@ export const HealthPage: React.FC = () => {
               },
               {
                 key: 'metrics',
-                label: 'Metrics snapshot (GET /api/alan/_metrics)',
+                label: 'Metrics snapshot (GET /api/buddy/_metrics)',
                 children: metrics.data ? (
                   <pre
                     style={{
-                      background: 'var(--alan-subtle)',
+                      background: 'var(--buddy-subtle)',
                       padding: 12,
                       borderRadius: 6,
                       fontSize: 12,

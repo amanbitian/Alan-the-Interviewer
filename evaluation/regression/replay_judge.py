@@ -4,7 +4,7 @@
 
 Needs the model gateway with the live model loaded (it calls the fast lane
 only, one call at a time). Replays the 196 recorded judge calls of live run 3
-(run3/live_calls.json) with TODAY's prompt files and Alan's own decision code
+(run3/live_calls.json) with TODAY's prompt files and Buddy's own decision code
 (answer_assessment + the off-target re-ask rule), then scores them against
 the hand labels (run3/gold_labels.json) and against the previous baseline
 (run3/baseline-judge-outputs.json).
@@ -28,8 +28,8 @@ import httpx
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-from alan.services.alan.brain.answer_assessment import assess, parse_dims  # noqa: E402
-from alan.services.alan.brain.conversation_guard import off_target_reask  # noqa: E402
+from buddy.services.buddy.brain.answer_assessment import assess, parse_dims  # noqa: E402
+from buddy.services.buddy.brain.conversation_guard import off_target_reask  # noqa: E402
 
 PROMPTS = ROOT / "backend" / "prompts" / "defaults"
 END = {"m4_domain": "Output ONLY the JSON object.", "m4_evaluator_fast": "Output the JSON object only."}
@@ -56,7 +56,7 @@ def system_prompt(call_type: str, recorded: str) -> str:
 
 
 def decide(out: dict, item: dict) -> dict:
-    """What Alan does with this judgement: final label and whether it re-asks."""
+    """What Buddy does with this judgement: final label and whether it re-asks."""
     ev = {k: out.get(k) for k in ("nextQuestionCategory", "classification", "needsFollowup", "followupHint",
                                   "answeredQuestion")}
     dims = parse_dims(out.get("dims"))

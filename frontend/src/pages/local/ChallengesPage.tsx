@@ -36,7 +36,7 @@ import { cleanOwnQuestions, QuestionReview, readOwnQuestions } from './QuestionR
 const { Title, Text } = Typography;
 
 /**
- * Local challenge setup. The Alan-specific part is a faithful port of the
+ * Local challenge setup. The Buddy-specific part is a faithful port of the
  * ChallengeEditor "ALAN_INTERVIEW" section (ChallengeProperties.tsx + the
  * alanConfiguration assembly in ChallengeEditor/index.tsx):
  *   - embed_job_description switch
@@ -95,8 +95,8 @@ export const ChallengesPage: React.FC = () => {
               ),
           },
           {
-            title: 'Alan configuration',
-            key: 'alan',
+            title: 'Buddy configuration',
+            key: 'buddy',
             render: (_, c) => {
               const cfg: any = c.alanConfiguration ?? {};
               const di = cfg.domain_interview;
@@ -166,17 +166,17 @@ export interface CodingRoundForm {
 const TECH_FORMATS = ['coding', 'coding_with_warmup', 'tech_screen', 'system_design', 'behavioral', 'full_loop'];
 const TECH_LEVELS = ['L3', 'L4', 'L5', 'L6'];
 
-function buildAlanConfiguration(
+function buildBuddyConfiguration(
   raw: Record<string, any>,
   embedJobDescription: boolean,
-  alanDomain: string,
-  alanApplication: string,
+  buddyDomain: string,
+  buddyApplication: string,
   tech?: TechConfigForm,
   codingRound?: CodingRoundForm,
   jobQuestions?: boolean
 ): Record<string, any> {
   const next: Record<string, any> = { ...raw, embed_job_description: Boolean(embedJobDescription) };
-  // Alan Tech: the form owns these four keys; anything else under
+  // Buddy Tech: the form owns these four keys; anything else under
   // technical_interview (sections, tech_policy, company_faq) is kept.
   if (tech?.enabled) {
     next.technical_interview = {
@@ -209,11 +209,11 @@ function buildAlanConfiguration(
   // rejects it anyway. Omitting the key entirely is how a challenge goes back
   // to the general track. (Local deviation: other domain_interview keys such as
   // hiring_policy are preserved instead of being dropped on save.)
-  if (String(alanDomain ?? '').trim() && String(alanApplication ?? '').trim()) {
+  if (String(buddyDomain ?? '').trim() && String(buddyApplication ?? '').trim()) {
     next.domain_interview = {
       ...(raw.domain_interview ?? {}),
-      domain: String(alanDomain).trim(),
-      application: String(alanApplication).trim(),
+      domain: String(buddyDomain).trim(),
+      application: String(buddyApplication).trim(),
     };
   } else {
     delete next.domain_interview;
@@ -279,7 +279,7 @@ const ChallengeModal: React.FC<{
   }, [rawJson]);
 
   const preview = parsedRaw
-    ? applyInterviewTuning(buildAlanConfiguration(parsedRaw, embed, domain, application, tech, codingRound, jobQuestions), difficulty, depth)
+    ? applyInterviewTuning(buildBuddyConfiguration(parsedRaw, embed, domain, application, tech, codingRound, jobQuestions), difficulty, depth)
     : null;
   const jobDescription: string = Form.useWatch('jobDescription', form) ?? challenge?.jobDescription ?? '';
   const ownQuestions = readOwnQuestions(parsedRaw?.question_bank);
@@ -295,7 +295,7 @@ const ChallengeModal: React.FC<{
     const v = await form.validateFields();
     if (!preview) throw new Error(`alan_configuration JSON is invalid: ${jsonError}`);
     const questions = ownQuestions && cleanOwnQuestions(ownQuestions);
-    if (questions && ownQuestions.length && !questions.length) throw new Error('The question list is empty. Add a question, or use questions written by Alan.');
+    if (questions && ownQuestions.length && !questions.length) throw new Error('The question list is empty. Add a question, or use questions written by Buddy.');
     const body = {
       challengeName: v.challengeName,
       challengeDuration: v.challengeDuration ?? null,
@@ -310,7 +310,7 @@ const ChallengeModal: React.FC<{
     <Modal
       open
       width={900}
-      title={challenge ? `Edit challenge #${challenge.challengeId}` : 'New Alan interview challenge'}
+      title={challenge ? `Edit challenge #${challenge.challengeId}` : 'New Buddy interview challenge'}
       onCancel={onClose}
       okText="Save"
       confirmLoading={save.isLoading}
@@ -376,16 +376,16 @@ const ChallengeModal: React.FC<{
         </Row>
       </Form>
 
-      <Divider orientation="left">Alan configuration</Divider>
+      <Divider orientation="left">Buddy configuration</Divider>
       <Row align="middle" style={{ marginBottom: 12 }}>
         <Col span={10}>
-          <Text>Embed Job Description for Alan</Text>
+          <Text>Embed Job Description for Buddy</Text>
         </Col>
         <Col>
           <Switch checked={embed} onChange={setEmbed} />
         </Col>
       </Row>
-      <Text strong>Technical interview — Alan Tech (optional)</Text>
+      <Text strong>Technical interview — Buddy Tech (optional)</Text>
       <br />
       <Text type="secondary">
         Runs a live coding / design / behavioral interview with a shared editor, hints and a hire-level
@@ -451,7 +451,7 @@ const ChallengeModal: React.FC<{
       <Text strong>Questions written for this job</Text>
       <br />
       <Text type="secondary">
-        Alan asks practical questions written from the job description instead of the standard script, which asks mostly
+        Buddy asks practical questions written from the job description instead of the standard script, which asks mostly
         about the tool. Answers are then scored question by question. Needs the domain and application below and a job
         description.
       </Text>
@@ -475,7 +475,7 @@ const ChallengeModal: React.FC<{
       <Text strong>Short coding round for a spoken interview (optional)</Text>
       <br />
       <Text type="secondary">
-        For roles without a technical interview (e.g. data science, quant research): Alan asks the role&apos;s own question
+        For roles without a technical interview (e.g. data science, quant research): Buddy asks the role&apos;s own question
         bank as a spoken technical screen, then one coding problem fitted to the role and level. Adds the minutes below to
         the interview. Off by default.
       </Text>
@@ -510,10 +510,10 @@ const ChallengeModal: React.FC<{
         Fill BOTH fields to run this challenge as a domain-expertise interview instead of the standard
         background screen. The switch also requires the <Text code>m1_domain</Text>,{' '}
         <Text code>m4_domain</Text> and <Text code>m5_scorer_domain</Text> prompts to be active for this
-        challenge in the Alan AI Prompts admin — until they are, sessions keep running the standard
+        challenge in the Buddy AI Prompts admin — until they are, sessions keep running the standard
         interview. Leave both blank for the standard interview.
         <br />
-        For a job that spans several tools, list them in Application separated by commas. Alan scores
+        For a job that spans several tools, list them in Application separated by commas. Buddy scores
         each one against the job description and the candidate&apos;s resume, then anchors the hands-on
         questions on the best few (up to 4).
       </Text>
@@ -559,7 +559,7 @@ const ChallengeModal: React.FC<{
       </Text>
       <pre
         style={{
-          background: 'var(--alan-subtle)',
+          background: 'var(--buddy-subtle)',
           padding: 8,
           borderRadius: 6,
           fontSize: 12,

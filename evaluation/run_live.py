@@ -1,8 +1,8 @@
-"""Run synthetic interviews from a scenario file against a running Alan.
+"""Run synthetic interviews from a scenario file against a running Buddy.
 
   python evaluation/run_live.py --scenarios evaluation/scenarios/regression.jsonl --out data/eval-regression-1
 
-Alan must already be running (default http://127.0.0.1:18100) on its own test
+Buddy must already be running (default http://127.0.0.1:18100) on its own test
 database, with the model gateway up. Nothing here starts or loads models.
 
 For every scenario it creates the candidate, résumé, challenge and assignment,
@@ -173,10 +173,10 @@ def run_one(url, out, case, prepared, spoken_first):
         admin = identity(c, userId=1, admin=True)
         try:
             created = time.time()
-            session = request(c, "POST", "/api/alan/sessions", candidate,
+            session = request(c, "POST", "/api/buddy/sessions", candidate,
                               json={"trackChallengeId": prepared["trackChallengeId"], "consentSigned": True})
             sid = results["sessionId"] = session["sessionId"]
-            base, reviewer = f"/api/alan/sessions/{sid}", f"/api/alan/review/sessions/{sid}"
+            base, reviewer = f"/api/buddy/sessions/{sid}", f"/api/buddy/review/sessions/{sid}"
             api = lambda method, endpoint, **kw: request(c, method, base + endpoint, candidate, **kw)  # noqa: E731
 
             def say(answer, wave=None):
@@ -230,7 +230,7 @@ def run_one(url, out, case, prepared, spoken_first):
                     reply = say(person.answer(question) if question else "I'm ready to continue. Please repeat the last question.")
                 else:
                     results["errors"].append("The interview did not close on its own after 45 answers.")
-            results["closedByAlan"] = bool(reply.get("completeAvailable") or (reply.get("nextTurn") or {}).get("awaiting") == "interview_complete")
+            results["closedByBuddy"] = bool(reply.get("completeAvailable") or (reply.get("nextTurn") or {}).get("awaiting") == "interview_complete")
             post = time.time()
             api("POST", "/complete")
             final = wait_for(lambda: api("GET", "/status"), lambda s: s["status"] in ("completed", "failed"), 1800)
@@ -250,7 +250,7 @@ def run_one(url, out, case, prepared, spoken_first):
             for t in turns:
                 text = t["questionText"] if t["role"] == "interviewer" else t["answerText"]
                 if text:
-                    lines += [f"{t['sequenceNum']:02d}  {'Alan' if t['role'] == 'interviewer' else case['name']}", text, ""]
+                    lines += [f"{t['sequenceNum']:02d}  {'Buddy' if t['role'] == 'interviewer' else case['name']}", text, ""]
             (out / f"{cid}-transcript.txt").write_text("\n".join(lines), encoding="utf-8")
         except Exception as error:  # noqa: BLE001
             results["errors"].append(f"{type(error).__name__}: {error}")

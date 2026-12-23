@@ -10,10 +10,10 @@ plus local pipeline / runner tests with a fake brain client over temp media
 files and a temp SQLite DB: identity GPT-only path, curtain sampling +
 majority rules, video frame naming + fail-closed rules, runner combine
 FRAUD / SUSPICIOUS / REAL, a pipeline that raises, gates off, and
-`alan_session_media.get_alan_session_media`.
+`buddy_session_media.get_buddy_session_media`.
 
 Nothing here rebinds the process-wide DB engine at import time: the `env`
-fixture swaps `alan.db.SessionLocal` and the `MediaService` singleton for the
+fixture swaps `buddy.db.SessionLocal` and the `MediaService` singleton for the
 duration of one test and puts both back.
 """
 from __future__ import annotations
@@ -33,48 +33,48 @@ from sqlalchemy.orm import sessionmaker
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import alan.db as alan_db  # noqa: E402
-import alan.models  # noqa: E402,F401  (registers every mapper on Base.metadata)
-from alan import metrics  # noqa: E402
-from alan.container import Container  # noqa: E402
-from alan.models.alan import (  # noqa: E402
-    AlanBrainPrompt,
-    AlanInterviewSession,
-    AlanInterviewTurn,
-    AlanMediaArtifact,
-    AlanProfileSnapshot,
+import buddy.db as buddy_db  # noqa: E402
+import buddy.models  # noqa: E402,F401  (registers every mapper on Base.metadata)
+from buddy import metrics  # noqa: E402
+from buddy.container import Container  # noqa: E402
+from buddy.models.buddy import (  # noqa: E402
+    BuddyBrainPrompt,
+    BuddyInterviewSession,
+    BuddyInterviewTurn,
+    BuddyMediaArtifact,
+    BuddyProfileSnapshot,
 )
-from alan.models.platform import VideoRecording  # noqa: E402
-from alan.services.alan import alan_session_media as asm  # noqa: E402
-from alan.services.alan.brain.brain_errors import BrainAttemptFailure, BrainUnavailableError  # noqa: E402
-from alan.services.alan.brain.prompt_store import PromptStore, SystemPromptConfig  # noqa: E402
-from alan.services.alan.brain.tier4 import media_source as media_source_module  # noqa: E402
-from alan.services.alan.brain.tier4 import tier4_runner as runner_module  # noqa: E402
-from alan.services.alan.brain.tier4.curtain_pipeline import (  # noqa: E402
+from buddy.models.platform import VideoRecording  # noqa: E402
+from buddy.services.buddy import buddy_session_media as asm  # noqa: E402
+from buddy.services.buddy.brain.brain_errors import BrainAttemptFailure, BrainUnavailableError  # noqa: E402
+from buddy.services.buddy.brain.prompt_store import PromptStore, SystemPromptConfig  # noqa: E402
+from buddy.services.buddy.brain.tier4 import media_source as media_source_module  # noqa: E402
+from buddy.services.buddy.brain.tier4 import tier4_runner as runner_module  # noqa: E402
+from buddy.services.buddy.brain.tier4.curtain_pipeline import (  # noqa: E402
     CURTAIN_SAMPLE_SIZE,
     CURTAIN_SYSTEM_MESSAGE,
     run_curtain_pipeline,
     sample_evenly,
 )
-from alan.services.alan.brain.tier4.identity_pipeline import ADAFACE_NOT_AVAILABLE, run_identity_pipeline  # noqa: E402
-from alan.services.alan.brain.tier4.media_source import DownloadedImage, Tier4MediaSource  # noqa: E402
-from alan.services.alan.brain.tier4.tier4_compact import (  # noqa: E402
+from buddy.services.buddy.brain.tier4.identity_pipeline import ADAFACE_NOT_AVAILABLE, run_identity_pipeline  # noqa: E402
+from buddy.services.buddy.brain.tier4.media_source import DownloadedImage, Tier4MediaSource  # noqa: E402
+from buddy.services.buddy.brain.tier4.tier4_compact import (  # noqa: E402
     combine_tier4,
     compact_tier4_for_m5,
 )
-from alan.services.alan.brain.tier4.tier4_context import (  # noqa: E402
+from buddy.services.buddy.brain.tier4.tier4_context import (  # noqa: E402
     VISION_SYSTEM_MESSAGE,
     classify_with_vision,
     map_with_concurrency,
 )
-from alan.services.alan.brain.tier4.tier4_log import TIER4_CHECK_NAMES, tier4_pipeline_log_entry  # noqa: E402
-from alan.services.alan.brain.tier4.tier4_runner import (  # noqa: E402
+from buddy.services.buddy.brain.tier4.tier4_log import TIER4_CHECK_NAMES, tier4_pipeline_log_entry  # noqa: E402
+from buddy.services.buddy.brain.tier4.tier4_runner import (  # noqa: E402
     TIER4_PROMPT_KEYS,
     Tier4Runner,
     any_tier4_gate,
 )
-from alan.services.alan.brain.tier4.video_pipeline import run_video_pipeline, screen_frame_name  # noqa: E402
-from alan.services.alan.brain.tier4.vision_verdict import (  # noqa: E402
+from buddy.services.buddy.brain.tier4.video_pipeline import run_video_pipeline, screen_frame_name  # noqa: E402
+from buddy.services.buddy.brain.tier4.vision_verdict import (  # noqa: E402
     combine_identity_verdict,
     decide_curtain_verdict,
     decide_frame_set_verdict,
@@ -82,11 +82,11 @@ from alan.services.alan.brain.tier4.vision_verdict import (  # noqa: E402
     parse_identity_verdict,
     parse_video_verdict,
 )
-from alan.services.alan.media_service import MediaService  # noqa: E402
+from buddy.services.buddy.media_service import MediaService  # noqa: E402
 
-LOGGER = logging.getLogger("alan.tests.tier4")
+LOGGER = logging.getLogger("buddy.tests.tier4")
 
-TIER4_AUDIO_NOT_CONFIGURED_REASON = "Reality Defender API key not configured (ALAN_REALITY_DEFENDER_API_KEY)."
+TIER4_AUDIO_NOT_CONFIGURED_REASON = "Reality Defender API key not configured (BUDDY_REALITY_DEFENDER_API_KEY)."
 
 JPEG = b"\xff\xd8\xff\xe0" + b"jpeg-bytes" * 20
 PNG = b"\x89PNG\r\n\x1a\n" + b"png-bytes" * 20
@@ -371,7 +371,7 @@ def fraud_video_block() -> dict:
                         "perFrame": [
                             {"frame": "t006.jpg", "verdict": "FAKE", "reasoning": "ChatGPT reply visible", "content": "ChatGPT window"},
                             {"frame": "t012.jpg", "verdict": "FAKE", "reasoning": "typing prompt", "content": "ChatGPT window"},
-                            {"frame": "t018.jpg", "verdict": "REAL", "reasoning": "Alan UI only", "content": "Alan"},
+                            {"frame": "t018.jpg", "verdict": "REAL", "reasoning": "Buddy UI only", "content": "Buddy"},
                             {"frame": "t024.jpg", "verdict": "FAKE", "reasoning": "answer pasted", "content": "ChatGPT window"},
                         ],
                     },
@@ -469,9 +469,9 @@ def test_reads_the_offset_from_the_capture_epoch_in_the_key_else_the_client_sequ
     t0 = 1_762_855_200_000
     assert asm.screen_snapshot_offsets_sec(
         [
-            {"gcsPath": f"alan/s/screen_snapshots/{t0}-a.jpg", "sequenceNum": 1},
-            {"gcsPath": f"alan/s/screen_snapshots/{t0 + 10_400}-b.jpg", "sequenceNum": 2},
-            {"gcsPath": f"alan/s/screen_snapshots/{t0 + 110_000}-c.jpg", "sequenceNum": 12},
+            {"gcsPath": f"buddy/s/screen_snapshots/{t0}-a.jpg", "sequenceNum": 1},
+            {"gcsPath": f"buddy/s/screen_snapshots/{t0 + 10_400}-b.jpg", "sequenceNum": 2},
+            {"gcsPath": f"buddy/s/screen_snapshots/{t0 + 110_000}-c.jpg", "sequenceNum": 12},
         ]
     ) == [0, 10, 110]
     assert asm.screen_snapshot_offsets_sec(
@@ -664,7 +664,7 @@ T0 = 1_762_855_200_000  # capture epoch (ms) of the first frame
 
 
 class Env:
-    """One test's world: a temp SQLite DB behind `alan.db.db_session()` and a
+    """One test's world: a temp SQLite DB behind `buddy.db.db_session()` and a
     `MediaService` whose media root is a temp directory."""
 
     def __init__(self, tmp_path: Path):
@@ -686,12 +686,12 @@ class Env:
 
     def session(self, user_id: int = 41, track_challenge_id: int = 3) -> str:
         sid = str(uuid.uuid4())
-        with alan_db.db_session() as s:
-            snap = AlanProfileSnapshot(user_id=user_id, source_types=[], raw_profile={}, checksum=sid)
+        with buddy_db.db_session() as s:
+            snap = BuddyProfileSnapshot(user_id=user_id, source_types=[], raw_profile={}, checksum=sid)
             s.add(snap)
             s.flush()
             s.add(
-                AlanInterviewSession(
+                BuddyInterviewSession(
                     id=sid, user_id=user_id, profile_snapshot_id=snap.id, submit_id=7,
                     track_challenge_id=track_challenge_id, status="processing",
                 )
@@ -704,9 +704,9 @@ class Env:
     ) -> str:
         if data is not None:
             self.write(key, data)
-        with alan_db.db_session() as s:
+        with buddy_db.db_session() as s:
             s.add(
-                AlanMediaArtifact(
+                BuddyMediaArtifact(
                     session_id=sid, type=kind, gcs_bucket="local", gcs_path=key, mime_type=mime,
                     size_bytes=len(data or b""), sequence_num=sequence_num, created_at=self._tick(),
                 )
@@ -734,13 +734,13 @@ class Env:
     def turn(self, sid: str, sequence_num: int, role: str, audio_key: str | None) -> None:
         if audio_key:
             self.write(audio_key, b"webm-bytes")
-        with alan_db.db_session() as s:
-            s.add(AlanInterviewTurn(session_id=sid, sequence_num=sequence_num, role=role, audio_gcs_path=audio_key))
+        with buddy_db.db_session() as s:
+            s.add(BuddyInterviewTurn(session_id=sid, sequence_num=sequence_num, role=role, audio_gcs_path=audio_key))
 
     def prompt(self, key: str, content: str = "PROMPT BODY", challenge_id: int | None = None, active: int = 1) -> None:
-        with alan_db.db_session() as s:
+        with buddy_db.db_session() as s:
             s.add(
-                AlanBrainPrompt(
+                BuddyBrainPrompt(
                     prompt_key=key, category="system_prompt", version="v1", content=content,
                     challenge_id=challenge_id, is_active=active,
                 )
@@ -752,9 +752,9 @@ def env(tmp_path, monkeypatch):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'alan.db'}", future=True, connect_args={"check_same_thread": False, "timeout": 30}
     )
-    alan_db.Base.metadata.create_all(engine)
+    buddy_db.Base.metadata.create_all(engine)
     monkeypatch.setattr(
-        alan_db, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False, autoflush=False, future=True)
+        buddy_db, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False, autoflush=False, future=True)
     )
     world = Env(tmp_path)
     previous = Container._instances.get(MediaService)
@@ -786,14 +786,14 @@ def image_bytes(args) -> list[bytes]:
     return [base64.b64decode(p["data"]) for p in args.user if p["type"] == "image"]
 
 
-# ── alan_session_media ───────────────────────────────────────────────────────
+# ── buddy_session_media ───────────────────────────────────────────────────────
 
 
-# Alan Tech signs every local media URL (`?exp=&sig=`, roadmap B6). These tests
+# Buddy Tech signs every local media URL (`?exp=&sig=`, roadmap B6). These tests
 # are about WHICH object each URL points at, so they compare the unsigned form —
 # after checking the signature is really there.
 def _unsigned(value):
-    if isinstance(value, str) and value.startswith("/api/alan/media/"):
+    if isinstance(value, str) and value.startswith("/api/buddy/media/"):
         path, _, query = value.partition("?")
         assert "exp=" in query and "sig=" in query, value
         return path
@@ -805,10 +805,10 @@ def _unsigned(value):
 
 
 def get_media_unsigned(session_id):
-    return _unsigned(asm.get_alan_session_media(session_id))
+    return _unsigned(asm.get_buddy_session_media(session_id))
 
 
-def test_alan_session_media_resolves_the_session_descriptor_from_the_local_db(env):
+def test_buddy_session_media_resolves_the_session_descriptor_from_the_local_db(env):
     sid = env.session(user_id=41)
     other = env.session(user_id=42)
     faces = env.face_snapshots(sid, 3)
@@ -833,25 +833,25 @@ def test_alan_session_media_resolves_the_session_descriptor_from_the_local_db(en
     assert list(interview.keys()) == ["sessionId", "faceSnapshots", "candidateAudio", "screenSnapshots"]
     assert interview["sessionId"] == sid
     assert interview["faceSnapshots"] == [
-        {"imageUrl": f"/api/alan/media/{faces[0]}", "capturedAt": "2025-11-11T10:00:00.000Z"},
-        {"imageUrl": f"/api/alan/media/{faces[1]}", "capturedAt": "2025-11-11T10:01:00.000Z"},
-        {"imageUrl": f"/api/alan/media/{faces[2]}", "capturedAt": "2025-11-11T10:02:00.000Z"},
-        {"imageUrl": f"/api/alan/media/{legacy}", "capturedAt": None},
+        {"imageUrl": f"/api/buddy/media/{faces[0]}", "capturedAt": "2025-11-11T10:00:00.000Z"},
+        {"imageUrl": f"/api/buddy/media/{faces[1]}", "capturedAt": "2025-11-11T10:01:00.000Z"},
+        {"imageUrl": f"/api/buddy/media/{faces[2]}", "capturedAt": "2025-11-11T10:02:00.000Z"},
+        {"imageUrl": f"/api/buddy/media/{legacy}", "capturedAt": None},
     ]
     assert interview["candidateAudio"] == [
-        {"sequenceNum": 2, "audioUrl": f"/api/alan/media/{sid}/utterances/{T0}-a.webm", "audioFormat": "webm"},
-        {"sequenceNum": 6, "audioUrl": f"/api/alan/media/{sid}/utterances/{T0 + 5}-b.M4A", "audioFormat": "m4a"},
+        {"sequenceNum": 2, "audioUrl": f"/api/buddy/media/{sid}/utterances/{T0}-a.webm", "audioFormat": "webm"},
+        {"sequenceNum": 6, "audioUrl": f"/api/buddy/media/{sid}/utterances/{T0 + 5}-b.M4A", "audioFormat": "m4a"},
     ]
     assert interview["screenSnapshots"] == [
-        {"imageUrl": f"/api/alan/media/{screens[0]}", "capturedAt": "2025-11-11T10:00:00.000Z", "timestampSec": 0},
-        {"imageUrl": f"/api/alan/media/{screens[1]}", "capturedAt": "2025-11-11T10:00:10.400Z", "timestampSec": 10},
-        {"imageUrl": f"/api/alan/media/{screens[2]}", "capturedAt": "2025-11-11T10:01:50.000Z", "timestampSec": 110},
+        {"imageUrl": f"/api/buddy/media/{screens[0]}", "capturedAt": "2025-11-11T10:00:00.000Z", "timestampSec": 0},
+        {"imageUrl": f"/api/buddy/media/{screens[1]}", "capturedAt": "2025-11-11T10:00:10.400Z", "timestampSec": 10},
+        {"imageUrl": f"/api/buddy/media/{screens[2]}", "capturedAt": "2025-11-11T10:01:50.000Z", "timestampSec": 110},
     ]
 
     assert get_media_unsigned(str(uuid.uuid4())) is None
 
 
-def test_alan_session_media_orders_by_ingest_time_and_nulls_urls_of_missing_files(env):
+def test_buddy_session_media_orders_by_ingest_time_and_nulls_urls_of_missing_files(env):
     sid = env.session()
     # Ingested out of capture order: the repository order (created_at) wins, as upstream.
     late = env.artifact(sid, "screen_snapshot", f"{sid}/screen_snapshots/{T0 + 20_000}-b.png", PNG, sequence_num=3)
@@ -860,40 +860,40 @@ def test_alan_session_media_orders_by_ingest_time_and_nulls_urls_of_missing_file
     shots = get_media_unsigned(sid)["alanInterview"]["screenSnapshots"]
     assert shots == [
         # Offsets are measured from the FIRST LISTED frame that has an epoch.
-        {"imageUrl": f"/api/alan/media/{late}", "capturedAt": "2025-11-11T10:00:20.000Z", "timestampSec": 0},
+        {"imageUrl": f"/api/buddy/media/{late}", "capturedAt": "2025-11-11T10:00:20.000Z", "timestampSec": 0},
         # The file is not on disk → the local twin of "signing failed" → null URL.
         {"imageUrl": None, "capturedAt": "2025-11-11T10:00:00.000Z", "timestampSec": 0},
         # No epoch in the key → the client's sequence number (5 → 40 s).
-        {"imageUrl": f"/api/alan/media/{legacy}", "capturedAt": None, "timestampSec": 40},
+        {"imageUrl": f"/api/buddy/media/{legacy}", "capturedAt": None, "timestampSec": 40},
     ]
     assert first.endswith("-a.png")
 
 
-def test_alan_session_media_recording_and_profile_picture_resolution(env, monkeypatch):
+def test_buddy_session_media_recording_and_profile_picture_resolution(env, monkeypatch):
     sid = env.session(track_challenge_id=77)
     # No recording row and no upload yet.
     assert get_media_unsigned(sid)["videoRecordingUrl"] is None
     # The browser MediaRecorder upload under <sid>/recording/ (newest non-empty file).
     env.media.upload_recording(sid, b"", "video/webm", filename="0-empty.webm")
     env.media.upload_recording(sid, b"webm-recording", "video/webm", filename="1-full.webm")
-    assert get_media_unsigned(sid)["videoRecordingUrl"] == f"/api/alan/media/{sid}/recording/1-full.webm"
+    assert get_media_unsigned(sid)["videoRecordingUrl"] == f"/api/buddy/media/{sid}/recording/1-full.webm"
     # A `vetting_video_recording` row for ANOTHER track challenge is not this session's.
-    with alan_db.db_session() as s:
+    with buddy_db.db_session() as s:
         s.add(VideoRecording(meeting_id="m", recording_url="https://cdn.example/other.mp4", status="UPLOADED",
                              type="ALAN_INTERVIEW", reference=78))
         s.add(VideoRecording(meeting_id="m", recording_url="https://cdn.example/acc.mp4", status="UPLOADED",
                              type="ACC", reference=77))
-    assert get_media_unsigned(sid)["videoRecordingUrl"] == f"/api/alan/media/{sid}/recording/1-full.webm"
+    assert get_media_unsigned(sid)["videoRecordingUrl"] == f"/api/buddy/media/{sid}/recording/1-full.webm"
     # The row keyed like the reviewer page keys it (ALAN_INTERVIEW + the session's
     # own track challenge) wins: a bare media key goes through the media route…
     env.write("recordings/final.mp4", b"mp4")
-    with alan_db.db_session() as s:
+    with buddy_db.db_session() as s:
         s.add(VideoRecording(meeting_id="m", recording_url="recordings/final.mp4", status="UPLOADED",
                              type="ALAN_INTERVIEW", reference=77))
-    assert get_media_unsigned(sid)["videoRecordingUrl"] == "/api/alan/media/recordings/final.mp4"
+    assert get_media_unsigned(sid)["videoRecordingUrl"] == "/api/buddy/media/recordings/final.mp4"
     # …and an absolute URL is passed through unchanged.
     remote = env.session(track_challenge_id=90)
-    with alan_db.db_session() as s:
+    with buddy_db.db_session() as s:
         s.add(VideoRecording(meeting_id="m", recording_url="https://cdn.example/rec.mp4", status="UPLOADED",
                              type="ALAN_INTERVIEW", reference=90))
     assert get_media_unsigned(remote)["videoRecordingUrl"] == "https://cdn.example/rec.mp4"
@@ -903,17 +903,17 @@ def test_alan_session_media_recording_and_profile_picture_resolution(env, monkey
     env.write("pics/me.jpg", JPEG)
     sign = asm._sign_profile_pic_url
     assert sign(env.media, None) is None and sign(env.media, "  ") is None
-    assert _unsigned(sign(env.media, "me.png")) == "/api/alan/media/avatar/me.png"
-    assert _unsigned(sign(env.media, "pics/me.jpg")) == "/api/alan/media/pics/me.jpg"
+    assert _unsigned(sign(env.media, "me.png")) == "/api/buddy/media/avatar/me.png"
+    assert _unsigned(sign(env.media, "pics/me.jpg")) == "/api/buddy/media/pics/me.jpg"
     assert sign(env.media, "missing.png") is None
     assert _unsigned(sign(env.media, "https://lh3.googleusercontent.com/a/x")) == "https://lh3.googleusercontent.com/a/x"
-    assert _unsigned(sign(env.media, "/api/alan/media/avatar/me.png")) == "/api/alan/media/avatar/me.png"
+    assert _unsigned(sign(env.media, "/api/buddy/media/avatar/me.png")) == "/api/buddy/media/avatar/me.png"
 
 
 def test_video_recording_type_value_matches_the_platform_enum():
-    from alan.models.platform import VideoRecordingType
+    from buddy.models.platform import VideoRecordingType
 
-    assert VideoRecordingType.ALAN_INTERVIEW.value == "ALAN_INTERVIEW"
+    assert VideoRecordingType.BUDDY_INTERVIEW.value == "ALAN_INTERVIEW"
 
 
 # ── media source ─────────────────────────────────────────────────────────────
@@ -929,10 +929,10 @@ def test_media_source_reads_local_urls_keys_and_paths_and_never_throws(env, monk
     (env.media_root.parent / "outside.jpg").write_bytes(JPEG)
     source = Tier4MediaSource(sid)
 
-    image = source.download_image(f"/api/alan/media/{sid}/face_snapshots/1-a.jpg", "a")
+    image = source.download_image(f"/api/buddy/media/{sid}/face_snapshots/1-a.jpg", "a")
     assert image == {"bytes": JPEG, "mediaType": "image/jpeg"}
     assert image.bytes == JPEG and image.mediaType == "image/jpeg"  # attribute access works too
-    assert source.download_image(f"/api/alan/media/{sid}/screen_snapshots/1-a.PNG?sig=1#x", "b")["mediaType"] == "image/png"
+    assert source.download_image(f"/api/buddy/media/{sid}/screen_snapshots/1-a.PNG?sig=1#x", "b")["mediaType"] == "image/png"
     assert source.download_image(f"{sid}/face_snapshots/1-b.webp", "bare key")["mediaType"] == "image/webp"
     absolute = str(env.media_root / sid / "face_snapshots" / "1-a.jpg")
     assert source.download_image(absolute, "absolute path inside the media root")["bytes"] == JPEG
@@ -941,14 +941,14 @@ def test_media_source_reads_local_urls_keys_and_paths_and_never_throws(env, monk
 
     assert source.download_image(None, "none") is None
     assert source.download_image("", "empty url") is None
-    assert source.download_image(f"/api/alan/media/{sid}/face_snapshots/missing.jpg", "missing") is None
-    assert source.download_image(f"/api/alan/media/{sid}/face_snapshots/empty.jpg", "empty file") is None
-    assert source.download_image("/api/alan/media/../outside.jpg", "traversal") is None
+    assert source.download_image(f"/api/buddy/media/{sid}/face_snapshots/missing.jpg", "missing") is None
+    assert source.download_image(f"/api/buddy/media/{sid}/face_snapshots/empty.jpg", "empty file") is None
+    assert source.download_image("/api/buddy/media/../outside.jpg", "traversal") is None
     assert source.download_image(str(env.media_root.parent / "outside.jpg"), "absolute outside") is None
 
     # Size cap, as axios `maxContentLength`.
     monkeypatch.setattr(media_source_module, "MAX_IMAGE_BYTES", 10)
-    assert source.download_image(f"/api/alan/media/{sid}/face_snapshots/1-a.jpg", "too large") is None
+    assert source.download_image(f"/api/buddy/media/{sid}/face_snapshots/1-a.jpg", "too large") is None
 
 
 def test_media_source_fetches_real_http_urls_with_httpx(env, monkeypatch):
@@ -988,13 +988,13 @@ def test_media_source_fetches_real_http_urls_with_httpx(env, monkeypatch):
 def test_media_source_load_is_fetched_once_and_a_failure_is_shared(env, monkeypatch):
     sid = env.session()
     calls: list[str] = []
-    real = asm.get_alan_session_media
+    real = asm.get_buddy_session_media
 
     def counting(session_id):
         calls.append(session_id)
         return real(session_id)
 
-    monkeypatch.setattr(asm, "get_alan_session_media", counting)
+    monkeypatch.setattr(asm, "get_buddy_session_media", counting)
     source = Tier4MediaSource(sid)
     results = map_with_concurrency(list(range(8)), 4, lambda _item, _i: source.load())
     assert calls == [sid] and all(r is results[0] for r in results)
@@ -1004,7 +1004,7 @@ def test_media_source_load_is_fetched_once_and_a_failure_is_shared(env, monkeypa
         calls.append("boom")
         raise RuntimeError("db down")
 
-    monkeypatch.setattr(asm, "get_alan_session_media", exploding)
+    monkeypatch.setattr(asm, "get_buddy_session_media", exploding)
     failing = Tier4MediaSource(sid)
     for _ in range(3):
         with pytest.raises(RuntimeError, match="db down"):
@@ -1058,9 +1058,9 @@ def test_identity_gpt_only_path_over_local_media(env, monkeypatch):
     faces = env.face_snapshots(sid, 3)
     env.write("avatar/me.png", PNG)
     # The local developer model has no avatar column; give this session a profile picture.
-    real = asm.get_alan_session_media
+    real = asm.get_buddy_session_media
     monkeypatch.setattr(
-        asm, "get_alan_session_media", lambda s: {**real(s), "profilePicUrl": "/api/alan/media/avatar/me.png"}
+        asm, "get_buddy_session_media", lambda s: {**real(s), "profilePicUrl": "/api/buddy/media/avatar/me.png"}
     )
 
     brain = FakeBrain("REASONING: same jawline and brow\nVERDICT: SAME_PERSON")
@@ -1084,7 +1084,7 @@ def test_identity_gpt_only_path_over_local_media(env, monkeypatch):
     assert args.maxTokens == 300 and args.model == "gpt-5.4" and args.promptId == "row" and args.sessionId == sid
     assert [p["type"] for p in args.user] == ["text", "text", "image", "text", "image"]
     assert [p["text"] for p in args.user if p["type"] == "text"] == [
-        "PROMPT", "Photo A (Alan interview):", "Photo B (Turing profile pic):",
+        "PROMPT", "Photo A (Buddy interview):", "Photo B (Turing profile pic):",
     ]
     # Photo A is the FIRST snapshot (the consent-screen identity frame); B the profile picture.
     assert image_bytes(args) == [(env.media_root / faces[0]).read_bytes(), PNG]
@@ -1106,7 +1106,7 @@ def test_identity_degrades_on_missing_media_and_on_a_model_without_vision(env, m
     # Unknown session → null descriptor → no snapshots.
     assert_matches(
         run_identity_pipeline(make_ctx(env, str(uuid.uuid4()), brain)),
-        {"status": "error", "finalVerdict": "INSUFFICIENT_DATA", "error": "no_alan_face_snapshots",
+        {"status": "error", "finalVerdict": "INSUFFICIENT_DATA", "error": "no_buddy_face_snapshots",
          "adaface": {"verdict": "NOT_AVAILABLE"}, "gpt": {"verdict": "NOT_RUN"}, "referenceSource": "none"},
     )
     # First snapshot not on disk.
@@ -1114,7 +1114,7 @@ def test_identity_degrades_on_missing_media_and_on_a_model_without_vision(env, m
     env.face_snapshots(sid, 2, missing=(0,))
     assert_matches(
         run_identity_pipeline(make_ctx(env, sid, brain)),
-        {"status": "error", "finalVerdict": "INSUFFICIENT_DATA", "error": "alan_download_failed"},
+        {"status": "error", "finalVerdict": "INSUFFICIENT_DATA", "error": "buddy_download_failed"},
     )
     # No profile picture (the local default) → NO_REFERENCE, a review verdict, before any engine runs.
     sid = env.session()
@@ -1129,8 +1129,8 @@ def test_identity_degrades_on_missing_media_and_on_a_model_without_vision(env, m
     def exploding(_sid):
         raise RuntimeError("db down")
 
-    real = asm.get_alan_session_media
-    monkeypatch.setattr(asm, "get_alan_session_media", exploding)
+    real = asm.get_buddy_session_media
+    monkeypatch.setattr(asm, "get_buddy_session_media", exploding)
     assert_matches(
         run_identity_pipeline(make_ctx(env, sid, brain)),
         {"status": "error", "finalVerdict": "INSUFFICIENT_DATA", "error": "ve_media: db down"},
@@ -1140,7 +1140,7 @@ def test_identity_degrades_on_missing_media_and_on_a_model_without_vision(env, m
     # and the pipeline records INSUFFICIENT_DATA — never a crash.
     env.write("avatar/me.png", PNG)
     monkeypatch.setattr(
-        asm, "get_alan_session_media", lambda s: {**real(s), "profilePicUrl": "/api/alan/media/avatar/me.png"}
+        asm, "get_buddy_session_media", lambda s: {**real(s), "profilePicUrl": "/api/buddy/media/avatar/me.png"}
     )
     unavailable = BrainUnavailableError(
         "m5_tier4_face",
@@ -1267,7 +1267,7 @@ def test_video_names_frames_from_their_offset_and_any_flagged_frame_is_ai_tool_u
     sid = env.session()
     screens = env.screen_snapshots(sid, [0, 10_400, 19_600, 110_000])
     fake = 'CONTENT: ChatGPT tab: "what to say"\nREASONING: active chat\nVERDICT: FAKE'
-    brain = FakeBrain(by_image(env, screens, {2: fake}, default="CONTENT: Alan UI\nREASONING: interview only\nVERDICT: REAL"))
+    brain = FakeBrain(by_image(env, screens, {2: fake}, default="CONTENT: Buddy UI\nREASONING: interview only\nVERDICT: REAL"))
     out = run_video_pipeline(make_ctx(env, sid, brain))
 
     assert_matches(
@@ -1281,7 +1281,7 @@ def test_video_names_frames_from_their_offset_and_any_flagged_frame_is_ai_tool_u
     assert out["perFrame"][2] == {
         "frame": "t020.jpg", "verdict": "FAKE", "reasoning": "active chat", "content": 'ChatGPT tab: "what to say"',
     }
-    assert out["perFrame"][0] == {"frame": "t000.jpg", "verdict": "REAL", "reasoning": "interview only", "content": "Alan UI"}
+    assert out["perFrame"][0] == {"frame": "t000.jpg", "verdict": "REAL", "reasoning": "interview only", "content": "Buddy UI"}
     for args in brain.args:
         assert args.callType == "m5_tier4_video" and args.system == VISION_SYSTEM_MESSAGE and args.maxTokens == 250
         assert [p["type"] for p in args.user] == ["text", "image"]
@@ -1404,7 +1404,7 @@ def runner_factory(env, monkeypatch):
 
 def tier4_counters() -> dict:
     return {
-        k.removeprefix(metrics.ALAN_METRICS_PREFIX): v
+        k.removeprefix(metrics.BUDDY_METRICS_PREFIX): v
         for k, v in metrics.snapshot()["counters"].items()
         if "tier4_pipeline_count" in k
     }
@@ -1416,9 +1416,9 @@ def seeded_session(env: Env, monkeypatch, with_profile_pic: bool = True) -> tupl
     screens = env.screen_snapshots(sid, [0, 10_000, 20_000])
     if with_profile_pic:
         env.write("avatar/me.png", PNG)
-        real = asm.get_alan_session_media
+        real = asm.get_buddy_session_media
         monkeypatch.setattr(
-            asm, "get_alan_session_media", lambda s: {**real(s), "profilePicUrl": "/api/alan/media/avatar/me.png"}
+            asm, "get_buddy_session_media", lambda s: {**real(s), "profilePicUrl": "/api/buddy/media/avatar/me.png"}
         )
     return sid, faces, screens
 
@@ -1431,15 +1431,15 @@ def routed(replies: dict[str, object]):
 def test_runner_all_clear_is_real_and_shares_one_media_fetch(env, runner_factory, monkeypatch, caplog):
     sid, _faces, _screens = seeded_session(env, monkeypatch)
     loads: list[str] = []
-    patched = asm.get_alan_session_media
-    monkeypatch.setattr(asm, "get_alan_session_media", lambda s: (loads.append(s), patched(s))[1])
+    patched = asm.get_buddy_session_media
+    monkeypatch.setattr(asm, "get_buddy_session_media", lambda s: (loads.append(s), patched(s))[1])
     brain = FakeBrain(routed({
         "m5_tier4_face": "REASONING: same person\nVERDICT: SAME_PERSON",
         "m5_tier4_curtain": "REASONING: bookshelf\nVERDICT: REAL",
-        "m5_tier4_video": "CONTENT: Alan UI\nREASONING: nothing else\nVERDICT: REAL",
+        "m5_tier4_video": "CONTENT: Buddy UI\nREASONING: nothing else\nVERDICT: REAL",
     }))
     before = tier4_counters()
-    with caplog.at_level(logging.INFO, logger="alan.tier4"):
+    with caplog.at_level(logging.INFO, logger="buddy.tier4"):
         outcome = runner_factory(brain).run({"sessionId": sid, "gates": ALL_GATES})
 
     assert list(outcome.keys()) == ["overallVerdict", "overallReason", "pipelines", "latencyMs"]
@@ -1544,7 +1544,7 @@ def test_runner_records_a_pipeline_that_raises_as_an_error_pipeline(env, runner_
     runner_factory.audio["result"] = TimeoutError("reality defender poll timed out")
     brain = FakeBrain(routed({"m5_tier4_face": "VERDICT: SAME_PERSON", "m5_tier4_video": "VERDICT: REAL"}))
     before = tier4_counters()
-    with caplog.at_level(logging.WARNING, logger="alan.tier4"):
+    with caplog.at_level(logging.WARNING, logger="buddy.tier4"):
         outcome = runner_factory(brain).run({"sessionId": sid, "gates": ALL_GATES})
 
     assert outcome["overallVerdict"] == "SUSPICIOUS" and outcome["overallReason"] == "errors: curtain, audio"
@@ -1633,7 +1633,7 @@ def test_resolve_gates_through_the_local_prompt_store(env, runner_factory):
 
 
 def test_runner_audio_enabled_follows_the_key_and_the_kill_switch(env, runner_factory, monkeypatch):
-    monkeypatch.delenv("ALAN_REALITY_DEFENDER_API_KEY", raising=False)
+    monkeypatch.delenv("BUDDY_REALITY_DEFENDER_API_KEY", raising=False)
     runner = runner_factory(FakeBrain())
 
     def with_rd(api_key, enabled):
@@ -1660,8 +1660,8 @@ def test_a_local_model_without_vision_is_insufficient_data_end_to_end(env, runne
     INSUFFICIENT_DATA, nothing is sent to the model, nothing raises."""
     import json
 
-    from alan.config import Properties
-    from alan.services.alan.brain.brain_llm_client import BrainLlmClient
+    from buddy.config import Properties
+    from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
 
     sid, _faces, _screens = seeded_session(env, monkeypatch)
     chats: list[dict] = []
@@ -1677,10 +1677,10 @@ def test_a_local_model_without_vision_is_insufficient_data_end_to_end(env, runne
             return httpx.Response(200, json={"message": {"content": "VERDICT: REAL"}})
         return httpx.Response(404)
 
-    monkeypatch.setenv("ALAN_LLM_BASE_URL", "http://llm.test:11434/v1")
-    monkeypatch.setenv("ALAN_LLM_MODEL", "qwen2.5:7b-instruct")
-    monkeypatch.delenv("ALAN_LLM_VISION_MODEL", raising=False)
-    monkeypatch.setenv("ALAN_BRAIN_FALLBACK_ENABLED", "false")
+    monkeypatch.setenv("BUDDY_LLM_BASE_URL", "http://llm.test:11434/v1")
+    monkeypatch.setenv("BUDDY_LLM_MODEL", "qwen2.5:7b-instruct")
+    monkeypatch.delenv("BUDDY_LLM_VISION_MODEL", raising=False)
+    monkeypatch.setenv("BUDDY_BRAIN_FALLBACK_ENABLED", "false")
     client = BrainLlmClient()
     client.properties = Properties()
     client._http = httpx.Client(transport=httpx.MockTransport(handler))

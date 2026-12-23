@@ -1,9 +1,9 @@
-# Alan Tech — Build and Run Guide
+# Interview Buddy — Build and Run Guide
 
 This guide covers three things:
 
-1. **How Alan Tech was built from the local Alan**, step by step, so the work can be reviewed or
-   repeated (for example on a fresh copy of Alan, or when porting it into vetting_engine).
+1. **How Buddy Tech was built from the local Buddy**, step by step, so the work can be reviewed or
+   repeated (for example on a fresh copy of Buddy, or when porting it into vetting_engine).
 2. **How to run, configure and test it** on one machine.
 3. **How to extend it**: new problems, new languages, new formats, better models.
 
@@ -17,9 +17,9 @@ The design itself (why each piece works the way it does) is in [SDD.md](SDD.md).
 
 | | |
 |---|---|
-| Source | `Alan/` — the local Python port of the vetting_engine Alan interviewer (FastAPI, SQLAlchemy, React + antd, Ollama) |
-| Target | `Alan_tech/` — a copy; **`Alan/` and `vetting_engine/` were not modified** (vetting_engine was only read, to check production behaviour) |
-| Spec | `conversation/tech_interview.md` (product design), `docs/local-alan-roadmap.md` (bug register), `conversation/reduce_latency.md` (latency study) |
+| Source | `Buddy/` — the local Python port of the vetting_engine Buddy interviewer (FastAPI, SQLAlchemy, React + antd, Ollama) |
+| Target | `Alan_tech/` — a copy; **`Buddy/` and `vetting_engine/` were not modified** (vetting_engine was only read, to check production behaviour) |
+| Spec | `conversation/tech_interview.md` (product design), `docs/local-buddy-roadmap.md` (bug register), `conversation/reduce_latency.md` (latency study) |
 | Baseline | 614 tests passing in the copy before any change |
 
 ### A.1 Copy the project
@@ -28,27 +28,27 @@ The design itself (why each piece works the way it does) is in [SDD.md](SDD.md).
 cd "AA searchV3 4 june"
 rsync -a --exclude .venv --exclude 'data/' --exclude node_modules --exclude frontend/dist \
       --exclude __pycache__ --exclude .pytest_cache --exclude .DS_Store --exclude .env \
-      Alan/ Alan_tech/
+      Buddy/ Alan_tech/
 cd Alan_tech && cp .env.example .env
 uv venv .venv --python 3.13 && uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/python -m pytest -q          # baseline: 614 passed
 ```
 
-`data/` (database, recordings) is deliberately not copied: Alan Tech starts with a clean database.
+`data/` (database, recordings) is deliberately not copied: Buddy Tech starts with a clean database.
 
 ### A.2 Shared plumbing first (so later work never collides)
 
 Done before anything else, because several streams of work touch the same files:
 
-1. **Settings** in `backend/alan/config.py`: `ALAN_FIDELITY_MODE` (default `improved`), the latency knobs
-   (`ALAN_LLM_FAST_BASE_URL`, `ALAN_LLM_NUM_CTX_FAST`, `ALAN_LLM_THINK_CALL_TYPES`, `ALAN_LLM_KEEP_ALIVE`,
-   `ALAN_LLM_LIVE_PRIORITY_WINDOW_S`, `ALAN_LLM_BACKGROUND_MAX_WAIT_S`, `ALAN_LLM_WARM_UP`,
-   `ALAN_LLM_JSON_SCHEMA`), security (`ALAN_ALLOW_REMOTE`, `ALAN_MEDIA_URL_TTL_SECONDS`), backups, and
-   `ALAN_STT_PROVIDER=auto`.
+1. **Settings** in `backend/buddy/config.py`: `BUDDY_FIDELITY_MODE` (default `improved`), the latency knobs
+   (`BUDDY_LLM_FAST_BASE_URL`, `BUDDY_LLM_NUM_CTX_FAST`, `BUDDY_LLM_THINK_CALL_TYPES`, `BUDDY_LLM_KEEP_ALIVE`,
+   `BUDDY_LLM_LIVE_PRIORITY_WINDOW_S`, `BUDDY_LLM_BACKGROUND_MAX_WAIT_S`, `BUDDY_LLM_WARM_UP`,
+   `BUDDY_LLM_JSON_SCHEMA`), security (`BUDDY_ALLOW_REMOTE`, `BUDDY_MEDIA_URL_TTL_SECONDS`), backups, and
+   `BUDDY_STT_PROVIDER=auto`.
 2. **Test conftest** (`backend/tests/conftest.py`): pins `production` fidelity for the parity suite and
    provides an `improved_mode` fixture.
-3. **Declared extensions** (`backend/tests/alan_tech_extensions.py`): the tables, columns, DTO fields and
-   routes Alan Tech adds on purpose. The parity tests (which compare against the TypeScript sources)
+3. **Declared extensions** (`backend/tests/buddy_tech_extensions.py`): the tables, columns, DTO fields and
+   routes Buddy Tech adds on purpose. The parity tests (which compare against the TypeScript sources)
    read this list instead of being weakened.
 4. **Track hooks** in shared services (SDD §3.1): session stamp, plan job, brain dispatch, post-session
    dispatch, `tech_state` column, router include, `silent` flag on next-turn responses.
@@ -68,7 +68,7 @@ while testing (a device-check re-run after a mid-interview refresh rolled the se
 Each production bug is fixed only in `improved` mode, with a test in each mode. The status of every
 item is in SDD §16.
 
-### A.4 Build the tech track backend (`backend/alan/tech/`)
+### A.4 Build the tech track backend (`backend/buddy/tech/`)
 
 Built in this order, each step testable on its own:
 
@@ -81,7 +81,7 @@ Built in this order, each step testable on its own:
 | 5 | `llm.py` + six prompts in `backend/prompts/defaults/` | Prompts seed as active globals |
 | 6 | `plan.py` | Deterministic plan without the LLM; polish validated |
 | 7 | `brain.py` | Whole interview through the API with the LLM unreachable |
-| 8 | `workspace.py`, `review.py`, `api/alan_tech.py` | Snapshots, runs, reviewer payload |
+| 8 | `workspace.py`, `review.py`, `api/buddy_tech.py` | Snapshots, runs, reviewer payload |
 | 9 | `scoring.py` | Locked decision with rule-based fallbacks |
 | 10 | `scripts/seed.py`: bank + demo challenges | Fresh DB shows 4 demo challenges |
 
@@ -97,9 +97,9 @@ fact in the LLM-written opening, and B20.
 | `frontend/src/api/tech.ts` | Typed client for the tech endpoints |
 | `pages/interview/TechWorkspace.tsx` | Problem panel + CodeMirror editor + test results + hint button |
 | `pages/interview/Room.tsx` | Tech mode: layout, `silent` replies, quiet phases, 5 s tick, policy interjections |
-| `admin/AlanReviewer/TechReviewTab.tsx` + `SessionDetail.tsx` | Reviewer score card, code replay, runs, hints, decision log |
+| `admin/BuddyReviewer/TechReviewTab.tsx` + `SessionDetail.tsx` | Reviewer score card, code replay, runs, hints, decision log |
 | `pages/local/ProblemBankPage.tsx` + nav + route | Problem bank admin |
-| `pages/local/ChallengesPage.tsx` | Alan Tech block in the challenge editor |
+| `pages/local/ChallengesPage.tsx` | Buddy Tech block in the challenge editor |
 
 New dependencies (exact versions): `@uiw/react-codemirror@4.23.6`, `@codemirror/lang-python@6.1.6`,
 `@codemirror/lang-javascript@6.2.2`, `@mediapipe/tasks-vision@0.10.18`. The MediaPipe model and WASM are
@@ -107,7 +107,7 @@ copied into `frontend/public/models/` so the face check works offline.
 
 ### A.6 Ports
 
-Alan Tech defaults to **8100** (API + UI) and **5174** (Vite dev), so it can run next to the original Alan
+Buddy Tech defaults to **8100** (API + UI) and **5174** (Vite dev), so it can run next to the original Buddy
 (8000 / 5173).
 
 ---
@@ -118,12 +118,12 @@ Alan Tech defaults to **8100** (API + UI) and **5174** (Vite dev), so it can run
 
 | Need | Version used | Notes |
 |---|---|---|
-| macOS or Linux | macOS 27 | `sandbox-exec` jail on macOS; on Linux use `ALAN_TECH_SANDBOX=docker` for real isolation |
+| macOS or Linux | macOS 27 | `sandbox-exec` jail on macOS; on Linux use `BUDDY_TECH_SANDBOX=docker` for real isolation |
 | Python | 3.13 (≥ 3.11) | via `uv` |
 | Node.js | 20 | builds the UI; also runs candidates' JavaScript |
 | Ollama | any recent | `ollama serve` |
 | Chrome or Edge | recent | browser speech recognition and voice |
-| Docker | optional | `ALAN_TECH_SANDBOX=docker` |
+| Docker | optional | `BUDDY_TECH_SANDBOX=docker` |
 
 ### B.2 First run
 
@@ -138,26 +138,26 @@ The seed creates the demo candidate (Priya Raman), the problem bank (11 coding, 
 
 | Challenge | Format | Level |
 |---|---|---|
-| Alan Tech — Software Engineer L4 coding | warm-up + coding | L4 |
-| Alan Tech — Backend Engineer L4 technical screen | résumé deep dive + 2 spoken topics chosen from the job description, no code | L4 |
-| Alan Tech — Senior Engineer L5 full loop | coding + behavioral | L5 |
-| Alan Interview — Senior Backend Engineer | original Alan background screen | — |
+| Buddy Tech — Software Engineer L4 coding | warm-up + coding | L4 |
+| Buddy Tech — Backend Engineer L4 technical screen | résumé deep dive + 2 spoken topics chosen from the job description, no code | L4 |
+| Buddy Tech — Senior Engineer L5 full loop | coding + behavioral | L5 |
+| Buddy Interview — Senior Backend Engineer | original Buddy background screen | — |
 
 ### B.3 Take an interview (with your microphone and speaker)
 
-1. Open **http://localhost:8100 → Assignments**, pick an Alan Tech challenge, **Start interview as
+1. Open **http://localhost:8100 → Assignments**, pick a Buddy Tech challenge, **Start interview as
    candidate** (Chrome/Edge).
 2. Consent → device check (camera, mic, screen share, speaker test) → **Start interview**.
 3. Answer the background question aloud. The problem appears with an editor.
 4. Talk as you would to a person: ask clarifying questions, explain your approach, say "I'm done" when
-   finished. While you code, Alan stays quiet unless you speak to him or a hint/time rule fires. Use
+   finished. While you code, Buddy stays quiet unless you speak to him or a hint/time rule fires. Use
    **Run tests** and **Ask for a hint** in the editor.
 5. When it ends, open **Sessions → the session → Technical interview** for the decision, score card, code
    replay and the log of how each turn was handled. Scoring takes about 1–3 minutes on a 7B local model.
 
-What to check the first time you test voice (not yet done with a real mic): Alan's voice plays; your
-answer is transcribed live; after you stop talking Alan replies (~5 s for an LLM turn, instantly for
-clarifications); while you type silently Alan doesn't interrupt; a hint or time check interrupts only
+What to check the first time you test voice (not yet done with a real mic): Buddy's voice plays; your
+answer is transcribed live; after you stop talking Buddy replies (~5 s for an LLM turn, instantly for
+clarifications); while you type silently Buddy doesn't interrupt; a hint or time check interrupts only
 when you're not talking.
 
 ### B.4 Configuration
@@ -166,16 +166,16 @@ All settings are in `.env` (documented in `.env.example`). The ones that matter 
 
 | Setting | Default | Notes |
 |---|---|---|
-| `ALAN_LLM_MODEL` / `ALAN_LLM_FAST_MODEL` | `qwen2.5:7b-instruct` | Background vs live models |
-| `ALAN_LLM_FAST_BASE_URL` | empty | A second Ollama (`OLLAMA_HOST=127.0.0.1:11435 ollama serve`) for live calls keeps their prompt cache hot |
-| `ALAN_FIDELITY_MODE` | `improved` | `production` reproduces hosted Alan's bugs (used by parity tests) |
-| `ALAN_TECH_SANDBOX` | `local` | `docker` for shared servers |
-| `ALAN_TECH_M1_LLM` | `false` | Background polish of problem intros with the model; off because key-point probes cover it and it can compete with the first live turn |
-| `ALAN_TECH_FILLER_ACK` | `true` | Say "Okay." when a reply takes longer than ~0.9 s |
-| `ALAN_TECH_HINT_LLM` | `false` | Reword hints to the candidate's code (validated) |
-| `ALAN_TECH_OBSERVER_LLM` | `true` | Background code reading during quiet stretches |
-| `ALAN_STT_PROVIDER` | `auto` | Uses faster-whisper when installed: `uv pip install --python .venv/bin/python faster-whisper` |
-| `ALAN_AUTH_DISABLED` | `true` | Set `false` + `JWT_SECRET` + `backend/scripts/create_admin.py` before exposing |
+| `BUDDY_LLM_MODEL` / `BUDDY_LLM_FAST_MODEL` | `qwen2.5:7b-instruct` | Background vs live models |
+| `BUDDY_LLM_FAST_BASE_URL` | empty | A second Ollama (`OLLAMA_HOST=127.0.0.1:11435 ollama serve`) for live calls keeps their prompt cache hot |
+| `BUDDY_FIDELITY_MODE` | `improved` | `production` reproduces hosted Buddy's bugs (used by parity tests) |
+| `BUDDY_TECH_SANDBOX` | `local` | `docker` for shared servers |
+| `BUDDY_TECH_M1_LLM` | `false` | Background polish of problem intros with the model; off because key-point probes cover it and it can compete with the first live turn |
+| `BUDDY_TECH_FILLER_ACK` | `true` | Say "Okay." when a reply takes longer than ~0.9 s |
+| `BUDDY_TECH_HINT_LLM` | `false` | Reword hints to the candidate's code (validated) |
+| `BUDDY_TECH_OBSERVER_LLM` | `true` | Background code reading during quiet stretches |
+| `BUDDY_STT_PROVIDER` | `auto` | Uses faster-whisper when installed: `uv pip install --python .venv/bin/python faster-whisper` |
+| `BUDDY_AUTH_DISABLED` | `true` | Set `false` + `JWT_SECRET` + `backend/scripts/create_admin.py` before exposing |
 
 Model choice per prompt is set in **AI Prompts** (e.g. point `m5_tech` at a stronger model). Suggested
 Ollama env: `OLLAMA_KEEP_ALIVE=-1 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 OLLAMA_NUM_PARALLEL=2`.
@@ -188,7 +188,7 @@ Ollama env: `OLLAMA_KEEP_ALIVE=-1 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=
 
 ### B.5 Configure a challenge
 
-**Admin → Challenges → edit → "Technical interview — Alan Tech"**: enable, choose the format
+**Admin → Challenges → edit → "Technical interview — Buddy Tech"**: enable, choose the format
 (`coding`, `coding_with_warmup`, `tech_screen`, `system_design`, `behavioral`, `full_loop`), the target
 level, languages and candidate feedback. For anything else (custom sections, pinned problems, hint
 penalties, company FAQ) edit the raw JSON below it; see SDD §4 for every key.
@@ -209,11 +209,11 @@ To watch a whole interview in the terminal against your local model, run the end
 
 ```bash
 cd backend
-ALAN_LLM_BASE_URL=http://localhost:11434/v1 ../.venv/bin/python tests/tech_e2e_driver.py          # coding
-ALAN_LLM_BASE_URL=http://localhost:11434/v1 ../.venv/bin/python tests/tech_e2e_driver.py screen   # verbal screen
+BUDDY_LLM_BASE_URL=http://localhost:11434/v1 ../.venv/bin/python tests/tech_e2e_driver.py          # coding
+BUDDY_LLM_BASE_URL=http://localhost:11434/v1 ../.venv/bin/python tests/tech_e2e_driver.py screen   # verbal screen
 ```
 
-(The driver forces the LLM offline by default; edit its `ALAN_LLM_BASE_URL` line to use the real model.)
+(The driver forces the LLM offline by default; edit its `BUDDY_LLM_BASE_URL` line to use the real model.)
 
 ### B.7 Operate
 
@@ -231,7 +231,7 @@ ALAN_LLM_BASE_URL=http://localhost:11434/v1 ../.venv/bin/python tests/tech_e2e_d
 
 ### C.1 Add a problem
 
-**Admin → Problem bank → New problem**, or add an entry to `backend/alan/tech/bank/*.py` (seeded on the
+**Admin → Problem bank → New problem**, or add an entry to `backend/buddy/tech/bank/*.py` (seeded on the
 next start). A coding problem needs: `id`, `title`, `statement`, ≥ 4 `clarifications` with `keywords`,
 a 4-level `hint_ladder`, `follow_ups` with `escalation` 1–3, `signature` (`python`/`javascript` function
 names, `params`, `compare`), `starter_code`, `reference_solution.python`, and tests (≥ 1 visible, ≥ 3

@@ -1,4 +1,4 @@
-"""Route + DTO parity between the ORIGINAL TypeScript Alan API and the FastAPI port.
+"""Route + DTO parity between the ORIGINAL TypeScript Buddy API and the FastAPI port.
 
 Everything expected here is derived by PARSING the TS sources
 (`tests/ts_dto_parser.py`), so the test stays honest when either side changes:
@@ -39,19 +39,19 @@ pytestmark = pytest.mark.skipif(not TS_ROOT.exists(), reason="original TS repo n
 # local media files instead of GCS signed URLs, metrics snapshot instead of
 # Prometheus. They have no TS counterpart by design.
 LOCAL_EXTRA_ROUTES = {
-    ("POST", "/api/alan/sessions/:sessionId/recording"),
-    ("GET", "/api/alan/media/:path"),
-    ("GET", "/api/alan/_metrics"),
+    ("POST", "/api/buddy/sessions/:sessionId/recording"),
+    ("GET", "/api/buddy/media/:path"),
+    ("GET", "/api/buddy/_metrics"),
     # Device-check speech test and per-reply audio timing (local audio path).
-    ("POST", "/api/alan/sessions/:sessionId/speech_check"),
-    ("POST", "/api/alan/sessions/:sessionId/turn_timing"),
+    ("POST", "/api/buddy/sessions/:sessionId/speech_check"),
+    ("POST", "/api/buddy/sessions/:sessionId/turn_timing"),
 }
 
 SCHEMA_MODULES = [
-    "alan.api.schemas.alan_sessions",
-    "alan.api.schemas.alan_review",
-    "alan.api.schemas.admin_alan",
-    "alan.api.schemas.alan_interview",
+    "buddy.api.schemas.buddy_sessions",
+    "buddy.api.schemas.buddy_review",
+    "buddy.api.schemas.admin_buddy",
+    "buddy.api.schemas.buddy_interview",
 ]
 
 
@@ -113,14 +113,14 @@ def ts_routes():
 
 @pytest.fixture(scope="module")
 def app():
-    tmp = tempfile.mkdtemp(prefix="alan_route_parity_")
-    saved_env = {k: os.environ.get(k) for k in ("ALAN_DATABASE_URL", "ALAN_SKIP_SEED", "ALAN_DISABLE_SWEEPER")}
+    tmp = tempfile.mkdtemp(prefix="buddy_route_parity_")
+    saved_env = {k: os.environ.get(k) for k in ("BUDDY_DATABASE_URL", "BUDDY_SKIP_SEED", "BUDDY_DISABLE_SWEEPER")}
     if "alan.db" not in sys.modules:
-        os.environ.setdefault("ALAN_DATABASE_URL", f"sqlite:///{tmp}/alan.db")
-    os.environ.setdefault("ALAN_SKIP_SEED", "1")
-    os.environ.setdefault("ALAN_DISABLE_SWEEPER", "1")
-    import alan.db as _db
-    from alan.config import PROJECT_ROOT
+        os.environ.setdefault("BUDDY_DATABASE_URL", f"sqlite:///{tmp}/alan.db")
+    os.environ.setdefault("BUDDY_SKIP_SEED", "1")
+    os.environ.setdefault("BUDDY_DISABLE_SWEEPER", "1")
+    import buddy.db as _db
+    from buddy.config import PROJECT_ROOT
 
     # Never let these requests reach the real local DB (data/alan.db).
     if str(PROJECT_ROOT / "data" / "alan.db") in str(_db.engine.url):
@@ -131,8 +131,8 @@ def app():
         )
         _db.SessionLocal.configure(bind=_db.engine)
         _db.init_db()
-    from alan.api.auth import get_current_user
-    from alan.main import app as fastapi_app
+    from buddy.api.auth import get_current_user
+    from buddy.main import app as fastapi_app
 
     # A user that owns nothing: handlers that get past validation stop at their
     # ownership / not-found checks, so the probes below never write anything.
@@ -197,7 +197,7 @@ def _deps(route) -> set[str]:
 # ── 1. route table ───────────────────────────────────────────────────────────
 def test_route_table_matches(ts_routes, py_routes):
     ts_keys = {r.key for r in ts_routes}
-    from tests.alan_tech_extensions import EXTRA_ROUTES
+    from tests.buddy_tech_extensions import EXTRA_ROUTES
 
     py_keys = set(py_routes) - LOCAL_EXTRA_ROUTES - EXTRA_ROUTES
     assert sorted(ts_keys - py_keys) == [], "TS routes missing in the port"
@@ -246,7 +246,7 @@ def test_admin_without_auth_route_rejects(app):
     from fastapi.testclient import TestClient
 
     client = TestClient(app)
-    res = client.get("/api/alan/review/_ping")
+    res = client.get("/api/buddy/review/_ping")
     assert res.status_code == 401
 
 
@@ -397,7 +397,7 @@ def test_dto_fields_match(ts_routes, py_classes):
             (finfo.alias or fname) for fname, finfo in model.model_fields.items()
         }
         ts_fields = {f.name for f in cls.fields}
-        from tests.alan_tech_extensions import EXTRA_DTO_FIELDS
+        from tests.buddy_tech_extensions import EXTRA_DTO_FIELDS
 
         py_fields -= EXTRA_DTO_FIELDS.get(name, set())
         if py_fields != ts_fields:

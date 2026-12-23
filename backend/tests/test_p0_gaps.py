@@ -10,9 +10,9 @@ import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
-from alan import db
-from alan.assessment import calibration, history
-from alan.timeutil import utc_now
+from buddy import db
+from buddy.assessment import calibration, history
+from buddy.timeutil import utc_now
 
 
 @pytest.fixture
@@ -23,7 +23,7 @@ def store(tmp_path, monkeypatch):
     db.init_db()
     media = tmp_path / "media"
     media.mkdir()
-    from alan import privacy
+    from buddy import privacy
 
     monkeypatch.setattr(privacy, "_media_root", lambda: media.resolve())
     monkeypatch.setattr(privacy, "_purge_plan_cache", lambda names: 0)
@@ -32,7 +32,7 @@ def store(tmp_path, monkeypatch):
 
 
 def _candidate(name: str = "Test Person") -> tuple[int, int]:
-    from alan.models.platform import DeveloperDetail, Dv2ChallengeSubmit, Dv2TrackChallenge, UserListV4
+    from buddy.models.platform import DeveloperDetail, Dv2ChallengeSubmit, Dv2TrackChallenge, UserListV4
 
     with db.db_session() as s:
         u = UserListV4(email=f"{uuid.uuid4().hex[:8]}@example.test", full_name=name)
@@ -50,31 +50,31 @@ def _candidate(name: str = "Test Person") -> tuple[int, int]:
 
 def _session(user_id: int, tc_id: int, *, status: str = "completed", action: str = "proceed_to_next_stage",
              completed_days_ago: int = 0, report: dict | None = None) -> str:
-    from alan.models.alan import AlanFinalReport, AlanInterviewSession, AlanInterviewTurn
+    from buddy.models.buddy import BuddyFinalReport, BuddyInterviewSession, BuddyInterviewTurn
 
     sid = str(uuid.uuid4())
     done = utc_now() - timedelta(days=completed_days_ago)
     with db.db_session() as s:
-        s.add(AlanInterviewSession(id=sid, user_id=user_id, profile_snapshot_id=str(uuid.uuid4()), track_challenge_id=tc_id,
+        s.add(BuddyInterviewSession(id=sid, user_id=user_id, profile_snapshot_id=str(uuid.uuid4()), track_challenge_id=tc_id,
                                    submit_id=1, status=status, interview_type="non_technical_authenticity_screen",
                                    recommended_action=action, completed_at=done, role_applied="Data Analyst"))
         s.flush()
-        s.add(AlanInterviewTurn(session_id=sid, sequence_num=1, role="interviewer", content_text="Tell me about your work."))
-        s.add(AlanInterviewTurn(session_id=sid, sequence_num=2, role="candidate", content_text="I build SQL reports."))
+        s.add(BuddyInterviewTurn(session_id=sid, sequence_num=1, role="interviewer", content_text="Tell me about your work."))
+        s.add(BuddyInterviewTurn(session_id=sid, sequence_num=2, role="candidate", content_text="I build SQL reports."))
         if report is not None:
-            s.add(AlanFinalReport(session_id=sid, report=report))
+            s.add(BuddyFinalReport(session_id=sid, report=report))
     return sid
 
 
 # ── report history ───────────────────────────────────────────────────────────
 def test_rescoring_keeps_the_replaced_report(store):
-    from alan.models.alan import AlanFinalReport
+    from buddy.models.buddy import BuddyFinalReport
 
     uid, tc = _candidate()
     sid = _session(uid, tc, report={"assessment": {"status": "complete", "policyVersion": "v2-lite-1"}, "score": 4})
     with db.db_session() as s:
         assert history.archive_reports(s, sid) == 1
-        s.query(AlanFinalReport).filter(AlanFinalReport.session_id == sid).delete()
+        s.query(BuddyFinalReport).filter(BuddyFinalReport.session_id == sid).delete()
     with db.db_session() as s:
         assert history.archive_reports(s, sid) == 0            # nothing left: the second reset path is a no-op
     versions = history.list_versions(sid)
@@ -85,10 +85,10 @@ def test_rescoring_keeps_the_replaced_report(store):
 
 # ── deletion and retention ───────────────────────────────────────────────────
 def test_deleting_a_candidate_removes_everything(store):
-    from alan.models.alan import AlanDeletionLog, AlanInterviewSession, AlanInterviewTurn
-    from alan.models.alan.alan_expert_rating import AlanExpertRating
-    from alan.models.platform import DeveloperDetail, Dv2TrackChallenge, UserListV4
-    from alan import invites, privacy
+    from buddy.models.buddy import BuddyDeletionLog, BuddyInterviewSession, BuddyInterviewTurn
+    from buddy.models.buddy.buddy_expert_rating import BuddyExpertRating
+    from buddy.models.platform import DeveloperDetail, Dv2TrackChallenge, UserListV4
+    from buddy import invites, privacy
 
     uid, tc = _candidate("Delete Me")
     keep_uid, keep_tc = _candidate("Keep Me")
@@ -107,18 +107,18 @@ def test_deleting_a_candidate_removes_everything(store):
         assert s.get(UserListV4, uid) is None
         assert s.scalars(select(DeveloperDetail).where(DeveloperDetail.user_id == uid)).first() is None
         assert s.scalars(select(Dv2TrackChallenge).where(Dv2TrackChallenge.user_id == uid)).first() is None
-        assert s.get(AlanInterviewSession, sid) is None
-        assert not s.scalars(select(AlanInterviewTurn).where(AlanInterviewTurn.session_id == sid)).all()
-        assert not s.scalars(select(AlanExpertRating).where(AlanExpertRating.session_id == sid)).all()
-        assert s.get(AlanInterviewSession, keep_sid) is not None           # nobody else's data
-        log = s.scalars(select(AlanDeletionLog)).one()
+        assert s.get(BuddyInterviewSession, sid) is None
+        assert not s.scalars(select(BuddyInterviewTurn).where(BuddyInterviewTurn.session_id == sid)).all()
+        assert not s.scalars(select(BuddyExpertRating).where(BuddyExpertRating.session_id == sid)).all()
+        assert s.get(BuddyInterviewSession, keep_sid) is not None           # nobody else's data
+        log = s.scalars(select(BuddyDeletionLog)).one()
         assert log.subject == f"candidate #{uid}" and "Delete Me" not in str(log.counts)
     assert not (store.media / sid).exists() and not (store.media / "resumes" / str(uid)).exists()
 
 
 def test_retention_periods_apply_only_when_set(store, monkeypatch):
-    from alan.models.alan import AlanInterviewSession
-    from alan import privacy
+    from buddy.models.buddy import BuddyInterviewSession
+    from buddy import privacy
 
     uid, tc = _candidate()
     old = _session(uid, tc, completed_days_ago=40)
@@ -128,21 +128,21 @@ def test_retention_periods_apply_only_when_set(store, monkeypatch):
         (store.media / sid).mkdir()
         (store.media / sid / "f.webm").write_bytes(b"x")
     assert privacy.purge_expired() == {"interviewsDeleted": 0, "mediaCleared": 0}      # nothing set: keep
-    monkeypatch.setenv("ALAN_RETENTION_MEDIA_DAYS", "30")
+    monkeypatch.setenv("BUDDY_RETENTION_MEDIA_DAYS", "30")
     assert privacy.purge_expired()["mediaCleared"] == 1
     assert not (store.media / old).exists() and (store.media / recent).exists()
-    monkeypatch.setenv("ALAN_RETENTION_INTERVIEW_DAYS", "30")
+    monkeypatch.setenv("BUDDY_RETENTION_INTERVIEW_DAYS", "30")
     assert privacy.purge_expired()["interviewsDeleted"] == 1
     with db.db_session() as s:
-        assert s.get(AlanInterviewSession, old) is None
-        assert s.get(AlanInterviewSession, recent) is not None and s.get(AlanInterviewSession, running) is not None
+        assert s.get(BuddyInterviewSession, old) is None
+        assert s.get(BuddyInterviewSession, recent) is not None and s.get(BuddyInterviewSession, running) is not None
 
 
 # ── invite links ─────────────────────────────────────────────────────────────
 def test_invite_link_gives_a_candidate_only_login(store):
-    from alan.api.auth import decode_token
-    from alan.errors import UnauthorizedError
-    from alan import invites
+    from buddy.api.auth import decode_token
+    from buddy.errors import UnauthorizedError
+    from buddy import invites
 
     uid, tc = _candidate("Invited Person")
     first = invites.create_invite(tc)
@@ -164,14 +164,14 @@ def test_invite_link_gives_a_candidate_only_login(store):
 
 
 def test_expired_invite_is_refused(store, monkeypatch):
-    from alan.errors import UnauthorizedError
-    from alan.models.alan.alan_invite import AlanInvite
-    from alan import invites
+    from buddy.errors import UnauthorizedError
+    from buddy.models.buddy.buddy_invite import BuddyInvite
+    from buddy import invites
 
     _, tc = _candidate()
     link = invites.create_invite(tc)
     with db.db_session() as s:
-        row = s.scalars(select(AlanInvite)).one()
+        row = s.scalars(select(BuddyInvite)).one()
         row.expires_at = utc_now() - timedelta(minutes=1)
     with pytest.raises(UnauthorizedError, match="expired"):
         invites.redeem(link["path"][len(invites.INVITE_PATH):])
@@ -185,10 +185,10 @@ def test_agreement_statistics():
     assert calibration.cohen_kappa(["advance", "review"] * 5, ["advance", "review"] * 5) == 1.0
     assert calibration.cohen_kappa(["advance", "review", "advance", "review"], ["review", "advance", "review", "advance"]) < 0
     items = [
-        {"alan": {"recommendation": "advance", "overall": 4.0}, "experts": [{"recommendation": "advance", "overall": 4.0}], "groups": {}},
-        {"alan": {"recommendation": "do_not_advance", "overall": 2.0},
+        {"buddy": {"recommendation": "advance", "overall": 4.0}, "experts": [{"recommendation": "advance", "overall": 4.0}], "groups": {}},
+        {"buddy": {"recommendation": "do_not_advance", "overall": 2.0},
          "experts": [{"recommendation": "advance", "overall": 3.5}, {"recommendation": "advance", "overall": 4.5}], "groups": {}},
-        {"alan": {"recommendation": "review", "overall": None}, "experts": [{"recommendation": "review", "overall": 3}], "groups": {}},
+        {"buddy": {"recommendation": "review", "overall": None}, "experts": [{"recommendation": "review", "overall": 3}], "groups": {}},
     ]
     s = calibration.summarise(items)
     assert s["agreement"] == round(2 / 3, 3) and s["falseNonAdvance"] == 0.5 and s["expertAdvanceCases"] == 2
@@ -197,14 +197,14 @@ def test_agreement_statistics():
 
 
 def test_ratings_are_validated_and_reported_by_group(store):
-    from alan.errors import BadRequestError
-    from alan.models.alan import AlanInterviewTurn
+    from buddy.errors import BadRequestError
+    from buddy.models.buddy import BuddyInterviewTurn
 
     uid, tc = _candidate()
     spoken = _session(uid, tc, action="proceed_to_next_stage", report={"assessment": {"status": "complete"}})
     typed = _session(uid, tc, action="recruiter_review", report={"assessment": {"status": "complete"}})
     with db.db_session() as s:
-        for t in s.scalars(select(AlanInterviewTurn).where(AlanInterviewTurn.session_id == typed, AlanInterviewTurn.role == "candidate")):
+        for t in s.scalars(select(BuddyInterviewTurn).where(BuddyInterviewTurn.session_id == typed, BuddyInterviewTurn.role == "candidate")):
             t.input_mode = "typed"
     with pytest.raises(BadRequestError):
         calibration.save_rating(spoken, "AB", {"recommendation": "maybe"})
@@ -220,4 +220,4 @@ def test_ratings_are_validated_and_reported_by_group(store):
     assert rep["summary"]["interviews"] == 2 and rep["summary"]["agreement"] == 0.5
     assert rep["verdict"] == "not enough rated interviews yet"
     groups = {g["group"]: g for g in rep["fairness"]["inputMode"]}
-    assert groups["spoken"]["agreement"] == 1.0 and groups["typed"]["agreement"] == 0.0     # Alan harsher on typed here
+    assert groups["spoken"]["agreement"] == 1.0 and groups["typed"]["agreement"] == 0.0     # Buddy harsher on typed here

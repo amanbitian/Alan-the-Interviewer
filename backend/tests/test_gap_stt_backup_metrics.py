@@ -20,10 +20,10 @@ BACKEND = Path(__file__).resolve().parents[1]
 def _subprocess(tmp_path: Path, script: str, extra_env: dict | None = None, args: list[str] | None = None):
     env = {
         **os.environ,
-        "ALAN_DATABASE_URL": f"sqlite:///{tmp_path / 'alan.db'}",
-        "ALAN_DATA_DIR": str(tmp_path / "data"),
-        "ALAN_SKIP_SEED": "1",
-        "ALAN_LLM_BASE_URL": "http://127.0.0.1:9/v1",
+        "BUDDY_DATABASE_URL": f"sqlite:///{tmp_path / 'alan.db'}",
+        "BUDDY_DATA_DIR": str(tmp_path / "data"),
+        "BUDDY_SKIP_SEED": "1",
+        "BUDDY_LLM_BASE_URL": "http://127.0.0.1:9/v1",
         "PYTHONPATH": str(BACKEND),
         **(extra_env or {}),
     }
@@ -36,11 +36,11 @@ def _subprocess(tmp_path: Path, script: str, extra_env: dict | None = None, args
 # ── B11: STT provider ────────────────────────────────────────────────────────
 @pytest.fixture
 def stt(monkeypatch):
-    from alan import config
-    from alan.services.alan.speech_to_text_service import SpeechToTextService
+    from buddy import config
+    from buddy.services.buddy.speech_to_text_service import SpeechToTextService
 
     def configure(provider: str, installed: bool):
-        monkeypatch.setenv("ALAN_STT_PROVIDER", provider)
+        monkeypatch.setenv("BUDDY_STT_PROVIDER", provider)
         monkeypatch.setattr(SpeechToTextService, "is_whisper_installed", staticmethod(lambda: installed))
         config.get_properties.cache_clear()
         return SpeechToTextService()
@@ -70,14 +70,14 @@ def test_b11_effective_provider(stt, provider, installed, expected):
 
 
 def test_b11_default_is_auto():
-    from alan.config import SpeechConfig
+    from buddy.config import SpeechConfig
 
-    env = os.environ.pop("ALAN_STT_PROVIDER", None)
+    env = os.environ.pop("BUDDY_STT_PROVIDER", None)
     try:
         assert SpeechConfig().stt_provider == "auto"
     finally:
         if env is not None:
-            os.environ["ALAN_STT_PROVIDER"] = env
+            os.environ["BUDDY_STT_PROVIDER"] = env
 
 
 def test_b11_client_mode_never_transcribes(stt):
@@ -104,15 +104,15 @@ def test_b11_auto_uses_whisper_when_available(stt, monkeypatch):
 def test_b11_health_reports_effective_provider(tmp_path):
     script = r'''
         import json
-        from alan.db import init_db
+        from buddy.db import init_db
         init_db()
         from fastapi.testclient import TestClient
-        from alan.main import app
+        from buddy.main import app
         stt = TestClient(app).get("/api/local/health").json()["data"]["stt"]
         print("@@" + json.dumps(stt))
     '''
     for configured in ("auto", "client", "whisper"):
-        out = _subprocess(tmp_path, script, {"ALAN_STT_PROVIDER": configured})
+        out = _subprocess(tmp_path, script, {"BUDDY_STT_PROVIDER": configured})
         stt = json.loads(out.split("@@")[-1])
         assert stt["configuredProvider"] == configured
         expected = "whisper" if configured != "client" and stt["whisperAvailable"] else "client"
@@ -138,7 +138,7 @@ def test_backup_helpers(tmp_path):
     # Uncommitted work in an open connection is not in the backup; committed
     # WAL pages are.
     live.execute("INSERT INTO t VALUES (999)")
-    dest = backup_sqlite(src, tmp_path / "out" / "alan-20261030T000000Z.db")
+    dest = backup_sqlite(src, tmp_path / "out" / "buddy-20261030T000000Z.db")
     live.rollback()
     live.close()
     copy = sqlite3.connect(dest)
@@ -154,12 +154,12 @@ def test_backup_helpers(tmp_path):
 
     out = tmp_path / "out"
     old = time.time() - 20 * 86400
-    for name in ("alan-20260101T000000Z.db", "media-20260101T000000Z.tar.gz", "notes.txt"):
+    for name in ("buddy-20260101T000000Z.db", "media-20260101T000000Z.tar.gz", "notes.txt"):
         (out / name).write_text("x")
         os.utime(out / name, (old, old))
     assert prune(out, 0) == []  # retention 0 = keep everything
     removed = sorted(p.name for p in prune(out, 14))
-    assert removed == ["alan-20260101T000000Z.db", "media-20260101T000000Z.tar.gz"]
+    assert removed == ["buddy-20260101T000000Z.db", "media-20260101T000000Z.tar.gz"]
     assert (out / "notes.txt").exists() and dest.exists() and tar_path.exists()
 
 
@@ -168,9 +168,9 @@ def test_backup_cli(tmp_path):
     (data / "media" / "s1").mkdir(parents=True)
     (data / "media" / "s1" / "r.webm").write_bytes(b"VID")
     init = r'''
-        from alan.db import init_db, db_session
+        from buddy.db import init_db, db_session
         init_db()
-        from alan.models.platform import UserListV4
+        from buddy.models.platform import UserListV4
         with db_session() as s:
             s.add(UserListV4(email="a@b.test"))
         print("ready")
@@ -178,20 +178,20 @@ def test_backup_cli(tmp_path):
     _subprocess(tmp_path, init)
     backups = data / "backups"
     backups.mkdir()
-    stale = backups / "alan-20250101T000000Z.db"
+    stale = backups / "buddy-20250101T000000Z.db"
     stale.write_text("old")
     os.utime(stale, (time.time() - 30 * 86400,) * 2)
-    out = _subprocess(tmp_path, "", {"ALAN_BACKUP_RETENTION_DAYS": "14"}, args=["-m", "scripts.backup"])
+    out = _subprocess(tmp_path, "", {"BUDDY_BACKUP_RETENTION_DAYS": "14"}, args=["-m", "scripts.backup"])
     assert "database:" in out and "media:" in out and "pruned:" in out, out
     assert not stale.exists()
-    dbs = list(backups.glob("alan-*.db"))
+    dbs = list(backups.glob("buddy-*.db"))
     assert len(dbs) == 1
     assert sqlite3.connect(dbs[0]).execute("SELECT email FROM user_list_v4").fetchall() == [("a@b.test",)]
     tars = list(backups.glob("media-*.tar.gz"))
     assert len(tars) == 1 and "media/s1/r.webm" in tarfile.open(tars[0]).getnames()
     # A second run in the same second does not overwrite the first.
     _subprocess(tmp_path, "", args=["-m", "scripts.backup", "--no-media"])
-    assert len(list(backups.glob("alan-*.db"))) == 2
+    assert len(list(backups.glob("buddy-*.db"))) == 2
 
 
 # ── P5.4: Prometheus /metrics ────────────────────────────────────────────────
@@ -199,7 +199,7 @@ _SAMPLE_RE = re.compile(r'^[a-zA-Z_:][a-zA-Z0-9_:]*(\{([a-zA-Z_][a-zA-Z0-9_]*="(
 
 
 def test_prometheus_text_format():
-    from alan import metrics
+    from buddy import metrics
 
     metrics.record_turn(outcome="gap_test_success", durationMs=1500)
     metrics.record_turn(outcome="gap_test_success", durationMs=200_000)
@@ -238,8 +238,8 @@ def test_prometheus_text_format():
 def test_metrics_endpoint():
     from fastapi.testclient import TestClient
 
-    from alan import metrics
-    from alan.main import app
+    from buddy import metrics
+    from buddy.main import app
 
     metrics.record_brain_call(callType="gap_test_m4", provider="ollama", latencyMs=120)
     r = TestClient(app).get("/metrics")
@@ -248,4 +248,4 @@ def test_metrics_endpoint():
     assert 've_alan_brain_call_count{callType="gap_test_m4",provider="ollama"} 1' in r.text
     assert "ve_alan_brain_call_seconds_bucket" in r.text
     # Not swallowed by the SPA fallback, and the JSON snapshot route still works.
-    assert TestClient(app).get("/api/alan/_metrics").json()["success"] is True
+    assert TestClient(app).get("/api/buddy/_metrics").json()["success"] is True

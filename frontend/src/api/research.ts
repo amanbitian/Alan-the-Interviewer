@@ -1,4 +1,4 @@
-/** Live question research (backend/alan/api/research.py). */
+/** Live question research (backend/buddy/api/research.py). */
 import { request } from './client';
 
 export interface ResearchStatus {

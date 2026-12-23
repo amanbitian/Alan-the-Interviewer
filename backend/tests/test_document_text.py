@@ -65,7 +65,7 @@ def pdf(text: str) -> bytes:
 
 # ── .docx reader ─────────────────────────────────────────────────────────────
 def test_docx_paragraphs_runs_tabs_and_breaks():
-    from alan.api.document_text import docx_text
+    from buddy.api.document_text import docx_text
 
     body = (
         p("Priya ", "Raman")
@@ -77,7 +77,7 @@ def test_docx_paragraphs_runs_tabs_and_breaks():
 
 
 def test_docx_tables_text_boxes_and_tracked_deletions():
-    from alan.api.document_text import docx_text
+    from buddy.api.document_text import docx_text
 
     table = (
         "<w:tbl><w:tr><w:tc>" + p("Kafka") + "</w:tc><w:tc>" + p("6 years") + "</w:tc></w:tr></w:tbl>"
@@ -96,7 +96,7 @@ def test_docx_tables_text_boxes_and_tracked_deletions():
 
 
 def test_docx_reader_refuses_what_it_should():
-    from alan.api.document_text import MAX_DOCX_XML_BYTES, docx_text
+    from buddy.api.document_text import MAX_DOCX_XML_BYTES, docx_text
 
     with pytest.raises(ValueError, match="not a Word .docx file"):
         docx_text(b"plain text, not a zip")
@@ -117,7 +117,7 @@ def test_docx_reader_refuses_what_it_should():
 
 
 def test_extract_document_text_by_type():
-    from alan.api.document_text import DOCX_MIME, extract_document_text
+    from buddy.api.document_text import DOCX_MIME, extract_document_text
 
     word = docx(p("Senior Backend Engineer") + p("7+ years with Kafka"))
     assert extract_document_text("jd.docx", None, word) == "Senior Backend Engineer\n7+ years with Kafka"
@@ -138,8 +138,8 @@ class _Upload:
 
 
 def test_read_document_upload_rules():
-    from alan.api.document_text import MAX_DOCUMENT_BYTES, read_document_upload
-    from alan.errors import BadRequestError
+    from buddy.api.document_text import MAX_DOCUMENT_BYTES, read_document_upload
+    from buddy.errors import BadRequestError
 
     name, raw, text = read_document_upload(_Upload("../../etc/cv.docx", docx(p("Hello"))), "resume")
     assert name == "cv.docx" and text == "Hello" and raw[:2] == b"PK"
@@ -171,13 +171,13 @@ API_SCRIPT = textwrap.dedent(
     sys.path.insert(0, "tests")
     from test_document_text import docx, p, pdf
 
-    from alan.db import init_db
+    from buddy.db import init_db
     init_db()
     from scripts.seed import DEMO_USER_ID, seed
     seed()
     from fastapi.testclient import TestClient
-    from alan.config import get_properties
-    from alan.main import app
+    from buddy.config import get_properties
+    from buddy.main import app
 
     DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     with TestClient(app) as client:
@@ -227,13 +227,13 @@ API_SCRIPT = textwrap.dedent(
 
 def test_resume_and_job_description_upload_api(tmp_path):
     env = dict(os.environ)
-    env["ALAN_DATABASE_URL"] = f"sqlite:///{tmp_path / 'docs.db'}"
-    env["ALAN_DATA_DIR"] = str(tmp_path)
-    env["ALAN_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
-    env["ALAN_AUTH_DISABLED"] = "true"
-    env["ALAN_DISABLE_SWEEPER"] = "true"
-    env["ALAN_DISABLE_JOB_RECOVERY"] = "true"
-    env["ALAN_DISABLE_JOB_WORKERS"] = "true"
+    env["BUDDY_DATABASE_URL"] = f"sqlite:///{tmp_path / 'docs.db'}"
+    env["BUDDY_DATA_DIR"] = str(tmp_path)
+    env["BUDDY_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
+    env["BUDDY_AUTH_DISABLED"] = "true"
+    env["BUDDY_DISABLE_SWEEPER"] = "true"
+    env["BUDDY_DISABLE_JOB_RECOVERY"] = "true"
+    env["BUDDY_DISABLE_JOB_WORKERS"] = "true"
     proc = subprocess.run(
         [sys.executable, "-c", API_SCRIPT],
         cwd=str(BACKEND),

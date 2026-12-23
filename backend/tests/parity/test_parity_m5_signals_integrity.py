@@ -12,11 +12,11 @@ from typing import Any, Callable
 
 import pytest
 
-from alan.services.alan.brain import counter_rules as cr
-from alan.services.alan.brain.scoring import location_signals as ls
-from alan.services.alan.brain.scoring.identity_consistency_scorer import IdentityConsistencyScorer
-from alan.services.alan.brain.scoring import liveness_scorer as lv
-from alan.services.alan.brain.scoring.liveness_scorer import LivenessScorer
+from buddy.services.buddy.brain import counter_rules as cr
+from buddy.services.buddy.brain.scoring import location_signals as ls
+from buddy.services.buddy.brain.scoring.identity_consistency_scorer import IdentityConsistencyScorer
+from buddy.services.buddy.brain.scoring import liveness_scorer as lv
+from buddy.services.buddy.brain.scoring.liveness_scorer import LivenessScorer
 from tests.parity import m5_gen as g
 from tests.parity.m5_bridge import js_normalize, ts_const, ts_run
 from tests.parity.ts_bridge import requires_ts

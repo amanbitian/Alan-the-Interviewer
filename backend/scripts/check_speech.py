@@ -8,7 +8,7 @@ Prints, per clip: its length, how long recognition took, and the text. Uses the
 same service the interview uses (`SpeechToTextService`), so the Whisper model,
 device and thread settings come from `.env` exactly as they do on a real turn.
 
-To try the vocabulary hint (ALAN_WHISPER_VOCABULARY) before switching it on,
+To try the vocabulary hint (BUDDY_WHISPER_VOCABULARY) before switching it on,
 give the names to expect, or a session whose interview plan supplies them. Each
 clip is then recognised twice and both texts are printed:
 
@@ -69,7 +69,7 @@ def _vocabulary(args: argparse.Namespace) -> tuple[str | None, int]:
     """(hint or None, exit code — non-zero when the hint that was asked for cannot be had)."""
     parts: list[str] = []
     if args.session:
-        from alan.services.alan.speech_vocabulary import session_plan_vocabulary
+        from buddy.services.buddy.speech_vocabulary import session_plan_vocabulary
 
         try:
             from_plan = session_plan_vocabulary(args.session)
@@ -88,10 +88,10 @@ def _vocabulary(args: argparse.Namespace) -> tuple[str | None, int]:
 def main(argv: list[str]) -> int:
     args = _parse(argv)
     # This script is about Whisper: use it even if `.env` pins the browser.
-    if os.environ.get("ALAN_STT_PROVIDER", "").strip().lower() in ("", "client"):
-        os.environ["ALAN_STT_PROVIDER"] = "auto"
+    if os.environ.get("BUDDY_STT_PROVIDER", "").strip().lower() in ("", "client"):
+        os.environ["BUDDY_STT_PROVIDER"] = "auto"
 
-    from alan.services.alan.speech_to_text_service import SpeechToTextService
+    from buddy.services.buddy.speech_to_text_service import SpeechToTextService
 
     if not SpeechToTextService.is_whisper_installed():
         print('faster-whisper is not installed. Install it with: pip install -e ".[dev,whisper]"')
@@ -101,7 +101,7 @@ def main(argv: list[str]) -> int:
     if problem:
         return problem
 
-    with tempfile.TemporaryDirectory(prefix="alan-speech-check-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="buddy-speech-check-") as tmp:
         clips = [Path(a) for a in args.clips]
         if not clips:
             sample = _say_clip(Path(tmp))
@@ -136,7 +136,7 @@ def main(argv: list[str]) -> int:
             audio = clip.read_bytes()
             out = stt.transcribe(audio, mime)
             if out is None:
-                print(f"{clip.name}: recognition failed (see the [AlanStt] log line above)")
+                print(f"{clip.name}: recognition failed (see the [BuddyStt] log line above)")
                 failed += 1
                 continue
             length = out.get("audioSeconds")

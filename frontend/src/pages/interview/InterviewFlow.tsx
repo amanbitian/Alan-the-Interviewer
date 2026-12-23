@@ -1,9 +1,9 @@
 /**
  * Candidate interview flow for `/interview/:trackChallengeId`.
  *
- *   alan_interview test_status + load_problem (launcher gates)
- *   → Meet Alan (AI-interview consent → `consentSigned`)
- *   → POST /api/alan/sessions
+ *   buddy_interview test_status + load_problem (launcher gates)
+ *   → Meet Buddy (AI-interview consent → `consentSigned`)
+ *   → POST /api/buddy/sessions
  *   → consent and device-check while the local model prepares the plan
  *     (+ identity liveness snapshot; screen share
  *     starts the 12-frame / 2-minute screen snapshot capture)
@@ -21,9 +21,9 @@ import { BulbFilled, BulbOutlined } from '@ant-design/icons';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, errorMessage, getAuth } from '@/api/client';
 import type {
-  AlanInterviewTestStatusResponse,
-  AlanTurn,
-  GetAlanSessionStatusResponse,
+  BuddyInterviewTestStatusResponse,
+  BuddyTurn,
+  GetBuddySessionStatusResponse,
   ProctoringEventType,
   SessionStatus,
 } from '@/api/types';
@@ -32,7 +32,7 @@ import { browserMetadata, generateLoadProblemJwk } from '@/lib/media';
 import { setBrowserRecognitionAllowed } from '@/lib/answerCapture';
 import { useThemeMode } from '@/theme';
 import {
-  ALAN_INTERVIEWER_UNAVAILABLE_MESSAGE,
+  BUDDY_INTERVIEWER_UNAVAILABLE_MESSAGE,
   CONSENT_TEXT_VERSION,
   ConsentScreen,
   DeviceCheckScreen,
@@ -80,16 +80,16 @@ export const InterviewFlow: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
-  const [testStatus, setTestStatus] = useState<AlanInterviewTestStatusResponse | null>(null);
+  const [testStatus, setTestStatus] = useState<BuddyInterviewTestStatusResponse | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [status, setStatus] = useState<GetAlanSessionStatusResponse | null>(null);
+  const [status, setStatus] = useState<GetBuddySessionStatusResponse | null>(null);
   const [biometricRequired, setBiometricRequired] = useState(false);
   const [pollError, setPollError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
   const [recordingState, setRecordingState] = useState<'preparing' | 'ready' | 'failed'>('preparing');
-  const [firstTurn, setFirstTurn] = useState<AlanTurn | null>(null);
+  const [firstTurn, setFirstTurn] = useState<BuddyTurn | null>(null);
   const [endedTitle, setEndedTitle] = useState<string>('This interview has ended');
   const [proctorNote, setProctorNote] = useState<string | null>(null);
   const resuming = useRef(false);
@@ -176,9 +176,9 @@ export const InterviewFlow: React.FC = () => {
       return;
     }
     (async () => {
-      api.alanInterviewMode(trackChallengeId).then((m) => setMock(Boolean(m?.mockInterview))).catch(() => undefined);
+      api.buddyInterviewMode(trackChallengeId).then((m) => setMock(Boolean(m?.mockInterview))).catch(() => undefined);
       try {
-        const current = await api.alanInterviewTestStatus(trackChallengeId);
+        const current = await api.buddyInterviewTestStatus(trackChallengeId);
         setTestStatus(current);
         if (current.resumable) {
           setStep('welcomeBack');
@@ -255,17 +255,17 @@ export const InterviewFlow: React.FC = () => {
     return false;
   }, []);
 
-  // ── Meet Alan → create session ──────────────────────────────────────────
+  // ── Meet Buddy → create session ──────────────────────────────────────────
   const createSession = async () => {
     setBusy(true);
     setWarning(null);
     try {
       try {
         const jwk = await generateLoadProblemJwk();
-        await api.alanInterviewLoadProblem(trackChallengeId, jwk);
+        await api.buddyInterviewLoadProblem(trackChallengeId, jwk);
       } catch (e) {
         if (e instanceof ApiError && e.status === 422) throw e; // "Test has already been submitted"
-        if (!isMissingRoute(e)) console.warn('[alan] load_problem failed', e);
+        if (!isMissingRoute(e)) console.warn('[buddy] load_problem failed', e);
       }
       const res = await api.createSession({
         trackChallengeId,
@@ -295,7 +295,7 @@ export const InterviewFlow: React.FC = () => {
     setBusy(true);
     try {
       // Too late means a new interview, and that needs its own consent first.
-      const current = await api.alanInterviewTestStatus(trackChallengeId);
+      const current = await api.buddyInterviewTestStatus(trackChallengeId);
       setTestStatus(current);
       if (!current.resumable) {
         setWarning(RETURN_EXPIRED);
@@ -474,8 +474,8 @@ export const InterviewFlow: React.FC = () => {
   const header = (
     <Layout.Header
       style={{
-        background: 'var(--alan-surface)',
-        borderBottom: '1px solid var(--alan-border)',
+        background: 'var(--buddy-surface)',
+        borderBottom: '1px solid var(--buddy-border)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -485,8 +485,8 @@ export const InterviewFlow: React.FC = () => {
       }}
     >
       <Space>
-        <div className="alan-brand-mark">A</div>
-        <Typography.Text strong>Alan interview</Typography.Text>
+        <div className="buddy-brand-mark">B</div>
+        <Typography.Text strong>Buddy interview</Typography.Text>
         {testStatus?.challenge?.name && <Tag>{testStatus.challenge.name}</Tag>}
       </Space>
       <Space>
@@ -636,13 +636,13 @@ export const InterviewFlow: React.FC = () => {
         <MessageScreen
           status="warning"
           title="Your interview could not be prepared"
-          subTitle={error ?? 'Something went wrong while Alan was preparing your questions. This is not caused by anything you did.'}
+          subTitle={error ?? 'Something went wrong while Buddy was preparing your questions. This is not caused by anything you did.'}
           extra={<Button type="primary" loading={retryingPlan} onClick={retryPlan}>Try again</Button>}
         />
       );
       break;
     case 'unavailable':
-      body = <MessageScreen status="warning" title="Interviewer unavailable" subTitle={ALAN_INTERVIEWER_UNAVAILABLE_MESSAGE} />;
+      body = <MessageScreen status="warning" title="Interviewer unavailable" subTitle={BUDDY_INTERVIEWER_UNAVAILABLE_MESSAGE} />;
       break;
     case 'error':
       body = (
@@ -657,7 +657,7 @@ export const InterviewFlow: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', background: 'var(--alan-bg)' }}>
+    <Layout style={{ minHeight: '100vh', background: 'var(--buddy-bg)' }}>
       {step !== 'room' && header}
       <Layout.Content>{body}</Layout.Content>
     </Layout>

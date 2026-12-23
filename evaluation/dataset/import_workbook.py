@@ -1,13 +1,13 @@
-"""Turn the Alan Tech Interview Eval workbook into files the evaluation tools read.
+"""Turn the Buddy Tech Interview Eval workbook into files the evaluation tools read.
 
-  python evaluation/dataset/import_workbook.py ["outputs/Alan Tech Interview Eval/Alan_Tech_Interview_Eval.xlsx"]
+  python evaluation/dataset/import_workbook.py ["outputs/Buddy Tech Interview Eval/Buddy_Tech_Interview_Eval.xlsx"]
 
 Writes evaluation/dataset/data/:
   candidates.jsonl    one row per candidate: job description, résumé, role, level, and the
-                      Alan track and domain settings it maps to (ROLE_MAP below)
-  answers.jsonl       what Alan may see: question id, candidate, order, type, competency,
+                      Buddy track and domain settings it maps to (ROLE_MAP below)
+  answers.jsonl       what Buddy may see: question id, candidate, order, type, competency,
                       question and the candidate's answer
-  hidden_labels.jsonl what Alan must never see: the reference answer, the grader's reason
+  hidden_labels.jsonl what Buddy must never see: the reference answer, the grader's reason
                       and the expected 1-5 score (and the candidate's expected score)
   scenarios.jsonl     the 77 candidates in run_live.py's scenario format (persona
                       "dataset": the candidate answers from its own dataset answers)
@@ -28,9 +28,9 @@ import openpyxl
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = HERE / "data"
-DEFAULT_BOOK = ROOT / "outputs" / "Alan Tech Interview Eval" / "Alan_Tech_Interview_Eval.xlsx"
+DEFAULT_BOOK = ROOT / "outputs" / "Buddy Tech Interview Eval" / "Buddy_Tech_Interview_Eval.xlsx"
 
-# Which Alan track each role goes to, the domain wording, and default tools
+# Which Buddy track each role goes to, the domain wording, and default tools
 # when the job description names none. The technical track runs the coding round.
 ROLE_MAP = {
     "Software Developer": ("technical", "Software engineering", ["Python"]),
@@ -55,8 +55,8 @@ ROLE_MAP = {
     "LLM Trainer": ("general", "LLM training data and evaluation", ["Python"]),
 }
 # Every non-technical interview runs on the domain track with the candidate's own
-# workbook questions as a recruiter question bank (asked verbatim; Alan adds its
-# own follow-ups and scores). Alan's résumé-claim ("general") interview and its
+# workbook questions as a recruiter question bank (asked verbatim; Buddy adds its
+# own follow-ups and scores). Buddy's résumé-claim ("general") interview and its
 # generated tool-centred domain script ask different questions from the
 # workbook's, so the workbook answers could not be matched to them fairly.
 QUESTION_BANK = True
@@ -95,7 +95,7 @@ _ROLE_LINE = re.compile(r"^\s*((?:19|20)\d\d\s*[–-]\s*(?:(?:19|20)\d\d|present
 
 def experiences(resume: str) -> list[dict]:
     """The résumé's roles ("2023–2026 · ML engineer maintaining …" plus its
-    bullets) as the structured entries Alan's résumé parser expects. The
+    bullets) as the structured entries Buddy's résumé parser expects. The
     workbook names no employers, so each gets a neutral placeholder that the
     spoken-line check removes ("Fictional …")."""
     out = []
@@ -134,21 +134,21 @@ def main(book: Path) -> None:
                       "candidate_feedback": True, "duration_minutes": 35,
                       "sections": [{"type": "experience_deep_dive", "minutes": 10},
                                    {"type": "coding", "minutes": 15, "problem_ids": ["valid_brackets"]}]}}
-            alan_track = "technical_interview"
+            buddy_track = "technical_interview"
         elif track == "domain" or QUESTION_BANK:
             config = {"embed_job_description": True, "domain_interview": {"domain": domain, "application": ", ".join(apps)},
                       "interview_tuning": {"difficulty": difficulty, "depth": "standard"}}
-            alan_track = "domain_expertise_screen"
+            buddy_track = "domain_expertise_screen"
         else:
             config = {"embed_job_description": True, "interview_tuning": {"difficulty": difficulty, "depth": "standard"}}
-            alan_track = "background"
+            buddy_track = "background"
         scenarios.append({"id": cid, "set": "dataset", "slug": cid, "roleKey": role, "persona": "dataset", "name": person,
                           "group": group_of(cohort, role), "jdRef": jd_ref, "cohort": cohort, "level": level,
                           "expectedScore": round(float(score), 3),
                           "years": int(float(years)), "company": "Fictional Current Employer",
                           "previous": "", "claim": "", "resumeText": resume_text, "experiences": experiences(resume_text),
                           "intro": None,
-                          "city": "Bengaluru", "role": title, "track": alan_track, "jd": jd, "config": config,
+                          "city": "Bengaluru", "role": title, "track": buddy_track, "jd": jd, "config": config,
                           "expected": f"expected interview score {round(float(score), 2)} / 5"})
     answers, hidden = [], []
     for r in wb["Interview Q&A"].iter_rows(min_row=2, values_only=True):

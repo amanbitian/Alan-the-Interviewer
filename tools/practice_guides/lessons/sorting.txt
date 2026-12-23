@@ -1,0 +1,77 @@
+SHORT Sorting puts items in order. Once they are in order, many hard questions become easy.
+LIKE Finding two equal cards in a messy pile is slow. Sort the pile and equal cards lie next to each other.
+== What sorting gives you
+ROWS After sorting | This becomes easy
+| Equal items are neighbours | Finding duplicates
+| Small items come first | Taking the k smallest
+| Intervals are in order | Merging overlaps
+| The list is sorted | Binary search and two pointers
+In Python, `sorted(nums)` returns a new list and `nums.sort()` changes the list itself. Both take O(n log n).
+== Tell Python what to sort by
+The `key` is a function that gives the value to compare. With a tuple you can sort by several things: first by the first value, then by the second.
+CODE
+def rank(players):
+    # highest score first, then name A to Z
+    return sorted(players, key=lambda p: (-p[1], p[0]))
+END
+RUN rank([("Cy", 70), ("Ben", 90), ("Ana", 90)]) == [("Ana", 90), ("Ben", 90), ("Cy", 70)]
+TIP A minus sign turns the order around for numbers. For text, use `reverse=True` or sort twice.
+== How merge sort works
+Split the list in half until every piece has one item. Then join the pieces again, always taking the smaller front item.
+DIAG ntree | 5_2_8_1(5_2(5,2),8_1(8,1)) | | Splitting: a piece with one item is already sorted
+DIAG flow | 5 / 2 / 8 / 1 > 2 5 / 1 8 > 1 2 5 8 | | Joining: compare the two front items and take the smaller one
+CODE
+def merge(a, b):
+    out, i, j = [], 0, 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    return out + a[i:] + b[j:]
+
+def merge_sort(nums):
+    if len(nums) < 2:
+        return nums
+    mid = len(nums) // 2
+    return merge(merge_sort(nums[:mid]), merge_sort(nums[mid:]))
+END
+TRACE if a[i] <= b[j] | Front of a=a[i] | Front of b=b[j] | Taken so far=out
+RUN merge([2, 5], [1, 8]) == [1, 2, 5, 8]
+RUN merge_sort([5, 2, 8, 1]) == [1, 2, 5, 8]
+== How quicksort works
+Pick one item, the pivot. Put the smaller items on its left and the larger ones on its right. The pivot is now in its final place. Do the same with each side.
+DIAG array | 2,1,3,8,5 | pivot=2; hi=2; alt=0,1 | Pivot 3: smaller items on the left, larger ones on the right
+Need only the k-th largest item? Then continue on one side only. That is quickselect, and it takes O(n) on average.
+== Merging intervals
+Sort the intervals by their start. Then only the last one in the result can overlap with the next one.
+DIAG intervals | 1-3 2-6 8-10 | | 2 is before 3, so the first two overlap and become 1–6
+CODE
+def merge_intervals(items):
+    result = []
+    for start, end in sorted(items):
+        if result and start <= result[-1][1]:
+            result[-1][1] = max(result[-1][1], end)
+        else:
+            result.append([start, end])
+    return result
+END
+TRACE if result and start | Next=[start, end] | Result so far=result
+RUN merge_intervals([[8, 10], [1, 3], [2, 6]]) == [[1, 6], [8, 10]]
+== The algorithms side by side
+ROWS Algorithm | Usual time | Worst time | Extra memory | Keeps equal items in order
+| Bubble / insertion | O(n²) | O(n²) | None | Yes
+| Merge sort | O(n log n) | O(n log n) | O(n) | Yes
+| Quicksort | O(n log n) | O(n²) | Small | No
+| Heap sort | O(n log n) | O(n log n) | None | No
+| Counting sort | O(n + range) | O(n + range) | O(range) | Yes
+== Which tool do I pick?
+ROWS The question says | Try
+| "Merge / insert intervals" | Sort by start
+| "Most intervals without overlap" | Sort by end
+| "k-th largest" | Quickselect or a heap
+| "Sort by a then by b" | A key with a tuple
+| "Only values 0, 1, 2" | Count them, or three pointers
+WARN `x = nums.sort()` gives None. Use `sorted(nums)` if you need the result.

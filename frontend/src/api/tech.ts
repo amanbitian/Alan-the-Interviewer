@@ -1,6 +1,6 @@
-/** Alan Tech API (backend/alan/api/alan_tech.py). */
+/** Buddy Tech API (backend/buddy/api/buddy_tech.py). */
 import { request } from './client';
-import type { AlanTurn } from './types';
+import type { BuddyTurn } from './types';
 
 export type TechLanguage = 'python' | 'javascript' | 'sql';
 
@@ -88,28 +88,28 @@ export interface TechRunResult {
 }
 
 export interface TechTickResponse {
-  turn: AlanTurn | null;
+  turn: BuddyTurn | null;
   state: TechState;
 }
 
 export const techApi = {
-  state: (sessionId: string) => request<TechState>('GET', `/api/alan/sessions/${sessionId}/tech/state`, { role: 'candidate' }),
+  state: (sessionId: string) => request<TechState>('GET', `/api/buddy/sessions/${sessionId}/tech/state`, { role: 'candidate' }),
   tick: (
     sessionId: string,
     body: { typing: boolean; speaking: boolean; alanSpeaking: boolean; lastTypingAt?: number; lastSpeechAt?: number }
-  ) => request<TechTickResponse>('POST', `/api/alan/sessions/${sessionId}/tech/tick`, { body, role: 'candidate' }),
+  ) => request<TechTickResponse>('POST', `/api/buddy/sessions/${sessionId}/tech/tick`, { body, role: 'candidate' }),
   snapshot: (
     sessionId: string,
     body: { sectionId: string; language: TechLanguage; code: string; pasteChars: number; keystrokes: number; reason?: string }
-  ) => request<{ seq: number; stored: boolean }>('POST', `/api/alan/sessions/${sessionId}/tech/snapshot`, { body, role: 'candidate' }),
+  ) => request<{ seq: number; stored: boolean }>('POST', `/api/buddy/sessions/${sessionId}/tech/snapshot`, { body, role: 'candidate' }),
   run: (sessionId: string, body: { sectionId: string; language: TechLanguage; code: string }) =>
-    request<TechRunResult>('POST', `/api/alan/sessions/${sessionId}/tech/run`, { body, role: 'candidate' }),
-  hint: (sessionId: string) => request<TechTickResponse>('POST', `/api/alan/sessions/${sessionId}/tech/hint`, { role: 'candidate' }),
+    request<TechRunResult>('POST', `/api/buddy/sessions/${sessionId}/tech/run`, { body, role: 'candidate' }),
+  hint: (sessionId: string) => request<TechTickResponse>('POST', `/api/buddy/sessions/${sessionId}/tech/hint`, { role: 'candidate' }),
   /** "I'm finished" while coding (same as saying it). */
-  done: (sessionId: string) => request<TechTickResponse>('POST', `/api/alan/sessions/${sessionId}/tech/done`, { role: 'candidate' }),
+  done: (sessionId: string) => request<TechTickResponse>('POST', `/api/buddy/sessions/${sessionId}/tech/done`, { role: 'candidate' }),
 
   // reviewer / admin
-  review: (sessionId: string) => request<TechReview>('GET', `/api/alan/review/sessions/${sessionId}/tech`, { role: 'admin' }),
+  review: (sessionId: string) => request<TechReview>('GET', `/api/buddy/review/sessions/${sessionId}/tech`, { role: 'admin' }),
   problems: () => request<TechBankProblem[]>('GET', '/api/admin/tech/problems', { role: 'admin' }),
   problem: (id: string) => request<TechBankProblem & { tests: TechBankTest[] }>('GET', `/api/admin/tech/problems/${id}`, { role: 'admin' }),
   saveProblem: (id: string, body: Record<string, unknown>) =>

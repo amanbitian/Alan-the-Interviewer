@@ -1,10 +1,10 @@
-"""B4 (docs/local-alan-roadmap.md): `multipleFaces` / `virtualBackground` on the
+"""B4 (docs/local-buddy-roadmap.md): `multipleFaces` / `virtualBackground` on the
 liveness request reach the `multiple_faces_seen` / `virtual_background_active`
 columns in `improved` fidelity mode only; `production` mode keeps the hosted
 behaviour (columns never written, extra keys not stored).
 
 The DB is replaced by an in-memory collector so the test does not depend on
-which SQLite file another test module bound `alan.db` to.
+which SQLite file another test module bound `buddy.db` to.
 """
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from contextlib import contextmanager
 
 import pytest
 
-from alan.api.schemas.alan_sessions import SubmitAlanLivenessBody
-from alan.services.alan import liveness_service as mod
+from buddy.api.schemas.buddy_sessions import SubmitBuddyLivenessBody
+from buddy.services.buddy import liveness_service as mod
 
 
 @pytest.fixture
@@ -33,7 +33,7 @@ def added(monkeypatch):
 
 
 def _record(client_result):
-    body = SubmitAlanLivenessBody.model_validate(
+    body = SubmitBuddyLivenessBody.model_validate(
         {"challengeType": "periodic_presence_check", "clientResult": client_result}
     )
     return mod.LivenessService().record_challenge(
@@ -50,7 +50,7 @@ FACE = {"detected": True, "confidence": 0.82, "framing": "ok", "inFrame": True, 
 
 
 def test_schema_accepts_b4_fields():
-    body = SubmitAlanLivenessBody.model_validate(
+    body = SubmitBuddyLivenessBody.model_validate(
         {"challengeType": "x", "clientResult": {**FACE, "multipleFaces": True, "virtualBackground": False}}
     )
     assert body.clientResult.multipleFaces is True
@@ -77,7 +77,7 @@ def test_improved_mode_four_multiple_face_windows_are_counted(improved_mode, add
 
 
 def test_production_mode_keeps_hosted_behaviour(added):
-    from alan.config import get_properties
+    from buddy.config import get_properties
 
     get_properties.cache_clear()
     assert get_properties().fidelity_mode == "production"

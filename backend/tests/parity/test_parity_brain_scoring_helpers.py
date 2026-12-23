@@ -16,8 +16,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from alan.services.alan import brain_scoring_pipeline as P
-from alan.services.alan.types.enums import TrackDimension
+from buddy.services.buddy import brain_scoring_pipeline as P
+from buddy.services.buddy.types.enums import TrackDimension
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import normalize, requires_ts, ts_call_batch
 

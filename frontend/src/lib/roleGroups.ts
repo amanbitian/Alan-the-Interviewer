@@ -22,9 +22,9 @@ const RULES: Array<[group: string, pattern: RegExp]> = [
 ];
 export const ROLE_GROUP_ORDER = [...RULES.map(([g]) => g), 'Demos and tests'];
 
-/** "Alan Interview — Growth Data Analyst" → "Growth Data Analyst". */
+/** "Buddy Interview — Growth Data Analyst" → "Growth Data Analyst". */
 export function shortChallengeName(name: string): string {
-  return name.replace(/^Alan (Interview|Tech)\s*[—-]\s*/i, '').trim() || name;
+  return name.replace(/^Buddy (Interview|Tech)\s*[—-]\s*/i, '').trim() || name;
 }
 
 export function roleGroupOf(name: string): string {
@@ -47,7 +47,7 @@ export function groupedChallengeOptions(challenges: ChallengeLike[]) {
       title: g,
       options: items.map((c) => ({
         value: c.challengeId,
-        label: `${shortChallengeName(c.challengeName)}${/^Alan Tech/i.test(c.challengeName) ? ' · coding' : ''}  #${c.challengeId}`,
+        label: `${shortChallengeName(c.challengeName)}${/^Buddy Tech/i.test(c.challengeName) ? ' · coding' : ''}  #${c.challengeId}`,
       })),
     };
   });

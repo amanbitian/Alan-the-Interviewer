@@ -1,7 +1,7 @@
 /**
- * Expert ratings (local addition; backend alan/assessment/calibration.py).
+ * Expert ratings (local addition; backend buddy/assessment/calibration.py).
  * "Rate interviews": people rate finished interviews BLIND — transcript and
- * code only, no Alan result. "Agreement": how often Alan agrees with them,
+ * code only, no Buddy result. "Agreement": how often Buddy agrees with them,
  * how harsh it is, and whether that differs by group (fairness).
  */
 import React, { useEffect, useMemo, useState } from 'react';
@@ -62,7 +62,7 @@ const RateTab: React.FC = () => {
           <Space direction="vertical" style={{ width: '100%' }}>
             <Input addonBefore="Your name or initials" value={rater} maxLength={80} onChange={(e) => setRater(e.target.value)} />
             <Text type="secondary" style={{ fontSize: 12 }}>
-              Rate without opening Alan&apos;s report first. Two people rating the same interview shows whether the standard is clear.
+              Rate without opening Buddy&apos;s report first. Two people rating the same interview shows whether the standard is clear.
             </Text>
             <Table
               size="small"
@@ -92,7 +92,7 @@ const RateTab: React.FC = () => {
               <div style={{ maxHeight: 420, overflow: 'auto' }}>
                 {material.data.transcript.map((t, i) => (
                   <Paragraph key={i} style={{ marginBottom: 8 }}>
-                    <Tag color={t.role === 'interviewer' ? 'blue' : 'green'}>{t.role === 'interviewer' ? 'Alan' : 'Candidate'}</Tag>
+                    <Tag color={t.role === 'interviewer' ? 'blue' : 'green'}>{t.role === 'interviewer' ? 'Buddy' : 'Candidate'}</Tag>
                     {t.typed && <Tag>typed</Tag>}
                     {t.text || <Text type="secondary">(no answer)</Text>}
                   </Paragraph>
@@ -101,7 +101,7 @@ const RateTab: React.FC = () => {
               {material.data.code.map((c) => (
                 <div key={c.sectionId}>
                   <Text strong>Final code · {c.sectionId} · {c.language}</Text>
-                  <pre className="alan-tech-example" style={{ maxHeight: 260, overflow: 'auto' }}>{c.code}</pre>
+                  <pre className="buddy-tech-example" style={{ maxHeight: 260, overflow: 'auto' }}>{c.code}</pre>
                 </div>
               ))}
             </Card>
@@ -144,9 +144,9 @@ const GroupTable: React.FC<{ title: string; rows: CalibrationGroupRow[] }> = ({ 
       { title: 'Group', dataIndex: 'group', render: (v) => String(v).replace(/_/g, ' ') },
       { title: 'Interviews', dataIndex: 'interviews', width: 100 },
       { title: 'Agreement', dataIndex: 'agreement', render: pct, width: 110 },
-      { title: 'Alan advances', dataIndex: 'alanAdvanceRate', render: pct, width: 130 },
+      { title: 'Buddy advances', dataIndex: 'buddyAdvanceRate', render: pct, width: 130 },
       { title: 'People advance', dataIndex: 'expertAdvanceRate', render: pct, width: 140 },
-      { title: 'Alan − people (1–5)', dataIndex: 'overallMeanDiff', render: (v) => (v == null ? '—' : v > 0 ? `+${v}` : v), width: 160 },
+      { title: 'Buddy − people (1–5)', dataIndex: 'overallMeanDiff', render: (v) => (v == null ? '—' : v > 0 ? `+${v}` : v), width: 160 },
     ]} />
   </Card>
 );
@@ -161,7 +161,7 @@ const AgreementTab: React.FC = () => {
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       <Alert showIcon type={r.verdict === 'meets the targets' ? 'success' : r.verdict === 'below the targets' ? 'warning' : 'info'}
-        message={`Alan vs people: ${r.verdict}`}
+        message={`Buddy vs people: ${r.verdict}`}
         description={`Targets: at least ${pct(r.targets.agreement)} same recommendation and at most ${pct(r.targets.maxFalseNonAdvance)} false "do not advance", on at least ${r.targets.minSample} rated interviews.`} />
       <Row gutter={16}>
         <Col xs={12} md={6}><Statistic title="Rated interviews" value={s.interviews} /></Col>
@@ -170,16 +170,16 @@ const AgreementTab: React.FC = () => {
         <Col xs={12} md={6}><Statistic title="People agree with each other" value={pct(s.raterAgreement)} suffix={s.raterKappa != null ? <Text type="secondary" style={{ fontSize: 12 }}>κ {s.raterKappa}</Text> : undefined} /></Col>
       </Row>
       <Descriptions size="small" bordered column={{ xs: 1, md: 2 }}>
-        <Descriptions.Item label="Alan − people, overall score (1–5)">{s.overallMeanDiff ?? '—'} (+ = Alan scores higher)</Descriptions.Item>
+        <Descriptions.Item label="Buddy − people, overall score (1–5)">{s.overallMeanDiff ?? '—'} (+ = Buddy scores higher)</Descriptions.Item>
         <Descriptions.Item label="Average size of the difference">{s.overallMeanAbsDiff ?? '—'}</Descriptions.Item>
       </Descriptions>
-      <Card size="small" title="Recommendations: people (rows) vs Alan (columns)">
+      <Card size="small" title="Recommendations: people (rows) vs Buddy (columns)">
         <Table size="small" pagination={false} dataSource={matrixRows} columns={[
           { title: 'People said', dataIndex: 'key', render: (k: ExpertRecommendation) => <Text strong>{REC_LABEL[k]}</Text> },
-          ...(Object.keys(REC_LABEL) as ExpertRecommendation[]).map((k) => ({ title: `Alan: ${REC_LABEL[k]}`, dataIndex: k })),
+          ...(Object.keys(REC_LABEL) as ExpertRecommendation[]).map((k) => ({ title: `Buddy: ${REC_LABEL[k]}`, dataIndex: k })),
         ]} />
       </Card>
-      <Title level={5} style={{ margin: 0 }}>Fairness: is Alan harsher than people for any group?</Title>
+      <Title level={5} style={{ margin: 0 }}>Fairness: is Buddy harsher than people for any group?</Title>
       <GroupTable title="Spoken vs typed answers" rows={r.fairness.inputMode} />
       <GroupTable title="Transcript quality (as people judged it)" rows={r.fairness.transcriptQuality} />
       <GroupTable title="Interview track" rows={r.fairness.track} />
@@ -191,7 +191,7 @@ export const CalibrationPage: React.FC = () => (
   <Space direction="vertical" size="large" style={{ width: '100%' }}>
     <div>
       <Title level={4} style={{ marginBottom: 4 }}>Expert ratings</Title>
-      <Text type="secondary">Check Alan against people before trusting its recommendations: rate finished interviews blind, then compare.</Text>
+      <Text type="secondary">Check Buddy against people before trusting its recommendations: rate finished interviews blind, then compare.</Text>
     </div>
     <Tabs items={[{ key: 'rate', label: 'Rate interviews', children: <RateTab /> }, { key: 'agreement', label: 'Agreement and fairness', children: <AgreementTab /> }]} />
   </Space>

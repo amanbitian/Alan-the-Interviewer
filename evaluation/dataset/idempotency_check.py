@@ -1,4 +1,4 @@
-"""Live check of offline_plan 1.5 on a second Alan (port 18101): an answer resent for a
+"""Live check of offline_plan 1.5 on a second Buddy (port 18101): an answer resent for a
 question that was already answered must not advance the interview again.
 
   python evaluation/dataset/idempotency_check.py [AT-067]
@@ -22,15 +22,15 @@ cid = sys.argv[1] if len(sys.argv) > 1 else "AT-067"
 WORK = ROOT / "data" / "eval-idempotency"
 WORK.mkdir(parents=True, exist_ok=True)
 URL = "http://127.0.0.1:18101"
-env = {**os.environ, "ALAN_LLM_RUNTIME": "amd_dual_gpu", "ALAN_AMD_GATEWAY_URL": "http://127.0.0.1:18090",
-       "ALAN_AMD_PROJECT": "alan-idempotency", "ALAN_AUTH_DISABLED": "true",
-       "ALAN_DATABASE_URL": f"sqlite:///{(WORK / 'alan.db').as_posix()}", "ALAN_DATA_DIR": str(WORK / "media"),
-       "ALAN_DISABLE_SWEEPER": "true", "ALAN_LLM_THINK_CALL_TYPES": "qa_no_reasoning", "ALAN_AMD_SUPPRESS_THINKING": "true",
-       "ALAN_REALITY_DEFENDER_API_KEY": "", "HF_HUB_OFFLINE": "1", "ALAN_BIND_HOST": "127.0.0.1",
-       "ALAN_FIDELITY_MODE": "improved", "PYTHONUTF8": "1", "PYTHONPATH": str(ROOT / "backend")}
-proc = subprocess.Popen([str(ROOT / ".venv-win" / "Scripts" / "python.exe"), "-m", "uvicorn", "alan.main:app", "--host",
+env = {**os.environ, "BUDDY_LLM_RUNTIME": "amd_dual_gpu", "BUDDY_AMD_GATEWAY_URL": "http://127.0.0.1:18090",
+       "BUDDY_AMD_PROJECT": "buddy-idempotency", "BUDDY_AUTH_DISABLED": "true",
+       "BUDDY_DATABASE_URL": f"sqlite:///{(WORK / 'alan.db').as_posix()}", "BUDDY_DATA_DIR": str(WORK / "media"),
+       "BUDDY_DISABLE_SWEEPER": "true", "BUDDY_LLM_THINK_CALL_TYPES": "qa_no_reasoning", "BUDDY_AMD_SUPPRESS_THINKING": "true",
+       "BUDDY_REALITY_DEFENDER_API_KEY": "", "HF_HUB_OFFLINE": "1", "BUDDY_BIND_HOST": "127.0.0.1",
+       "BUDDY_FIDELITY_MODE": "improved", "PYTHONUTF8": "1", "PYTHONPATH": str(ROOT / "backend")}
+proc = subprocess.Popen([str(ROOT / ".venv-win" / "Scripts" / "python.exe"), "-m", "uvicorn", "buddy.main:app", "--host",
                          "127.0.0.1", "--port", "18101", "--no-access-log"], cwd=ROOT / "backend", env=env,
-                        stdout=open(WORK / "alan.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT)
+                        stdout=open(WORK / "buddy.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT)
 ok = True
 try:
     for _ in range(120):
@@ -45,9 +45,9 @@ try:
         admin = identity(c, userId=1, admin=True)
         prepared = prepare(c, admin, scen[cid], f"idem-{int(time.time())}")
         cand = identity(c, userId=prepared["userId"], admin=False)
-        sid = request(c, "POST", "/api/alan/sessions", cand, json={"trackChallengeId": prepared["trackChallengeId"],
+        sid = request(c, "POST", "/api/buddy/sessions", cand, json={"trackChallengeId": prepared["trackChallengeId"],
                                                                     "consentSigned": True})["sessionId"]
-        api = lambda m, e, **kw: request(c, m, f"/api/alan/sessions/{sid}{e}", cand, **kw)  # noqa: E731
+        api = lambda m, e, **kw: request(c, m, f"/api/buddy/sessions/{sid}{e}", cand, **kw)  # noqa: E731
         api("POST", "/consent", json={"recordingConsent": True})
         api("POST", "/device-check", json={"cameraAvailable": True, "microphoneAvailable": True, "screenShareAvailable": True})
         wait_for(lambda: api("GET", "/status"), lambda s: s["planReady"] or s["planFailed"], 600)

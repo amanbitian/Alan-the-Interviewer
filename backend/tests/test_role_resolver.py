@@ -1,5 +1,5 @@
-"""Tests for alan.services.alan.brain.role_resolver (port of RoleResolver.ts)."""
-from alan.services.alan.brain.role_resolver import (
+"""Tests for buddy.services.buddy.brain.role_resolver (port of RoleResolver.ts)."""
+from buddy.services.buddy.brain.role_resolver import (
     ROLE_KEYWORDS,
     resolve_role,
     resolve_role_with_confidence,

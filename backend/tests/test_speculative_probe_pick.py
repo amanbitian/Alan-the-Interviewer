@@ -1,5 +1,5 @@
 """The prepared-follow-up pick started beside the live judge
-(ALAN_LLM_SPECULATIVE_PROBE_PICK). The interview-level check that what Alan says is
+(BUDDY_LLM_SPECULATIVE_PROBE_PICK). The interview-level check that what Buddy says is
 unchanged is in test_bank_probes.py; these cover when it starts and what it returns."""
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from alan.services.alan.brain import brain_orchestrator as bo
+from buddy.services.buddy.brain import brain_orchestrator as bo
 
 STAGE = {"stageId": "bank1", "primaryQuestion": "How would you size the refunds?"}
 POINTS = [{"point": "Net of refunds", "probe": "What about returns?"}]

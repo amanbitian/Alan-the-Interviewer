@@ -1,0 +1,54 @@
+### Salary Bands
+IDEA `CASE` is if / else for a column. It reads the rules from top to bottom and stops at the first one that is true.
+- Salaries :: The values to label. :: SELECT name, salary FROM employees ORDER BY salary
+- With a band :: Below 60000 is low. Of the rest, below 100000 is mid. Everything else is high. :: =
+DIAG intervals | 0-60:low 60-100*:mid 100-220:high | | Salary in thousands. Each value falls into exactly one band
+WATCH The order of the rules matters. With `< 100000` first, nobody would be "low".
+WATCH Without `ELSE`, a row that fits no rule gets NULL.
+
+### Electronics First
+IDEA You can sort by something you calculate. Give Electronics the number 0 and everything else 1, then sort by that number.
+- The sort number :: See the 0 and 1 beside each product. :: SELECT category, name, CASE WHEN category = 'Electronics' THEN 0 ELSE 1 END AS sort_no FROM products ORDER BY sort_no, category
+- Sorted :: Use the number in `ORDER BY` only. You do not have to show it. :: =
+WATCH The sort goes on after the CASE: category, then price (highest first), then name.
+
+### Order Statuses as Columns
+IDEA To turn row values into columns (a pivot), write one `SUM(CASE ...)` per column. Each adds 1 for its own status and 0 for the others.
+- Flags :: Each order has a 1 in one of the columns. :: SELECT strftime('%Y-%m', order_date) AS month, status, CASE WHEN status = 'completed' THEN 1 ELSE 0 END AS completed, CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END AS cancelled, CASE WHEN status = 'returned' THEN 1 ELSE 0 END AS returned FROM orders ORDER BY month
+- Added up per month :: Summing the flags is counting. :: =
+DIAG grid | 1 0 0 / 1 0 0 / 0 0 1 / 2 0 1 | rows=order 1,order 2,order 4,SUM; cols=completed,cancelled,returned; hi=3:0,3:1,3:2 | Add up each column of flags
+WATCH `ELSE 0` matters. Without it, a month with no cancellations shows NULL instead of 0.
+
+### Cancellation Rate by City
+IDEA A rate is "how many match" divided by "how many in total". Count the matches with `SUM(CASE ...)` and the total with `COUNT(*)`.
+- Both counts :: Cancelled trips and all trips per city. :: SELECT city, SUM(CASE WHEN status IN ('cancelled_by_rider', 'cancelled_by_driver') THEN 1 ELSE 0 END) AS cancelled, COUNT(*) AS trips FROM trips GROUP BY city
+- As a percentage :: Multiply by 100.0, divide, round. :: =
+WATCH Whole number ÷ whole number drops the decimals: `1 / 2` is 0. The `100.0` prevents that.
+WATCH Do not filter with `WHERE status LIKE 'cancelled%'`. Then the total would hold only cancelled trips.
+
+### Swap Neighbouring Seats
+IDEA Do not move the names. Give each row a new seat number: odd seats go up by one, even seats go down by one, and the last odd seat stays.
+- Seats now :: The start. :: SELECT id, student FROM seats ORDER BY id
+- New numbers :: `id % 2` is the rest after dividing by 2: 0 means even. :: SELECT id AS old_id, CASE WHEN id % 2 = 0 THEN id - 1 WHEN id = (SELECT MAX(id) FROM seats) THEN id ELSE id + 1 END AS new_id, student FROM seats ORDER BY old_id
+- Sorted by the new seat :: `ORDER BY 1` means "by the first column of the result". :: =
+DIAG graph | 1>2 2>1 3>4 4>3 5 | pos=1:0:0,2:1.2:0,3:2.4:0,4:3.6:0,5:4.8:0; hi=5 | Neighbours swap. The last odd seat stays
+WATCH Check "last odd seat" before the general odd rule, or it gets a number that does not exist.
+
+### Quarterly Revenue Pivot
+IDEA The same pivot as before, with two changes: the condition is a date range and the value added is money instead of 1.
+- Money with its date :: Completed items in the 12 months. :: SELECT p.category, o.order_date, oi.quantity * oi.unit_price AS amount FROM order_items oi JOIN orders o ON o.id = oi.order_id AND o.status = 'completed' JOIN products p ON p.id = oi.product_id WHERE o.order_date BETWEEN '2024-07-01' AND '2025-06-30' ORDER BY o.order_date
+- One column per quarter :: Each `SUM(CASE ...)` adds the amount only if the date is in its quarter. :: =
+WATCH The outer `WHERE` keeps out categories that sold nothing in these 12 months.
+
+### Share of Pro Users by Country
+IDEA Turn "is on the pro plan" into 1 or 0. The average of ones and zeros is the share of ones.
+- Flags :: 1 for pro, 0 for the others. :: SELECT country, username, plan, CASE WHEN plan = 'pro' THEN 1.0 ELSE 0.0 END AS is_pro FROM users ORDER BY country
+- Average per country :: Times 100 makes it a percentage. :: =
+DIAG array | 1,0,0,1 | hi=0,3 | (1 + 0 + 0 + 1) / 4 = 0.5, so 50% are pro
+WATCH Use `1.0` and `0.0`. Some databases average whole numbers without decimals.
+
+### Driver Activity Labels
+IDEA Count each driver's completed trips, zero included, then use `CASE` on the count.
+- Drivers with completed trips :: `LEFT JOIN` keeps drivers without trips. The status rule goes in `ON`. :: SELECT d.name, t.id AS trip_id FROM drivers d LEFT JOIN trips t ON t.driver_id = d.id AND t.status = 'completed' ORDER BY t.id
+- Count and label :: `COUNT(t.id)` is 0 for a driver without trips. `CASE` reads that count. :: =
+WATCH With `WHERE t.status = 'completed'` the inactive drivers disappear, because their status is NULL.

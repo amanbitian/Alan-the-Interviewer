@@ -7,7 +7,7 @@
   + the pure helpers of CurtainPipeline / VideoPipeline (`sampleEvenly`,
     `screenFrameName`, constants) and the screen-snapshot offset / capture
     timestamp helpers of developer/ChallengeSubmissionsService (the upstream
-    side of `alan_session_media.py`).
+    side of `buddy_session_media.py`).
 
 Every function is driven with a fixed-seed generator plus hand-picked edge
 cases; results cross the boundary as JSON and are compared with
@@ -18,9 +18,9 @@ from __future__ import annotations
 import base64
 import random
 
-from alan.services.alan import alan_session_media as asm
-from alan.services.alan.brain import brain_llm_content as content
-from alan.services.alan.brain.tier4 import (
+from buddy.services.buddy import buddy_session_media as asm
+from buddy.services.buddy.brain import brain_llm_content as content
+from buddy.services.buddy.brain.tier4 import (
     curtain_pipeline,
     identity_pipeline,
     tier4_compact,
@@ -418,9 +418,9 @@ _MEDIA_TYPES = [
     "ımage/png", "image/pnG", "IMAGE/WEBP\t",
 ]
 _PATHS = [
-    None, "", "a.png", "a.PNG", "a.webp", "a.jpg", "a.jpeg", "a.JPEG", "a.bin", "a", "alan/x/face_snapshots/1-2.png?X-Goog=1",
+    None, "", "a.png", "a.PNG", "a.webp", "a.jpg", "a.jpeg", "a.JPEG", "a.bin", "a", "buddy/x/face_snapshots/1-2.png?X-Goog=1",
     "https://x/a.jpg#frag", "https://x/a.webp?sig=a.png", "a.png#x.jpg", "a.jpg?", "a.png.", ".png", "png", "a.jpgx",
-    "/api/alan/media/sid/screen_snapshots/1762855200000-uuid.webp", "a.PnG?x#y", "?a.png", "#a.png", "a.jpeg ",
+    "/api/buddy/media/sid/screen_snapshots/1762855200000-uuid.webp", "a.PnG?x#y", "?a.png", "#a.png", "a.jpeg ",
     "a.KPG", "a.ＰＮＧ",
 ]
 
@@ -434,7 +434,7 @@ def test_media_type_helpers_match_typescript():
         base = rng.choice(["image/png", "image/webp", "image/jpeg", "image/gif", "application/pdf", "x"])
         mutated = "".join(c.upper() if rng.random() < 0.3 else c for c in base)
         type_cases.append([rng.choice(_SPACES + [""]) + mutated + rng.choice(["", ";", "; a=b", " ", "\t", "﻿", ";;"])])
-        stem = rng.choice(["a", "alan/s/face_snapshots/1-2", "https://h/p/q", "x.y", ""])
+        stem = rng.choice(["a", "buddy/s/face_snapshots/1-2", "https://h/p/q", "x.y", ""])
         ext = rng.choice([".png", ".webp", ".jpg", ".jpeg", ".gif", ".bin", "", ".PNG", ".JpEg", ".WEBP"])
         tail = rng.choice(["", "", "?x=1", "#f", "?a.png", "#b.webp", "?x#y", "."])
         path_cases.append([stem + ext + tail])
@@ -454,7 +454,7 @@ def _part_specs(rng):
     specs = []
     for _ in range(rng.randint(0, 5)):
         if rng.random() < 0.5:
-            specs.append({"text": rng.choice([_text(rng, 5), "Photo A (Alan interview):", "", "json please", "😀"])})
+            specs.append({"text": rng.choice([_text(rng, 5), "Photo A (Buddy interview):", "", "json please", "😀"])})
         else:
             specs.append({"b64": _b64(rng), "mediaType": rng.choice(_MEDIA_TYPES)})
     return specs
@@ -611,7 +611,7 @@ def test_tier4_constants_match_typescript():
     assert tier4_context.VISION_SYSTEM_MESSAGE == _ts_value(CONTEXT, "VISION_SYSTEM_MESSAGE")
 
 
-# ── developer/ChallengeSubmissionsService helpers (alan_session_media.py) ────
+# ── developer/ChallengeSubmissionsService helpers (buddy_session_media.py) ────
 
 # The service file imports two directory modules and the GCS client, which the
 # bundler cannot resolve; they are swapped for stubbed infra paths. No logic
@@ -635,9 +635,9 @@ def _snapshot_key(rng, t0):
     roll = rng.random()
     if roll < 0.6:
         epoch = t0 + rng.choice([0, 10_000, 10_400, 9_500, 20_499, 20_500, 110_000, -3_000, rng.randint(0, 130_000)])
-        return f"alan/s/screen_snapshots/{epoch}-{rng.randint(0, 99)}.jpg"
+        return f"buddy/s/screen_snapshots/{epoch}-{rng.randint(0, 99)}.jpg"
     if roll < 0.75:
-        return rng.choice(["legacy.jpg", "alan/s/screen_snapshots/abc-1.jpg", "alan/s/screen_snapshots/123-1.jpg", ""])
+        return rng.choice(["legacy.jpg", "buddy/s/screen_snapshots/abc-1.jpg", "buddy/s/screen_snapshots/123-1.jpg", ""])
     digits = "".join(rng.choice("0123456789") for _ in range(rng.choice([9, 10, 13, 16, 17, 18])))
     return f"s/{digits}-x.png"
 
@@ -652,9 +652,9 @@ def test_screen_snapshot_offsets_and_capture_helpers_match_typescript():
     offset_cases = [
         [[]],
         [[
-            {"gcsPath": f"alan/s/screen_snapshots/{t0}-a.jpg", "sequenceNum": 1},
-            {"gcsPath": f"alan/s/screen_snapshots/{t0 + 10_400}-b.jpg", "sequenceNum": 2},
-            {"gcsPath": f"alan/s/screen_snapshots/{t0 + 110_000}-c.jpg", "sequenceNum": 12},
+            {"gcsPath": f"buddy/s/screen_snapshots/{t0}-a.jpg", "sequenceNum": 1},
+            {"gcsPath": f"buddy/s/screen_snapshots/{t0 + 10_400}-b.jpg", "sequenceNum": 2},
+            {"gcsPath": f"buddy/s/screen_snapshots/{t0 + 110_000}-c.jpg", "sequenceNum": 12},
         ]],
         [[{"gcsPath": "legacy.jpg", "sequenceNum": 3}, {"gcsPath": "legacy2.jpg", "sequenceNum": None}]],
         [[{"gcsPath": "legacy.jpg", "sequenceNum": 0}, {"gcsPath": f"x/{t0}-a.jpg", "sequenceNum": -1}]],
@@ -669,7 +669,7 @@ def test_screen_snapshot_offsets_and_capture_helpers_match_typescript():
     _assert_all(asm.screen_snapshot_offsets_sec, ts, offset_cases, "screenSnapshotOffsetsSec")
 
     paths = [
-        "", "legacy.jpg", f"alan/s/face_snapshots/{t0}-uuid.jpg", f"{t0}-uuid.jpg", f"{t0}uuid.jpg", "123456789-x.jpg",
+        "", "legacy.jpg", f"buddy/s/face_snapshots/{t0}-uuid.jpg", f"{t0}-uuid.jpg", f"{t0}uuid.jpg", "123456789-x.jpg",
         "1234567890-x.jpg", "12345678901234567-x.jpg", "123456789012345678-x.jpg", "0000000000-x.jpg",
         "8640000000000000-x.png", "0253402300800000-x.png", "253402300799999-x.png", "253402300800000-x.png",
         "a/b/c/", "a/1762855200000-", "١٢٣٤٥٦٧٨٩٠-x.jpg", "x.tar.gz", ".hidden", "noext", "a.b/c", "A.WEBM", "a/b.M4A",

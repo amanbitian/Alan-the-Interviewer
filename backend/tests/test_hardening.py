@@ -8,13 +8,13 @@ import pytest
 
 @pytest.fixture
 def auth_on(monkeypatch):
-    from alan import config
+    from buddy import config
 
-    monkeypatch.setenv("ALAN_AUTH_DISABLED", "false")
+    monkeypatch.setenv("BUDDY_AUTH_DISABLED", "false")
     monkeypatch.setenv("JWT_SECRET", "s" * 48)
-    monkeypatch.setenv("ALAN_DISABLE_JOB_WORKERS", "true")
-    monkeypatch.setenv("ALAN_DISABLE_SWEEPER", "true")
-    monkeypatch.setenv("ALAN_SKIP_SEED", "true")
+    monkeypatch.setenv("BUDDY_DISABLE_JOB_WORKERS", "true")
+    monkeypatch.setenv("BUDDY_DISABLE_SWEEPER", "true")
+    monkeypatch.setenv("BUDDY_SKIP_SEED", "true")
     config.get_properties.cache_clear()
     yield
     config.get_properties.cache_clear()
@@ -23,13 +23,13 @@ def auth_on(monkeypatch):
 def _client():
     from fastapi.testclient import TestClient
 
-    from alan.main import app
+    from buddy.main import app
 
     return TestClient(app)
 
 
 def _headers(user_id, admin=False):
-    from alan.api.auth import generate_token
+    from buddy.api.auth import generate_token
 
     return {"Authorization": f"Bearer {generate_token(user_id, admin=admin)}"}
 
@@ -50,12 +50,12 @@ def test_candidate_records_are_private(auth_on):
         # assignments: a candidate sees only their own, whatever userId they ask for
         rows = c.get(f"/api/local/assignments?userId={b['userId']}", headers=me).json()["data"]
         assert all(r["userId"] == a["userId"] for r in rows)
-        assert c.get("/api/alan/_metrics", headers=me).status_code == 403
-        assert c.get("/api/alan/_metrics", headers=admin).status_code == 200
+        assert c.get("/api/buddy/_metrics", headers=me).status_code == 403
+        assert c.get("/api/buddy/_metrics", headers=admin).status_code == 200
 
 
 def test_default_or_short_jwt_secret_is_refused_with_auth_on():
-    from alan.security import UnsafeBindError, check_secrets
+    from buddy.security import UnsafeBindError, check_secrets
 
     check_secrets(auth_disabled=True, jwt_secret="alan-local-dev-secret")  # local mode: allowed
     for secret in ("alan-local-dev-secret", "short"):
@@ -65,16 +65,16 @@ def test_default_or_short_jwt_secret_is_refused_with_auth_on():
 
 
 def test_signed_api_path_and_separate_media_key():
-    from alan.security import media_signature, sign_api_path, verify_api_path
+    from buddy.security import media_signature, sign_api_path, verify_api_path
 
-    url = sign_api_path("/api/alan/sessions/s1/turns/t1/tts", ttl_seconds=60)
+    url = sign_api_path("/api/buddy/sessions/s1/turns/t1/tts", ttl_seconds=60)
     path, query = url.split("?")
     q = dict(p.split("=") for p in query.split("&"))
     assert verify_api_path(path, q["exp"], q["sig"])
-    assert not verify_api_path("/api/alan/sessions/s2/turns/t1/tts", q["exp"], q["sig"])  # another session
+    assert not verify_api_path("/api/buddy/sessions/s2/turns/t1/tts", q["exp"], q["sig"])  # another session
     assert not verify_api_path(path, q["exp"], "0" * 64)
     assert not verify_api_path(path, "1", q["sig"])  # expired
-    from alan.config import get_properties
+    from buddy.config import get_properties
 
     import hashlib
     import hmac
@@ -84,7 +84,7 @@ def test_signed_api_path_and_separate_media_key():
 
 
 def test_oversized_request_is_refused_before_it_is_read(monkeypatch):
-    from alan import main
+    from buddy import main
 
     monkeypatch.setattr(main, "MAX_REQUEST_BYTES", 100)
     with _client() as c:
@@ -93,10 +93,10 @@ def test_oversized_request_is_refused_before_it_is_read(monkeypatch):
 
 
 def test_llm_call_log_single_writer_and_retention():
-    from alan.db import db_session, init_db
-    from alan.models.alan import AlanLlmCall
-    from alan.services.alan.llm_call_log_service import LlmCallLogInput, LlmCallLogService, purge_old_call_bodies
-    from alan.timeutil import utc_now
+    from buddy.db import db_session, init_db
+    from buddy.models.buddy import BuddyLlmCall
+    from buddy.services.buddy.llm_call_log_service import LlmCallLogInput, LlmCallLogService, purge_old_call_bodies
+    from buddy.timeutil import utc_now
 
     init_db()
     svc = LlmCallLogService()
@@ -106,12 +106,12 @@ def test_llm_call_log_single_writer_and_retention():
                                    isError=False))
     svc.flush()
     with db_session() as s:
-        rows = s.query(AlanLlmCall).filter(AlanLlmCall.session_id == "log-test").all()
+        rows = s.query(BuddyLlmCall).filter(BuddyLlmCall.session_id == "log-test").all()
         assert len(rows) == 5
         for r in rows:
             r.created_at = utc_now() - timedelta(days=45)
     assert purge_old_call_bodies(30) >= 5
     with db_session() as s:
-        rows = s.query(AlanLlmCall).filter(AlanLlmCall.session_id == "log-test").all()
+        rows = s.query(BuddyLlmCall).filter(BuddyLlmCall.session_id == "log-test").all()
         assert all(r.request == {"purged": True} and r.response is None for r in rows)
         assert all(r.latency_ms == 1 for r in rows)  # metadata kept

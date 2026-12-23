@@ -28,7 +28,7 @@ def metrics(pairs):
     return {"n": len(pairs), "exact": round(sum(round(x) == round(y) for x, y in pairs) / len(pairs), 3),
             "within1": round(sum(abs(x - y) <= 1 for x, y in pairs) / len(pairs), 3),
             "mae": round(statistics.mean(abs(x - y) for x, y in pairs), 2), "spearman": spearman(a, e),
-            "meanAlan": round(statistics.mean(a), 2), "meanExpected": round(statistics.mean(e), 2)}
+            "meanBuddy": round(statistics.mean(a), 2), "meanExpected": round(statistics.mean(e), 2)}
 
 
 def main():
@@ -90,20 +90,20 @@ def main():
             by_type[answers[qid]["type"]].append(pair)
             scores.append(s)
             if abs(s - exp) >= 2:
-                disagreements.append({"qid": qid, "cid": cid, "role": c["role"], "alan": s, "expected": exp,
+                disagreements.append({"qid": qid, "cid": cid, "role": c["role"], "buddy": s, "expected": exp,
                                       "question": answers[qid]["question"], "answer": text,
                                       "dims": a.get("dims"), "label": a.get("label")})
         followups.append(n_follow)
         bank = rep.get("questionBank") or {}
-        alan_c = bank.get("score")
-        if alan_c is None:
+        buddy_c = bank.get("score")
+        if buddy_c is None:
             tech = ((r.get("tech") or {}).get("report") or {}).get("weightedScore")
-            alan_c = float(tech) if tech is not None else (statistics.mean(scores) if scores else None)
-        if alan_c is not None:
-            cand_pairs.append((float(alan_c), c_exp[cid]))
+            buddy_c = float(tech) if tech is not None else (statistics.mean(scores) if scores else None)
+        if buddy_c is not None:
+            cand_pairs.append((float(buddy_c), c_exp[cid]))
             verdict = rep.get("finalVerdict") or ((r.get("tech") or {}).get("report") or {}).get("hireLevel")
-            verdicts.append((cid, verdict, c_exp[cid], alan_c))
-        per_cand[cid] = {"alan": alan_c, "expected": round(c_exp[cid], 2), "verdict": rep.get("finalVerdict"),
+            verdicts.append((cid, verdict, c_exp[cid], buddy_c))
+        per_cand[cid] = {"buddy": buddy_c, "expected": round(c_exp[cid], 2), "verdict": rep.get("finalVerdict"),
                          "answersScored": len(scores), "followupTurns": n_follow, "status": r.get("finalStatus"),
                          "seconds": (r.get("timing") or {}).get("totalSeconds")}
 
@@ -139,7 +139,7 @@ def main():
                       "max": max(latency) if latency else None},
         "followupTurnsPerInterview": round(statistics.mean(followups), 1) if followups else None,
         "perCandidate": per_cand,
-        "disagreements": sorted(disagreements, key=lambda d: -abs(d["alan"] - d["expected"]))[: args.disagreements],
+        "disagreements": sorted(disagreements, key=lambda d: -abs(d["buddy"] - d["expected"]))[: args.disagreements],
     }
     text = json.dumps(out, indent=1, ensure_ascii=False)
     if args.out:

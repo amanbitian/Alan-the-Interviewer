@@ -1,4 +1,4 @@
-"""Parity: AlanMonitoringService pure pieces vs the ORIGINAL TypeScript.
+"""Parity: BuddyMonitoringService pure pieces vs the ORIGINAL TypeScript.
 
 * rates.ts / sql-fragments.ts constants (read through an appended accessor —
   a source patch that only *exports* existing consts, no logic change).
@@ -54,7 +54,7 @@ def ts_consts():
 
 @requires_ts
 def test_constants_match(ts_consts):
-    from alan.services.admin.alan_monitoring_service import rates, sql_fragments as f
+    from buddy.services.admin.buddy_monitoring_service import rates, sql_fragments as f
 
     assert ts_consts["OPENAI_RATES"] == rates.OPENAI_RATES
     assert ts_consts["STT_RATES"] == rates.STT_RATES
@@ -97,7 +97,7 @@ def _random_rows(n: int) -> list[tuple]:
 def test_llm_call_cost_expr_parity(ts_consts):
     from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine, select
 
-    from alan.services.admin.alan_monitoring_service import sql_fragments as f
+    from buddy.services.admin.buddy_monitoring_service import sql_fragments as f
 
     rows = _random_rows(600)
     con = sqlite3.connect(":memory:")
@@ -129,7 +129,7 @@ def test_llm_call_cost_expr_parity(ts_consts):
 
 @requires_ts
 def test_round4_parity():
-    from alan.services.admin.alan_monitoring_service import round4
+    from buddy.services.admin.buddy_monitoring_service import round4
 
     rnd = random.Random(7)
     cases = [0.00005, 0.00015, 1.23445, 2.5355 / 4, 0.49999999999999994 / 10000, -0.00005, -1.23445, 0,
@@ -144,7 +144,7 @@ def test_round4_parity():
 
 @requires_ts
 def test_percentile_helpers_parity():
-    from alan.services.admin.alan_monitoring_service import _percentile, _percentiles
+    from buddy.services.admin.buddy_monitoring_service import _percentile, _percentiles
 
     rnd = random.Random(11)
     lists = [[], [5], [1, 2], [3, 1, 2], [0, 0, 0, 1]]
@@ -152,14 +152,14 @@ def test_percentile_helpers_parity():
     lists += [[round(rnd.uniform(0, 60000), 3) for _ in range(rnd.randint(1, 40))] for _ in range(50)]
     qs = [0.5, 0.75, 0.95, 0.0, 0.99]
 
-    multi = ts_call_batch_ext(INDEX, "proto:AlanMonitoringService.computePercentiles",
+    multi = ts_call_batch_ext(INDEX, "proto:BuddyMonitoringService.computePercentiles",
                               [["", [{"v": v} for v in vals]] for vals in lists],
                               prelude=ASYNC_PRELUDE, private_exports=["round4"])
     for vals, t in zip(lists, multi):
         assert _percentiles(vals) == t, vals
 
     single_args = [(vals, rnd.choice(qs)) for vals in lists]
-    single = ts_call_batch_ext(INDEX, "proto:AlanMonitoringService.computePercentile",
+    single = ts_call_batch_ext(INDEX, "proto:BuddyMonitoringService.computePercentile",
                                [["", [{"v": v} for v in vals], q] for vals, q in single_args],
                                prelude=ASYNC_PRELUDE, private_exports=["round4"])
     for (vals, q), t in zip(single_args, single):

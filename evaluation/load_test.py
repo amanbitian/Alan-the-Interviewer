@@ -1,9 +1,9 @@
 """Reply latency at 1, 3, 5 and 10 interviews at once.
 
-  python evaluation/load_test.py --db <Alan's database> --out data/eval-load-1 [--levels 1,3,5,10]
+  python evaluation/load_test.py --db <Buddy's database> --out data/eval-load-1 [--levels 1,3,5,10]
          [--scenarios evaluation/scenarios/heldout.jsonl] [--spoken-first]
 
-Alan and the model gateway must already be running (this starts nothing). For
+Buddy and the model gateway must already be running (this starts nothing). For
 each level N it runs N interviews at the same time (strong and average domain
 and general candidates from the scenario file, so every turn calls the live
 model), then reports per-part latency (latency_report.py) and the reply time
@@ -32,7 +32,7 @@ from scenarios import load  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--db", required=True, help="Alan's database file (read-only here)")
+    ap.add_argument("--db", required=True, help="Buddy's database file (read-only here)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--url", default="http://127.0.0.1:18100")
     ap.add_argument("--levels", default="1,3,5,10")

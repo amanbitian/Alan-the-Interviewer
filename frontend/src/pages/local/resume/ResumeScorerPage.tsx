@@ -191,7 +191,7 @@ function ResumeWorkspace({ id }: { id: string }) {
   const data = resume.data;
   return <>
     <Button className="resume-back" type="text" icon={<ArrowLeftOutlined />} onClick={back}>All resumes</Button>
-    <div className="resume-hero"><div><Title level={2}>{data.name}</Title><Text type="secondary">Version {data.revision}{data.format ? ` · ${data.format.toUpperCase()} upload` : ' · Alan draft'}</Text></div>
+    <div className="resume-hero"><div><Title level={2}>{data.name}</Title><Text type="secondary">Version {data.revision}{data.format ? ` · ${data.format.toUpperCase()} upload` : ' · Buddy draft'}</Text></div>
       <Popconfirm title="Delete this resume and its saved versions?" okText="Delete" okButtonProps={{ danger: true }} onConfirm={async () => {
         try { await resumeApi.remove(id); void cache.invalidateQueries(['resumes']); navigate('/admin/resumes'); } catch (error) { handleError(error); }
       }}><Button danger type="text">Delete</Button></Popconfirm></div>
@@ -204,8 +204,8 @@ function ResumeWorkspace({ id }: { id: string }) {
             <label>Locale<Input value={options.locale} maxLength={80} onChange={(e) => patch('locale', e.target.value)} placeholder="English (India)" /></label>
           </div>
           <div className="resume-fields">
-            <label>Job target<Select value={target} onChange={setTarget} options={[{ value: 'general', label: 'General review' }, { value: 'paste', label: 'Paste a job description' }, { value: 'challenge', label: 'Use an Alan challenge' }]} /></label>
-            {target === 'challenge' && <label>Alan challenge<Select showSearch optionFilterProp="label" aria-label="Alan challenge" value={options.challengeId} loading={challenges.isLoading}
+            <label>Job target<Select value={target} onChange={setTarget} options={[{ value: 'general', label: 'General review' }, { value: 'paste', label: 'Paste a job description' }, { value: 'challenge', label: 'Use a Buddy challenge' }]} /></label>
+            {target === 'challenge' && <label>Buddy challenge<Select showSearch optionFilterProp="label" aria-label="Buddy challenge" value={options.challengeId} loading={challenges.isLoading}
               placeholder="Select a challenge" onChange={(value) => patch('challengeId', value)} options={(challenges.data || [])
                 .filter((item) => !!(item.jobDescription || item.challengeDescription)).map((item) => ({ value: item.challengeId, label: item.jobTitle || item.challengeName || `Challenge ${item.challengeId}` }))} /></label>}
             <label>Market snapshot<Select allowClear value={options.snapshotId} onChange={(value) => patch('snapshotId', value)} placeholder="Optional"

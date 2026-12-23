@@ -6,9 +6,9 @@ import copy
 import random
 import re
 
-from alan.services.alan.brain import m1_domain_normalizer as dn
-from alan.services.alan.brain import m1_v10_normalizer as vn
-from alan.services.alan.brain.domain_interview import DOMAIN_STAGE_IDS
+from buddy.services.buddy.brain import m1_domain_normalizer as dn
+from buddy.services.buddy.brain import m1_v10_normalizer as vn
+from buddy.services.buddy.brain.domain_interview import DOMAIN_STAGE_IDS
 from tests.parity._bridge_ext import ts_call_batch_ext
 from tests.parity.ts_bridge import normalize, requires_ts
 

@@ -1,0 +1,74 @@
+SHORT Product analytics asks how people use an app: how many come, how many come back, and where they stop.
+LIKE A shop owner counts visitors at the door, notices who comes back next week, and sees how many of those who look around actually buy.
+== The words you must know
+ROWS Word | Question it answers
+| DAU | How many different people were active on this day?
+| Retention | How many came back after their first day?
+| Cohort | People who started in the same month
+| Funnel | How many got from step 1 to step 2 to step 3?
+| Session | One visit: actions without a long break
+| Streak | How many days in a row?
+TIP First define the number in words: "users who ... divided by users who ...". Write SQL only after that.
+== Active users
+Count people, not actions. Someone who logs in five times is still one person.
+SQL app
+SELECT login_date, COUNT(DISTINCT user_id) AS active_users
+FROM logins
+GROUP BY login_date
+ORDER BY active_users DESC, login_date
+END
+== Retention
+Retention = people who came back ÷ all people who started. Those who did not come back must stay in the bottom number, so use LEFT JOIN.
+DIAG array | back,back,-,back | hi=0,1,3 | 3 of 4 came back the next day: 75%
+SQL app
+SELECT u.username, u.signup_date, l.login_date AS next_day
+FROM users u
+LEFT JOIN logins l ON l.user_id = u.id
+                  AND l.login_date = date(u.signup_date, '+1 day')
+END
+`COUNT(l.user_id)` counts the filled rows, `COUNT(*)` counts all. Divide the first by the second.
+WARN With a plain JOIN the people who left are gone, and retention is always 100%.
+== Funnels
+A funnel gets narrower with each step. Count how many different users did each step.
+DIAG bars | 12,8,5 | hi=0,1,2 | View, add to cart, purchase
+SQL app
+SELECT COUNT(DISTINCT CASE WHEN event_type = 'view' THEN user_id END) AS viewed,
+       COUNT(DISTINCT CASE WHEN event_type = 'add_to_cart' THEN user_id END) AS added,
+       COUNT(DISTINCT CASE WHEN event_type = 'purchase' THEN user_id END) AS purchased
+FROM events
+END
+Look closely: more users purchased than added to the cart. Some bought without that step. So ask whether the order matters. If it does, each step must happen later than the one before, and the funnel gets narrower.
+== Sessions
+A visit ends when nothing happens for a while, often 30 minutes. Mark each event that comes after a long break. The number of marks is the number of sessions.
+DIAG array | 10:00,10:10,11:00,11:20 | hi=0,2 | Blue: the start of a session. Between 10:10 and 11:00 there was a long break
+ROWS Event | Minutes since the last one | New session?
+| 10:00 | none | Yes, the first event
+| 10:10 | 10 | No
+| 11:00 | 50 | Yes, more than 30
+| 11:20 | 20 | No
+== Streaks: the subtraction trick
+Number a user's login days 1, 2, 3... On days in a row, the date and the number both go up by one. So date minus number stays the same. A gap changes it.
+DIAG grid | 3 1 2 / 4 2 2 / 5 3 2 / 9 4 5 / 10 5 5 | cols=day,number,day - number; hi=0:2,1:2,2:2; alt=3:2,4:2 | Two streaks: three days (blue) and two days (amber)
+SQL app
+WITH marked AS (
+  SELECT user_id, login_date,
+         julianday(login_date) - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) AS streak_id
+  FROM logins
+)
+SELECT user_id, MIN(login_date) AS from_day, COUNT(*) AS days
+FROM marked
+GROUP BY user_id, streak_id
+ORDER BY days DESC, user_id
+END
+This trick is called gaps and islands. It works for everything that comes in a row.
+== Cohorts
+Put people into groups by their signup month. Then count for each group how many are still active after 1, 2, 3 months.
+DIAG grid | 10 6 4 / 8 5 - / 7 - - | rows=Jan,Feb,Mar; cols=month 0,month 1,month 2; hi=0:0,1:0,2:0 | Read one row from left to right to see how a group shrinks
+== Which pattern do I pick?
+ROWS The question says | Try
+| "Active users per day" | COUNT(DISTINCT user)
+| "Came back after n days" | LEFT JOIN on the exact day
+| "How many reached the next step" | COUNT(DISTINCT CASE ...)
+| "Visits", "30 minutes of inactivity" | LAG, then mark the breaks
+| "Days in a row" | Date minus row number
+| "By signup month" | Cohort: group by signup month

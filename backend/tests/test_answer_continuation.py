@@ -13,8 +13,8 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from alan.api.schemas.alan_sessions import SubmitAlanUtteranceBody
-from alan.services.alan.answer_continuation import (
+from buddy.api.schemas.buddy_sessions import SubmitBuddyUtteranceBody
+from buddy.services.buddy.answer_continuation import (
     STATE_SNAPSHOT_FIELDS,
     merge_continuation_transcript,
     plan_answer_supersede,
@@ -22,8 +22,8 @@ from alan.services.alan.answer_continuation import (
     snapshot_interview_state,
     state_attr_name,
 )
-from alan.models.alan.alan_interview_state import BrainStageState
-from alan.services.alan.types.enums import TurnRole
+from buddy.models.buddy.buddy_interview_state import BrainStageState
+from buddy.services.buddy.types.enums import TurnRole
 
 
 def turn(id_: str, sequence_num: int, role: TurnRole, content_text: str | None = None):
@@ -157,7 +157,7 @@ def test_restores_every_mutable_column_of_the_entity_guards_against_column_drift
     # rollback silently leaves it at its post-advance value. This derives the
     # expected list from the TS fixture's shape (as the TS test does).
     business_columns = [k for k in _STATE_TS if k not in ("id", "sessionId", "session", "createdAt", "updatedAt")]
-    from tests.alan_tech_extensions import EXTRA_STATE_FIELDS
+    from tests.buddy_tech_extensions import EXTRA_STATE_FIELDS
 
     assert sorted(STATE_SNAPSHOT_FIELDS) == sorted([*business_columns, *EXTRA_STATE_FIELDS])
 
@@ -187,16 +187,16 @@ def test_ignores_unknown_keys_and_refuses_non_snapshots():
     assert restorable_state_columns([1, 2]) is None
 
 
-# ── SubmitAlanUtteranceBody.supersedesAnswerToTurnId ─────────────────────────
+# ── SubmitBuddyUtteranceBody.supersedesAnswerToTurnId ─────────────────────────
 
 _BASE = {"audio": "AAAA", "mimeType": "audio/webm", "clientTranscript": "hello"}
 
 
 def test_supersedes_answer_to_turn_id_is_optional():
-    SubmitAlanUtteranceBody.model_validate(_BASE)
+    SubmitBuddyUtteranceBody.model_validate(_BASE)
 
 
 def test_supersedes_answer_to_turn_id_must_be_a_uuid_when_present():
-    SubmitAlanUtteranceBody.model_validate({**_BASE, "supersedesAnswerToTurnId": "b6c1aaf1-e201-426c-9724-c2b0c009f1a4"})
+    SubmitBuddyUtteranceBody.model_validate({**_BASE, "supersedesAnswerToTurnId": "b6c1aaf1-e201-426c-9724-c2b0c009f1a4"})
     with pytest.raises(ValidationError):
-        SubmitAlanUtteranceBody.model_validate({**_BASE, "supersedesAnswerToTurnId": "not-a-uuid"})
+        SubmitBuddyUtteranceBody.model_validate({**_BASE, "supersedesAnswerToTurnId": "not-a-uuid"})

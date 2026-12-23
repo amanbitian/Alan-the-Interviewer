@@ -32,17 +32,17 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from alan.container import Container  # noqa: E402
-from alan.errors import UnprocessableEntityError  # noqa: E402
-from alan.services.alan import orchestrator_service as orch_mod  # noqa: E402
-from alan.services.alan.alan_mixpanel_service import AlanMixpanelService  # noqa: E402
-from alan.services.alan.audit_log_service import AuditLogService  # noqa: E402
-from alan.services.alan.brain.brain_orchestrator import BrainOrchestrator  # noqa: E402
-from alan.services.alan.dyte_service import DyteService  # noqa: E402
-from alan.services.alan.orchestrator_service import OrchestratorService  # noqa: E402
-from alan.services.alan.session_service import SessionService  # noqa: E402
-from alan.services.alan.tts.text_to_speech_service import TextToSpeechService  # noqa: E402
-from alan.services.alan.types.enums import PlanGenerationStatus, SessionStatus, TurnRole  # noqa: E402
+from buddy.container import Container  # noqa: E402
+from buddy.errors import UnprocessableEntityError  # noqa: E402
+from buddy.services.buddy import orchestrator_service as orch_mod  # noqa: E402
+from buddy.services.buddy.buddy_mixpanel_service import BuddyMixpanelService  # noqa: E402
+from buddy.services.buddy.audit_log_service import AuditLogService  # noqa: E402
+from buddy.services.buddy.brain.brain_orchestrator import BrainOrchestrator  # noqa: E402
+from buddy.services.buddy.dyte_service import DyteService  # noqa: E402
+from buddy.services.buddy.orchestrator_service import OrchestratorService  # noqa: E402
+from buddy.services.buddy.session_service import SessionService  # noqa: E402
+from buddy.services.buddy.tts.text_to_speech_service import TextToSpeechService  # noqa: E402
+from buddy.services.buddy.types.enums import PlanGenerationStatus, SessionStatus, TurnRole  # noqa: E402
 
 USER_ID = 7
 SESSION_ID = "11111111-1111-4111-8111-111111111111"
@@ -107,7 +107,7 @@ def h(monkeypatch):
     Container.set(AuditLogService, audit_log)
     Container.set(DyteService, dyte)
     Container.set(BrainOrchestrator, brain)
-    Container.set(AlanMixpanelService, mp)
+    Container.set(BuddyMixpanelService, mp)
     Container.set(TextToSpeechService, _HostedTts())
 
     update_session = mock.Mock()
@@ -157,11 +157,11 @@ def test_resumes_an_in_progress_session_returns_the_latest_question_inserts_noth
     # Signed (no login token in the URL): the path plus a short-lived signature.
     from urllib.parse import parse_qs, urlsplit
 
-    from alan.security import verify_api_path
+    from buddy.security import verify_api_path
 
     url = urlsplit(turn["ttsAudioUrl"])
     q = parse_qs(url.query)
-    assert url.path == f"/api/alan/sessions/{SESSION_ID}/turns/q3/tts"
+    assert url.path == f"/api/buddy/sessions/{SESSION_ID}/turns/q3/tts"
     assert verify_api_path(url.path, q["exp"][0], q["sig"][0])
     assert turn["awaiting"] == "candidate_response"
     assert result["dyteAuthToken"] == "dyte-token"
@@ -189,7 +189,7 @@ def test_repairs_an_in_progress_session_with_no_interviewer_turn_creates_turn_1_
     h.find_latest.return_value = None
     h.brain.start.return_value = {"stageId": "opening", "firstQuestion": FIRST_QUESTION}
 
-    with caplog.at_level(logging.WARNING, logger="alan.orchestrator_service"):
+    with caplog.at_level(logging.WARNING, logger="buddy.orchestrator_service"):
         result = h.orchestrator.start_interview(SESSION_ID, USER_ID)
 
     h.brain.start.assert_called_once_with(SESSION_ID)
@@ -243,7 +243,7 @@ def test_does_not_turn_a_token_reissue_failure_into_a_500_the_start_proceeds_wit
     h.brain.start.return_value = {"stageId": "opening", "firstQuestion": FIRST_QUESTION}
     h.dyte.issue_participant_token.side_effect = RuntimeError("Request failed with status code 500")
 
-    with caplog.at_level(logging.ERROR, logger="alan.orchestrator_service"):
+    with caplog.at_level(logging.ERROR, logger="buddy.orchestrator_service"):
         result = h.orchestrator.start_interview(SESSION_ID, USER_ID)
 
     assert result["dyteAuthToken"] is None
@@ -315,14 +315,14 @@ class _Mixpanel:
 
 @pytest.fixture(scope="module")
 def db(tmp_path_factory):
-    tmp = tmp_path_factory.mktemp("alan-start-interview")
-    saved_env = {k: os.environ.get(k) for k in ("ALAN_DATA_DIR", "ALAN_TTS_PROVIDER")}
-    os.environ.update(ALAN_DATA_DIR=str(tmp), ALAN_TTS_PROVIDER="browser")
+    tmp = tmp_path_factory.mktemp("buddy-start-interview")
+    saved_env = {k: os.environ.get(k) for k in ("BUDDY_DATA_DIR", "BUDDY_TTS_PROVIDER")}
+    os.environ.update(BUDDY_DATA_DIR=str(tmp), BUDDY_TTS_PROVIDER="browser")
 
     from sqlalchemy import create_engine
 
-    import alan.db as _db
-    from alan.config import get_properties
+    import buddy.db as _db
+    from buddy.config import get_properties
 
     get_properties.cache_clear()
     saved_engine = _db.engine
@@ -336,7 +336,7 @@ def db(tmp_path_factory):
     Container.reset()
     brain, mp = _Brain(), _Mixpanel()
     Container.set(BrainOrchestrator, brain)
-    Container.set(AlanMixpanelService, mp)
+    Container.set(BuddyMixpanelService, mp)
     try:
         yield SimpleNamespace(brain=brain, mp=mp, orchestrator=Container.get(OrchestratorService))
     finally:
@@ -354,45 +354,45 @@ def db(tmp_path_factory):
 
 
 def _make_session(status: str, **kw) -> str:
-    from alan.db import db_session
-    from alan.models.alan import AlanInterviewSession, AlanInterviewState, AlanProfileSnapshot
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyInterviewSession, BuddyInterviewState, BuddyProfileSnapshot
 
     sid = str(uuid.uuid4())
     with db_session() as s:
-        snap = AlanProfileSnapshot(user_id=USER_ID, source_types=[], raw_profile={}, checksum=uuid.uuid4().hex)
+        snap = BuddyProfileSnapshot(user_id=USER_ID, source_types=[], raw_profile={}, checksum=uuid.uuid4().hex)
         s.add(snap)
         s.flush()
         s.add(
-            AlanInterviewSession(
+            BuddyInterviewSession(
                 id=sid, user_id=USER_ID, profile_snapshot_id=snap.id, submit_id=1, track_challenge_id=1,
                 status=status, **kw,
             )
         )
-        s.add(AlanInterviewState(session_id=sid, followup_per_stage={}, denied_targets=[], concerns=[]))
+        s.add(BuddyInterviewState(session_id=sid, followup_per_stage={}, denied_targets=[], concerns=[]))
     meeting = Container.get(DyteService).create_meeting(sid)["meetingId"]
     with db_session() as s:
-        s.get(AlanInterviewSession, sid).dyte_meeting_id = meeting
+        s.get(BuddyInterviewSession, sid).dyte_meeting_id = meeting
     return sid
 
 
 def _session(sid):
-    from alan.db import db_session
-    from alan.models.alan import AlanInterviewSession
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyInterviewSession
 
     with db_session() as s:
-        return s.get(AlanInterviewSession, sid)
+        return s.get(BuddyInterviewSession, sid)
 
 
 def _turns(sid):
     from sqlalchemy import select
 
-    from alan.db import db_session
-    from alan.models.alan import AlanInterviewTurn
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyInterviewTurn
 
     with db_session() as s:
         return list(
             s.scalars(
-                select(AlanInterviewTurn).where(AlanInterviewTurn.session_id == sid).order_by(AlanInterviewTurn.sequence_num)
+                select(BuddyInterviewTurn).where(BuddyInterviewTurn.session_id == sid).order_by(BuddyInterviewTurn.sequence_num)
             ).all()
         )
 
@@ -400,19 +400,19 @@ def _turns(sid):
 def _audits(sid):
     from sqlalchemy import literal_column, select
 
-    from alan.db import db_session
-    from alan.models.alan.alan_audit_log import AlanAuditLog
+    from buddy.db import db_session
+    from buddy.models.buddy.buddy_audit_log import BuddyAuditLog
 
     with db_session() as s:
         rows = s.scalars(
-            select(AlanAuditLog).where(AlanAuditLog.session_id == sid).order_by(literal_column("rowid"))
+            select(BuddyAuditLog).where(BuddyAuditLog.session_id == sid).order_by(literal_column("rowid"))
         ).all()
         return [(r.action, r.payload, r.actor_type, r.actor_id) for r in rows]
 
 
 def test_db_second_start_resumes_instead_of_inserting_a_second_turn_1(db):
-    from alan.db import db_session
-    from alan.models.alan import AlanInterviewTurn
+    from buddy.db import db_session
+    from buddy.models.buddy import BuddyInterviewTurn
 
     sid = _make_session("ready", plan_generation_status="ready")
     first = db.orchestrator.start_interview(sid, USER_ID)
@@ -442,9 +442,9 @@ def test_db_second_start_resumes_instead_of_inserting_a_second_turn_1(db):
 
     # Mid-interview: an answer and the next question exist — the resume returns the LATEST question.
     with db_session() as s:
-        s.add(AlanInterviewTurn(id=str(uuid.uuid4()), session_id=sid, sequence_num=2, role="candidate",
+        s.add(BuddyInterviewTurn(id=str(uuid.uuid4()), session_id=sid, sequence_num=2, role="candidate",
                                 content_text="Pune."))
-        s.add(AlanInterviewTurn(id="q-latest-" + sid[:8], session_id=sid, sequence_num=3, role="interviewer",
+        s.add(BuddyInterviewTurn(id="q-latest-" + sid[:8], session_id=sid, sequence_num=3, role="interviewer",
                                 prompt_id="brain_employment0_primary", content_text="Tell me about Acme."))
     third = db.orchestrator.start_interview(sid, USER_ID)
     assert third["turn"]["turnId"] == "q-latest-" + sid[:8] and third["turn"]["sequenceNum"] == 3
@@ -488,7 +488,7 @@ def test_db_terminal_sessions_are_still_refused(db):
 
 
 def test_db_token_reissue_failure_is_counted_and_does_not_fail_the_start(db, monkeypatch):
-    from alan import metrics
+    from buddy import metrics
 
     key = "ve_alan_media_failure_count{component=recording,provider=dyte,stage=token}"
     before = metrics.snapshot()["counters"].get(key, 0)

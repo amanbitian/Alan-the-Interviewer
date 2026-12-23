@@ -4,7 +4,7 @@
 
 What it does (each step is skipped when its data already exists):
   1. `alan_ai_models`: one row per configured local model
-     (`ALAN_LLM_MODEL`, `ALAN_LLM_FAST_MODEL`).
+     (`BUDDY_LLM_MODEL`, `BUDDY_LLM_FAST_MODEL`).
   2. `alan_brain_prompts`: every `backend/prompts/defaults/*.md` file is loaded
      as an active GLOBAL prompt (challenge_id NULL, model_id NULL so the call
      tier's configured model is used) when no row exists for
@@ -14,11 +14,11 @@ What it does (each step is skipped when its data already exists):
      production export — are never overwritten; a default this script seeded
      and nobody edited is refreshed (content + version) when its file changes.
      A prompt marked `requires: vision` (the Tier 4 image checks) is seeded
-     INACTIVE unless `ALAN_LLM_VISION_MODEL` names a vision-capable model, in
+     INACTIVE unless `BUDDY_LLM_VISION_MODEL` names a vision-capable model, in
      which case the row is active and pinned to that model. An active row IS
      the switch for that check, and a text-only model cannot read images.
   3. A demo candidate (user 1) with a realistic resume (free text + the
-     supply-flow parsed-resume shape), a demo Alan challenge (with job title /
+     supply-flow parsed-resume shape), a demo Buddy challenge (with job title /
      description), a demo DOMAIN-EXPERTISE challenge (same job, plus
      `alan_configuration.domain_interview`) and an assignment (track challenge
      + submission) to each for user 1.
@@ -36,22 +36,23 @@ if __package__ in (None, ""):  # allow `python scripts/seed.py`
 
 from sqlalchemy import select  # noqa: E402
 
-from alan.config import get_properties  # noqa: E402
-from alan.db import db_session, init_db  # noqa: E402
+from buddy.config import get_properties  # noqa: E402
+from buddy.db import db_session, init_db  # noqa: E402
+from buddy.old_names import saved_titles  # noqa: E402
 
-logger = logging.getLogger("alan.scripts.seed")
+logger = logging.getLogger("buddy.scripts.seed")
 
 DEMO_USER_ID = 1
 DEMO_EMAIL = "candidate@local.test"
 DEMO_NAME = "Priya Raman"
-DEMO_CHALLENGE_NAME = "Alan Interview — Senior Backend Engineer (demo)"
+DEMO_CHALLENGE_NAME = "Buddy Interview — Senior Backend Engineer (demo)"
 DEMO_JOB_TITLE = "Senior Backend Engineer"
 # Domain-expertise track demo: the same candidate and job, interviewed on
 # hands-on proficiency with named applications instead of résumé authenticity.
 # Both DomainTrackResolver gates are satisfied out of the box: this config is
 # gate 1, the globally seeded m1_domain / m4_domain / m5_scorer_domain prompts
 # are gate 2.
-DEMO_DOMAIN_CHALLENGE_NAME = "Alan Interview — Domain expertise: PostgreSQL & Kafka (demo)"
+DEMO_DOMAIN_CHALLENGE_NAME = "Buddy Interview — Domain expertise: PostgreSQL & Kafka (demo)"
 DEMO_DOMAIN_CONFIGURATION: dict[str, Any] = {
     "embed_job_description": True,
     "domain_interview": {
@@ -218,17 +219,17 @@ def load_default_prompts() -> list[dict[str, Any]]:
 
 
 def vision_model_name() -> Optional[str]:
-    """`ALAN_LLM_VISION_MODEL` — the model the Tier 4 image checks run on, or
+    """`BUDDY_LLM_VISION_MODEL` — the model the Tier 4 image checks run on, or
     None when no vision-capable model is configured."""
     import os
 
-    name = getattr(get_properties().llm, "vision_model", None) or os.environ.get("ALAN_LLM_VISION_MODEL")
+    name = getattr(get_properties().llm, "vision_model", None) or os.environ.get("BUDDY_LLM_VISION_MODEL")
     return name.strip() if isinstance(name, str) and name.strip() else None
 
 
 def seed_models() -> int:
-    from alan.models.alan import AlanAiModel
-    from alan.services.alan.brain.brain_fallback_policy import infer_provider
+    from buddy.models.buddy import BuddyAiModel
+    from buddy.services.buddy.brain.brain_fallback_policy import infer_provider
 
     llm = get_properties().llm
     created = 0
@@ -240,10 +241,10 @@ def seed_models() -> int:
         ):
             if not name:
                 continue
-            if s.scalars(select(AlanAiModel).where(AlanAiModel.model_name == name).limit(1)).first():
+            if s.scalars(select(BuddyAiModel).where(BuddyAiModel.model_name == name).limit(1)).first():
                 continue
             s.add(
-                AlanAiModel(
+                BuddyAiModel(
                     model_name=name,
                     display_name=f"{name} (local {label})",
                     provider=infer_provider(name),
@@ -256,28 +257,28 @@ def seed_models() -> int:
 
 
 def seed_prompts() -> int:
-    from alan.models.alan import AlanAiModel, AlanBrainPrompt
+    from buddy.models.buddy import BuddyAiModel, BuddyBrainPrompt
 
     created = 0
     vision_name = vision_model_name()
     with db_session() as s:
         vision_model_id: Optional[int] = None
         if vision_name:
-            row = s.scalars(select(AlanAiModel).where(AlanAiModel.model_name == vision_name).limit(1)).first()
+            row = s.scalars(select(BuddyAiModel).where(BuddyAiModel.model_name == vision_name).limit(1)).first()
             vision_model_id = row.id if row is not None else None
         for p in load_default_prompts():
             needs_vision = p.get("requires") == "vision"
             # A vision prompt is only switched on when there is a model to run it.
             want_active = 0 if needs_vision and vision_model_id is None else 1
             want_model_id = vision_model_id if needs_vision else None
-            stmt = select(AlanBrainPrompt).where(
-                AlanBrainPrompt.prompt_key == p["prompt_key"],
-                AlanBrainPrompt.challenge_id.is_(None),
+            stmt = select(BuddyBrainPrompt).where(
+                BuddyBrainPrompt.prompt_key == p["prompt_key"],
+                BuddyBrainPrompt.challenge_id.is_(None),
             )
             stmt = (
-                stmt.where(AlanBrainPrompt.subcategory.is_(None))
+                stmt.where(BuddyBrainPrompt.subcategory.is_(None))
                 if p["subcategory"] is None
-                else stmt.where(AlanBrainPrompt.subcategory == p["subcategory"])
+                else stmt.where(BuddyBrainPrompt.subcategory == p["subcategory"])
             )
             existing = s.scalars(stmt.limit(1)).first()
             if existing is not None:
@@ -292,7 +293,7 @@ def seed_prompts() -> int:
                 changes: dict[str, Any] = {}
                 if untouched and (existing.content != p["content"] or existing.version != p["version"]):
                     changes.update(content=p["content"], description=p["description"], version=p["version"])
-                # Vision prompts follow ALAN_LLM_VISION_MODEL until someone takes
+                # Vision prompts follow BUDDY_LLM_VISION_MODEL until someone takes
                 # the row over in the AI Prompts admin.
                 if untouched and needs_vision and (
                     int(existing.is_active or 0) != want_active or existing.model_id != want_model_id
@@ -300,14 +301,14 @@ def seed_prompts() -> int:
                     changes.update(is_active=want_active, model_id=want_model_id)
                 if changes:
                     s.execute(
-                        AlanBrainPrompt.__table__.update()
-                        .where(AlanBrainPrompt.id == existing.id)
+                        BuddyBrainPrompt.__table__.update()
+                        .where(BuddyBrainPrompt.id == existing.id)
                         .values(**changes, updated_at=existing.created_at)
                     )
                     created += 1
                 continue
             s.add(
-                AlanBrainPrompt(
+                BuddyBrainPrompt(
                     prompt_key=p["prompt_key"],
                     category=p["category"],
                     subcategory=p["subcategory"],
@@ -324,8 +325,8 @@ def seed_prompts() -> int:
             created += 1
     if created:
         try:
-            from alan.container import Container
-            from alan.services.alan.brain.prompt_store import PromptStore
+            from buddy.container import Container
+            from buddy.services.buddy.brain.prompt_store import PromptStore
 
             Container.get(PromptStore).invalidate()
         except Exception:  # noqa: BLE001
@@ -335,8 +336,8 @@ def seed_prompts() -> int:
 
 # ── demo data ────────────────────────────────────────────────────────────────
 def seed_demo() -> dict[str, Any]:
-    from alan.api.local import create_assignment, upsert_candidate, upsert_challenge
-    from alan.models.platform import DeveloperDetail, Dv2Challenge, Dv2TrackChallenge, UserListV4
+    from buddy.api.local import create_assignment, upsert_candidate, upsert_challenge
+    from buddy.models.platform import DeveloperDetail, Dv2Challenge, Dv2TrackChallenge, UserListV4
 
     out: dict[str, Any] = {}
     with db_session() as s:
@@ -370,14 +371,16 @@ def seed_demo() -> dict[str, Any]:
             out.setdefault("candidate", "profile country added")
 
         challenge = s.scalars(
-            select(Dv2Challenge).where(Dv2Challenge.challenge_name == DEMO_CHALLENGE_NAME).limit(1)
+            select(Dv2Challenge).where(Dv2Challenge.challenge_name.in_(saved_titles(DEMO_CHALLENGE_NAME))).limit(1)
         ).first()
+        if challenge is not None:
+            challenge.challenge_name = DEMO_CHALLENGE_NAME   # it may still have the title from before the rename
         if challenge is None:
             view = upsert_challenge(
                 s,
                 {
                     "challengeName": DEMO_CHALLENGE_NAME,
-                    "challengeDescription": "Voice interview with Alan about your work history.",
+                    "challengeDescription": "Voice interview with Buddy about your work history.",
                     "challengeDuration": 25,
                     "alanConfiguration": {"embed_job_description": True},
                     "jobTitle": DEMO_JOB_TITLE,
@@ -399,15 +402,17 @@ def seed_demo() -> dict[str, Any]:
 
         # Domain-expertise demo challenge + assignment.
         domain_challenge = s.scalars(
-            select(Dv2Challenge).where(Dv2Challenge.challenge_name == DEMO_DOMAIN_CHALLENGE_NAME).limit(1)
+            select(Dv2Challenge).where(Dv2Challenge.challenge_name.in_(saved_titles(DEMO_DOMAIN_CHALLENGE_NAME))).limit(1)
         ).first()
+        if domain_challenge is not None:
+            domain_challenge.challenge_name = DEMO_DOMAIN_CHALLENGE_NAME
         if domain_challenge is None:
             view = upsert_challenge(
                 s,
                 {
                     "challengeName": DEMO_DOMAIN_CHALLENGE_NAME,
                     "challengeDescription": (
-                        "Voice interview with Alan about your hands-on work with PostgreSQL and Kafka."
+                        "Voice interview with Buddy about your hands-on work with PostgreSQL and Kafka."
                     ),
                     "challengeDuration": 30,
                     "alanConfiguration": DEMO_DOMAIN_CONFIGURATION,
@@ -434,8 +439,8 @@ def seed_demo() -> dict[str, Any]:
 
 TECH_DEMO_CHALLENGES = [
     {
-        "challengeName": "Alan Tech — Software Engineer L4 coding (demo)",
-        "challengeDescription": "Live coding interview with Alan: a warm-up, one main problem, then your questions.",
+        "challengeName": "Buddy Tech — Software Engineer L4 coding (demo)",
+        "challengeDescription": "Live coding interview with Buddy: a warm-up, one main problem, then your questions.",
         "challengeDuration": 45,
         "jobTitle": "Software Engineer II",
         "alanConfiguration": {
@@ -453,8 +458,8 @@ TECH_DEMO_CHALLENGES = [
         },
     },
     {
-        "challengeName": "Alan Tech — Backend Engineer L4 technical screen (demo)",
-        "challengeDescription": "A spoken technical interview with Alan: concurrency, databases, APIs, debugging — no coding.",
+        "challengeName": "Buddy Tech — Backend Engineer L4 technical screen (demo)",
+        "challengeDescription": "A spoken technical interview with Buddy: concurrency, databases, APIs, debugging — no coding.",
         "challengeDuration": 40,
         "jobTitle": "Backend Engineer",
         "jobDescription": (
@@ -468,8 +473,8 @@ TECH_DEMO_CHALLENGES = [
         },
     },
     {
-        "challengeName": "Alan Tech — Senior Engineer L5 full loop (demo)",
-        "challengeDescription": "Coding plus behavioral questions with Alan.",
+        "challengeName": "Buddy Tech — Senior Engineer L5 full loop (demo)",
+        "challengeDescription": "Coding plus behavioral questions with Buddy.",
         "challengeDuration": 50,
         "jobTitle": "Senior Software Engineer",
         "alanConfiguration": {
@@ -481,21 +486,22 @@ TECH_DEMO_CHALLENGES = [
 
 
 def seed_tech() -> dict[str, Any]:
-    """Alan Tech: problem bank + demo technical-interview challenges assigned to
+    """Buddy Tech: problem bank + demo technical-interview challenges assigned to
     the demo candidate."""
-    from alan.api.local import create_assignment, upsert_challenge
-    from alan.models.platform import Dv2Challenge, Dv2TrackChallenge
-    from alan.tech.problem_bank import seed_problem_bank
+    from buddy.api.local import create_assignment, upsert_challenge
+    from buddy.models.platform import Dv2Challenge, Dv2TrackChallenge
+    from buddy.tech.problem_bank import seed_problem_bank
 
     out: dict[str, Any] = {"problems": seed_problem_bank()}
     with db_session() as s:
         for spec in TECH_DEMO_CHALLENGES:
-            challenge = s.scalars(select(Dv2Challenge).where(Dv2Challenge.challenge_name == spec["challengeName"]).limit(1)).first()
+            challenge = s.scalars(select(Dv2Challenge).where(Dv2Challenge.challenge_name.in_(saved_titles(spec["challengeName"]))).limit(1)).first()
             if challenge is None:
                 challenge_id = upsert_challenge(s, dict(spec))["challengeId"]
                 out.setdefault("challenges", []).append(challenge_id)
             else:
                 challenge_id = challenge.challenge_id
+                challenge.challenge_name = spec["challengeName"]
             assigned = s.scalars(
                 select(Dv2TrackChallenge)
                 .where(Dv2TrackChallenge.user_id == DEMO_USER_ID, Dv2TrackChallenge.challenge_id == challenge_id)

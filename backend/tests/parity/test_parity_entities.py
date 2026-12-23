@@ -1,10 +1,10 @@
 """Drift guard: TypeORM entity decorators (ORIGINAL TS) vs SQLAlchemy `Base.metadata`.
 
 Parses every `server/domain/entities/alan/*.ts` file (and the platform
-entities the port declares in `alan/models/platform.py`) with regexes over the
+entities the port declares in `buddy/models/platform.py`) with regexes over the
 decorators, and compares per table:
 
-  * column names (every TS column exists in Python; for Alan tables also the
+  * column names (every TS column exists in Python; for Buddy tables also the
     reverse — Python declares no extra columns),
   * nullability, char/varchar length, decimal precision/scale, type family,
   * defaults (presence, and the literal value where TS has one),
@@ -12,7 +12,7 @@ decorators, and compares per table:
   * indexes and unique constraints (name, ordered column list, uniqueness),
   * every @JoinColumn target column exists.
 
-Platform tables are a deliberate SUBSET of the hosted schema (only what Alan
+Platform tables are a deliberate SUBSET of the hosted schema (only what Buddy
 reads), so for them only Python ⊆ TS is enforced.
 """
 from __future__ import annotations
@@ -26,16 +26,16 @@ import pytest
 from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Float, Integer, Numeric, SmallInteger, String, Text
 from sqlalchemy.schema import UniqueConstraint
 
-from alan.db import Base
+from buddy.db import Base
 from tests.parity.ts_bridge import VE_ROOT
 
 ENTITY_DIR = VE_ROOT / "server" / "domain" / "entities"
-ENUMS_TS = VE_ROOT / "server" / "services" / "alan" / "types" / "enums.ts"
+ENUMS_TS = VE_ROOT / "server" / "services" / "buddy" / "types" / "enums.ts"
 
 
 def _load_models():
-    import alan.models.alan as pkg
-    import alan.models.platform  # noqa: F401
+    import buddy.models.buddy as pkg
+    import buddy.models.platform  # noqa: F401
 
     for m in pkgutil.iter_modules(pkg.__path__):
         importlib.import_module(f"{pkg.__name__}.{m.name}")
@@ -218,7 +218,7 @@ def parse_entity(path: Path) -> dict:
     return {"table": em.group(1), "columns": columns, "indexes": indexes, "joins": joins, "file": path.name}
 
 
-ALAN_ENTITIES = sorted(p for p in (ENTITY_DIR / "alan").glob("*.ts") if p.name != "index.ts")
+BUDDY_ENTITIES = sorted(p for p in (ENTITY_DIR / "buddy").glob("*.ts") if p.name != "index.ts")
 
 
 def _platform_entity_files() -> dict:
@@ -291,7 +291,7 @@ def _compare_table(ts: dict, strict: bool) -> list:
         for n in ts_cols:
             if n not in py_cols:
                 errs.append(f"{ts['table']}.{n}: missing in Python")
-        from tests.alan_tech_extensions import EXTRA_COLUMNS
+        from tests.buddy_tech_extensions import EXTRA_COLUMNS
 
         for n in py_cols:
             if n not in ts_cols and n not in EXTRA_COLUMNS.get(ts["table"], set()):
@@ -360,8 +360,8 @@ def _compare_table(ts: dict, strict: bool) -> list:
 pytestmark = pytest.mark.skipif(not ENTITY_DIR.exists(), reason="vetting_engine repo not available")
 
 
-@pytest.mark.parametrize("path", ALAN_ENTITIES, ids=[p.stem for p in ALAN_ENTITIES])
-def test_alan_entity_matches_metadata(path):
+@pytest.mark.parametrize("path", BUDDY_ENTITIES, ids=[p.stem for p in BUDDY_ENTITIES])
+def test_buddy_entity_matches_metadata(path):
     _load_models()
     ts = parse_entity(path)
     assert ts and ts["columns"], f"could not parse {path.name}"
@@ -379,15 +379,15 @@ RAW_TABLES_WITHOUT_ENTITY = {"tpm_countries"}
 def test_platform_entities_match_metadata():
     _load_models()
     files = _platform_entity_files()
-    alan_tables = {parse_entity(p)["table"] for p in ALAN_ENTITIES}
+    buddy_tables = {parse_entity(p)["table"] for p in BUDDY_ENTITIES}
     errs = []
     checked = 0
     for name in Base.metadata.tables:
-        if name in alan_tables or name in RAW_TABLES_WITHOUT_ENTITY:
+        if name in buddy_tables or name in RAW_TABLES_WITHOUT_ENTITY:
             continue
         path = files.get(name)
         if path is None:
-            from tests.alan_tech_extensions import EXTRA_TABLES
+            from tests.buddy_tech_extensions import EXTRA_TABLES
 
             if name in EXTRA_TABLES:
                 continue
@@ -400,7 +400,7 @@ def test_platform_entities_match_metadata():
 
 
 def test_parser_sanity():
-    ts = parse_entity(ENTITY_DIR / "alan" / "AlanInterviewSession.ts")
+    ts = parse_entity(ENTITY_DIR / "buddy" / "AlanInterviewSession.ts")
     assert ts["table"] == "alan_interview_sessions"
     assert ts["columns"]["status"]["default"] == "created"
     assert ts["columns"]["role_applied"]["length"] == 500 and ts["columns"]["role_applied"]["nullable"]

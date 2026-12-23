@@ -12,7 +12,7 @@ The folder was not a Git repository, so there is no trustworthy commit/tag versi
 records SHA-256 checksums and exact previous copies of all six edited files:
 
 - `README.md` and `SDD.md`;
-- `backend/alan/tech/brain.py`, `workspace.py`, `problem_bank.py`;
+- `backend/buddy/tech/brain.py`, `workspace.py`, `problem_bank.py`;
 - `frontend/src/App.tsx`.
 
 Snapshots exclude credentials, environment files, databases, candidate data and media. They are a

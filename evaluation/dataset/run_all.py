@@ -4,14 +4,14 @@
 
 1. Makes sure the Dual GPU gateway (127.0.0.1:18090) is serving Qwen3-8B on the RX 9070 XT
    (live judge) and Qwen3.8-27B on the R9700 (plans, scoring); starts it if not.
-2. Starts Alan on its own database in data/eval-dataset-2026-11-30/ (port 18100).
+2. Starts Buddy on its own database in data/eval-dataset-2026-11-30/ (port 18100).
 3. Runs every scenario's full interview, three at a time, in the requested order:
    big-tech-level, quant, data science, then the rest. A finished interview is never
    re-run, so the script can be restarted at any time and carries on where it stopped.
-   An interview that fails is retried (Alan restarted first if it is not answering);
+   An interview that fails is retried (Buddy restarted first if it is not answering);
    nothing is cut short.
 4. Grades all 1,215 workbook answers with the live judge (grade_answers.py --mode real).
-5. Builds the results workbook, then stops Alan and the GPU servers (unless --keep-servers).
+5. Builds the results workbook, then stops Buddy and the GPU servers (unless --keep-servers).
 
 Progress: data/eval-dataset-2026-11-30/progress.json and run.log.
 """
@@ -31,13 +31,13 @@ import httpx
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-WORK = Path(os.environ.get("ALAN_EVAL_WORK") or ROOT / "data" / "eval-dataset-2026-11-30")
-OUT_XLSX = ROOT / "outputs" / "Alan Tech Interview Eval" / os.environ.get("ALAN_EVAL_XLSX", "Alan_Eval_Results.xlsx")
-GRADE_TAG = os.environ.get("ALAN_EVAL_GRADE_TAG", "live-qwen3-8b")
+WORK = Path(os.environ.get("BUDDY_EVAL_WORK") or ROOT / "data" / "eval-dataset-2026-11-30")
+OUT_XLSX = ROOT / "outputs" / "Buddy Tech Interview Eval" / os.environ.get("BUDDY_EVAL_XLSX", "Buddy_Eval_Results.xlsx")
+GRADE_TAG = os.environ.get("BUDDY_EVAL_GRADE_TAG", "live-qwen3-8b")
 GATEWAY = "http://127.0.0.1:18090"
-ALAN = "http://127.0.0.1:18100"
+BUDDY = "http://127.0.0.1:18100"
 PY = ROOT / ".venv-win" / "Scripts" / "python.exe"
-BACKEND = ROOT / os.environ.get("ALAN_EVAL_BACKEND", "backend")  # run 2 runs backend_opt
+BACKEND = ROOT / os.environ.get("BUDDY_EVAL_BACKEND", "backend")  # run 2 runs backend_opt
 MODELS = ("Qwen3-8B-Q4_K_M.gguf", "Qwen3.8-27B-Q4_K_M.gguf")
 sys.path.insert(0, str(ROOT / "evaluation"))
 sys.path.insert(0, str(ROOT / "backend"))
@@ -45,7 +45,7 @@ from run_live import identity, prepare, run_one  # noqa: E402
 
 WORK.mkdir(parents=True, exist_ok=True)
 LOG = (WORK / "run.log").open("a", encoding="utf-8")
-alan_proc = None
+buddy_proc = None
 
 
 def log(msg):
@@ -86,9 +86,9 @@ def ensure_gateway():
     raise RuntimeError("gateway did not become ready in 15 minutes")
 
 
-def alan_ready():
+def buddy_ready():
     try:
-        return httpx.get(ALAN + "/api/local/health", timeout=5, trust_env=False).status_code == 200
+        return httpx.get(BUDDY + "/api/local/health", timeout=5, trust_env=False).status_code == 200
     except Exception:  # noqa: BLE001
         return False
 
@@ -117,43 +117,43 @@ def port_owners(port):
     return sorted(pids)
 
 
-def stop_alan():
-    """Stop every Alan on the port. A second Alan that cannot bind still runs its startup and
+def stop_buddy():
+    """Stop every Buddy on the port. A second Buddy that cannot bind still runs its startup and
     job workers against the same database for a moment, claims queued plan jobs and dies,
     leaving them 'running' forever - so never start one while another is listening."""
-    global alan_proc
-    if alan_proc is not None and alan_proc.poll() is None:
-        kill_tree(alan_proc.pid)
-    alan_proc = None
+    global buddy_proc
+    if buddy_proc is not None and buddy_proc.poll() is None:
+        kill_tree(buddy_proc.pid)
+    buddy_proc = None
     for _ in range(15):
         owners = port_owners(18100)
         if not owners:
             return
         for pid in owners:
-            log(f"stopping the Alan process {pid} still listening on 18100")
+            log(f"stopping the Buddy process {pid} still listening on 18100")
             kill_tree(pid)
         time.sleep(2)
     raise RuntimeError("port 18100 is still in use")
 
 
-def start_alan():
-    global alan_proc
-    stop_alan()
-    env = {**os.environ, "ALAN_LLM_RUNTIME": "amd_dual_gpu", "ALAN_AMD_GATEWAY_URL": GATEWAY,
-           "ALAN_AMD_PROJECT": "alan-eval-dataset", "ALAN_AUTH_DISABLED": "true",
-           "ALAN_DATABASE_URL": f"sqlite:///{(WORK / 'alan.db').as_posix()}", "ALAN_DATA_DIR": str(WORK / "alan-media"),
-           "ALAN_DISABLE_SWEEPER": "true", "ALAN_LLM_THINK_CALL_TYPES": "qa_no_reasoning",
-           "ALAN_AMD_SUPPRESS_THINKING": "true", "ALAN_REALITY_DEFENDER_API_KEY": "", "HF_HUB_OFFLINE": "1",
-           "ALAN_BIND_HOST": "127.0.0.1", "ALAN_FIDELITY_MODE": "improved", "PYTHONUTF8": "1"}
-    alan_proc = subprocess.Popen([str(PY), "-m", "uvicorn", "alan.main:app", "--host", "127.0.0.1", "--port", "18100",
+def start_buddy():
+    global buddy_proc
+    stop_buddy()
+    env = {**os.environ, "BUDDY_LLM_RUNTIME": "amd_dual_gpu", "BUDDY_AMD_GATEWAY_URL": GATEWAY,
+           "BUDDY_AMD_PROJECT": "buddy-eval-dataset", "BUDDY_AUTH_DISABLED": "true",
+           "BUDDY_DATABASE_URL": f"sqlite:///{(WORK / 'alan.db').as_posix()}", "BUDDY_DATA_DIR": str(WORK / "buddy-media"),
+           "BUDDY_DISABLE_SWEEPER": "true", "BUDDY_LLM_THINK_CALL_TYPES": "qa_no_reasoning",
+           "BUDDY_AMD_SUPPRESS_THINKING": "true", "BUDDY_REALITY_DEFENDER_API_KEY": "", "HF_HUB_OFFLINE": "1",
+           "BUDDY_BIND_HOST": "127.0.0.1", "BUDDY_FIDELITY_MODE": "improved", "PYTHONUTF8": "1"}
+    buddy_proc = subprocess.Popen([str(PY), "-m", "uvicorn", "buddy.main:app", "--host", "127.0.0.1", "--port", "18100",
                                   "--no-access-log"], cwd=BACKEND, env={**env, "PYTHONPATH": str(BACKEND)},
-                                 stdout=open(WORK / "alan.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT)
+                                 stdout=open(WORK / "buddy.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT)
     for _ in range(120):
-        if alan_ready():
-            log("Alan ready")
+        if buddy_ready():
+            log("Buddy ready")
             return
         time.sleep(2)
-    raise RuntimeError("Alan did not start; see alan.log")
+    raise RuntimeError("Buddy did not start; see buddy.log")
 
 
 def finished(cid):
@@ -166,7 +166,7 @@ def finished(cid):
 
 def run_cases(cases, attempt):
     tag = f"a{attempt}-{datetime.now():%H%M%S}"
-    with httpx.Client(base_url=ALAN, trust_env=False, timeout=60) as c:
+    with httpx.Client(base_url=BUDDY, trust_env=False, timeout=60) as c:
         admin = identity(c, userId=1, admin=True)
         prepared = {}
         for case in cases:
@@ -174,7 +174,7 @@ def run_cases(cases, attempt):
 
     def one(case):
         t = time.time()
-        res = run_one(ALAN, WORK, case, prepared[case["id"]], False)
+        res = run_one(BUDDY, WORK, case, prepared[case["id"]], False)
         log(f"{case['id']} ({case['roleKey']}) {res.get('finalStatus')} {res.get('recommendedAction')} "
             f"in {round(time.time() - t)} s errors={res.get('errors')}")
         write_progress()
@@ -204,7 +204,7 @@ def main():
         scen = [s for s in scen if s["id"] in wanted]
     scen.sort(key=lambda s: (s["group"], s["id"]))
     ensure_gateway()
-    start_alan()
+    start_buddy()
     for group in sorted({s["group"] for s in scen}):
         for attempt in (1, 2, 3):
             todo = [s for s in scen if s["group"] == group and not finished(s["id"])]
@@ -213,8 +213,8 @@ def main():
             log(f"group {group}: {len(todo)} interviews, attempt {attempt}")
             if not gateway_ready():
                 ensure_gateway()
-            if not alan_ready() or attempt > 1:
-                start_alan()
+            if not buddy_ready() or attempt > 1:
+                start_buddy()
             try:
                 run_cases(todo, attempt)
             except Exception as err:  # noqa: BLE001
@@ -227,20 +227,20 @@ def main():
         log("grading all workbook answers with the live judge")
         if not gateway_ready():
             ensure_gateway()
-        env = {**os.environ, "ALAN_DATABASE_URL": f"sqlite:///{(WORK / 'grader.db').as_posix()}",
-               "ALAN_DATA_DIR": str(WORK / "grader-media"), "PYTHONUTF8": "1", "ALAN_FIDELITY_MODE": "improved"}
+        env = {**os.environ, "BUDDY_DATABASE_URL": f"sqlite:///{(WORK / 'grader.db').as_posix()}",
+               "BUDDY_DATA_DIR": str(WORK / "grader-media"), "PYTHONUTF8": "1", "BUDDY_FIDELITY_MODE": "improved"}
         subprocess.run([str(PY), str(HERE / "grade_answers.py"), "--tag", GRADE_TAG, "--mode", "real"],
                        cwd=BACKEND, env=env, stdout=open(WORK / "grader.log", "a", encoding="utf-8"),
                        stderr=subprocess.STDOUT)
         log("grader finished")
     grader = HERE / "results" / f"grade-{GRADE_TAG}-answers.jsonl"
-    for target in (WORK / "Alan_Eval_Results.xlsx", OUT_XLSX):
+    for target in (WORK / "Buddy_Eval_Results.xlsx", OUT_XLSX):
         subprocess.run([sys.executable, str(HERE / "build_excel.py"), "--run", str(WORK), "--db", str(WORK / "alan.db"),
                         *(["--grader", str(grader)] if grader.exists() else []), "--out", str(target)],
                        cwd=ROOT, env={**os.environ, "PYTHONUTF8": "1"})
     log(f"workbook written: {OUT_XLSX}")
     if not args.keep_servers:
-        stop_alan()
+        stop_buddy()
         try:
             httpx.post(GATEWAY + "/api/service/stop", json={}, timeout=60, trust_env=False)
             log("GPU servers stopped")

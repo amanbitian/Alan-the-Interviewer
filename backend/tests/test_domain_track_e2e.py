@@ -32,14 +32,14 @@ SCRIPT = textwrap.dedent(
     r'''
     import json, sys, threading, time
 
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
     from scripts.seed import (DEMO_CHALLENGE_NAME, DEMO_DOMAIN_CHALLENGE_NAME, DEMO_JOB_DESCRIPTION,
                               DEMO_USER_ID, seed)
     seed()
 
-    from alan.services.alan.brain import brain_llm_client as blc
-    from alan.services.alan.brain.domain_interview import ALAN_DOMAIN_INTERVIEW_TYPE, DOMAIN_STAGE_IDS
+    from buddy.services.buddy.brain import brain_llm_client as blc
+    from buddy.services.buddy.brain.domain_interview import BUDDY_DOMAIN_INTERVIEW_TYPE, DOMAIN_STAGE_IDS
 
     HANDS_ON = {"app_capabilities", "input_output", "practical_workflow", "capability_mapping", "feature_to_task",
                 "multi_step_workflow", "verifying_correctness", "expected_vs_actual", "automated_verification"}
@@ -97,8 +97,8 @@ SCRIPT = textwrap.dedent(
 
     from fastapi.testclient import TestClient
     from sqlalchemy import select
-    from alan.main import app
-    from alan.models.alan import AlanInterviewPlan, AlanInterviewSession
+    from buddy.main import app
+    from buddy.models.buddy import BuddyInterviewPlan, BuddyInterviewSession
 
     with TestClient(app) as client:
         token = client.post("/api/local/login", json={"userId": DEMO_USER_ID}).json()["data"]["token"]
@@ -111,19 +111,19 @@ SCRIPT = textwrap.dedent(
 
         # The domain prompt trio is seeded globally and the challenge carries
         # domain_interview config → both gates pass.
-        from alan.container import Container
-        from alan.services.alan.domain_track_resolver import DomainTrackResolver
+        from buddy.container import Container
+        from buddy.services.buddy.domain_track_resolver import DomainTrackResolver
         ctx = Container.get(DomainTrackResolver).resolve(domain_tc)
         assert ctx and ctx["domain"] == "Backend data platforms", ctx
         assert ctx["applications"] == ["PostgreSQL", "Apache Kafka"] and ctx["application"] == "PostgreSQL", ctx
         assert Container.get(DomainTrackResolver).resolve(general_tc) is None
 
-        r = client.post("/api/alan/sessions", json={"trackChallengeId": domain_tc, "consentSigned": True}, headers=headers)
+        r = client.post("/api/buddy/sessions", json={"trackChallengeId": domain_tc, "consentSigned": True}, headers=headers)
         assert r.status_code == 200, r.text
         sid = r.json()["data"]["sessionId"]
 
         try:
-            base = f"/api/alan/sessions/{sid}"
+            base = f"/api/buddy/sessions/{sid}"
             consent = client.post(f"{base}/consent", json={"recordingConsent": True}, headers=headers)
             assert consent.status_code == 200, consent.text
             device = client.post(f"{base}/device-check", json={
@@ -141,14 +141,14 @@ SCRIPT = textwrap.dedent(
         plan = None
         while time.time() < deadline:
             with db_session() as s:
-                plan = s.scalars(select(AlanInterviewPlan).where(AlanInterviewPlan.session_id == sid)).first()
+                plan = s.scalars(select(BuddyInterviewPlan).where(BuddyInterviewPlan.session_id == sid)).first()
                 plan_json = plan.plan_json if plan is not None else None
-                sess = s.get(AlanInterviewSession, sid)
+                sess = s.get(BuddyInterviewSession, sid)
                 interview_type, gen_status = sess.interview_type, sess.plan_generation_status
             if plan_json:
                 break
             time.sleep(0.2)
-        assert interview_type == ALAN_DOMAIN_INTERVIEW_TYPE, interview_type
+        assert interview_type == BUDDY_DOMAIN_INTERVIEW_TYPE, interview_type
         assert plan_json, f"no plan stored (plan_generation_status={gen_status}); calls={[c.callType for c in calls]}"
 
     m1 = [c for c in calls if c.callType == "m1_domain"]
@@ -176,11 +176,11 @@ SCRIPT = textwrap.dedent(
 
 def test_domain_session_plans_questions_from_resume_and_jd(tmp_path):
     env = dict(os.environ)
-    env["ALAN_DATABASE_URL"] = f"sqlite:///{tmp_path / 'domain.db'}"
-    env["ALAN_DATA_DIR"] = str(tmp_path)
-    env["ALAN_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
-    env["ALAN_AUTH_DISABLED"] = "true"
-    env["ALAN_DISABLE_SWEEPER"] = "true"
+    env["BUDDY_DATABASE_URL"] = f"sqlite:///{tmp_path / 'domain.db'}"
+    env["BUDDY_DATA_DIR"] = str(tmp_path)
+    env["BUDDY_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
+    env["BUDDY_AUTH_DISABLED"] = "true"
+    env["BUDDY_DISABLE_SWEEPER"] = "true"
     proc = subprocess.run(
         [sys.executable, "-c", SCRIPT],
         cwd=str(BACKEND),

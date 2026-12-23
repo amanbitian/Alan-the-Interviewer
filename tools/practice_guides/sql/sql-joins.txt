@@ -1,0 +1,63 @@
+### Employees With Their Department
+IDEA `LEFT JOIN` keeps every row of the left table. If there is no match on the right, the right columns become NULL.
+- Inner join :: A plain `JOIN` drops employees who have no department. :: SELECT e.name, d.name AS department FROM employees e JOIN departments d ON d.id = e.dept_id
+- Left join :: Now everybody stays. Missing departments show NULL. :: =
+DIAG graph | Ana>Sales Ben>Sales Cy>NULL | pos=Ana:0:0,Ben:0:1,Cy:0:2,Sales:1.8:0.5,NULL:1.8:2; hi=Cy,NULL | LEFT JOIN keeps Cy, who has no department
+WATCH The table you want to keep goes first (on the left).
+
+### Customers Who Never Ordered
+IDEA Match customers with their orders and keep those where nothing matched. This is called an anti join.
+- Customers with orders :: With `LEFT JOIN`, a customer without orders gets one row where the order is NULL. :: SELECT c.name, o.id AS order_id FROM customers c LEFT JOIN orders o ON o.customer_id = c.id ORDER BY o.id
+- No order found :: Keep only the rows where the order is missing. :: =
+WATCH Test a column that is never NULL in a real order, such as its primary key `o.id`.
+
+### Employees Earning More Than Their Manager
+IDEA A manager is also an employee, so both people are in the same table. Use the table twice with two nicknames: `e` for the employee, `m` for the manager.
+- Pairs :: Each employee is placed beside their manager. :: SELECT e.name, e.salary, m.name AS manager, m.salary AS manager_salary FROM employees e JOIN employees m ON m.id = e.manager_id
+- Earns more :: Now both salaries are in one row, so you can compare them. :: =
+DIAG graph | employee_e>manager_m:manager_id | pos=employee_e:0:0,manager_m:3.2:0; hi=employee_e | Both boxes are rows of the same employees table
+WATCH `m.id = e.manager_id` is the right direction. Swapping it finds people who manage someone.
+
+### Departments With No Employees
+IDEA The same anti join: start from departments, `LEFT JOIN` the employees, keep the rows without a match.
+- Departments with people :: An empty department has NULL as its employee. :: SELECT d.name, e.id AS employee_id FROM departments d LEFT JOIN employees e ON e.dept_id = d.id ORDER BY e.id
+- Nobody found :: Keep the rows without an employee. :: =
+WATCH `WHERE id NOT IN (SELECT dept_id FROM employees)` returns nothing here. One employee has a NULL department, and `NOT IN` with a NULL is never true.
+
+### Products Without a Completed Sale
+IDEA Ask one yes/no question per product: does a completed order with this product exist? Keep the products where the answer is no.
+- Products sold in completed orders :: This is the list to stay away from. :: SELECT DISTINCT p.id, p.name FROM products p JOIN order_items oi ON oi.product_id = p.id JOIN orders o ON o.id = oi.order_id WHERE o.status = 'completed'
+- The others :: `NOT EXISTS` is true when the inner query finds no row for this product. :: =
+WATCH A `LEFT JOIN` with `WHERE o.status = 'completed'` removes exactly the products you want, because their status is NULL.
+
+### Colleagues Hired in the Same Year
+IDEA Join the employees to themselves to make pairs. Rules for a pair: same department, same year, and the first id smaller than the second.
+- Same department :: With only this rule people pair with themselves and every pair comes twice. :: SELECT a.name AS first_employee, b.name AS second_employee FROM employees a JOIN employees b ON b.dept_id = a.dept_id
+- Each pair once :: `b.id > a.id` removes self-pairs and mirrored pairs. :: SELECT a.name AS first_employee, b.name AS second_employee FROM employees a JOIN employees b ON b.dept_id = a.dept_id AND b.id > a.id
+- Same year :: Compare only the year of the two dates. :: =
+DIAG grid | - yes yes / - - yes / - - - | rows=a=1,a=2,a=3; cols=b=1,b=2,b=3; hi=0:1,0:2,1:2 | With a.id < b.id, 3 people give 3 pairs instead of 9
+WATCH `a.id <> b.id` removes the self-pairs but still lists every pair twice.
+
+### Complete Department Roster
+IDEA You must keep the unmatched rows of both tables. `FULL OUTER JOIN` does that.
+- Left join :: Keeps empty departments but loses employees without a department. :: SELECT d.name AS department, e.name AS employee FROM departments d LEFT JOIN employees e ON e.dept_id = d.id
+- Full outer join :: Keeps both kinds of unmatched rows. :: =
+DIAG grid | yes no no / yes yes no / yes yes yes | rows=JOIN,LEFT JOIN,FULL JOIN; cols=matches,left only,right only; hi=2:0,2:1,2:2 | What each join keeps
+WATCH MySQL has no FULL OUTER JOIN. There you combine a LEFT JOIN and a RIGHT JOIN with UNION.
+
+### Mutual Follows
+IDEA A follow is a row "A → B". The pair is mutual when the row "B → A" exists too. So join the table to itself with the columns swapped.
+- Follows with an answer :: `g` is the follow in the opposite direction. Every mutual pair appears twice. :: SELECT f.follower_id, f.followee_id FROM follows f JOIN follows g ON g.follower_id = f.followee_id AND g.followee_id = f.follower_id
+- Each pair once :: Keep the version where the lower id is first. :: SELECT f.follower_id, f.followee_id FROM follows f JOIN follows g ON g.follower_id = f.followee_id AND g.followee_id = f.follower_id WHERE f.follower_id < f.followee_id
+- With names :: Join `users` twice, once for each side. :: =
+DIAG graph | 1>2 2>1 2>3 | hi=1,2 | 1 and 2 follow each other. 3 does not follow back
+WATCH You need two copies of `users`, because one row must show two different names.
+
+### Customers Who Bought From Every Category
+IDEA "Every category" turns into counting: the number of different categories a customer bought must equal the number of categories that exist.
+- What they bought :: Every completed purchase with its category. :: SELECT c.name, p.category FROM customers c JOIN orders o ON o.customer_id = c.id AND o.status = 'completed' JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id ORDER BY c.id
+- Categories per customer :: Count each category once. :: SELECT c.name, COUNT(DISTINCT p.category) AS categories FROM customers c JOIN orders o ON o.customer_id = c.id AND o.status = 'completed' JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id GROUP BY c.id, c.name ORDER BY categories DESC
+- All categories :: The number to reach. :: SELECT COUNT(DISTINCT category) AS all_categories FROM products
+- Equal :: Keep the customers whose count equals the full count. :: =
+WATCH Without `DISTINCT`, three books count as three categories.
+WATCH Do not write the number of categories by hand. It changes when a category is added.

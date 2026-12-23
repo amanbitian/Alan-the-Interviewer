@@ -1,0 +1,60 @@
+SHORT Aggregation turns many rows into a summary: how many, how much, the average, the smallest, the largest.
+LIKE You empty your pockets and sort the coins into piles: 1s, 2s, 5s. Then you count each pile. GROUP BY makes the piles, COUNT counts them.
+== The five functions
+ROWS Function | Gives you | NULL values
+| COUNT(*) | Number of rows | Counted
+| COUNT(col) | Number of rows that have a value in col | Skipped
+| SUM(col) | Total | Skipped
+| AVG(col) | Average | Skipped
+| MIN(col), MAX(col) | Smallest, largest | Skipped
+Without GROUP BY the whole table is one pile, so you get one row.
+SQL company
+SELECT COUNT(*) AS people, COUNT(dept_id) AS with_department, MAX(salary) AS top_salary
+FROM employees
+END
+== GROUP BY makes piles
+Rows with the same value go into the same pile. Each pile becomes one row in the result.
+DIAG ntree | orders(completed*(id_1,id_2,id_3),returned*(id_4),cancelled*(id_9)) | | Three piles, so three rows in the result
+SQL shop
+SELECT status, COUNT(*) AS orders
+FROM orders
+GROUP BY status
+END
+TIP Before you write, finish this sentence: "One row in my result is one ...". That word is your GROUP BY.
+WARN In SELECT you may use only columns from GROUP BY, or columns inside a function. In a pile of 50 orders, which `id` should be shown?
+== WHERE or HAVING?
+Both filter, but at different times. `WHERE` throws out rows before the piles are made. `HAVING` throws out whole piles after they are counted.
+DIAG flow | all rows > WHERE: drop rows > GROUP BY: make piles > HAVING: drop piles > SELECT | | HAVING can use COUNT, because the piles exist by then
+ROWS Question | Use
+| Only completed orders | WHERE status = 'completed'
+| Only customers with 5 or more orders | HAVING COUNT(*) >= 5
+SQL shop
+SELECT customer_id, COUNT(*) AS orders
+FROM orders
+WHERE status = 'completed'
+GROUP BY customer_id
+HAVING COUNT(*) >= 5
+END
+== Count different values
+A customer with three orders in a month is still one customer. `COUNT(DISTINCT ...)` counts each value once.
+SQL shop
+SELECT COUNT(*) AS orders, COUNT(DISTINCT customer_id) AS customers
+FROM orders
+END
+== Two levels
+"The average order value" needs two steps. First add up the items of each order. Then take the average of those totals. The first query goes in brackets after FROM.
+DIAG ntree | average_30*(order_A:_40(10,30),order_B:_20(20)) | | Averaging the three items would give 20, which answers a different question
+SQL shop
+SELECT ROUND(AVG(total), 2) AS average_order
+FROM (
+  SELECT order_id, SUM(quantity * unit_price) AS total
+  FROM order_items
+  GROUP BY order_id
+) AS order_totals
+END
+== Typical mistakes
+ROWS Mistake | What happens | Better
+| 5 / 2 with whole numbers | The result is 2 | 5.0 / 2 or 100.0 * a / b
+| SUM over no rows | The result is NULL | COALESCE(SUM(x), 0)
+| COUNT(*) after a LEFT JOIN | An empty group counts as 1 | COUNT(right_table.id)
+| Average of averages | Small groups count too much | Average all rows at once

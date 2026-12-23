@@ -4,13 +4,13 @@ The scoring-pipeline parity test compares the port with the original
 TypeScript using a canned FraudStackPipeline on both sides. This test covers
 the other half: every ported layer wired together for real — prompt-row gates
 (`PromptStore`), `FraudStackPipeline` (thread pool), `Tier4Runner` with the
-identity / curtain / video / audio pipelines, `alan_session_media` +
+identity / curtain / video / audio pipelines, `buddy_session_media` +
 `Tier4MediaSource` reading the snapshots and the profile picture off local
 disk, `LocationV2Extractor` + the classifier fed by `developer_detail.country`,
 `M5ScorecardWriter`, the R13 / R14 rules and the report projection.
 
 Only `BrainLlmClient.call` is replaced (a dispatcher by call type). Runs in a
-subprocess on a throwaway SQLite DB + data dir, with `ALAN_LLM_VISION_MODEL`
+subprocess on a throwaway SQLite DB + data dir, with `BUDDY_LLM_VISION_MODEL`
 set so the seeder switches the three image checks on.
 
 Three runs over the same completed interview:
@@ -36,23 +36,23 @@ SCRIPT = textwrap.dedent(
     from datetime import datetime, timedelta
     from decimal import Decimal
 
-    from alan.db import db_session, init_db
+    from buddy.db import db_session, init_db
     init_db()
     from scripts.seed import DEMO_CHALLENGE_NAME, DEMO_USER_ID, seed
     seed()
 
     from sqlalchemy import select
-    from alan.config import get_properties
-    from alan.container import Container
-    from alan.models.alan import (AlanBrainPrompt, AlanFinalReport, AlanInterviewPlan, AlanInterviewSession,
-                                  AlanInterviewTurn, AlanLivenessResult, AlanMediaArtifact, AlanProfileSnapshot,
-                                  AlanTrackScore, AlanTurnEvaluation)
-    from alan.models.platform import DeveloperDetail, Dv2Challenge, Dv2TrackChallenge
-    from alan.services.alan.brain import brain_llm_client as blc
+    from buddy.config import get_properties
+    from buddy.container import Container
+    from buddy.models.buddy import (BuddyBrainPrompt, BuddyFinalReport, BuddyInterviewPlan, BuddyInterviewSession,
+                                  BuddyInterviewTurn, BuddyLivenessResult, BuddyMediaArtifact, BuddyProfileSnapshot,
+                                  BuddyTrackScore, BuddyTurnEvaluation)
+    from buddy.models.platform import DeveloperDetail, Dv2Challenge, Dv2TrackChallenge
+    from buddy.services.buddy.brain import brain_llm_client as blc
 
     # The seeder switched the image checks on and pinned them to the vision model.
     with db_session() as s:
-        rows = {r.prompt_key: r for r in s.scalars(select(AlanBrainPrompt).where(AlanBrainPrompt.prompt_key.like("m5_%")))}
+        rows = {r.prompt_key: r for r in s.scalars(select(BuddyBrainPrompt).where(BuddyBrainPrompt.prompt_key.like("m5_%")))}
         for key in ("m5_tier4_face", "m5_tier4_curtain", "m5_tier4_video"):
             assert rows[key].is_active == 1 and rows[key].model_id is not None, key
         assert rows["m5_scorer_summary"].version == "local-2.0"
@@ -65,14 +65,14 @@ SCRIPT = textwrap.dedent(
     sid = str(uuid.uuid4())
     stages = [("opening", 0), ("education", 1), ("employment0", 4), ("employment1", 2), ("projectFocus", 2), ("closing", 0)]
     with db_session() as s:
-        snap = AlanProfileSnapshot(user_id=DEMO_USER_ID, source_types=[], raw_profile={}, checksum=sid)
+        snap = BuddyProfileSnapshot(user_id=DEMO_USER_ID, source_types=[], raw_profile={}, checksum=sid)
         s.add(snap); s.flush()
-        s.add(AlanInterviewSession(
+        s.add(BuddyInterviewSession(
             id=sid, user_id=DEMO_USER_ID, profile_snapshot_id=snap.id, submit_id=tc.submit_id if hasattr(tc, "submit_id") else 1,
             track_challenge_id=track_challenge_id, status="processing", biometric_consent=1,
             role_applied="Senior Backend Engineer", browser_metadata={"browserTimezone": "Asia/Kolkata"},
             started_at=datetime(2026, 11, 20, 10, 0, 0), duration_seconds=1500))
-        s.add(AlanInterviewPlan(session_id=sid, prompt_version="p", generated_at=datetime(2026, 11, 20),
+        s.add(BuddyInterviewPlan(session_id=sid, prompt_version="p", generated_at=datetime(2026, 11, 20),
                                 plan_json={"rationale": "Probe the settlements work.", "stages": [
                                     {"stageId": st, "depthBudget": d, "targetClaim": f"{st} claim",
                                      "primaryQuestion": f"Tell me about {st}?"} for st, d in stages]}))
@@ -81,29 +81,29 @@ SCRIPT = textwrap.dedent(
         for i in range(9):
             st = stages[min(i, len(stages) - 2)][0] if i else "opening"
             seq += 1
-            s.add(AlanInterviewTurn(id=f"{sid}-q{i}", session_id=sid, sequence_num=seq, role="interviewer",
+            s.add(BuddyInterviewTurn(id=f"{sid}-q{i}", session_id=sid, sequence_num=seq, role="interviewer",
                                     content_text="Where are you based right now?" if i == 0 else f"Question {i} about {st}?"))
             seq += 1
-            s.add(AlanInterviewTurn(id=f"{sid}-a{i}", session_id=sid, sequence_num=seq, role="candidate",
+            s.add(BuddyInterviewTurn(id=f"{sid}-a{i}", session_id=sid, sequence_num=seq, role="candidate",
                                     content_text="I am based in Bengaluru, India." if i == 0 else f"Detailed answer {i} about {st}.",
                                     # Human-looking, varied delays: identical ones trip the liveness
                                     # scorer's uniform-cadence penalty (correctly) and soft-lock the verdict.
                                     response_start_latency_ms=[600, 1900, 1100, 2600, 800, 1500, 2200, 950, 1700][i],
                                     answer_classification="specific"))
             if i:
-                s.add(AlanTurnEvaluation(id=f"{sid}-e{i}", turn_id=f"{sid}-a{i}", session_id=sid, classification="specific",
+                s.add(BuddyTurnEvaluation(id=f"{sid}-e{i}", turn_id=f"{sid}-a{i}", session_id=sid, classification="specific",
                                          stage_id=st, branch_fired=None, confidence=Decimal("0.80"),
                                          created_at=base + timedelta(minutes=i)))
         seq += 1
-        s.add(AlanInterviewTurn(id=f"{sid}-bye", session_id=sid, sequence_num=seq, role="interviewer",
+        s.add(BuddyInterviewTurn(id=f"{sid}-bye", session_id=sid, sequence_num=seq, role="interviewer",
                                 content_text="Thanks, that completes the interview."))
         for j in range(4):
-            s.add(AlanLivenessResult(id=f"{sid}-l{j}", session_id=sid, challenge_type="periodic", outcome="detected",
+            s.add(BuddyLivenessResult(id=f"{sid}-l{j}", session_id=sid, challenge_type="periodic", outcome="detected",
                                      raw_signal={"clientResult": {"detected": True, "confidence": 0.9}},
                                      confidence=Decimal("0.900"), multiple_faces_seen=0, virtual_background_active=0))
 
     # Media, through the same services the API routes use.
-    from alan.services.alan.face_snapshot_service import FaceSnapshotService
+    from buddy.services.buddy.face_snapshot_service import FaceSnapshotService
     PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
                         "0000000d49444154789c6360000002000001e221bc330000000049454e44ae426082")
     snaps = Container.get(FaceSnapshotService)
@@ -121,8 +121,8 @@ SCRIPT = textwrap.dedent(
         dev.avatar = "demo.png"
         assert dev.country == "India"
 
-    from alan.services.alan.alan_session_media import get_alan_session_media
-    media = get_alan_session_media(sid)
+    from buddy.services.buddy.buddy_session_media import get_buddy_session_media
+    media = get_buddy_session_media(sid)
     assert media["profilePicUrl"], media
     assert len(media["alanInterview"]["faceSnapshots"]) == 7
     assert [f["timestampSec"] for f in media["alanInterview"]["screenSnapshots"]] == [0, 10, 20]
@@ -136,7 +136,7 @@ SCRIPT = textwrap.dedent(
         if ct == "m5_scorer_lightweight":
             return json.dumps({"verdict": "CLEAN", "location_mismatch": False, "candidate_stated_location": "IN",
                                "explicit_abandonment": False, "interview_completion": "completed",
-                               "reasoning": "Alan closed the interview; signals agree."})
+                               "reasoning": "Buddy closed the interview; signals agree."})
         if ct == "m5_scorer":
             payload = json.loads(args.user[args.user.index("{"): args.user.rindex("}") + 1])
             return json.dumps({
@@ -157,7 +157,7 @@ SCRIPT = textwrap.dedent(
                                "dimensions": {k: 4 for k in ["singleQuestion", "followUpCoherence", "transitionQuality", "toneSafety", "questionLength"]},
                                "compoundQuestionExamples": [], "jarringTransitionExamples": [], "worstMoment": None, "bestMoment": None})
         if ct == "m5_location_extractor":
-            assert "[Q1] ALAN: Where are you based right now?" in args.user and "Bengaluru" in args.user, args.user
+            assert "[Q1] BUDDY: Where are you based right now?" in args.user and "Bengaluru" in args.user, args.user
             return json.dumps({"country_iso": knobs["said"], "city": "Bengaluru", "verbatim": "I am based in Bengaluru, India."})
         if ct == "m5_tier4_face":
             return "REASONING: same jawline and eye spacing\nVERDICT: SAME_PERSON"
@@ -189,15 +189,15 @@ SCRIPT = textwrap.dedent(
 
     blc.BrainLlmClient.call = fake_call
 
-    from alan.services.alan.brain_scoring_pipeline import BrainScoringPipeline
+    from buddy.services.buddy.brain_scoring_pipeline import BrainScoringPipeline
 
     def run():
         calls.clear()
         BrainScoringPipeline().run(sid)
         with db_session() as s:
-            report = s.scalars(select(AlanFinalReport).where(AlanFinalReport.session_id == sid)).one().report
-            sess = s.get(AlanInterviewSession, sid)
-            rows = {r.dimension: r for r in s.scalars(select(AlanTrackScore).where(AlanTrackScore.session_id == sid))}
+            report = s.scalars(select(BuddyFinalReport).where(BuddyFinalReport.session_id == sid)).one().report
+            sess = s.get(BuddyInterviewSession, sid)
+            rows = {r.dimension: r for r in s.scalars(select(BuddyTrackScore).where(BuddyTrackScore.session_id == sid))}
             out = (report, sess.recommended_action, sess.recommendation_reason,
                    {d: (r.summary, r.reason_bullets) for d, r in rows.items()})
         return out
@@ -262,14 +262,14 @@ SCRIPT = textwrap.dedent(
 
 def test_fraud_stack_runs_end_to_end_with_the_real_layers(tmp_path):
     env = dict(os.environ)
-    env["ALAN_DATABASE_URL"] = f"sqlite:///{tmp_path / 'fraud.db'}"
-    env["ALAN_DATA_DIR"] = str(tmp_path)
-    env["ALAN_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
-    env["ALAN_LLM_VISION_MODEL"] = "fake-vision"
-    env["ALAN_AUTH_DISABLED"] = "true"
-    env["ALAN_DISABLE_SWEEPER"] = "true"
-    env.pop("ALAN_REALITY_DEFENDER_API_KEY", None)
-    env.pop("ALAN_FACE_MODELS_DIR", None)
+    env["BUDDY_DATABASE_URL"] = f"sqlite:///{tmp_path / 'fraud.db'}"
+    env["BUDDY_DATA_DIR"] = str(tmp_path)
+    env["BUDDY_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
+    env["BUDDY_LLM_VISION_MODEL"] = "fake-vision"
+    env["BUDDY_AUTH_DISABLED"] = "true"
+    env["BUDDY_DISABLE_SWEEPER"] = "true"
+    env.pop("BUDDY_REALITY_DEFENDER_API_KEY", None)
+    env.pop("BUDDY_FACE_MODELS_DIR", None)
     proc = subprocess.run(
         [sys.executable, "-c", SCRIPT],
         cwd=str(BACKEND),

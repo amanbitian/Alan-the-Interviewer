@@ -10,18 +10,18 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
-from alan import db
-from alan.api.auth import generate_token
-from alan.container import Container
-from alan.main import app
-from alan.models.alan import AlanInterviewSession
-from alan.queues import ALAN_CLAIM_EXTRACTION_JOB_QUEUE, ALAN_POST_SESSION_JOB_QUEUE, run_pending
-from alan.services.alan.abandon_stale_sessions_service import AbandonStaleSessionsService
-from alan.services.alan.brain.brain_llm_client import BrainLlmClient
-from alan.services.alan.media_service import MediaService
-from alan.services.alan.post_session_pipeline_service import PostSessionPipelineService
-from alan.services.alan.reviewer_service import ReviewerService
-from alan.timeutil import utc_now
+from buddy import db
+from buddy.api.auth import generate_token
+from buddy.container import Container
+from buddy.main import app
+from buddy.models.buddy import BuddyInterviewSession
+from buddy.queues import BUDDY_CLAIM_EXTRACTION_JOB_QUEUE, BUDDY_POST_SESSION_JOB_QUEUE, run_pending
+from buddy.services.buddy.abandon_stale_sessions_service import AbandonStaleSessionsService
+from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
+from buddy.services.buddy.media_service import MediaService
+from buddy.services.buddy.post_session_pipeline_service import PostSessionPipelineService
+from buddy.services.buddy.reviewer_service import ReviewerService
+from buddy.timeutil import utc_now
 
 
 @pytest.mark.parametrize("topic", ["PostgreSQL indexing", "Public speaking"])
@@ -87,17 +87,17 @@ def test_mock_voice_interview_resumes_and_coaches_from_saved_answers(tmp_path, m
         "launchId": str(uuid4()), "consentSigned": True, "topic": topic,
         "focus": "Explain trade-offs", "difficulty": "beginner", "durationMinutes": 5,
     }
-    path = "/api/alan/mock-interviews"
+    path = "/api/buddy/mock-interviews"
     assert client.post(path, json={**launch, "topic": "  "}, headers=candidate).status_code == 400
     assert client.post(path, json={**launch, "consentSigned": False}, headers=candidate).status_code == 400
     sid = ok(client.post(path, json=launch, headers=candidate))["sessionId"]
     assert ok(client.post(path, json=launch, headers=candidate))["sessionId"] == sid
     assert client.get(f"{path}/{sid}", headers=headers(502)).status_code == 403
-    assert run_pending([ALAN_CLAIM_EXTRACTION_JOB_QUEUE]) == 1
+    assert run_pending([BUDDY_CLAIM_EXTRACTION_JOB_QUEUE]) == 1
     status = ok(client.get(f"{path}/{sid}", headers=candidate))
     assert status["planReady"] and status["interviewType"] == "mock_interview"
 
-    session = f"/api/alan/sessions/{sid}"
+    session = f"/api/buddy/sessions/{sid}"
     ok(client.post(f"{session}/consent", json={
         "recordingConsent": True, "biometricConsent": False, "consentTextVersion": "mock-1",
     }, headers=candidate))
@@ -134,7 +134,7 @@ def test_mock_voice_interview_resumes_and_coaches_from_saved_answers(tmp_path, m
     assert 0 < resumed_start["remainingMs"] <= first_status["remainingMs"]
     # A resumed session shows the conversation so far, without the current question twice.
     assert resumed_start["earlierTurns"] == [
-        {"role": "alan", "text": opening["contentText"]}, {"role": "you", "text": spoken},
+        {"role": "buddy", "text": opening["contentText"]}, {"role": "you", "text": spoken},
     ]
     duplicate = ok(client.post(f"{session}/utterance", json=utterance, headers=candidate))["nextTurn"]
     assert duplicate["turnId"] == resumed["turnId"]
@@ -156,7 +156,7 @@ def test_mock_voice_interview_resumes_and_coaches_from_saved_answers(tmp_path, m
         assert evaluator_calls == before_repeat
 
     with db.db_session() as transaction:
-        transaction.get(AlanInterviewSession, sid).started_at = utc_now() - timedelta(minutes=7)
+        transaction.get(BuddyInterviewSession, sid).started_at = utc_now() - timedelta(minutes=7)
     if topic == "Public speaking":
         Container.get(AbandonStaleSessionsService).complete_expired_mock_interviews()
     else:
@@ -165,14 +165,14 @@ def test_mock_voice_interview_resumes_and_coaches_from_saved_answers(tmp_path, m
 
     ok(client.post(f"{session}/complete", headers=candidate))
     if topic == "Public speaking":
-        assert run_pending([ALAN_POST_SESSION_JOB_QUEUE], include_delayed=True) == 2
+        assert run_pending([BUDDY_POST_SESSION_JOB_QUEUE], include_delayed=True) == 2
         failed = ok(client.get(f"{path}/{sid}", headers=candidate))
         assert failed["status"] == "failed" and not failed["retryPending"]
         retry = f"{path}/{sid}/retry-feedback"
         assert client.post(retry, headers=headers(502)).status_code == 403
         ok(client.post(retry, headers=candidate))
         ok(client.post(retry, headers=candidate))
-    assert run_pending([ALAN_POST_SESSION_JOB_QUEUE]) == 1
+    assert run_pending([BUDDY_POST_SESSION_JOB_QUEUE]) == 1
     done = ok(client.get(f"{path}/{sid}", headers=candidate))
     assert done["status"] == "completed" and done["recommendedAction"] is None
     feedback = done["feedback"]
@@ -209,7 +209,7 @@ def test_mock_question_preparation_can_be_retried_in_the_same_session(tmp_path, 
         assert response.is_success, response.text
         return response.json()["data"]
 
-    path = "/api/alan/mock-interviews"
+    path = "/api/buddy/mock-interviews"
     sid = ok(client.post(path, json={
         "launchId": str(uuid4()), "consentSigned": True, "topic": "PostgreSQL indexing",
         "focus": "", "difficulty": "beginner", "durationMinutes": 5,
@@ -218,7 +218,7 @@ def test_mock_question_preparation_can_be_retried_in_the_same_session(tmp_path, 
 
     # Not failed yet: nothing to retry.
     ok(client.post(retry, headers=candidate))
-    assert run_pending([ALAN_CLAIM_EXTRACTION_JOB_QUEUE], include_delayed=True) == 3
+    assert run_pending([BUDDY_CLAIM_EXTRACTION_JOB_QUEUE], include_delayed=True) == 3
     failed = ok(client.get(f"{path}/{sid}", headers=candidate))
     assert failed["planFailed"] and not failed["planReady"] and not failed["retryPending"]
 
@@ -229,8 +229,8 @@ def test_mock_question_preparation_can_be_retried_in_the_same_session(tmp_path, 
     retrying = ok(client.get(f"{path}/{sid}", headers=candidate))
     assert not retrying["planFailed"] and not retrying["planReady"]
 
-    assert run_pending([ALAN_CLAIM_EXTRACTION_JOB_QUEUE]) == 1
+    assert run_pending([BUDDY_CLAIM_EXTRACTION_JOB_QUEUE]) == 1
     ready = ok(client.get(f"{path}/{sid}", headers=candidate))
     assert ready["planReady"] and not ready["planFailed"]
     ok(client.post(retry, headers=candidate))  # already prepared: a no-op
-    assert run_pending([ALAN_CLAIM_EXTRACTION_JOB_QUEUE]) == 0
+    assert run_pending([BUDDY_CLAIM_EXTRACTION_JOB_QUEUE]) == 0

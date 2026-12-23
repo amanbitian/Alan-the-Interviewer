@@ -1,4 +1,4 @@
-"""Tests for alan.services.alan.brain_scoring_pipeline.
+"""Tests for buddy.services.buddy.brain_scoring_pipeline.
 
 Ports the `buildIdentitySignals` block of
 test/server/unit/services/alan/M5ClaimAggregate.test.ts (Track A: the identity
@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from alan.services.alan.brain_scoring_pipeline import (
+from buddy.services.buddy.brain_scoring_pipeline import (
     build_identity_signals,
     country_code_from_location,
     claim_derived_narrative,

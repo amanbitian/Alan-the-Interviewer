@@ -34,7 +34,7 @@ export interface TurnDetectionConfig {
 }
 
 export const DEFAULT_TURN_DETECTION: TurnDetectionConfig = {
-  // ALAN_CARTESIA_TURN_PROFILES.balanced
+  // BUDDY_CARTESIA_TURN_PROFILES.balanced
   startThreshold: 0.8,
   eagerEndThreshold: 0.4,
   endThreshold: 0.2,
@@ -402,7 +402,7 @@ export class AnswerCapture {
     // Wait for the recognizer only while it can still be expected to answer.
     // Local-only speech has no transcript to settle on; a real answer (well over
     // a second of voice) still ends on a short pause, and answer continuation
-    // catches a candidate who resumes while Alan is thinking.
+    // catches a candidate who resumes while Buddy is thinking.
     const recognizerActive = this.recognizerActive;
     if (!recognizerActive) this.maybeTranscribeEarly(quiet);
     const state = {
@@ -419,7 +419,7 @@ export class AnswerCapture {
       : { ...originalQuietNeeded(state), kind: 'unsure' as EndKind };
     // Test hook (evaluation/latency/live_endpointing.py): defined only by a test
     // page; reports the decision once per silence that passes one second.
-    const debug = (window as any).__alanCaptureDebug;
+    const debug = (window as any).__buddyCaptureDebug;
     if (typeof debug === 'function' && quiet >= 1000 && this.debugGapAt !== this.lastVoiceAt) {
       this.debugGapAt = this.lastVoiceAt;
       debug({ kind: decision.kind, quietMs: decision.quietMs, voicedMs: Math.round(this.voicedMs),

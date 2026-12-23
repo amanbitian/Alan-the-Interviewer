@@ -1,0 +1,64 @@
+SHORT A window function looks at a group of rows and writes its answer beside each row. No rows are lost.
+LIKE A race. Every runner gets a place next to their name, but all runners stay on the list. GROUP BY would only tell you who won.
+== GROUP BY or window?
+DIAG grid | Sales 100 | cols=dept,total; hi=0:1 | GROUP BY: two people became one row
+DIAG grid | Ana Sales 60 100 / Ben Sales 40 100 | cols=name,dept,salary,total; hi=0:3,1:3 | Window: both people stay, and each sees the total
+SQL company
+SELECT name, dept_id, salary,
+       SUM(salary) OVER (PARTITION BY dept_id) AS dept_total
+FROM employees
+WHERE dept_id IS NOT NULL
+END
+== How to read OVER
+ROWS Part | Meaning | In plain words
+| OVER (...) | This is a window function | Look at other rows too
+| PARTITION BY dept_id | Make groups | Start again for each department
+| ORDER BY salary DESC | Order inside the group | Highest first
+| OVER () | No groups | Look at all rows
+== Three ways to number rows
+They differ only when values are equal.
+DIAG grid | 90 1 1 1 / 90 2 1 1 / 80 3 3 2 / 70 4 4 3 | cols=salary,ROW_NUMBER,RANK,DENSE_RANK; hi=1:1,1:2,1:3; alt=2:1,2:2,2:3 | Two people earn 90. Look at the amber row: 3, 3 or 2
+ROWS Function | With equal values | Use it for
+| ROW_NUMBER | Still counts 1, 2, 3 | Exactly one row per group
+| RANK | Same place, then a gap | Like in sports: 1, 1, 3
+| DENSE_RANK | Same place, no gap | "The three highest salaries"
+SQL company
+SELECT name, salary,
+       ROW_NUMBER() OVER (ORDER BY salary DESC) AS row_no,
+       RANK() OVER (ORDER BY salary DESC) AS rank_no,
+       DENSE_RANK() OVER (ORDER BY salary DESC) AS dense_no
+FROM employees
+END
+== The top of each group
+This is the most common window question. It always has two steps.
+DIAG flow | step 1: number the rows in each group > step 2: keep the numbers you want | | You need two steps, because WHERE runs before the numbers exist
+SQL company
+WITH ranked AS (
+  SELECT name, dept_id, salary,
+         DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS place
+  FROM employees
+  WHERE dept_id IS NOT NULL
+)
+SELECT dept_id, name, salary
+FROM ranked
+WHERE place = 1
+END
+WARN `WHERE RANK() OVER (...) = 1` is an error. Put the ranking in a CTE or subquery first.
+== Rank a total
+Groups are made before windows are calculated. So you can add up first and rank the totals in the same query.
+SQL shop
+SELECT product_id, SUM(quantity) AS units,
+       RANK() OVER (ORDER BY SUM(quantity) DESC) AS place
+FROM order_items
+GROUP BY product_id
+END
+== Four equal parts
+`NTILE(4)` sorts the rows and deals them into 4 groups. The first group is the top quarter.
+DIAG array | 1,1,1,2,2,2,3,3,4,4 | hi=0,1,2; alt=3,4,5 | 10 rows: the first groups get one more
+== Which one do I pick?
+ROWS The question says | Try
+| "The latest / first ... of each" | ROW_NUMBER, keep 1
+| "Top 3 salaries, ties included" | DENSE_RANK, keep 1 to 3
+| "Best seller, all that tie" | RANK, keep 1
+| "Percent of the group total" | value / SUM(...) OVER (PARTITION BY ...)
+| "Quartiles", "top 25%" | NTILE(4)

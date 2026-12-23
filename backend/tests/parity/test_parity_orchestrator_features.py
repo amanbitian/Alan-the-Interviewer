@@ -6,7 +6,7 @@ the 32-mention guard, the 64 cap, stacked legacy prefixes).
 """
 import random
 
-from alan.services.alan.brain.orchestrator_features import (
+from buddy.services.buddy.brain.orchestrator_features import (
     TECH_VOCAB,
     acknowledgement_contains_recall,
     extract_mentions,

@@ -1,0 +1,83 @@
+SHORT A linked list is a chain of nodes. Each node holds a value and knows only which node comes next.
+LIKE It is a treasure hunt. Each note has a message and tells you where the next note is. To reach note 5 you must follow notes 1 to 4 first.
+== The basics
+DIAG list | 1,2,3,None | head=0 | You only hold the head. Everything else is reached by following the arrows
+ROWS Word | Meaning
+| Node | One box with `val` and `next`
+| Head | The first node. Lose it and you lose the list
+| Tail | The last node. Its `next` is None
+| Pointer | A variable that points at a node, such as `cur`
+ROWS You want to | Array | Linked list
+| Read item i | Instant | Walk there: O(n)
+| Insert after a node you hold | Move the others: O(n) | Change two arrows: O(1)
+| Know the length | Instant | Count all nodes: O(n)
+Walking through a list always looks like this:
+CODE
+def to_list(head):
+    out, cur = [], head
+    while cur:                  # stop when there is no node
+        out.append(cur.val)
+        cur = cur.next          # follow the arrow
+    return out
+END
+RUN to_list(ll([1, 2, 3])) == [1, 2, 3]
+== Tool 1: a dummy node at the front
+Removing the first node is a special case, because nothing is in front of it. Put a fake node before the head and the special case is gone.
+DIAG list | dummy,1,2,3 | prev=0; cur=1 | Now every real node has a node before it
+CODE
+def remove_value(head, x):
+    dummy = ListNode(0, head)
+    prev = dummy
+    while prev.next:
+        if prev.next.val == x:
+            prev.next = prev.next.next      # jump over it
+        else:
+            prev = prev.next
+    return dummy.next
+END
+TRACE if prev.next.val == x | Look at=prev.next.val | List=dummy.next
+RUN vals(remove_value(ll([1, 2, 1, 3]), 1)) == [2, 3]
+== Tool 2: turn the arrows around
+To reverse a list, walk through it and turn each arrow to point back. Before you turn an arrow, save the next node. Otherwise the rest of the list is lost.
+DIAG list | 1,2,3 | prev=0; cur=1 | Node 2 is about to point back to node 1
++ Save the next node.
++ Turn the arrow: `cur.next = prev`.
++ Move both pointers one step.
+CODE
+def reverse(head):
+    prev, cur = None, head
+    while cur:
+        nxt = cur.next
+        cur.next = prev
+        prev, cur = cur, nxt
+    return prev
+END
+TRACE >prev, cur = cur, nxt | Already reversed=prev | Still to do=cur
+RUN vals(reverse(ll([1, 2, 3]))) == [3, 2, 1]
+== Tool 3: fast and slow
+Slow moves 1 node, fast moves 2. When fast is at the end, slow is in the middle. If the list has a loop, fast runs around and meets slow.
+DIAG list | 3,2,0,4 | cycle=1; slow=1; fast=2 | With a loop, fast can never reach the end, so it must meet slow
+CODE
+def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next
+        if slow is fast:
+            return True
+    return False
+END
+TRACE if slow is fast | slow at=slow.val | fast at=fast.val
+RUN has_cycle(ll([3, 2, 0, 4], cycle=1)) == True
+RUN has_cycle(ll([1, 2, 3])) == False
+== Tool 4: two pointers with a gap
+To find the n-th node from the end, send one pointer n steps ahead. Then move both together. When the first one falls off the end, the second one is where you want to be.
+DIAG list | 1,2,3,4,5 | second=3; hi=3 | Second from the end: start the pointers 2 apart
+== Which tool do I pick?
+ROWS The question says | Try
+| "Reverse" | Turn the arrows around
+| "Middle", "cycle" | Fast and slow
+| "Remove a node" | Dummy node
+| "n-th from the end" | Two pointers with a gap
+| "Palindrome", "reorder" | Middle, then reverse the second half
+| "Merge k lists" | Heap with the first node of each list
+WARN Before you write `x.next.next`, check that `x` and `x.next` exist. Most crashes come from None.

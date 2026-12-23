@@ -5,9 +5,9 @@ deterministic integrity scorers (IdentityConsistencyScorer has no TS suite;
 these pin its audit strings to what the TS code produces)."""
 from __future__ import annotations
 
-from alan.services.alan.brain.counter_rules import COUNTER_RULE_IDS, apply_counter_rules
-from alan.services.alan.brain.scoring.identity_consistency_scorer import IdentityConsistencyScorer
-from alan.services.alan.brain.types.score import (
+from buddy.services.buddy.brain.counter_rules import COUNTER_RULE_IDS, apply_counter_rules
+from buddy.services.buddy.brain.scoring.identity_consistency_scorer import IdentityConsistencyScorer
+from buddy.services.buddy.brain.types.score import (
     derive_final_verdict,
     integrity_score_to_label,
     liveness_score_to_label,

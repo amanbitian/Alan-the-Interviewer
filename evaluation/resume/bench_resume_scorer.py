@@ -23,17 +23,17 @@ from statistics import mean
 ROOT = Path(__file__).resolve().parents[2]
 WORK = Path(tempfile.mkdtemp(prefix="resume-bench-"))
 os.environ.update({
-    "ALAN_LLM_RUNTIME": "amd_dual_gpu", "ALAN_AMD_GATEWAY_URL": "http://127.0.0.1:18090", "ALAN_AMD_PROJECT": "alan-resume-bench",
-    "ALAN_DATABASE_URL": f"sqlite:///{(WORK / 'bench.db').as_posix()}", "ALAN_DATA_DIR": str(WORK / "media"),
-    "ALAN_AUTH_DISABLED": "true", "ALAN_LLM_THINK_CALL_TYPES": "qa_no_reasoning", "ALAN_AMD_SUPPRESS_THINKING": "true",
-    "ALAN_FIDELITY_MODE": "improved", "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1",
+    "BUDDY_LLM_RUNTIME": "amd_dual_gpu", "BUDDY_AMD_GATEWAY_URL": "http://127.0.0.1:18090", "BUDDY_AMD_PROJECT": "buddy-resume-bench",
+    "BUDDY_DATABASE_URL": f"sqlite:///{(WORK / 'bench.db').as_posix()}", "BUDDY_DATA_DIR": str(WORK / "media"),
+    "BUDDY_AUTH_DISABLED": "true", "BUDDY_LLM_THINK_CALL_TYPES": "qa_no_reasoning", "BUDDY_AMD_SUPPRESS_THINKING": "true",
+    "BUDDY_FIDELITY_MODE": "improved", "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1",
 })
 sys.path.insert(0, str(ROOT / "backend"))
 
-from alan.db import init_db  # noqa: E402
+from buddy.db import init_db  # noqa: E402
 
 init_db()
-from alan.services.resume import assessment, semantic  # noqa: E402
+from buddy.services.resume import assessment, semantic  # noqa: E402
 
 import re  # noqa: E402
 
