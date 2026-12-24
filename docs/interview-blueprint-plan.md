@@ -80,11 +80,13 @@ It should have been in the plan. It came out in early December, after Buddy's mo
 
 | Test on saved answers | 8B | 27B |
 |---|--:|--:|
-| Exactly the human score (1–5) | 41% | 45% |
+| Exactly the workbook grade (1–5) | 41% | 45% |
 | Within 1 point | 85% | 93% |
 | Right decision, technical answers | 93% | – |
 | Right decision, PM and HR style answers | **75%** | – |
 | Off-topic answers it missed | **21 of 45** | – |
+
+The workbook grades are not proven to come from people (see section 16).
 
 It is a quick helper, not a final judge. The final score already uses 80% from the 27B and 20% from the 8B.
 
@@ -92,7 +94,7 @@ It is a quick helper, not a final judge. The final score already uses 80% from t
 
 Run the 8B, 27B and Qwen 4 on the same saved answers when the GPU is free. **Qwen 4 takes over only if it:**
 
-1. is within 1 point of the human score at least as often as the 27B,
+1. is within 1 point of the workbook grade at least as often as the 27B,
 2. misses fewer off-topic answers than the 8B,
 3. never lets the eight known trick answers raise a score,
 4. returns a valid answer every time, and
@@ -612,9 +614,9 @@ Each skill gets one status, saved with the candidate's exact words:
 - Something Buddy never asked about, such as trade-offs in an easy question, is left out of the score.
 - Doubts about resume truth are shown separately and never change the score.
 
-**Borderline needs a second look.** In the 69 saved interviews, the 3.3 mark kept 33 of 34 good people, and 3.5 kept only 21. So 12 good people land in borderline. In practice they can take a 5-minute extra round on the weakest must-have skill, once. In hiring, everyone borderline gets the same extra round, then a person decides.
+**Borderline needs a second look.** In the 69 saved interviews, the 3.3 mark kept 33 of the 34 candidates that the workbook grades call good, and 3.5 kept only 21. So 12 good ones land in borderline. In practice they can take a 5-minute extra round on the weakest must-have skill, once. In hiring, everyone borderline gets the same extra round, then a person decides.
 
-**Not proven yet:** the 3.3 mark was found with a plain average. This formula is new, so the mark must be tested again.
+**Not proven yet:** the 3.3 mark was found with a plain average, on made-up candidates and workbook grades. This formula is new, and no real interview has been scored by a person. Until that is done, Pass, Borderline and Not yet are rough guides.
 
 ---
 
@@ -666,7 +668,7 @@ The harness is everything around the model that keeps it on track.
 |---|---|---|:-:|
 | **1. Rule tests** | Every edge case in this plan has a test | Every change | No |
 | **2. Dry simulator** | All cases, roles, difficulties, companies and lengths | Every change to the rules | No |
-| **3. Answer replay** | Judges 1,215 saved answers, each with a human score | Prompt, model or rubric change | Yes |
+| **3. Answer replay** | Judges 1,215 saved answers, each with a workbook grade | Prompt, model or rubric change | Yes |
 | **4. Fake candidates** | Full interviews with strong, average, weak, vague and tricky people | Before each phase is finished | Yes |
 | **5. Fairness and tricks** | The tests below | Model or scoring change | Yes |
 | **6. People** | You score interviews without seeing Buddy's score | First interviews, scoring, hiring | Yes |
@@ -708,7 +710,7 @@ If a target fails, the change doesn't go in.
 | GPT's point | Verdict | What I did |
 |---|---|---|
 | Mixed difficulty makes one score unclear | **Right** | Three results, no multipliers |
-| Borderline catches 12 good people | **Right** | Extra 5-minute round |
+| Borderline catches 12 good candidates | **Right** | Extra 5-minute round |
 | Seven proof statuses | **Right** | Added, with the next step for each |
 | 8 answers doesn't fit a 15-minute interview | **Right, my mistake** | Rules now depend on length |
 | A quote doesn't prove a match | **Right** | Each resume match is direct, partial, related, conflicting or none |
@@ -717,7 +719,7 @@ If a target fails, the change doesn't go in.
 | More harness tests | **Mostly** | Added those that catch a real problem |
 | "Strong beats average every time" is too strict | **Right** for model-played candidates | Two targets now |
 | Keep the 8B as the live judge | **Disagree** | One model is quicker and avoids a second step. The 8B stays as backup |
-| Check the 1,215 dataset | **Checked** | It is one set. Each question has one answer and one human score. My two names for it were confusing |
+| Check the 1,215 dataset | **Checked** | It is one set. Each question has one answer and one workbook grade. My two names for it were confusing |
 
 ---
 
@@ -868,7 +870,8 @@ Phase 1 gives the biggest improvement and can be built now. Checking its speed t
 - **No model was run for this plan.** Speeds are from your own GPU logs and Buddy's saved test results.
 - Reply times: 64 saved turns. The 2-second figure is a simulation built from them.
 - Speech errors: your own recorded answers, so other voices may differ.
-- Scoring: 1,215 saved answers and 69 finished interviews with human scores. The 3.3 mark was tuned on most of those 69, so it may look better than it is.
-- Qwen 4 has never been tested on Buddy's judging.
+- Scoring: 1,215 saved answers and 69 simulated interviews, compared with the grades in the project's evaluation workbook. **Corrected on 24 December:** this plan first called them human scores. They are not proven to come from people. The candidates are made up, many grading notes follow a template, and longer answers tend to get higher grades.
+- The 3.3 mark was tuned on most of those 69 interviews, so it may look better than it is.
+- Qwen 4 had not been tested when this plan was written. The results are now in [interview-models.md](interview-models.md).
 - Section lengths, weights and level rules are my own starting values.
 - Company facts: sources are linked in [company-packs.md](company-packs.md). The question list is a community list, not from the companies.
