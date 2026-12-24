@@ -298,7 +298,7 @@ def test_routes_need_the_right_person_and_follow_the_switches(store):
     assert client.put("/api/local/features/unknown", json={"on": True}, headers=admin).status_code in (400, 404)
     cards = client.get("/api/local/features", headers=admin).json()["data"]
     assert [c["key"] for c in cards if not c["on"]] == [
-        "answer_guard", "prepare_at_invite", "design_practice", "larger_speech_model"]
+        "answer_guard", "prepare_at_invite", "design_practice", "larger_speech_model", "blueprint_hiring"]
     assert client.get("/api/local/calibration/reviewers", headers=admin).json()["data"]["on"] is True
     client.put("/api/local/features/reviewer_tracking", json={"on": False}, headers=admin)
     assert client.get("/api/local/calibration/reviewers", headers=admin).json()["data"] == {"on": False}

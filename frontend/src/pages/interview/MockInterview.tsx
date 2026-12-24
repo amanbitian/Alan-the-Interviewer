@@ -4,7 +4,10 @@ import { AudioOutlined } from '@ant-design/icons';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, errorMessage } from '@/api/client';
 import type { BuddyTurn, DesignPartScore, MockFeedbackPoint, MockInterviewStatus, MockTranscriptTurn } from '@/api/types';
+import type { BlueprintReport } from '@/api/blueprint';
 import { setBrowserRecognitionAllowed } from '@/lib/answerCapture';
+import { Lobby } from '@/pages/blueprint/Lobby';
+import { BlueprintReportView } from '@/pages/blueprint/Report';
 import { InterviewRoom } from './Room';
 import { SpeechCheck, type SpeechCheckStatus } from './Screens';
 
@@ -105,6 +108,7 @@ function MockSession({ sessionId }: { sessionId: string }) {
     if (room) return;
     let cancelled = false;
     let timer: number | undefined;
+    let wait = 1500;
     const poll = async () => {
       try {
         const current = await api.mockInterview(sessionId);
@@ -117,12 +121,14 @@ function MockSession({ sessionId }: { sessionId: string }) {
         setPollError(undefined);
         const waitingForPlan = !current.planReady && !current.planFailed;
         if (!waitingForPlan && current.status !== 'processing' && !current.retryPending) return;
+        // A scheduled interview may be prepared hours before it opens.
+        wait = current.openAt && new Date(current.openAt).getTime() > Date.now() ? 15_000 : 1500;
       } catch (e) {
         if (cancelled) return;
         setPollError(errorMessage(e));
         if (e instanceof ApiError && [401, 403, 404, 422].includes(e.status)) return;
       }
-      timer = window.setTimeout(poll, 1500);
+      timer = window.setTimeout(poll, wait);
     };
     void poll();
     return () => { cancelled = true; window.clearTimeout(timer); };
@@ -277,23 +283,41 @@ function MockSession({ sessionId }: { sessionId: string }) {
     );
   }
 
-  const canStart = view?.planReady && ['created', 'consent_pending', 'device_check', 'ready', 'in_progress'].includes(view.status);
-  const feedback = view?.feedback;
+  const beforeEnd = ['created', 'consent_pending', 'device_check', 'ready', 'in_progress'].includes(view?.status);
+  const canStart = view?.planReady && beforeEnd;
+  const report = view?.feedback?.kind === 'blueprint' ? view.feedback as unknown as BlueprintReport : undefined;
+  const feedback = report ? undefined : view?.feedback;
+  // Full interviews: what to know, the scheduled time and Buddy's own checks come before the start button.
+  const inLobby = view?.setup.kind === 'blueprint' && view.status !== 'in_progress' && (beforeEnd || view.status === 'preparing');
   // `design-social-1` is question 1 of the topic `design-social`.
   const designId = view?.setup.designQuestionId;
   const designPath = designId && `/design-practice/${designId.replace(/-\d+$/, '')}/${designId}`;
+  const startCard = canStart && !finishing && !checking && (
+    <Card>
+      <Paragraph type="secondary">Use your microphone to speak with Buddy. Headphones help keep his voice out of your recording.</Paragraph>
+      <Button type="primary" icon={<AudioOutlined />} loading={busy} onClick={start}>
+        {view.status === 'in_progress' ? 'Resume interview' : 'Enable microphone and start'}
+      </Button>
+    </Card>
+  );
   return (
     <main style={{ maxWidth: 720, margin: '0 auto', padding: '32px 16px' }}>
       <Space direction="vertical" size="large" style={{ width: '100%' }}>
         {designPath ? <Link to={designPath}>← Back to the question</Link> : <Link to="/mock-interview">← Mock Interview</Link>}
         <div>
           <Title level={3} style={{ margin: '0 0 8px' }}>
-            {feedback ? 'Practice feedback' : 'Mock Interview with Buddy'}
+            {feedback || report ? 'Practice feedback' : 'Mock Interview with Buddy'}
           </Title>
           {view && <Space wrap><Text strong>{view.setup.topic}</Text><Tag>{view.setup.difficulty}</Tag>
             <Tag>{view.setup.durationMinutes} min</Tag></Space>}
         </div>
         {(error || pollError) && <Alert type="error" showIcon message={error ?? pollError} />}
+        {report && (
+          <>
+            <Text type="secondary">{report.answerCount} spoken {report.answerCount === 1 ? 'response' : 'responses'}</Text>
+            <BlueprintReportView sessionId={sessionId} report={report} />
+          </>
+        )}
         {feedback && (
           <>
             <Text type="secondary">{feedback.answerCount} spoken {feedback.answerCount === 1 ? 'response' : 'responses'}</Text>
@@ -346,14 +370,8 @@ function MockSession({ sessionId }: { sessionId: string }) {
             </Space>
           </Card>
         )}
-        {canStart && !finishing && !checking && (
-          <Card>
-            <Paragraph type="secondary">Use your microphone to speak with Buddy. Headphones help keep his voice out of your recording.</Paragraph>
-            <Button type="primary" icon={<AudioOutlined />} loading={busy} onClick={start}>
-              {view.status === 'in_progress' ? 'Resume interview' : 'Enable microphone and start'}
-            </Button>
-          </Card>
-        )}
+        {inLobby && !finishing && !checking
+          ? <Lobby view={view} onChanged={() => setRefresh((value) => value + 1)}>{startCard}</Lobby> : startCard}
         {finishing && error && view?.status === 'in_progress' && (
           <Button type="primary" onClick={complete}>Retry finishing</Button>
         )}

@@ -409,7 +409,7 @@ def requirements(jd: str) -> list[dict]:
         if re.fullmatch(r"(?:minimum|required|basic|essential)(?: qualifications| skills| requirements)?\s*:?|requirements:?|qualifications:?", lowered):
             priority = "required"
             continue
-        if re.fullmatch(r"(?:responsibilities|what you.ll do|duties|key responsibilities)\s*:?", lowered):
+        if re.fullmatch(r"(?:(?:key |your |main )?(?:responsibilities|duties)|what you(?:.ll| will) (?:do|be doing))\s*:?", lowered):
             priority = "responsibility"
             continue
         if len(line) < 7 or len(line) > 500 or lowered in seen:

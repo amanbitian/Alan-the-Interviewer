@@ -185,15 +185,19 @@ def seed_problem_bank() -> int:
     """Idempotent: inserts missing seed problems and refreshes seed problems
     whose content changed, but never touches a problem an admin edited
     (`extra.source != "seed"`)."""
+    from buddy.tech.bank.blind import BLIND_PROBLEMS
     from buddy.tech.bank.coding import CODING_PROBLEMS
     from buddy.tech.bank.conversational import BEHAVIORAL_PROBLEMS, DESIGN_PROBLEMS, DISCUSSION_PROBLEMS
     from buddy.tech.bank.role_coding import ROLE_CODING_PROBLEMS
     from buddy.tech.bank.sql_coding import SQL_CODING_PROBLEMS
+    from buddy.tech.bank.sql_interview import SQL_INTERVIEW_PROBLEMS
     from buddy.tech.bank.topic_coding import TOPIC_CODING_PROBLEMS
 
     changed = 0
     problems = [*CODING_PROBLEMS, *ROLE_CODING_PROBLEMS, *SQL_CODING_PROBLEMS, *TOPIC_CODING_PROBLEMS, *DESIGN_PROBLEMS, *BEHAVIORAL_PROBLEMS,
-                *DISCUSSION_PROBLEMS]
+                *DISCUSSION_PROBLEMS, *BLIND_PROBLEMS, *SQL_INTERVIEW_PROBLEMS]
+    # No person has read these texts yet, so only the new interview uses them (blueprint/coding_bank.py).
+    blueprint_only = {p["id"] for p in (*BLIND_PROBLEMS, *SQL_INTERVIEW_PROBLEMS)}
     with db_session() as s:
         existing = dict(s.execute(
             select(TechProblem.id, TechProblem.extra).where(TechProblem.id.in_([p["id"] for p in problems]))
@@ -205,6 +209,8 @@ def seed_problem_bank() -> int:
             continue
         entry = dict(problem)
         entry["extra"] = {**problem.get("extra", {}), "source": "seed", "seedHash": digest}
+        if problem["id"] in blueprint_only:
+            entry["extra"]["blueprintOnly"] = True
         try:
             upsert_problem(entry)
             changed += 1
@@ -382,7 +388,7 @@ def select_problems(
     kind = SECTION_KIND.get(section["type"], "coding")
     with db_session() as s:
         rows = s.scalars(select(TechProblem).where(TechProblem.status == "approved", TechProblem.kind == kind)).all()
-        pool = [problem_dict(r) for r in rows]
+        pool = [problem_dict(r) for r in rows if not (r.extra or {}).get("blueprintOnly")]
     return choose_from_pool(pool, section, level, seed=seed, exclude=exclude, difficulty=difficulty,
                             context_text=context_text, jd_text=jd_text, role_families=role_families,
                             coding_topics=coding_topics)

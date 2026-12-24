@@ -37,6 +37,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from buddy.api import admin_buddy, buddy_interview, buddy_review, buddy_sessions, buddy_tech, local, media
 from buddy.api import voice_clone as voice_clone_api
+from buddy.api import blueprint as blueprint_api
 from buddy.api import resume as resume_api
 from buddy.api.common import to_jsonable
 from buddy.config import BACKEND_ROOT, PROJECT_ROOT
@@ -324,6 +325,7 @@ app.include_router(local.router)
 app.include_router(media.router)
 app.include_router(media.prometheus_router)
 app.include_router(buddy_sessions.router)
+app.include_router(blueprint_api.router)
 app.include_router(buddy_review.router)
 app.include_router(buddy_interview.router)
 app.include_router(admin_buddy.router)

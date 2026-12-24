@@ -268,12 +268,13 @@ class OrchestratorService:
     def speculate_judge(self, session: BuddyInterviewSession, text: Optional[str]) -> None:
         """The answer so far, from an early transcript: let the session's brain
         start judging it now when it can (BUDDY_LLM_SPECULATIVE_JUDGE). Only the
-        general and domain brain does; the technical and mock brains do not.
+        general and domain brain and a blueprint interview do.
         Never raises."""
         try:
             from buddy.config import get_properties
 
-            if not text or not get_properties().llm.speculative_judge:
+            # A blueprint interview always thinks ahead; the other brains only when it is switched on.
+            if not text or not (session.interview_type == MOCK_INTERVIEW_TYPE or get_properties().llm.speculative_judge):
                 return
             start = getattr(self._brain_for(session), "speculate_judge", None)
             if callable(start):
@@ -494,7 +495,9 @@ class OrchestratorService:
         # Local addition (assessment V2-lite): a first start needs the models up and
         # a free interview slot; a candidate coming back is never refused.
         from buddy.assessment.readiness import check_admission
+        from buddy.services.buddy.blueprint.sessions import require_open
 
+        require_open(session)
         check_admission(session)
 
         # ── Re-entry: /start on a session that is already in_progress ────────

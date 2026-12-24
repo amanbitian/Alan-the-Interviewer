@@ -638,7 +638,8 @@ def test_new_call_types_budgets_and_the_m5_scorer_change():
     # M5: 60 s → 120 s, with ONE retry instead of the default three.
     assert CALL_TIMEOUTS_MS["m5_scorer"] == 120_000
     # bank_probe_pick (local addition): no retry, the live follow-up writer takes over.
-    assert CALL_RETRIES == {"m1_plan": 1, "m1_domain": 1, "m1_tech": 1, "m5_scorer": 1, "bank_probe_pick": 0}
+    assert CALL_RETRIES == {"m1_plan": 1, "m1_domain": 1, "m1_tech": 1, "m5_scorer": 1, "bank_probe_pick": 0,
+                            "m4_blueprint": 0, "m4_blueprint_backup": 0}
     assert retries_for("m5_scorer", CALL_TIMEOUTS_MS["m5_scorer"]) == 1
     # The new ones follow the general rule: > 15 s budget → 3 retries.
     for call_type in ("m5_location_extractor", *VISION_CALL_TYPES):

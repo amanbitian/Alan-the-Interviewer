@@ -1,0 +1,1231 @@
+[
+ {
+  "id": "easy-1",
+  "difficulty": "easy",
+  "values": [
+   "Customer Obsession",
+   "Customer focus",
+   "Impact"
+  ],
+  "question": "Tell me about a time when you did more for a customer, or for a user of your work, than you had to.",
+  "points": [
+   {
+    "point": "Says what they did themselves, and why this person needed it.",
+    "probe": "What exactly was your share in this?"
+   },
+   {
+    "point": "Gives a result for the customer, with a number or a reaction.",
+    "probe": "How did it turn out for them?"
+   }
+  ],
+  "examples": {
+   "weak": "We always do our best for customers.",
+   "good": "A customer could not open her invoice. I called her, found the error and sent it by hand the same day.",
+   "excellent": "A shop owner wrote three times about late reports. I called him and learned that he needs them before eight. I moved the job to five in the morning for all shops. Complaints about reports went from ten a month to one."
+  },
+  "notes": "Listen for one real person and one real action. Ask for the case if the answer stays general."
+ },
+ {
+  "id": "easy-2",
+  "difficulty": "easy",
+  "values": [
+   "Ownership",
+   "Leadership",
+   "Deliver Results"
+  ],
+  "question": "Tell me about a problem that was not your job, and you solved it anyway.",
+  "points": [
+   {
+    "point": "Explains why they stepped in and what they did step by step.",
+    "probe": "Why you, and not somebody else?"
+   },
+   {
+    "point": "Shows that it stayed solved, with a result.",
+    "probe": "What is it like today?"
+   }
+  ],
+  "examples": {
+   "weak": "I often help when something is broken.",
+   "good": "Our test server kept failing and nobody owned it. I found a full disk and cleaned it.",
+   "excellent": "Nobody looked after the test server, and it failed twice a week. I found old logs that filled the disk, set up a job that deletes them, and wrote one page about it. It has not failed for five months, and a colleague now knows it too."
+  },
+  "notes": "The best answers fix the cause and do not leave a new job that only they can do."
+ },
+ {
+  "id": "easy-3",
+  "difficulty": "easy",
+  "values": [
+   "Dive Deep",
+   "Attention to detail",
+   "Data-driven",
+   "Problem solving"
+  ],
+  "question": "Tell me about a small detail that you noticed and that turned out to be important.",
+  "points": [
+   {
+    "point": "Describes how they noticed it and what they checked.",
+    "probe": "What made you stop at that point?"
+   },
+   {
+    "point": "Says what would have gone wrong, or what it saved.",
+    "probe": "Why did it matter in the end?"
+   }
+  ],
+  "examples": {
+   "weak": "I am a very careful person.",
+   "good": "In a report, one total was a little too low. I checked and found that one region was missing.",
+   "excellent": "A total was 2 percent lower than the week before. Everyone said that is normal. I compared region by region and one was empty, because a file had a new name. We corrected the report before the board saw it, and I added a check that counts the regions."
+  },
+  "notes": "Listen for the checking itself, not only for the claim to be careful."
+ },
+ {
+  "id": "easy-4",
+  "difficulty": "easy",
+  "values": [
+   "Bias for Action",
+   "Move fast",
+   "Judgment"
+  ],
+  "question": "Tell me about a time when you decided something quickly and did not wait for more information.",
+  "points": [
+   {
+    "point": "Explains why waiting was worse than being a bit wrong.",
+    "probe": "What would another day have cost?"
+   },
+   {
+    "point": "Tells what they did and how it ended.",
+    "probe": "And then, what followed from it?"
+   }
+  ],
+  "examples": {
+   "weak": "I decide fast because I trust my feeling.",
+   "good": "A supplier was late, so I ordered from a second one the same day. We got the parts in time.",
+   "excellent": "On a Friday our supplier wrote that parts would be two weeks late. I had a second offer that was 5 percent higher. The order could be cancelled until Monday, so the risk was small. I ordered at once, and the work went on without a day lost."
+  },
+  "notes": "A strong answer says why the decision was safe to make fast, for example because it could be undone."
+ },
+ {
+  "id": "easy-5",
+  "difficulty": "easy",
+  "values": [
+   "Deliver Results",
+   "Focus on impact",
+   "Impact"
+  ],
+  "question": "Tell me about something that you had to finish by a fixed date. How did you make sure that it was ready?",
+  "points": [
+   {
+    "point": "Shows a plan, with what had to come first and what could be left out.",
+    "probe": "How did you organise the days before?"
+   },
+   {
+    "point": "Says if it was ready in time, and what it was good for.",
+    "probe": "Did it work out, and for whom?"
+   }
+  ],
+  "examples": {
+   "weak": "I worked very hard and it was ready.",
+   "good": "I made a list of the most important parts, did them first, and was ready one day early.",
+   "excellent": "We had three weeks for a price list with 400 products. I did the 100 that sell most in week one, so that we had something to use at any time. We left out the pictures. It was online two days early, and the sales team stopped using old lists."
+  },
+  "notes": "Listen for choices. Working late is not a plan."
+ },
+ {
+  "id": "easy-6",
+  "difficulty": "easy",
+  "values": [
+   "Learning fast",
+   "Growth mindset",
+   "Role knowledge"
+  ],
+  "question": "Tell me about something new that you had to learn quickly for your work.",
+  "points": [
+   {
+    "point": "Describes how they learned, with real practice and not only reading.",
+    "probe": "How did you go about it?"
+   },
+   {
+    "point": "Shows how they used it soon after, with a result.",
+    "probe": "What could you do after two weeks?"
+   }
+  ],
+  "examples": {
+   "weak": "I learn everything fast.",
+   "good": "I had to learn a new database tool. I did a course and then rebuilt one of our reports with it.",
+   "excellent": "I got a project in a language that I had never used. I rebuilt a small old tool in it, and asked a colleague to be strict with my code. After ten days my first change went live. I also wrote down five mistakes I made, and new people use that list now."
+  },
+  "notes": "Practice and feedback count more than hours of reading."
+ },
+ {
+  "id": "easy-7",
+  "difficulty": "easy",
+  "values": [
+   "Working together",
+   "Collaboration",
+   "Googleyness",
+   "Earn Trust"
+  ],
+  "question": "Tell me about a time when you helped a colleague who was having a hard time with their work.",
+  "points": [
+   {
+    "point": "Says how they found out what the colleague really needed.",
+    "probe": "How did you know what would help?"
+   },
+   {
+    "point": "Shows that the colleague could go on alone afterwards.",
+    "probe": "How was it for them a month later?"
+   }
+  ],
+  "examples": {
+   "weak": "I like to help everybody.",
+   "good": "A new colleague was stuck with our setup. I sat with him for an hour and showed him how it works.",
+   "excellent": "A new colleague was silent in every meeting. I asked her over lunch, and she said that our short names confused her. We went through them, and I asked the team to explain them for a while. Two weeks later she led a meeting herself."
+  },
+  "notes": "Listen for respect. The colleague should not look stupid in the story."
+ },
+ {
+  "id": "easy-8",
+  "difficulty": "easy",
+  "values": [
+   "Communication",
+   "Clear thinking",
+   "Role knowledge"
+  ],
+  "question": "Tell me about a time when you had to explain something complicated to a person from another field.",
+  "points": [
+   {
+    "point": "Started from what the listener already knew or needed.",
+    "probe": "How did you choose your words?"
+   },
+   {
+    "point": "Checked that it was understood, for example by what the person did next.",
+    "probe": "How could you tell that it worked?"
+   }
+  ],
+  "examples": {
+   "weak": "I explained it slowly.",
+   "good": "I explained our data model to the sales team with the picture of a library, and they could then use the reports.",
+   "excellent": "Our lawyer had to judge how we store data. I left out all technical names and drew the way of one address, from the form to the day it is deleted. Then I asked her to tell it back to me. She found a gap that we had missed."
+  },
+  "notes": "Ask for the real words that they used, if the story stays general."
+ },
+ {
+  "id": "easy-9",
+  "difficulty": "easy",
+  "values": [
+   "Honesty",
+   "Candor",
+   "Earn Trust",
+   "Failure"
+  ],
+  "question": "Tell me about a mistake that you made at work, and how you told others about it.",
+  "points": [
+   {
+    "point": "Names a real mistake of their own and told people early.",
+    "probe": "How long did it take until others knew?"
+   },
+   {
+    "point": "Repaired it and changed something so it does not happen again.",
+    "probe": "What is different since then?"
+   }
+  ],
+  "examples": {
+   "weak": "My mistake is that I work too much.",
+   "good": "I sent a wrong price to a customer. I told my manager at once and we wrote to the customer the same day.",
+   "excellent": "I sent 30 customers a list with last year's prices. I saw it an hour later, told my manager before I had a solution, and called the five largest customers myself. Nobody left. Since then the year is written in large letters on top, and a second person looks at it."
+  },
+  "notes": "A fake weakness is a weak answer. Ask once for a real one."
+ },
+ {
+  "id": "easy-10",
+  "difficulty": "easy",
+  "values": [
+   "Privacy",
+   "Safety",
+   "Judgment"
+  ],
+  "question": "Tell me about a time when you had to be careful with private or sensitive information.",
+  "points": [
+   {
+    "point": "Explains what could have happened to people if it went wrong.",
+    "probe": "Why was it sensitive?"
+   },
+   {
+    "point": "Says what they did to protect it, more than following a rule.",
+    "probe": "What was your own part in keeping it safe?"
+   }
+  ],
+  "examples": {
+   "weak": "I always follow the rules.",
+   "good": "A colleague asked for a full list of customers. I sent only the columns that he needed.",
+   "excellent": "Someone wanted all customer data for a test. I asked what the test needs, and it was only ages and cities. So I made a file without names and changed the ages to groups. It took me one hour, and we now use that file for every test."
+  },
+  "notes": "The strong idea is to share less, not only to lock it up."
+ },
+ {
+  "id": "easy-11",
+  "difficulty": "easy",
+  "values": [
+   "Craft",
+   "Quality code",
+   "Attention to detail"
+  ],
+  "question": "Tell me about a piece of work that you are proud of because of its quality.",
+  "points": [
+   {
+    "point": "Says what quality meant here, in things that others can see.",
+    "probe": "What makes it good, if I looked at it?"
+   },
+   {
+    "point": "Tells what they did that nobody had asked for, and what it brought.",
+    "probe": "Did the extra care pay off?"
+   }
+  ],
+  "examples": {
+   "weak": "All of my work has high quality.",
+   "good": "I wrote a tool with good tests and a clear guide. Others still use it.",
+   "excellent": "I built the import for our orders. Bad lines do not stop it, they go into a list with the reason in plain words. I tested it with 20 broken files. In a year we had two questions about it, and the old one had two a week."
+  },
+  "notes": "Listen for quality that helps the user, not only beauty."
+ },
+ {
+  "id": "easy-12",
+  "difficulty": "easy",
+  "values": [
+   "Data-driven",
+   "Problem solving",
+   "Clear thinking"
+  ],
+  "question": "Tell me about a decision that you made with the help of numbers.",
+  "points": [
+   {
+    "point": "Says which question the numbers had to answer, and why these ones.",
+    "probe": "Why did you look at those and not at others?"
+   },
+   {
+    "point": "Tells how the numbers changed the decision and what came out.",
+    "probe": "What would you have done without them?"
+   }
+  ],
+  "examples": {
+   "weak": "I always look at the data.",
+   "good": "We counted the calls per hour and saw a peak at nine. So we moved one person to the morning.",
+   "excellent": "We wanted to open the help line until ten at night. I counted three months of calls. Only 4 percent came after seven, but 30 percent before nine, when we were closed. So we opened earlier and not later. Missed calls fell by half."
+  },
+  "notes": "Good when the numbers changed somebody's mind."
+ },
+ {
+  "id": "easy-13",
+  "difficulty": "easy",
+  "values": [
+   "Handling conflict",
+   "Courage",
+   "Candor"
+  ],
+  "question": "Tell me about a time when you and a colleague did not agree on something small. What did you do?",
+  "points": [
+   {
+    "point": "Can explain the view of the colleague fairly.",
+    "probe": "What was the other person's reason?"
+   },
+   {
+    "point": "Spoke directly with the colleague and found a way to settle it.",
+    "probe": "How did the two of you get past it?"
+   }
+  ],
+  "examples": {
+   "weak": "I never have conflicts.",
+   "good": "We disagreed on the layout of a report. We talked, and then we asked two readers which one is clearer.",
+   "excellent": "He wanted long reports and I wanted one page. I asked him why, and he had been blamed once for a missing number. So we made one page, with all numbers behind it. Readers liked it, and he has used that form ever since."
+  },
+  "notes": "Somebody who never disagreed has not told the full story. Ask once more."
+ },
+ {
+  "id": "easy-14",
+  "difficulty": "easy",
+  "values": [
+   "Mission",
+   "Influence",
+   "Leadership",
+   "Courage"
+  ],
+  "question": "Tell me about an idea of yours that mattered to you, and that other people took up.",
+  "points": [
+   {
+    "point": "Explains why the idea was worth it for others, not only for them.",
+    "probe": "Why did you care about it?"
+   },
+   {
+    "point": "Says how they won the others, and what became of it.",
+    "probe": "How did it grow from your head into daily work?"
+   }
+  ],
+  "examples": {
+   "weak": "I have many ideas, but nobody listens.",
+   "good": "I suggested a short meeting each morning. I tried it with two people, and then the whole team joined.",
+   "excellent": "I was sad to see how many old laptops we threw away. I asked a school if they wanted them, cleaned the first ten with a colleague, and showed a photo in the team meeting. Now it is a fixed step, and about 60 laptops a year go to schools."
+  },
+  "notes": "A small trial that others could see is stronger than a speech."
+ },
+ {
+  "id": "medium-1",
+  "difficulty": "medium",
+  "values": [
+   "Customer Obsession",
+   "Customer focus",
+   "Judgment",
+   "Honesty"
+  ],
+  "question": "Tell me about a time when a customer wanted something that you believed was wrong for them.",
+  "points": [
+   {
+    "point": "Found out what was behind the wish.",
+    "probe": "How did you learn what they were really after?"
+   },
+   {
+    "point": "Told the customer honestly and offered another way.",
+    "probe": "How did you bring it up with them?"
+   },
+   {
+    "point": "Gives the outcome, also if the customer did not follow.",
+    "probe": "Who was right in the end?"
+   }
+  ],
+  "examples": {
+   "weak": "The customer is king, so I did it.",
+   "good": "A customer wanted ten more fields in a form. I showed him that people leave long forms, and we added two.",
+   "excellent": "A customer asked for daily emails to all of their users. I asked why, and they feared that people forget the product. I showed that a third of people sign off after a week of that. We agreed on one mail a week. After two months more people came back, and only 2 percent signed off."
+  },
+  "notes": "Listen for respect for the customer and for an own opinion."
+ },
+ {
+  "id": "medium-2",
+  "difficulty": "medium",
+  "values": [
+   "Ownership",
+   "Failure",
+   "Growth mindset",
+   "Honesty"
+  ],
+  "question": "Tell me about a project that failed, or that did not reach its goal, while you were responsible for a part of it.",
+  "points": [
+   {
+    "point": "Says openly what their own share in the failure was.",
+    "probe": "Looking back, what was down to you?"
+   },
+   {
+    "point": "Tells how they acted when they saw it coming.",
+    "probe": "When did you notice, and what then?"
+   },
+   {
+    "point": "Shows what they do differently since then, with an example.",
+    "probe": "Where did this help you later?"
+   }
+  ],
+  "examples": {
+   "weak": "It failed because management changed the plan.",
+   "good": "We built a feature that few people used. I had not talked to users early enough. Now I do that first.",
+   "excellent": "We built a planning tool for six months, and eight people used it. I had asked managers and never the staff. When I saw the numbers I proposed to stop, which was hard. For the next project I sat with five users in the first week, and 70 percent of the team still uses it."
+  },
+  "notes": "Blaming others is the weak sign. Look for a changed habit."
+ },
+ {
+  "id": "medium-3",
+  "difficulty": "medium",
+  "values": [
+   "Dive Deep",
+   "Problem solving",
+   "Data-driven",
+   "Clear thinking"
+  ],
+  "question": "Tell me about a problem where the first explanation was wrong. How did you find the real one?",
+  "points": [
+   {
+    "point": "Says what made them doubt the first explanation.",
+    "probe": "Why did you not stop there?"
+   },
+   {
+    "point": "Describes the steps that ruled things out.",
+    "probe": "Take me through your search. What came after what?"
+   },
+   {
+    "point": "Proves that it was the real cause, with a before and after.",
+    "probe": "How could you be sure this time?"
+   }
+  ],
+  "examples": {
+   "weak": "I kept looking until I found it.",
+   "good": "Everyone said the network was slow. I measured it, and it was one query in our database.",
+   "excellent": "Orders got lost, and all said that it was the partner's fault. But it only happened at night. I compared ten lost orders, and all came in while our backup ran. I moved the backup for two nights, and nothing was lost. Then I changed it for good, and we have had none for half a year."
+  },
+  "notes": "A test that could have proved them wrong is the best sign."
+ },
+ {
+  "id": "medium-4",
+  "difficulty": "medium",
+  "values": [
+   "Bias for Action",
+   "Move fast",
+   "Focus on impact",
+   "Judgment"
+  ],
+  "question": "Tell me about a time when you had too much to do and had to leave something important undone.",
+  "points": [
+   {
+    "point": "Explains how they chose, by effect and not by who shouts loudest.",
+    "probe": "How did you decide what goes first?"
+   },
+   {
+    "point": "Told the people who had to wait, early and with a reason.",
+    "probe": "What did you say to those who got nothing?"
+   },
+   {
+    "point": "Says what the choice cost, and if it was right.",
+    "probe": "Would you choose the same today?"
+   }
+  ],
+  "examples": {
+   "weak": "I worked at the weekend and did everything.",
+   "good": "I had two reports and one broken tool. I fixed the tool first, because ten people needed it.",
+   "excellent": "I had a report for my boss, a broken import and a talk. The import stopped 12 people, so I did it first. I told my boss that the report comes on Thursday and asked if that hurts. It did not. I gave the talk to a colleague, and it was less polished. I would do the same again."
+  },
+  "notes": "Doing everything by working all night is no answer to the question."
+ },
+ {
+  "id": "medium-5",
+  "difficulty": "medium",
+  "values": [
+   "Deliver Results",
+   "Impact",
+   "Focus on impact",
+   "Role knowledge"
+  ],
+  "question": "Tell me about a time when something went badly wrong in the middle of your work, and you still had to deliver.",
+  "points": [
+   {
+    "point": "Changed the plan and did not only work longer.",
+    "probe": "What did you do differently from that moment on?"
+   },
+   {
+    "point": "Agreed with others on what may be dropped or moved.",
+    "probe": "Whom did you talk to about it?"
+   },
+   {
+    "point": "Gives the result compared with the first goal.",
+    "probe": "How close did you come to what was promised?"
+   }
+  ],
+  "examples": {
+   "weak": "We had stress, but we made it.",
+   "good": "Two people got ill. I asked for the most important part, and we delivered that in time and the rest later.",
+   "excellent": "Two weeks before the date our main supplier dropped out. I listed what depends on them and asked the customer which part they need on day one. It was two of five. We delivered these two on the day, and the rest three weeks later. The customer signed again the next year."
+  },
+  "notes": "Listen for talking early with the people who are waiting."
+ },
+ {
+  "id": "medium-6",
+  "difficulty": "medium",
+  "values": [
+   "Earn Trust",
+   "Working together",
+   "Communication",
+   "Collaboration"
+  ],
+  "question": "Tell me about a time when somebody you worked with did not trust you or your team at first.",
+  "points": [
+   {
+    "point": "Understood why the person had no trust.",
+    "probe": "What was behind it, in your view?"
+   },
+   {
+    "point": "Did something concrete and kept promises over time.",
+    "probe": "What did you do, week after week?"
+   },
+   {
+    "point": "Shows how the working together changed.",
+    "probe": "How would you notice the difference today?"
+   }
+  ],
+  "examples": {
+   "weak": "After some time it got better.",
+   "good": "Another team thought we break things. I showed them each change one day before, and they relaxed.",
+   "excellent": "The support team had been surprised by our releases three times. I asked for the worst case and just listened. Then I sent them a note two days before each release, and stopped one when they found a problem. After three months they asked to join our planning."
+  },
+  "notes": "Trust comes from kept promises, not from a nice talk."
+ },
+ {
+  "id": "medium-7",
+  "difficulty": "medium",
+  "values": [
+   "Handling conflict",
+   "Candor",
+   "Courage",
+   "Working together"
+  ],
+  "question": "Tell me about a serious disagreement with a colleague or a manager. How did you handle it?",
+  "points": [
+   {
+    "point": "Presents both views fairly.",
+    "probe": "How would the other person tell this story?"
+   },
+   {
+    "point": "Spoke about it directly, with facts and without attacking.",
+    "probe": "How did that talk begin?"
+   },
+   {
+    "point": "Says how it ended, and stood behind the decision even if they lost.",
+    "probe": "What did you do once it was decided?"
+   }
+  ],
+  "examples": {
+   "weak": "My manager was wrong, and later everyone saw it.",
+   "good": "I wanted more tests and my manager wanted to be faster. We agreed on tests for the payment part only.",
+   "excellent": "My manager wanted to launch in May, and I thought it was unsafe. I showed him two open risks and what each could cost. He took one and accepted the other. I did not like it, but I helped to launch. The second risk never happened, and he now asks me for such a list each time."
+  },
+  "notes": "The person who was simply right about all of it is a warning sign."
+ },
+ {
+  "id": "medium-8",
+  "difficulty": "medium",
+  "values": [
+   "Influence",
+   "Leadership",
+   "Googleyness",
+   "Communication"
+  ],
+  "question": "Tell me about a time when you had to get people on your side who did not report to you.",
+  "points": [
+   {
+    "point": "Found out what the others cared about.",
+    "probe": "What was in it for them?"
+   },
+   {
+    "point": "Used proof or a small trial and not pressure.",
+    "probe": "What changed their minds?"
+   },
+   {
+    "point": "Gives the result, and who kept it going.",
+    "probe": "Did it live on without you?"
+   }
+  ],
+  "examples": {
+   "weak": "I told them that it is important, and they did it.",
+   "good": "I wanted all teams to use one template. I filled it in for one team first, and the others saw that it saves time.",
+   "excellent": "Three teams kept their own customer lists. I asked each what annoys them, and all hated double calls. I joined the lists for one city by hand. Double calls there fell from 15 a week to two. After that the other teams came to me, and one of them owns the list now."
+  },
+  "notes": "Listen for the interest of the others. Going to their boss is a last step, not a first one."
+ },
+ {
+  "id": "medium-9",
+  "difficulty": "medium",
+  "values": [
+   "Privacy",
+   "Safety",
+   "Courage",
+   "Attention to detail"
+  ],
+  "question": "Tell me about a time when you stopped or slowed down something because it was not safe or not right for people.",
+  "points": [
+   {
+    "point": "Explains the danger in a concrete way.",
+    "probe": "What could have happened, and to whom?"
+   },
+   {
+    "point": "Spoke up although it was not welcome.",
+    "probe": "How did others react to you?"
+   },
+   {
+    "point": "Offered a way to go on safely.",
+    "probe": "How did the work continue?"
+   }
+  ],
+  "examples": {
+   "weak": "I told them that it is against the rules.",
+   "good": "We wanted to send real customer data to a new partner. I stopped it until there was a contract.",
+   "excellent": "A day before a launch I saw that anybody with the link could open the files of other people. The team was tired and wanted to go. I opened a file of our own boss from my phone, and that settled it. We started two days late with a fixed check. I also added it to our list for each launch."
+  },
+  "notes": "Stopping is one half. Helping to find the safe way is the other."
+ },
+ {
+  "id": "medium-10",
+  "difficulty": "medium",
+  "values": [
+   "Quality code",
+   "Craft",
+   "Judgment",
+   "Attention to detail"
+  ],
+  "question": "Tell me about a time when you had to choose between doing something well and doing it quickly.",
+  "points": [
+   {
+    "point": "Names what was at risk with each choice.",
+    "probe": "What spoke for either side?"
+   },
+   {
+    "point": "Drew a line between what must be good and what may be rough.",
+    "probe": "Where did you allow yourself to be sloppy?"
+   },
+   {
+    "point": "Came back to the rough part, or says honestly that they did not.",
+    "probe": "What became of the shortcuts?"
+   }
+  ],
+  "examples": {
+   "weak": "I always choose quality.",
+   "good": "For a demo I took shortcuts, and I wrote them down. We cleaned them up after the demo.",
+   "excellent": "A customer needed an import in two days. Wrong data would be terrible, so I tested the import well. The screen was ugly and had no help text, and I said so. I kept a list of four shortcuts. Three were fixed in the next month, and the fourth nobody missed."
+  },
+  "notes": "Knowing what may be rough is a sign of experience."
+ },
+ {
+  "id": "medium-11",
+  "difficulty": "medium",
+  "values": [
+   "Learning fast",
+   "Growth mindset",
+   "Failure",
+   "Candor"
+  ],
+  "question": "Tell me about hard feedback that you got. What did you do with it?",
+  "points": [
+   {
+    "point": "Repeats the feedback plainly, without making it small.",
+    "probe": "What were the words, more or less?"
+   },
+   {
+    "point": "Checked it and changed something they can describe.",
+    "probe": "What did you try out after that?"
+   },
+   {
+    "point": "Shows that others noticed a difference.",
+    "probe": "How do you know that it worked?"
+   }
+  ],
+  "examples": {
+   "weak": "They said I am too perfect.",
+   "good": "I was told that I interrupt people. Now I write my thought down and wait.",
+   "excellent": "My lead said that people are afraid to ask me things, because I sigh. That hurt. I asked two colleagues, and they agreed. I set a fixed hour for questions and asked one of them to tell me when I sigh. After three months I got more questions than before, and she said that I am easier to talk to."
+  },
+  "notes": "The first feeling may be told too. Honest is better than smooth."
+ },
+ {
+  "id": "medium-12",
+  "difficulty": "medium",
+  "values": [
+   "Mission",
+   "Honesty",
+   "Courage",
+   "Ownership"
+  ],
+  "question": "Tell me about a time when you did what you believed was right, although another way was easier for you.",
+  "points": [
+   {
+    "point": "Says what they believed in, and what the easy way was.",
+    "probe": "What would most people have done?"
+   },
+   {
+    "point": "Tells what it cost them.",
+    "probe": "What did you risk or lose?"
+   },
+   {
+    "point": "Looks back honestly at the effect.",
+    "probe": "Was it worth it?"
+   }
+  ],
+  "examples": {
+   "weak": "I always do the right thing.",
+   "good": "I found an old error in my report that nobody had seen. I told them, although it looked bad for me.",
+   "excellent": "Our numbers for a grant were better than the truth, because of a double count. It was my file. We could have stayed silent. I told my boss, and we sent corrected numbers. We got 20,000 dollars less. A year later the same people gave us more, and they said it was because of that letter."
+  },
+  "notes": "It should have had a price. A story without any cost is weak."
+ },
+ {
+  "id": "medium-13",
+  "difficulty": "medium",
+  "values": [
+   "Safety",
+   "Clear thinking",
+   "Quality code",
+   "Role knowledge"
+  ],
+  "question": "Tell me about a time when something you built or decided caused a problem that you had not expected.",
+  "points": [
+   {
+    "point": "Dealt with the harm first, before looking for the reason.",
+    "probe": "What did you do in the first hour?"
+   },
+   {
+    "point": "Understood which thought had been missing before.",
+    "probe": "What had you not asked yourself?"
+   },
+   {
+    "point": "Built in a check that others use too.",
+    "probe": "How does the next person avoid it?"
+   }
+  ],
+  "examples": {
+   "weak": "That was because the tests were bad.",
+   "good": "My change made the search slow for large customers. I took it back and tested with large data after that.",
+   "excellent": "I changed a rule for discounts, and 200 customers got it twice. I switched it off within 20 minutes and wrote to support what to say. I had never asked what happens when two rules meet. Now we run each new rule on last month's orders first. That has found three problems since then."
+  },
+  "notes": "Harm first, reason second, and then a change that protects others."
+ },
+ {
+  "id": "hard-1",
+  "difficulty": "hard",
+  "values": [
+   "Customer Obsession",
+   "Customer focus",
+   "Judgment",
+   "Data-driven"
+  ],
+  "question": "Tell me about a time when what was good for the customer was bad for your company's numbers. How did you handle it?",
+  "points": [
+   {
+    "point": "Shows both sides with real sizes.",
+    "probe": "How large was the gap between the two?"
+   },
+   {
+    "point": "Took a position and said why.",
+    "probe": "Where did you stand, and what was your reason?"
+   },
+   {
+    "point": "Brought the people who decide to a choice.",
+    "probe": "How did you carry this to the people above you?"
+   },
+   {
+    "point": "Looks at the effect after some time, for both sides.",
+    "probe": "How does it look a year later?"
+   }
+  ],
+  "examples": {
+   "weak": "The customer always comes first.",
+   "good": "Many people paid for a service they no longer used. I proposed to remind them, and some of them left.",
+   "excellent": "About 9 percent of our members paid and never came. That was 40,000 dollars a year. I said that they will leave angry one day. I proposed a reminder after three months, first in one city. A third of them left, but others came back to train, and complaints fell. After a year that city lost fewer members than the others."
+  },
+  "notes": "No clean win is needed. Look for numbers on both sides and a clear position."
+ },
+ {
+  "id": "hard-2",
+  "difficulty": "hard",
+  "values": [
+   "Ownership",
+   "Leadership",
+   "Deliver Results",
+   "Courage"
+  ],
+  "question": "Tell me about a time when you had to lead something that was already in trouble when you got it.",
+  "points": [
+   {
+    "point": "Found out the real state before promising anything.",
+    "probe": "What did you do in your first days?"
+   },
+   {
+    "point": "Cut or changed the goal and defended that.",
+    "probe": "What did you take away, and who was against it?"
+   },
+   {
+    "point": "Gave people back their energy with something they could reach.",
+    "probe": "How was the mood, and what did you do about it?"
+   },
+   {
+    "point": "Gives a result and says what they could not save.",
+    "probe": "What did you not manage?"
+   }
+  ],
+  "examples": {
+   "weak": "I motivated the team and then it worked.",
+   "good": "The project was three months late. I cut the scope in half, and we delivered after two months.",
+   "excellent": "The project was three months late, and everyone reported green. I talked to each person alone for a day and learned that one interface had never worked. I told the customer the truth and cut 12 features to 5. We shipped one small part every two weeks, so people saw progress. It was live after ten weeks. Two good people had left before, and I could not get them back."
+  },
+  "notes": "Listen for hard truth first, and then for hope."
+ },
+ {
+  "id": "hard-3",
+  "difficulty": "hard",
+  "values": [
+   "Dive Deep",
+   "Data-driven",
+   "Problem solving",
+   "Clear thinking",
+   "Honesty"
+  ],
+  "question": "Tell me about a time when the numbers said one thing and people with experience said another. What did you do?",
+  "points": [
+   {
+    "point": "Took both seriously and looked for the reason for the gap.",
+    "probe": "Why might both have had a point?"
+   },
+   {
+    "point": "Checked how the numbers were made.",
+    "probe": "How far did you trust your figures?"
+   },
+   {
+    "point": "Decided, and named the doubt that was left.",
+    "probe": "What tipped the scale for you?"
+   },
+   {
+    "point": "Says what they learned about data or about people.",
+    "probe": "How do you treat such cases now?"
+   }
+  ],
+  "examples": {
+   "weak": "Numbers do not lie, so I followed them.",
+   "good": "The data said that a shop is bad, but the manager disagreed. I found that online orders picked up there were not counted.",
+   "excellent": "Our data said that the night shift is slow. The team leader said that they get the hard cases. I sorted 300 cases by type, and he was right. For the same type they were 10 percent faster. I corrected the report and said openly that my first version was unfair. Now I show a new number to the people it is about before I publish it."
+  },
+  "notes": "Best answers doubt their own data first."
+ },
+ {
+  "id": "hard-4",
+  "difficulty": "hard",
+  "values": [
+   "Bias for Action",
+   "Move fast",
+   "Judgment",
+   "Safety"
+  ],
+  "question": "Tell me about a decision that you had to make under pressure, where every choice could hurt somebody.",
+  "points": [
+   {
+    "point": "Names the choices and who would be hurt by each.",
+    "probe": "What was on the table?"
+   },
+   {
+    "point": "Explains what counted most, and why.",
+    "probe": "What was your compass in that moment?"
+   },
+   {
+    "point": "Told those who were affected, openly.",
+    "probe": "Who heard the bad news from you?"
+   },
+   {
+    "point": "Judges the decision by what was known then, and by what they learned.",
+    "probe": "Knowing only what you knew, was it right?"
+   }
+  ],
+  "examples": {
+   "weak": "I stayed calm and chose the best option.",
+   "good": "A machine made a strange noise during a large order. I stopped it, and we delivered late.",
+   "excellent": "On the day of a big order one machine smelled of smoke. To go on could hurt the two people beside it. To stop would cost the customer two days. I stopped it within a minute, because people heal slower than contracts. I called the customer myself. We lost 8,000 dollars. The check found only a cheap part, but I would stop it again."
+  },
+  "notes": "There is no right answer. The order of values and the honest look back count."
+ },
+ {
+  "id": "hard-5",
+  "difficulty": "hard",
+  "values": [
+   "Focus on impact",
+   "Impact",
+   "Influence",
+   "Leadership"
+  ],
+  "question": "Tell me about a time when you stopped something that many people liked, because it did not bring enough.",
+  "points": [
+   {
+    "point": "Shows how they knew that it brought too little.",
+    "probe": "What did you measure it with?"
+   },
+   {
+    "point": "Heard the people who loved it before deciding.",
+    "probe": "How did you deal with the fans of it?"
+   },
+   {
+    "point": "Took care of those who lost something.",
+    "probe": "What happened with those who had worked on it?"
+   },
+   {
+    "point": "Says what the free time or money was used for, and its effect.",
+    "probe": "What did you get in return?"
+   }
+  ],
+  "examples": {
+   "weak": "I cancelled it because it was useless.",
+   "good": "We had a monthly magazine that few people read. I stopped it, and we used the time for the website.",
+   "excellent": "Our yearly event took four people three months. Everyone loved it, but only 6 of 200 guests ever bought something. I spoke with the team first, and they valued the meeting, not the show. So we kept a small dinner for 20 customers. It took two weeks, and nine of them signed. The saved months went into support."
+  },
+  "notes": "Look for respect for the work of others."
+ },
+ {
+  "id": "hard-6",
+  "difficulty": "hard",
+  "values": [
+   "Earn Trust",
+   "Honesty",
+   "Candor",
+   "Communication",
+   "Failure"
+  ],
+  "question": "Tell me about bad news that you had to give to people who counted on you.",
+  "points": [
+   {
+    "point": "Told them early, and not when it was too late.",
+    "probe": "How much time lay between knowing and telling?"
+   },
+   {
+    "point": "Said it plainly, with their own share in it.",
+    "probe": "What was your first sentence?"
+   },
+   {
+    "point": "Brought choices and not only the problem.",
+    "probe": "What could they still do at that point?"
+   },
+   {
+    "point": "Shows what it did to the relationship.",
+    "probe": "How do these people see you today?"
+   }
+  ],
+  "examples": {
+   "weak": "I wrote them an email that it will be late.",
+   "good": "I had to tell a customer that we lose a month. I called him and offered a smaller first version.",
+   "excellent": "In week three of ten I knew that we would not make the date. I had guessed the work too low. I called the customer on the same day. My first sentence was that we will be four weeks late, and it is my mistake. I gave him two choices, a smaller start on the date or all of it later. He took the small one. He was angry for a week, and he asked for me on the next project."
+  },
+  "notes": "Early, plain and with choices. Hiding behind an email is weak."
+ },
+ {
+  "id": "hard-7",
+  "difficulty": "hard",
+  "values": [
+   "Handling conflict",
+   "Working together",
+   "Collaboration",
+   "Googleyness"
+  ],
+  "question": "Tell me about a time when two groups you depended on were fighting with each other. What did you do?",
+  "points": [
+   {
+    "point": "Listened to each side alone.",
+    "probe": "What did you hear when you spoke to them?"
+   },
+   {
+    "point": "Found the need behind the fight, or a shared goal.",
+    "probe": "What was the fight really about?"
+   },
+   {
+    "point": "Set up a way of working and not just peace for a day.",
+    "probe": "What did you change in how they work?"
+   },
+   {
+    "point": "Says honestly what stayed difficult.",
+    "probe": "What is still not solved?"
+   }
+  ],
+  "examples": {
+   "weak": "I told them to act like adults.",
+   "good": "Sales and support blamed each other. I brought both to one table, and we made a common list.",
+   "excellent": "Sales promised dates, and the workshop could not keep them. Each group told me the other one was lazy. I followed five orders and saw that both used a different calendar. I built one, and sales may only promise free days in it. Late orders fell from 30 percent to 8. The two leaders still do not like each other, but they no longer need me."
+  },
+  "notes": "A shared calendar or number often ends a fight. Listen for such a cause."
+ },
+ {
+  "id": "hard-8",
+  "difficulty": "hard",
+  "values": [
+   "Influence",
+   "Courage",
+   "Candor",
+   "Mission"
+  ],
+  "question": "Tell me about a time when you had to convince somebody far above you to change their mind.",
+  "points": [
+   {
+    "point": "Understood what this person worried about.",
+    "probe": "What was important to them?"
+   },
+   {
+    "point": "Picked the time and the form with care.",
+    "probe": "How did you get their attention?"
+   },
+   {
+    "point": "Said clearly what they wanted, with proof and with its weak point.",
+    "probe": "What was your strongest argument, and your weakest?"
+   },
+   {
+    "point": "Accepted the final word, or says what they did when it was a no.",
+    "probe": "What if the answer had stayed no?"
+   }
+  ],
+  "examples": {
+   "weak": "I explained it until they understood.",
+   "good": "Our director wanted to close the help line. I showed her how many large customers call, and she kept it.",
+   "excellent": "Our director wanted to close the help line to save 90,000 dollars a year. I knew that she cares about large customers. I took ten recordings and one page. Half of our 50 largest customers had called that quarter. I also said that most small calls could go online. She kept it with fewer hours. If she had said no, I would have helped to close it well."
+  },
+  "notes": "Knowing the weak point of the own case is a strong sign."
+ },
+ {
+  "id": "hard-9",
+  "difficulty": "hard",
+  "values": [
+   "Privacy",
+   "Safety",
+   "Mission",
+   "Judgment"
+  ],
+  "question": "Tell me about a time when the rules did not say what is right, and somebody could have been harmed.",
+  "points": [
+   {
+    "point": "Saw the possible harm although no rule was broken.",
+    "probe": "How did you notice that something was off?"
+   },
+   {
+    "point": "Asked others for their view, also people who could be affected.",
+    "probe": "Whose opinion did you want?"
+   },
+   {
+    "point": "Chose a line and wrote it down so that others can use it.",
+    "probe": "What did you decide in the end?"
+   },
+   {
+    "point": "Admits what is uncertain about this choice.",
+    "probe": "What still bothers you about it?"
+   }
+  ],
+  "examples": {
+   "weak": "If it is allowed, then it is fine.",
+   "good": "We could see where our drivers are after work. It was allowed, but I had it switched off.",
+   "excellent": "Our app could guess from the shopping that somebody is ill, and marketing wanted to use it. It was legal. I asked three customers how they would feel, and two were shocked. I proposed that we never use health guesses, and our director signed one page about it. I am still not sure about sports food. We decide such cases in a group now."
+  },
+  "notes": "This is about care for people. Accept different lines if the reason is good."
+ },
+ {
+  "id": "hard-10",
+  "difficulty": "hard",
+  "values": [
+   "Craft",
+   "Quality code",
+   "Attention to detail",
+   "Growth mindset"
+  ],
+  "question": "Tell me about a time when you had to raise the quality in a team that did not see a problem.",
+  "points": [
+   {
+    "point": "Made the problem visible with an example or a number.",
+    "probe": "How did you open their eyes?"
+   },
+   {
+    "point": "Began with themselves or with one small habit.",
+    "probe": "What was the very first step?"
+   },
+   {
+    "point": "Dealt with people who were against it.",
+    "probe": "Who did not want this, and why?"
+   },
+   {
+    "point": "Shows that it lasts, with a before and after.",
+    "probe": "How is it now, when you are not in the room?"
+   }
+  ],
+  "examples": {
+   "weak": "I told everyone to write better.",
+   "good": "Our reports had many errors. I counted them for a month, showed the result, and we began to check each other.",
+   "excellent": "Everyone thought that errors are normal. For a month I noted the hours we spend on repairs. It was 60, more than one person's week. I asked to have my own work checked first, and they found four errors. One colleague felt controlled, so we made him the one who writes the checklist. After three months it was 15 hours, and they went on when I changed teams."
+  },
+  "notes": "Starting with the own work makes it fair."
+ },
+ {
+  "id": "hard-11",
+  "difficulty": "hard",
+  "values": [
+   "Learning fast",
+   "Role knowledge",
+   "Problem solving",
+   "Clear thinking"
+  ],
+  "question": "Tell me about a time when you were responsible for something that you did not understand yet.",
+  "points": [
+   {
+    "point": "Said openly what they did not know.",
+    "probe": "Who knew that you were new to this?"
+   },
+   {
+    "point": "Found the few things that mattered most and learned those first.",
+    "probe": "You could not do it all at once. How did you choose?"
+   },
+   {
+    "point": "Made decisions safely in the meantime, for example small ones.",
+    "probe": "How did you decide things in the first weeks?"
+   },
+   {
+    "point": "Shows where they were wrong, and how it ended.",
+    "probe": "Which of your first ideas did not survive?"
+   }
+  ],
+  "examples": {
+   "weak": "I read everything and then I knew it.",
+   "good": "I had to run our accounts for three months. I asked the old accountant for the five most common errors.",
+   "excellent": "When our accountant left, I got the monthly closing, and I had never done it. I told my boss that I need help with taxes. I asked what can go wrong and cannot be repaired, and it was three dates. Those I did with an outside expert, the rest alone. In month one I booked two invoices wrongly. In month three I was done two days earlier than before."
+  },
+  "notes": "The question of what cannot be repaired is a very good one."
+ },
+ {
+  "id": "hard-12",
+  "difficulty": "hard",
+  "values": [
+   "Failure",
+   "Growth mindset",
+   "Ownership",
+   "Honesty"
+  ],
+  "question": "Tell me about the most costly mistake that you were part of. What would you do differently now?",
+  "points": [
+   {
+    "point": "Names the real cost for others and for themselves.",
+    "probe": "Who paid for it?"
+   },
+   {
+    "point": "Sees more than one cause, their own among them.",
+    "probe": "How could it get that far?"
+   },
+   {
+    "point": "Repaired what could be repaired, at once.",
+    "probe": "What did you do on the next day?"
+   },
+   {
+    "point": "Changed the way of working, and has proof that it helps.",
+    "probe": "When did this lesson save you later?"
+   }
+  ],
+  "examples": {
+   "weak": "I cannot think of a large mistake.",
+   "good": "I ordered the wrong material for 5,000 dollars. We could sell half of it, and now two people check large orders.",
+   "excellent": "I ordered 5,000 parts in the old size. It cost us 12,000 dollars and a customer waited three weeks. I had seen the new drawing but was in a hurry, and our form did not ask for the version. I told the customer, sold half of the parts, and added the version to the form. A year later that field stopped a colleague from doing the same with an even larger order."
+  },
+  "notes": "Accept a small mistake from a junior candidate, if it is honest."
+ },
+ {
+  "id": "hard-13",
+  "difficulty": "hard",
+  "values": [
+   "Leadership",
+   "Collaboration",
+   "Communication",
+   "Mission",
+   "Googleyness"
+  ],
+  "question": "Tell me about a time when you had to win people for a goal while you had doubts about it yourself.",
+  "points": [
+   {
+    "point": "Raised the doubts with the right person first.",
+    "probe": "Whom did you tell about your doubts?"
+   },
+   {
+    "point": "Stayed honest with the team and did not act.",
+    "probe": "What did you say to the others?"
+   },
+   {
+    "point": "Found a part of the goal that they could stand behind.",
+    "probe": "How could you support it at all?"
+   },
+   {
+    "point": "Looks at how it went, and at their own limit.",
+    "probe": "At what point would you have said no?"
+   }
+  ],
+  "examples": {
+   "weak": "I just told them that we have to do it.",
+   "good": "We had to move offices, and I did not like it. I told the team the reasons and what we could shape ourselves.",
+   "excellent": "We had to move the support team to evening hours. I thought it was too much and told my director so, with two proposals. She took one, that nobody works more than two evenings. To the team I said that I had doubts, what I had reached, and why evenings matter to nurses who call us. 9 of 11 stayed. If it had been five evenings, I would have refused."
+  },
+  "notes": "Listen for honesty in both directions. Playing happy is weak."
+ }
+]

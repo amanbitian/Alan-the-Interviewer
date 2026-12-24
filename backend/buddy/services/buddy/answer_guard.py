@@ -49,9 +49,10 @@ def applies_to(call_type: str) -> bool:
 
 
 def protect(args: Any) -> Any:
-    """The call with the rule added, when the switch is on for its interview."""
+    """The call with the rule added, when the switch is on for its interview. Blueprint interviews always have it:
+    in the model test some tricks raised a score without it."""
     from buddy.services.buddy import feature_switches as fs
 
-    if not applies_to(args.callType) or not fs.is_on(fs.ANSWER_GUARD, args.sessionId):
+    if not applies_to(args.callType) or not ("_blueprint" in args.callType or fs.is_on(fs.ANSWER_GUARD, args.sessionId)):
         return args
     return dataclasses.replace(args, system=guarded(args.system))

@@ -44,7 +44,9 @@ import { createProblemReporter } from '@/lib/problemReporter';
 import { DEFAULT_ADAPTIVE_END, type AdaptiveEndConfig } from '@/lib/endOfTurn';
 import { blobToDataUrl, formatDuration, pickAudioMimeType } from '@/lib/media';
 import { techApi, type TechState } from '@/api/tech';
+import { blueprintApi, type CodeWorkspace } from '@/api/blueprint';
 import { useFaceTrackerStatus } from '@/lib/faceTracker';
+import { CodePanel, type CodePanelHandle } from '@/pages/blueprint/CodePanel';
 import { TechEditor, TechProblemPanel } from './TechWorkspace';
 
 const { Text, Title } = Typography;
@@ -64,6 +66,11 @@ const UNAVAILABLE_RETRY_DELAYS_MS = [5_000, 30_000];
 /** Shortest voice that counts as the candidate continuing their answer. */
 const CONTINUATION_MIN_SPEECH_MS = 600;
 const TECH_TICK_MS = 5_000;
+// Blueprint coding: someone who spoke and then went on typing is not waiting for a
+// reply. Their answer ends only after this long without a keystroke.
+const CODING_PAUSE_MS = 15_000;
+/** A sound this soon after a keystroke may be the keyboard itself, not speech. */
+const KEYBOARD_NOISE_MS = 1_500;
 // Buddy Tech: a reply slower than this gets a short neutral filler first.
 const FILLER_AFTER_MS = 900;
 // General and domain tracks: their replies always need a model call, so only a
@@ -111,7 +118,7 @@ export const InterviewRoom: React.FC<{
   durationSec?: number;
   /** Interview time already used (returning after a disconnect). */
   elapsedSec?: number;
-  practice?: { topic: string; endsAt: number; durationMinutes: number };
+  practice?: { topic: string; endsAt: number; durationMinutes: number; kind?: string };
   proctorNote?: string | null;
   onComplete: () => void;
   onLeave: () => void;
@@ -146,6 +153,10 @@ export const InterviewRoom: React.FC<{
   const [canContinuePrev, setCanContinuePrev] = useState(false);
   const [tdCfg, setTdCfg] = useState<TurnDetectionConfig>(DEFAULT_TURN_DETECTION);
   const [tech, setTech] = useState<TechState | null>(null);
+  /** Blueprint interviews: the coding problem, while one is being solved. */
+  const [workspace, setWorkspace] = useState<CodeWorkspace | null>(null);
+  const workspaceRef = useRef<CodeWorkspace | null>(null);
+  const codePanel = useRef<CodePanelHandle>(null);
   const [hintBusy, setHintBusy] = useState(false);
   const [doneBusy, setDoneBusy] = useState(false);
   const tracker = useFaceTrackerStatus();
@@ -274,15 +285,39 @@ export const InterviewRoom: React.FC<{
     }
   }, [sessionId]);
 
+  const refreshWorkspace = useCallback(async () => {
+    if (practice?.kind !== 'blueprint') return;
+    for (let attempt = 0; attempt < 3 && !unmounted.current; attempt += 1) {
+      try {
+        const ws = await blueprintApi.workspace(sessionId);
+        workspaceRef.current = ws.active && ws.problem ? ws : null;
+        setWorkspace(workspaceRef.current);
+        return;
+      } catch (e) {
+        if (e instanceof ApiError && e.status >= 400 && e.status < 500) return;
+        await new Promise((r) => window.setTimeout(r, 500));   // keep the last state meanwhile
+      }
+    }
+  }, [practice?.kind, sessionId]);
+
   const startListening = useCallback(
     (supersedes?: { turn: BuddyTurn; tts: { startedAt?: Date; endedAt?: Date } }) => {
       if (unmounted.current) return;
       // Coding / testing: silence is thinking, not a missing answer.
-      const quiet = Boolean(techRef.current?.current.quiet);
+      const quiet = Boolean(techRef.current?.current.quiet || workspaceRef.current);
       supersedeTarget.current = supersedes ?? null;
       setFinalText('');
       setInterim('');
       setPhase('listening');
+      // The capture keeps recording until it is stopped, so words said meanwhile are kept.
+      const endWhenNotTyping = () => {
+        if (capture.current !== cap || unmounted.current) return;
+        const spokeAt = cap.lastSpeechAtMs ?? 0;
+        const typedAt = lastTypingAt.current;
+        const wait = (typedAt + KEYBOARD_NOISE_MS > spokeAt ? typedAt + CODING_PAUSE_MS : spokeAt + cap.eagerEndMs) - Date.now();
+        if (wait > 0) window.setTimeout(endWhenNotTyping, wait + 50);
+        else void submitAnswerRef.current();
+      };
       const cap = new AnswerCapture(
         micStream.current,
         td.current,
@@ -292,7 +327,7 @@ export const InterviewRoom: React.FC<{
             setInterim(i);
           },
           onLevel: setLevel,
-          onAutoEnd: () => void submitAnswerRef.current(),
+          onAutoEnd: () => (workspaceRef.current ? endWhenNotTyping() : void submitAnswerRef.current()),
           onNoSpeech: () => void submitAnswerRef.current(),
           onProblem: (kind, detail) => {
             // Silence is expected after "give me a moment" and after reopening an answer.
@@ -334,7 +369,7 @@ export const InterviewRoom: React.FC<{
       if (t.contentText) setHistory((h) => [...h, { role: 'buddy', text: t.contentText as string }]);
       setPhase('speaking');
       ttsTimes.current = {};
-      const techRefresh = t.awaiting === 'interview_complete' ? undefined : refreshTech();
+      const techRefresh = t.awaiting === 'interview_complete' ? undefined : Promise.all([refreshTech(), refreshWorkspace()]);
       const h = playTurn(t);
       playback.current = h;
       const waited = replyTiming.current;
@@ -370,7 +405,7 @@ export const InterviewRoom: React.FC<{
       if (playback.current !== null || unmounted.current) return;
       startListening();
     },
-    [finish, refreshTech, sessionId, startListening]
+    [finish, refreshTech, refreshWorkspace, sessionId, startListening]
   );
 
   const send = useCallback(
@@ -596,7 +631,7 @@ export const InterviewRoom: React.FC<{
       if (res.nextTurn.silent) {
         // Buddy Tech: nothing to say while the candidate codes — keep listening
         // on the same question.
-        await refreshTech();
+        await Promise.all([refreshTech(), refreshWorkspace()]);
         startListening();
         return;
       }
@@ -608,7 +643,7 @@ export const InterviewRoom: React.FC<{
       };
       void presentTurn(res.nextTurn);
     },
-    [finish, handleApiError, presentTurn, refreshTech, send, startListening]
+    [finish, handleApiError, presentTurn, refreshTech, refreshWorkspace, send, startListening]
   );
 
   const submitAnswer = useCallback(async (finishAfterSubmit = false) => {
@@ -620,7 +655,8 @@ export const InterviewRoom: React.FC<{
       phaseRef.current = 'thinking';
       setPhase('thinking');
     }
-    const result = await cap.stop();
+    // Buddy answers about the saved code, so save what is on screen first.
+    const [result] = await Promise.all([cap.stop(), codePanel.current?.flush()]);
     const target = supersedeTarget.current;
     supersedeTarget.current = null;
     if (!target) setCanContinuePrev(false);
@@ -659,9 +695,9 @@ export const InterviewRoom: React.FC<{
     if (phase !== 'listening' && phase !== 'thinking') setTyping(false);
   }, [phase]);
 
-  const sendTyped = useCallback(async () => {
+  const sendTyped = useCallback(async (message?: string) => {
     const t = currentTurn.current;
-    const text = typedText.trim();
+    const text = (message ?? typedText).trim();
     if (!t || !text || submitting.current) return;
     const now = new Date();
     setTyping(false);
@@ -679,6 +715,24 @@ export const InterviewRoom: React.FC<{
       typed: true,
     });
   }, [submitPayload, typedText]);
+
+  // Stable, so the microphone level (many updates a second) does not redraw the editor.
+  const markTyping = useCallback((at: number) => { lastTypingAt.current = at; }, []);
+
+  /** Blueprint coding: "I'm finished". Words said after the last keystroke are the answer itself. */
+  const finishCode = useCallback(() => {
+    const cap = capture.current;
+    if (phase !== 'listening' || !cap || submitting.current) return;
+    if ((cap.lastSpeechAtMs ?? 0) > lastTypingAt.current + KEYBOARD_NOISE_MS) {
+      void submitAnswer();
+      return;
+    }
+    const said = cap.transcript;
+    cap.cancel();
+    capture.current = null;
+    typingStartedAt.current = new Date();
+    void sendTyped(`${said} I have finished my code.`);
+  }, [phase, sendTyped, submitAnswer]);
 
   const typedPanel = typing ? (
     <Space direction="vertical" style={{ width: '100%' }}>
@@ -1110,13 +1164,13 @@ export const InterviewRoom: React.FC<{
         </Row>
       ) : (
       <Row gutter={[16, 16]}>
-        <Col xs={24} lg={15}>
+        <Col xs={24} lg={workspace ? 9 : 15}>
           {tech?.current.problem && (
             <div style={{ marginBottom: 16 }}>
               <TechProblemPanel state={tech} />
             </div>
           )}
-          <Card style={{ minHeight: 360 }}>
+          <Card style={{ minHeight: workspace ? undefined : 360 }}>
             <Space direction="vertical" size="large" style={{ width: '100%' }}>
               <div
                 className={`buddy-orb ${phase === 'speaking' ? 'speaking' : phase === 'thinking' ? 'thinking' : ''}`}
@@ -1124,6 +1178,7 @@ export const InterviewRoom: React.FC<{
               <div className="buddy-question" style={{ textAlign: 'center', minHeight: 64 }}>
                 {phase === 'loading' ? 'Connecting to Buddy…' : turn?.contentText ?? ''}
               </div>
+              {workspace && <Text type="secondary">Buddy stays quiet while you code. Talk when you want to.</Text>}
               {turn?.isWait && <Text type="secondary">Take your time — Buddy is waiting for you.</Text>}
               {phase === 'thinking' && (
                 <Text type="secondary" style={{ textAlign: 'center', display: 'block' }}>
@@ -1214,7 +1269,12 @@ export const InterviewRoom: React.FC<{
             </Text>
           </Card>
         </Col>
-        <Col xs={24} lg={9}>
+        <Col xs={24} lg={workspace ? 15 : 9}>
+          {workspace && (
+            <CodePanel key={workspace.problem.id} ref={codePanel} sessionId={sessionId} workspace={workspace}
+              disabled={phase === 'done'} onTyping={markTyping} onDone={finishCode}
+              doneDisabled={phase !== 'listening'} />
+          )}
           {!practice && (
             <Card size="small" title="You">
               <video ref={videoRef} autoPlay muted playsInline className="buddy-video" />

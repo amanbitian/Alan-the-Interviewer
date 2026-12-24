@@ -92,6 +92,13 @@ BrainCallType = Literal[
     "m4_correctness_review",
     # A turn of a spoken system design interview (design_interview.py).
     "m4_design",
+    # A blueprint interview (blueprint/): matching and wording before it, one call per
+    # answer (the backup is the small model), scoring and the written feedback after it.
+    "m1_blueprint",
+    "m4_blueprint",
+    "m4_blueprint_backup",
+    "m5_blueprint",
+    "m5_blueprint_report",
     "m5_answer_rescore",
     "m5_scorer_domain",
     # The score of a design interview. Not one of the thinking calls: its plan of
@@ -128,6 +135,9 @@ CALL_RETRIES: dict[str, int] = {
     "m1_tech": 1,
     # A failed pick falls back to the live follow-up writer at once.
     "bank_probe_pick": 0,
+    # The small model answers instead, then the prepared follow-up.
+    "m4_blueprint": 0,
+    "m4_blueprint_backup": 0,
     # M5 (Faizan, 2026-11-04): one retry, paired with the 120 s budget below,
     # bounds a scoring call to 4 min per leg / 8 min with the fallback leg —
     # the same worst case as the old 4 × 60 s, with twice the room per attempt.
@@ -159,6 +169,11 @@ CALL_TIMEOUTS_MS: dict[str, int] = {
     "m4_domain": 15_000,
     "m4_correctness_review": 30_000,
     "m4_design": 15_000,
+    "m1_blueprint": 120_000,
+    "m4_blueprint": 5_000,  # normally 1 s and at most 2; after this the small model answers
+    "m4_blueprint_backup": 6_000,
+    "m5_blueprint": 120_000,
+    "m5_blueprint_report": 120_000,
     "m5_answer_rescore": 60_000,
     "m5_scorer_domain": 90_000,
     "m5_design": 120_000,
@@ -194,6 +209,7 @@ FAST_TIER_CALL_TYPES = (
     "m4_liveness",
     "m4_tech",
     "tech_hint",
+    "m4_blueprint_backup",
 )
 
 # Background-model calls made from inside a live turn: the candidate is waiting
@@ -202,8 +218,9 @@ FAST_TIER_CALL_TYPES = (
 # A design interview's turn is the answer itself, not an extra check, so it has
 # its own budget. It runs here because the fast model was too weak for it: in 14
 # test answers it miscounted the points made and explained one idea wrongly.
-LIVE_PATH_BACKGROUND_CALL_TYPES = ("m4_correctness_review", "m4_design")
+LIVE_PATH_BACKGROUND_CALL_TYPES = ("m4_correctness_review", "m4_design", "m4_blueprint")
 DESIGN_TURN_BUDGET_S = 20.0
+BLUEPRINT_TURN_BUDGET_S = 5.0
 
 # The Tier 4 vision checks (image parts in the user turn).
 VISION_CALL_TYPES = ("m5_tier4_face", "m5_tier4_curtain", "m5_tier4_video")
@@ -626,6 +643,8 @@ class BrainLlmClient:
             return 0.0
         if call_type == "m4_design":
             return DESIGN_TURN_BUDGET_S
+        if call_type == "m4_blueprint":
+            return BLUEPRINT_TURN_BUDGET_S
         return max(0.0, float(self._llm().correctness_review_budget_s or 0))
 
     def _wait_for_live_priority(self, call_type: str) -> float:
@@ -682,6 +701,8 @@ class BrainLlmClient:
             # The background model serves one request at a time. Keep pending
             # work in Buddy so report calls can pass optional observations.
             priority = (2 if args.callType == "resume_rewrite" else 3) if private else int(args.callType in {"tech_observer", "m5_scorer_summary"})
+            if args.callType in LIVE_PATH_BACKGROUND_CALL_TYPES:
+                priority = -1  # someone is waiting for Buddy to speak
             token = (priority, object())
             bg_deadline = queued_at + bounded_s if bounded_s else None
             with self._amd_background:

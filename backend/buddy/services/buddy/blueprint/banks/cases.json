@@ -1,0 +1,4219 @@
+[
+ {
+  "id": "product-easy-1",
+  "type": "product",
+  "difficulty": "easy",
+  "title": "Fewer people finish sign-up",
+  "facts": [
+   {
+    "ask": "How many people start to sign up?",
+    "answer": "20,000 people a week open the sign-up page. That number did not change."
+   },
+   {
+    "ask": "How many finish?",
+    "answer": "Before the change 12,000 a week finished. Now it is 9,000."
+   },
+   {
+    "ask": "What changed?",
+    "answer": "Two weeks ago we added a step that asks for a phone number."
+   },
+   {
+    "ask": "Why was the step added?",
+    "answer": "To stop fake accounts. They fell from 500 a week to 100 a week."
+   },
+   {
+    "ask": "Where do people leave?",
+    "answer": "Nearly all of the extra people who leave do so at the phone number step."
+   },
+   {
+    "ask": "What is a learner worth?",
+    "answer": "Each real new learner brings about 2 dollars."
+   },
+   {
+    "ask": "What can the team build?",
+    "answer": "Two developers have one week for this."
+   }
+  ],
+  "checks": [
+   "12000 / 20000 * 100 = 60",
+   "9000 / 20000 * 100 = 45",
+   "12000 - 500 = 11500",
+   "9000 - 100 = 8900",
+   "11500 - 8900 = 2600",
+   "2600 * 2 = 5200",
+   "500 - 100 = 400",
+   "400 * 20 = 8000",
+   "8000 - 5200 = 2800",
+   "12000 - 9000 = 3000"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "You look after sign-up in an app for learning languages. Two weeks ago we added a step that asks for a phone number. Since then fewer people finish. Last month 12,000 a week finished, now it is 9,000. I can give you every number. What would you like to ask me?",
+    "points": [
+     {
+      "point": "Asks why the step was added, so the purpose is not lost.",
+      "probe": "What would you want to know about the past decision?"
+     },
+     {
+      "point": "Asks how many people start and where they leave.",
+      "probe": "Which numbers would show you where to look?"
+     }
+    ],
+    "examples": {
+     "weak": "I would just remove the step.",
+     "good": "Why did you add the phone number, and do people leave at exactly that step?",
+     "excellent": "First I want to know what the step was for and if it worked. Then how many people open the page, how many leave at each step, and what a new learner is worth."
+    },
+    "notes": "Give all facts freely. The step was made against fake accounts, and it does work: 500 a week became 100."
+   },
+   "approach": {
+    "question": "Now tell me how you would work on this problem. What would you do first, and why?",
+    "points": [
+     {
+      "point": "Weighs the lost learners against the fake accounts that are stopped.",
+      "probe": "What are the two sides of this decision?"
+     },
+     {
+      "point": "Looks for a way to keep the protection with less trouble for people.",
+      "probe": "What could you change besides keeping it or taking it away?"
+     }
+    ],
+    "examples": {
+     "weak": "I would ask the team what they think and then choose.",
+     "good": "I would compare what we lose with what the step saves. Then I would look at a softer version, such as asking later.",
+     "excellent": "The step has a cost and a benefit, so I put both in dollars a week. If the cost is higher, I would not simply drop it. I would ask for the number only when an account looks suspicious, and test that on half of the visitors."
+    },
+    "notes": "Good options: ask for the number later, ask only suspicious accounts, or confirm by email. Good answers compare first and choose after."
+   },
+   "details": {
+    "question": "Let us do the numbers. Finished sign-ups went from 12,000 to 9,000 a week. Fake accounts among them went from 500 to 100. Each real learner brings 2 dollars. What does the new step cost us each week?",
+    "points": [
+     {
+      "point": "Takes the fake accounts out before comparing, and gets 2,600 real learners lost.",
+      "probe": "Who exactly is inside those two totals?"
+     },
+     {
+      "point": "Turns the loss into about 5,200 dollars a week.",
+      "probe": "What does that mean for the business?"
+     }
+    ],
+    "examples": {
+     "weak": "We lost 3,000 people, so it is bad.",
+     "good": "We lost 3,000 sign-ups, but 400 of those were fake. So 2,600 real learners, which is 5,200 dollars.",
+     "excellent": "Real learners were 11,500 and are now 8,900. That is 2,600 fewer, or about 5,200 dollars a week. I assume the people we lost would have been worth the same as the others, and I would check that."
+    },
+    "notes": "Real before: 11,500. Real now: 8,900. Lost: 2,600. Times 2 dollars: 5,200 dollars a week."
+   },
+   "twist": {
+    "question": "One new fact. The fraud team tells you that each fake account costs us 20 dollars in misuse. How does that change your view?",
+    "points": [
+     {
+      "point": "Works out that the step saves about 8,000 dollars a week, more than it costs.",
+      "probe": "How big is that next to what you found before?"
+     },
+     {
+      "point": "Says that a softer version could still beat both choices.",
+      "probe": "Is what we have now the best we can do?"
+     }
+    ],
+    "examples": {
+     "weak": "Then I do not know any more.",
+     "good": "We stop 400 fake accounts a week, so we save 8,000 dollars. That is more than 5,200, so the step stays for now.",
+     "excellent": "It saves 8,000 and costs 5,200, so it is worth 2,800 a week as it is. Still, most honest people should not need it. I would keep it on while we test asking only the risky accounts."
+    },
+    "notes": "400 fewer fake accounts times 20 dollars is 8,000 dollars. That is 2,800 dollars more than the cost."
+   },
+   "decision": {
+    "question": "Please close this for our manager in under a minute. What should we do next week? Add how we will know that it worked.",
+    "points": [
+     {
+      "point": "Gives one clear recommendation with its main reason.",
+      "probe": "If you could only say one sentence, what would it be?"
+     },
+     {
+      "point": "Names the measure that decides, and what must not get worse.",
+      "probe": "What would you look at after two weeks?"
+     }
+    ],
+    "examples": {
+     "weak": "We should improve the sign-up.",
+     "good": "Keep the step for now, and test a version that asks only risky accounts. I would watch finished sign-ups.",
+     "excellent": "Keep the step, because it saves more than it costs. Next week we test asking only risky accounts, on half of the visitors. It wins if more real learners finish and fake accounts stay near 100 a week."
+    },
+    "notes": "Any clear choice that fits the numbers is fine. Removing the step fully is weak after the new fact."
+   }
+  }
+ },
+ {
+  "id": "product-medium-1",
+  "type": "product",
+  "difficulty": "medium",
+  "title": "More sign-ups, fewer orders",
+  "facts": [
+   {
+    "ask": "Which period is this?",
+    "answer": "Last month compared with the month before."
+   },
+   {
+    "ask": "How did sign-ups and orders change?",
+    "answer": "Sign-ups rose from 10,000 to 15,000. Orders fell from 50,000 to 46,000."
+   },
+   {
+    "ask": "How do the orders split between new and old customers?",
+    "answer": "New customers went from 8,000 orders to 10,000. Old customers went from 42,000 to 36,000."
+   },
+   {
+    "ask": "How many old customers ordered?",
+    "answer": "14,000 the month before, 12,000 last month."
+   },
+   {
+    "ask": "Where do the new customers come from?",
+    "answer": "From a campaign that gives 10 dollars off the first order."
+   },
+   {
+    "ask": "Did delivery change?",
+    "answer": "Yes. The average wait went from 40 minutes to 70 minutes."
+   },
+   {
+    "ask": "How many couriers do we have?",
+    "answer": "The same number as before."
+   },
+   {
+    "ask": "Did prices or the app change?",
+    "answer": "No. There was no price change and no new version."
+   }
+  ],
+  "checks": [
+   "8000 + 42000 = 50000",
+   "10000 + 36000 = 46000",
+   "42000 - 36000 = 6000",
+   "10000 - 8000 = 2000",
+   "6000 - 2000 = 4000",
+   "14000 - 12000 = 2000",
+   "42000 / 14000 = 3",
+   "36000 / 12000 = 3",
+   "2000 * 3 = 6000"
+  ],
+  "assumed": [
+   "20"
+  ],
+  "parts": {
+   "situation": {
+    "question": "You run a grocery delivery app. Last month sign-ups rose from 10,000 to 15,000, but orders fell from 50,000 to 46,000. The team is confused, because growth looked great. What would you ask me before you say what to do?",
+    "points": [
+     {
+      "point": "Asks to split the orders into groups, such as new and old customers.",
+      "probe": "How could you find out where the change sits?"
+     },
+     {
+      "point": "Asks what else changed in the same weeks, such as waiting time or prices.",
+      "probe": "What might have happened around the same time?"
+     },
+     {
+      "point": "Asks where the extra sign-ups come from.",
+      "probe": "What would you want to know about the growth?"
+     }
+    ],
+    "examples": {
+     "weak": "Maybe the app has a bug.",
+     "good": "Who orders less, new people or old ones? And what changed last month?",
+     "excellent": "I would like the orders split by new and old customers, then how many customers ordered and how often. I also want to know what brought the new people, and if delivery, prices or the app changed."
+    },
+    "notes": "Give a fact only when asked. The key ones are the split, the wait of 70 minutes and the campaign."
+   },
+   "approach": {
+    "question": "How would you go about finding the cause? Tell me your steps in order.",
+    "points": [
+     {
+      "point": "Separates fewer customers from fewer orders for each customer.",
+      "probe": "A total can fall in more than one way. How would you tell them apart?"
+     },
+     {
+      "point": "Forms a possible cause and says what would prove or disprove it.",
+      "probe": "How would you know that you are right?"
+     },
+     {
+      "point": "Checks the most likely cause first instead of everything at once.",
+      "probe": "You have one day. Where do you begin?"
+     }
+    ],
+    "examples": {
+     "weak": "I would look at all the data and find the problem.",
+     "good": "I would split the fall by group. Then I would compare what those people saw this month and last month.",
+     "excellent": "First, is it fewer people or fewer orders for each person? Next, which group? Then I line up what changed for that group. If it was the wait, people with a long wait should come back less than people with a short one. That is easy to check."
+    },
+    "notes": "A strong plan: split, find the group, match with what changed, test the idea on data from inside the group."
+   },
+   "details": {
+    "question": "Now the detail. Which customers explain the fall, and is it fewer people or fewer orders for each person? Ask me for any number you need.",
+    "points": [
+     {
+      "point": "Finds that old customers lost 6,000 orders while new ones added 2,000.",
+      "probe": "How does each group add to the total?"
+     },
+     {
+      "point": "Finds that each old customer still orders 3 times, but 2,000 of them stopped.",
+      "probe": "What did the people who stayed do?"
+     },
+     {
+      "point": "Links the lost customers to the longer wait, and calls it likely and not proved.",
+      "probe": "What would make somebody leave in that month?"
+     }
+    ],
+    "examples": {
+     "weak": "New customers are bad customers.",
+     "good": "Old customers ordered 6,000 less and new ones 2,000 more. So we lost old customers.",
+     "excellent": "Old customers fell by 6,000 orders, new ones added 2,000, so we are down 4,000. The ones who stayed still order 3 times. So 2,000 people stopped fully. The wait went from 40 to 70 minutes with the same couriers, so I suspect the campaign filled our capacity."
+    },
+    "notes": "Old: 42,000 to 36,000. Orders for each old customer: 3 before and 3 after. 2,000 people times 3 is the 6,000. Likely story: the campaign used up the couriers, and loyal customers left."
+   },
+   "twist": {
+    "question": "Marketing now tells you that the campaign will bring twice as many people next month. We cannot hire couriers for two months. What do you do?",
+    "points": [
+     {
+      "point": "Slows or moves the campaign, because more demand makes the wait worse.",
+      "probe": "What happens to delivery if nothing else changes?"
+     },
+     {
+      "point": "Protects the old customers first, for example with their own delivery times.",
+      "probe": "Whom do you look after when there is not enough for everybody?"
+     },
+     {
+      "point": "Offers marketing another way to use the money.",
+      "probe": "How do you bring this to the marketing team?"
+     }
+    ],
+    "examples": {
+     "weak": "Growth is good, so I would let it run.",
+     "good": "I would pause the campaign until we have couriers, because the wait would get even longer.",
+     "excellent": "More people with the same couriers means a longer wait and more loyal customers lost. I would run the campaign only in areas and hours with free couriers, and keep evening slots for regular customers. Marketing keeps its goal, just later."
+    },
+    "notes": "Weak: letting it run. Good: limit by area, hour or number. The tone to marketing matters too."
+   },
+   "decision": {
+    "question": "What is your final recommendation, and what number would you check in four weeks?",
+    "points": [
+     {
+      "point": "Recommends a clear first step that deals with the wait.",
+      "probe": "What happens on Monday morning?"
+     },
+     {
+      "point": "Chooses a measure about returning customers and not sign-ups.",
+      "probe": "Which number would have warned us earlier?"
+     },
+     {
+      "point": "Says what they are still unsure about.",
+      "probe": "Where could you be wrong?"
+     }
+    ],
+    "examples": {
+     "weak": "Get more orders.",
+     "good": "Limit the campaign and shorten the wait. I would check how many old customers order again.",
+     "excellent": "Limit the campaign to places with free couriers, and bring the wait back to about 40 minutes. I watch how many of last month's customers order again. I am not sure yet that the wait is the cause, so I would also call 20 people who left."
+    },
+    "notes": "Best measure: customers who come back, together with the waiting time."
+   }
+  }
+ },
+ {
+  "id": "product-hard-1",
+  "type": "product",
+  "difficulty": "hard",
+  "title": "Make it more social",
+  "facts": [
+   {
+    "ask": "What is the goal?",
+    "answer": "Nobody has written it down. The head of product talks about people staying longer. The chief executive talks about growth."
+   },
+   {
+    "ask": "How many people use the app?",
+    "answer": "500,000 people a week."
+   },
+   {
+    "ask": "What did the survey say?",
+    "answer": "70 percent of those who answered want to share notes. We sent it to 2,000 people and 200 answered."
+   },
+   {
+    "ask": "How many people share today?",
+    "answer": "4 percent used the share button last month. That is 20,000 people."
+   },
+   {
+    "ask": "Do people who share stay longer?",
+    "answer": "After eight weeks, 60 percent of them are still active. For the others it is 40 percent."
+   },
+   {
+    "ask": "Where is the share button?",
+    "answer": "Inside the third menu. Many people do not know it."
+   },
+   {
+    "ask": "How does the app earn money?",
+    "answer": "1 in 50 users pays 5 dollars a month."
+   },
+   {
+    "ask": "What team do we have?",
+    "answer": "Five people for three months."
+   },
+   {
+    "ask": "Who are the big customers?",
+    "answer": "A group of schools. I can tell you more about them later."
+   }
+  ],
+  "checks": [
+   "500000 * 0.04 = 20000",
+   "2000 * 0.10 = 200",
+   "200 * 0.70 = 140",
+   "500000 / 50 = 10000",
+   "10000 * 5 = 50000",
+   "500000 * 0.08 = 40000",
+   "40000 - 20000 = 20000",
+   "60 - 40 = 20",
+   "20000 * 0.20 = 4000",
+   "4000 / 500000 * 100 = 0.8",
+   "50000 * 0.40 = 20000"
+  ],
+  "assumed": [
+   "6"
+  ],
+  "parts": {
+   "situation": {
+    "question": "You are the product manager of an app for taking notes. The head of product stops you in the hall and says that the app should feel more social. That is all you get. What would you ask?",
+    "points": [
+     {
+      "point": "Asks what result is wanted, and notices that two leaders want different things.",
+      "probe": "Suppose we build it. How would they know that it was a success?"
+     },
+     {
+      "point": "Asks what people do today, not only what they say.",
+      "probe": "Which facts about our users would help you?"
+     },
+     {
+      "point": "Asks how the survey was done before trusting it.",
+      "probe": "How sure are you about what you just heard?"
+     },
+     {
+      "point": "Asks about limits, such as team and time.",
+      "probe": "What would you need to know before you promise something?"
+     }
+    ],
+    "examples": {
+     "weak": "I would add comments, likes and friends.",
+     "good": "What do you want to reach with it, and how many people share notes today?",
+     "excellent": "What should be different in six months if this works? Who asked for it? Then I would like the share of people who send notes today, and any research, with how many people answered."
+    },
+    "notes": "Two leaders, two goals. The survey says 70 percent want it, the use says 4 percent do it. Never point out this conflict yourself. If the candidate sees it, confirm it."
+   },
+   "approach": {
+    "question": "You have heard some facts, and not all of them fit together. How would you find out if this idea is worth building?",
+    "points": [
+     {
+      "point": "Notices that the survey and the real use disagree, and gives reasons for it.",
+      "probe": "Do all the facts you have tell the same story?"
+     },
+     {
+      "point": "Gets the leaders to agree on one goal first.",
+      "probe": "What must be settled before the team starts?"
+     },
+     {
+      "point": "Tests cheaply before building, for example by moving the button.",
+      "probe": "What is the smallest thing that would teach us something?"
+     },
+     {
+      "point": "Says in advance which result would stop the project.",
+      "probe": "When would you give up on it?"
+     }
+    ],
+    "examples": {
+     "weak": "70 percent want it, so we should build it.",
+     "good": "The survey is small and people often say yes. I would first make the button easy to find and see if more people use it.",
+     "excellent": "The survey says 70 percent, but only 200 people answered, and 4 percent really share. The button is hidden, so the truth may lie between. I would agree on one goal, then move the button for a small group. If sharing hardly moves in three weeks, I stop."
+    },
+    "notes": "The survey is 140 people who said yes. Those who answer like the app more than others. The hidden button explains part of the low use."
+   },
+   "details": {
+    "question": "Say sharing doubles from 4 to 8 percent of our 500,000 weekly users. How many more people would still be active after eight weeks, and how much do you trust that number?",
+    "points": [
+     {
+      "point": "Gets 20,000 more people who share.",
+      "probe": "How many people are we talking about?"
+     },
+     {
+      "point": "Uses the gap of 20 points and gets about 4,000 more active people.",
+      "probe": "How do the two groups compare after eight weeks?"
+     },
+     {
+      "point": "Sees that keen users may simply share more, so sharing may not be the cause.",
+      "probe": "Why might those two groups differ anyway?"
+     },
+     {
+      "point": "Puts the result next to the total and calls it small.",
+      "probe": "Would you be excited about this?"
+     }
+    ],
+    "examples": {
+     "weak": "Sharing makes people stay, so we will grow a lot.",
+     "good": "20,000 more people share. 60 percent stay and not 40, so about 4,000 more people stay.",
+     "excellent": "20,000 more people times 20 points is 4,000. That is under 1 percent of our users, and it is the best case. People who love the app share more and stay longer, so sharing may not cause anything. Only a test can show that."
+    },
+    "notes": "8 percent of 500,000 is 40,000, so 20,000 more. Times 0.2 is 4,000, or 0.8 percent of all users. This is an upper limit."
+   },
+   "twist": {
+    "question": "Halfway through, the schools speak up. They bring 40 percent of our income, and they do not allow pupils to share anything outside the school. What now?",
+    "points": [
+     {
+      "point": "Works out that about 20,000 dollars a month is at risk.",
+      "probe": "How much does this customer matter to us?"
+     },
+     {
+      "point": "Changes the plan, for example sharing only inside one school or off by default.",
+      "probe": "Can both wishes live in one product?"
+     },
+     {
+      "point": "Talks with the schools before deciding for them.",
+      "probe": "What would you do this afternoon?"
+     },
+     {
+      "point": "Goes back to the goal and asks if the project still makes sense.",
+      "probe": "Why were we doing this at all?"
+     }
+    ],
+    "examples": {
+     "weak": "Schools are only one customer. We go on.",
+     "good": "They pay about 20,000 dollars a month, so I would turn sharing off for schools.",
+     "excellent": "We earn about 50,000 dollars a month and 20,000 comes from them. I would call them today. Sharing inside one class might even help them. For schools, sharing outside stays off, and the school decides. If that takes the whole three months, I would ask again if this is our best project."
+    },
+    "notes": "10,000 people pay 5 dollars, so 50,000 dollars a month. 40 percent of it is 20,000."
+   },
+   "decision": {
+    "question": "The head of product and the chief executive are both in the room. What do you recommend? Also tell us what would change your mind.",
+    "points": [
+     {
+      "point": "Recommends something small and clear, not a large social project.",
+      "probe": "What exactly are you asking them to approve?"
+     },
+     {
+      "point": "Names one goal and says openly that the two leaders had different ones.",
+      "probe": "Do both people in the room want the same thing?"
+     },
+     {
+      "point": "Gives the result that would change the plan.",
+      "probe": "What could happen that makes you stop?"
+     },
+     {
+      "point": "Says honestly how weak the evidence is.",
+      "probe": "How strong is your case, really?"
+     }
+    ],
+    "examples": {
+     "weak": "We should make it social step by step.",
+     "good": "I would move the share button and test it for three weeks before we build more.",
+     "excellent": "You two want different things, so let us choose people staying as the goal. I ask for three weeks to make sharing easy to find, with schools left out. If use stays under 6 percent, I stop. Our evidence is thin today, and I would rather say so now."
+    },
+    "notes": "Any small step with a stop rule is good. The number of the stop rule is the candidate's choice."
+   }
+  },
+  "conflict": [
+   3,
+   4
+  ]
+ },
+ {
+  "id": "business-easy-1",
+  "type": "business",
+  "difficulty": "easy",
+  "title": "A second bakery",
+  "facts": [
+   {
+    "ask": "What does the first shop earn?",
+    "answer": "It sells for 30,000 dollars a month, and 6,000 dollars of that is profit."
+   },
+   {
+    "ask": "What would the second shop sell?",
+    "answer": "We expect 22,000 dollars a month."
+   },
+   {
+    "ask": "What do ingredients cost?",
+    "answer": "30 percent of what we sell."
+   },
+   {
+    "ask": "What are the fixed costs?",
+    "answer": "Rent 4,000, staff 8,000 and other costs 1,000 dollars a month."
+   },
+   {
+    "ask": "What does it cost to open?",
+    "answer": "48,000 dollars, once."
+   },
+   {
+    "ask": "How much money does the owner have?",
+    "answer": "60,000 dollars saved."
+   },
+   {
+    "ask": "Where is the new place?",
+    "answer": "Ten minutes on foot from the first shop, near a train station."
+   }
+  ],
+  "checks": [
+   "22000 * 0.30 = 6600",
+   "22000 - 6600 = 15400",
+   "4000 + 8000 + 1000 = 13000",
+   "15400 - 13000 = 2400",
+   "48000 / 2400 = 20",
+   "22000 * 0.10 = 2200",
+   "2200 * 0.70 = 1540",
+   "2400 - 1540 = 860",
+   "round(48000 / 860) = 56",
+   "60000 - 48000 = 12000"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "A family owns one bakery that does well. They could open a second one near the train station, ten minutes away. It costs 48,000 dollars to open, and they have saved 60,000. They want your advice. What would you like to know?",
+    "points": [
+     {
+      "point": "Asks about expected sales and monthly costs of the new shop.",
+      "probe": "Which numbers would you need to judge it?"
+     },
+     {
+      "point": "Asks how the new shop could affect the first one.",
+      "probe": "How might the two places influence each other?"
+     }
+    ],
+    "examples": {
+     "weak": "Is the bread good?",
+     "good": "What will it sell in a month, and what are the rent, staff and ingredients?",
+     "excellent": "I would ask for the expected sales and where that guess comes from, all monthly costs, and how many present customers pass the station. I also want to know what the family hopes for."
+    },
+    "notes": "Give all facts freely."
+   },
+   "approach": {
+    "question": "How would you decide if this is a good idea? Walk me through your thinking before we use any numbers.",
+    "points": [
+     {
+      "point": "Works out the monthly profit and how long it takes to get the money back.",
+      "probe": "What would you calculate, and in which order?"
+     },
+     {
+      "point": "Names risks besides money, such as staff or the owner's time.",
+      "probe": "What could go wrong even if the numbers look fine?"
+     }
+    ],
+    "examples": {
+     "weak": "If the first shop does well, the second will too.",
+     "good": "I would work out profit for a month, then see how many months it takes to earn back the start money.",
+     "excellent": "Three questions. Does it earn money each month? How soon is the start money back? And can the family survive if sales are lower than planned? After that I look at who will run it, because the owner cannot be in two places."
+    },
+    "notes": "The three parts are profit, payback and risk."
+   },
+   "details": {
+    "question": "Here are the numbers. Sales of 22,000 dollars a month. Ingredients take 30 percent. Rent is 4,000, staff 8,000 and other costs 1,000. Opening costs 48,000. How long until the money is back?",
+    "points": [
+     {
+      "point": "Gets a profit of about 2,400 dollars a month.",
+      "probe": "What is left at the end of a month?"
+     },
+     {
+      "point": "Gets about 20 months, and says if that is acceptable.",
+      "probe": "Is that a comfortable result for this family?"
+     }
+    ],
+    "examples": {
+     "weak": "About four years, I guess.",
+     "good": "After ingredients 15,400 is left. Minus 13,000 is 2,400 a month. So 20 months.",
+     "excellent": "15,400 after ingredients, minus 13,000 fixed, leaves 2,400. So 20 months, if sales reach the plan from day one. That is rarely so, and only 12,000 dollars of savings are left for a slow start."
+    },
+    "notes": "22,000 minus 6,600 is 15,400. Minus 13,000 is 2,400. 48,000 divided by 2,400 is 20 months."
+   },
+   "twist": {
+    "question": "We asked customers. About 10 percent of the new shop's sales would come from people who buy in the first shop today. What does that do to your answer?",
+    "points": [
+     {
+      "point": "Takes the lost profit of the first shop off, and gets about 860 dollars a month.",
+      "probe": "What happens in the first shop?"
+     },
+     {
+      "point": "Sees that the payback more than doubles, so the case is weak.",
+      "probe": "How do you feel about the plan now?"
+     }
+    ],
+    "examples": {
+     "weak": "10 percent is not much, so it is fine.",
+     "good": "2,200 dollars of sales only move from one shop to the other. So the profit is lower and it takes much longer.",
+     "excellent": "2,200 dollars of sales just move. The first shop loses about 1,540 of profit, so the family gains only 860 a month. The payback goes from 20 to about 56 months. That is too thin for this risk."
+    },
+    "notes": "2,200 times 0.7 is 1,540. 2,400 minus 1,540 is 860. 48,000 divided by 860 is about 56 months."
+   },
+   "decision": {
+    "question": "The family is sitting in front of you. What do you tell them?",
+    "points": [
+     {
+      "point": "Says yes or no clearly, with the one main reason.",
+      "probe": "So should they sign or not?"
+     },
+     {
+      "point": "Offers a next step, such as another place or a small trial.",
+      "probe": "What could they do in place of this plan?"
+     }
+    ],
+    "examples": {
+     "weak": "It depends on many things.",
+     "good": "I would not open there. The gain is too small for 48,000 dollars.",
+     "excellent": "I would not sign. A good part of the sales comes from your own first shop, and it takes over four years to earn the money back. Try a stand at the station for three months. If it sells well to new people, we talk again."
+    },
+    "notes": "A yes with strong conditions can also be good. No answer at all is weak."
+   }
+  }
+ },
+ {
+  "id": "business-medium-1",
+  "type": "business",
+  "difficulty": "medium",
+  "title": "More sales, less profit",
+  "facts": [
+   {
+    "ask": "How did sales change?",
+    "answer": "From 1,000,000 dollars to 1,200,000 dollars a quarter."
+   },
+   {
+    "ask": "How many orders is that?",
+    "answer": "20,000 orders before and 24,000 now. An order is 50 dollars."
+   },
+   {
+    "ask": "How did profit change?",
+    "answer": "From 68,000 dollars to 2,800 dollars a quarter."
+   },
+   {
+    "ask": "How many orders are sent back?",
+    "answer": "20 percent before, 35 percent now."
+   },
+   {
+    "ask": "What does a return cost us?",
+    "answer": "8 dollars for each order that comes back. The customer gets all the money back."
+   },
+   {
+    "ask": "What do the clothes cost?",
+    "answer": "Half of the price. Returned clothes can be sold again."
+   },
+   {
+    "ask": "What does sending cost?",
+    "answer": "5 dollars for each order."
+   },
+   {
+    "ask": "What are the fixed costs?",
+    "answer": "200,000 dollars a quarter. No change."
+   },
+   {
+    "ask": "Why do people send clothes back?",
+    "answer": "60 percent say that the size was wrong."
+   },
+   {
+    "ask": "Did the rules change?",
+    "answer": "Yes. Returns became free at the start of the last quarter."
+   }
+  ],
+  "checks": [
+   "20000 * 50 = 1000000",
+   "24000 * 50 = 1200000",
+   "20000 * 0.20 = 4000",
+   "24000 * 0.35 = 8400",
+   "16000 * 50 = 800000",
+   "15600 * 50 = 780000",
+   "800000 * 0.5 = 400000",
+   "780000 * 0.5 = 390000",
+   "20000 * 5 = 100000",
+   "24000 * 5 = 120000",
+   "4000 * 8 = 32000",
+   "8400 * 8 = 67200",
+   "400000 - 100000 - 32000 - 200000 = 68000",
+   "390000 - 120000 - 67200 - 200000 = 2800",
+   "24000 * 0.95 = 22800",
+   "22800 - 6000 = 16800",
+   "16800 * 50 = 840000",
+   "840000 * 0.5 = 420000",
+   "22800 * 5 = 114000",
+   "6000 * 8 = 48000",
+   "6000 * 4 = 24000",
+   "420000 - 114000 - 48000 + 24000 - 200000 = 82000",
+   "24000 * 0.05 = 1200",
+   "1.2 * 1000000 = 1200000",
+   "1 * 1000000 = 1000000",
+   "1200000 - 1000000 = 200000",
+   "400000 - 390000 = 10000",
+   "120000 - 100000 = 20000",
+   "67200 - 32000 = 35200",
+   "20000 + 35200 = 55200",
+   "10000 + 20000 + 35200 = 65200",
+   "68000 - 2800 = 65200",
+   "55200 - 200 = 55000"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "An online clothes shop sold for 1.2 million dollars last quarter, up from 1 million. But profit fell from 68,000 dollars to almost nothing. The owner asks you why. What do you want to know first?",
+    "points": [
+     {
+      "point": "Asks how much of the sold goods comes back.",
+      "probe": "Is everything that is sold really income?"
+     },
+     {
+      "point": "Asks which costs grow with each order.",
+      "probe": "Which kinds of cost would you separate?"
+     },
+     {
+      "point": "Asks what changed in the rules or prices last quarter.",
+      "probe": "What might the shop have done differently?"
+     }
+    ],
+    "examples": {
+     "weak": "The marketing is probably too expensive.",
+     "good": "What are the costs for each order, and did any of them go up?",
+     "excellent": "I would split it. How many orders, how many of them are kept, what each order costs us to send, and what is fixed. And did the shop change prices or rules in that quarter?"
+    },
+    "notes": "Give a fact only when asked. The hidden key is that returns went from 20 to 35 percent after they became free."
+   },
+   "approach": {
+    "question": "How will you find the reason? Give me a structure before you calculate.",
+    "points": [
+     {
+      "point": "Goes from sales to kept sales, then takes off each cost.",
+      "probe": "What path leads down to profit?"
+     },
+     {
+      "point": "Compares the two quarters line by line.",
+      "probe": "How will you spot what is different?"
+     },
+     {
+      "point": "Separates the cause from the sign, for example why goods come back.",
+      "probe": "When you find the line that moved, are you finished?"
+     }
+    ],
+    "examples": {
+     "weak": "I would check all costs and cut the biggest.",
+     "good": "I would write both quarters next to each other and see which line changed most.",
+     "excellent": "Sales minus returned goods gives the real sales. Then I take off goods, sending, returns and fixed costs, for both quarters. The line that moved most is where I dig. After that I ask why it moved, because cutting a number is not a fix."
+    },
+    "notes": "Any clean profit tree is fine."
+   },
+   "details": {
+    "question": "Now work it out. What happened between the two quarters? You can ask me for each number.",
+    "points": [
+     {
+      "point": "Finds that kept sales fell to 780,000 even though sales rose.",
+      "probe": "How much did customers really keep?"
+     },
+     {
+      "point": "Finds that sending and returns together cost about 55,000 more.",
+      "probe": "What else got more expensive with more orders?"
+     },
+     {
+      "point": "Says that the free returns are the likely reason.",
+      "probe": "Why did this start last quarter?"
+     }
+    ],
+    "examples": {
+     "weak": "Sales rose by 200,000, so the profit must be a mistake.",
+     "good": "Returns went from 4,000 orders to 8,400. So we kept less money and paid more for returns.",
+     "excellent": "Kept sales fell from 800,000 to 780,000. Half of that is goods, so we lose 10,000 there. Sending costs 20,000 more and returns cost 35,200 more. Together that is the 65,200 we miss. It began when returns became free."
+    },
+    "notes": "Before: 400,000 minus 100,000 minus 32,000 minus 200,000 is 68,000. Now: 390,000 minus 120,000 minus 67,200 minus 200,000 is 2,800."
+   },
+   "twist": {
+    "question": "A test shop charges 4 dollars for each return. We expect orders to fall by 5 percent, and returned orders to fall from 8,400 to 6,000. Would you do it?",
+    "points": [
+     {
+      "point": "Works out a profit of about 82,000 dollars a quarter.",
+      "probe": "What would a quarter look like then?"
+     },
+     {
+      "point": "Sees that fewer orders can still mean more profit.",
+      "probe": "How do you explain to the owner that sales go down?"
+     },
+     {
+      "point": "Asks how sure the expected numbers are.",
+      "probe": "What are you relying on here?"
+     }
+    ],
+    "examples": {
+     "weak": "No, because we would lose orders.",
+     "good": "We lose 1,200 orders, but returns cost much less. I think the profit goes up.",
+     "excellent": "22,800 orders, 6,000 come back, so 16,800 are kept. That is 840,000, half of it goods. Minus sending 114,000 and returns 48,000, plus 24,000 in fees, minus fixed costs, leaves about 82,000. One test shop is thin proof, so I would try it in a second one."
+    },
+    "notes": "420,000 minus 114,000 minus 48,000 plus 24,000 minus 200,000 is 82,000."
+   },
+   "decision": {
+    "question": "What is your advice to the owner, in simple words?",
+    "points": [
+     {
+      "point": "Recommends one main action with its effect in dollars.",
+      "probe": "What should the owner do on Monday?"
+     },
+     {
+      "point": "Also deals with the wrong sizes, not only the fee.",
+      "probe": "What would make the problem itself smaller?"
+     },
+     {
+      "point": "Says what to watch, so that good customers do not leave.",
+      "probe": "How would we notice if it goes wrong?"
+     }
+    ],
+    "examples": {
+     "weak": "Sell more and spend less.",
+     "good": "Charge a small fee for returns, and improve the size information.",
+     "excellent": "Your sales grew, but people kept less. Bring back a fee of 4 dollars, which could lift profit to about 82,000. At the same time fix the size guide, because 60 percent of returns are about size. Watch if regular customers still order."
+    },
+    "notes": "The best answers fix the cause as well: wrong sizes are 60 percent of returns."
+   }
+  }
+ },
+ {
+  "id": "business-hard-1",
+  "type": "business",
+  "difficulty": "hard",
+  "title": "The hotel is not doing well",
+  "facts": [
+   {
+    "ask": "What does the owner want?",
+    "answer": "The owner said two things. A better profit, and also to sell the hotel in two years."
+   },
+   {
+    "ask": "How big is the hotel?",
+    "answer": "100 rooms. The average price is 120 dollars a night."
+   },
+   {
+    "ask": "What does the manager say about full rooms?",
+    "answer": "The manager says that the hotel is about 90 percent full."
+   },
+   {
+    "ask": "What does the booking system say?",
+    "answer": "65 percent over all nights of the month."
+   },
+   {
+    "ask": "How does it look by day?",
+    "answer": "Friday and Saturday nights are 90 percent full. The other five nights are 55 percent full."
+   },
+   {
+    "ask": "What does a sold night cost us?",
+    "answer": "30 dollars for cleaning, breakfast and booking sites."
+   },
+   {
+    "ask": "What are the fixed costs?",
+    "answer": "180,000 dollars a month."
+   },
+   {
+    "ask": "What can we spend?",
+    "answer": "50,000 dollars this year."
+   },
+   {
+    "ask": "What do guests say?",
+    "answer": "They like the location. They complain about old bathrooms."
+   }
+  ],
+  "checks": [
+   "round((5 * 55 + 2 * 90) / 7) = 65",
+   "100 * 30 = 3000",
+   "3000 * 0.65 = 1950",
+   "1950 * 120 = 234000",
+   "1950 * 30 = 58500",
+   "234000 - 58500 - 180000 = -4500",
+   "120 - 30 = 90",
+   "180000 / 90 = 2000",
+   "round(2000 / 3000 * 100) = 67",
+   "75 - 30 = 45",
+   "20 * 21 = 420",
+   "420 * 45 = 18900",
+   "18900 - 4500 = 14400",
+   "100 - 55 = 45",
+   "45 - 20 = 25",
+   "2000 - 1950 = 50",
+   "1950 * 90 = 175500"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "The owner of a hotel in the city calls you. The words are: the hotel is not doing well, please fix it. Nothing more. How do you start this talk?",
+    "points": [
+     {
+      "point": "Asks what not doing well means, and what the owner wants in the end.",
+      "probe": "When would the owner call you a success?"
+     },
+     {
+      "point": "Asks how full the hotel is and at what price.",
+      "probe": "What makes a hotel earn money?"
+     },
+     {
+      "point": "Asks where each number comes from.",
+      "probe": "How do you know that you can rely on what people tell you?"
+     },
+     {
+      "point": "Asks about costs and the money that can be spent.",
+      "probe": "What else limits what we can do?"
+     }
+    ],
+    "examples": {
+     "weak": "I would lower the prices to get more guests.",
+     "good": "What is the problem, too few guests or too high costs? How full are you?",
+     "excellent": "What would a good year look like for you, and what are your plans for the hotel? Then I need three things. How full it is by day of the week, the average price, and the costs, split into fixed and for each guest."
+    },
+    "notes": "The owner wants more profit and also wants to sell in two years. The manager says 90 percent, the system says 65. Do not point out the conflict yourself."
+   },
+   "approach": {
+    "question": "People in the hotel do not agree on how things are. How would you find out what is really going on?",
+    "points": [
+     {
+      "point": "Notices that the two numbers for full rooms cannot both be right.",
+      "probe": "Is there anything in the facts that bothers you?"
+     },
+     {
+      "point": "Finds the reason, the manager thinks of the weekend.",
+      "probe": "How could an honest person get to that other number?"
+     },
+     {
+      "point": "Builds a simple monthly profit before looking for ideas.",
+      "probe": "What would you put on one page?"
+     },
+     {
+      "point": "Ranks ideas by effect and cost.",
+      "probe": "With many options on the table, how do you choose?"
+     }
+    ],
+    "examples": {
+     "weak": "The manager works there, so I believe the manager.",
+     "good": "90 and 65 percent do not fit. I would look at the bookings day by day.",
+     "excellent": "The manager says 90, the system says 65. I would check by day. If the weekend is at 90 and the week at 55, both people are honest and the average is 65. Then the real problem is the week, and I look for guests who travel then."
+    },
+    "notes": "Five nights at 55 and two at 90 give an average of 65."
+   },
+   "details": {
+    "question": "Take a month of 30 nights. Does the hotel make money, and how full must it be so that it loses nothing? Ask me for what you need.",
+    "points": [
+     {
+      "point": "Gets 1,950 nights sold and a loss of about 4,500 dollars a month.",
+      "probe": "What does the bill look like at the end of it?"
+     },
+     {
+      "point": "Uses 90 dollars left from each night, after its own cost.",
+      "probe": "What does one more guest really bring?"
+     },
+     {
+      "point": "Gets 2,000 nights, or about 67 percent.",
+      "probe": "Where is the point with no profit and no loss?"
+     },
+     {
+      "point": "Sees that the hotel is only 50 nights away from it.",
+      "probe": "How bad is the situation in your eyes?"
+     }
+    ],
+    "examples": {
+     "weak": "It makes 234,000 dollars, so it is fine.",
+     "good": "Sales are 234,000, costs are 58,500 and 180,000. So it loses 4,500 a month.",
+     "excellent": "3,000 room nights at 65 percent is 1,950. Each brings 90 dollars after its own cost, so we lose 4,500. To reach zero we need 2,000 nights, about 67 percent. That is only 50 nights more, so this is not a disaster."
+    },
+    "notes": "1,950 times 90 is 175,500, minus 180,000 is minus 4,500. 180,000 divided by 90 is 2,000."
+   },
+   "twist": {
+    "question": "News comes in. A company wants 20 rooms on each night from Sunday to Thursday, for a year. That is about 21 nights a month. They will pay only 75 dollars. Do you take it?",
+    "points": [
+     {
+      "point": "Compares 75 with the cost of a night, not with the usual price.",
+      "probe": "What is the right number to compare the offer with?"
+     },
+     {
+      "point": "Gets about 18,900 dollars more a month.",
+      "probe": "What does the deal add up to?"
+     },
+     {
+      "point": "Checks that enough rooms are free on those nights.",
+      "probe": "Would we have to send anybody away?"
+     },
+     {
+      "point": "Thinks about the plan to sell and the risk of one big customer.",
+      "probe": "How does this look to somebody who wants to buy the hotel?"
+     }
+    ],
+    "examples": {
+     "weak": "No. 75 is far below our price of 120.",
+     "good": "A night costs us 30, so we earn 45. The rooms are empty in the week anyway, so yes.",
+     "excellent": "Each night leaves 45 dollars. 20 rooms on 21 nights is 420 nights, so 18,900 a month. That turns a loss of 4,500 into a profit of 14,400. We have 45 free rooms on those nights, so nobody is sent away. A fixed contract also helps the sale, but it should be hard to cancel."
+    },
+    "notes": "420 times 45 is 18,900. After the deal 25 rooms are still free on those nights."
+   },
+   "decision": {
+    "question": "The owner has five minutes. What do you recommend? Also say what you are still not sure about.",
+    "points": [
+     {
+      "point": "Leads with the weekday problem and one main action.",
+      "probe": "What is really wrong here, in one sentence?"
+     },
+     {
+      "point": "Uses the money for something that fits the plan to sell.",
+      "probe": "How would you spend the 50,000 dollars?"
+     },
+     {
+      "point": "Speaks fairly about the manager's number.",
+      "probe": "The owner asks who was right. What do you say?"
+     },
+     {
+      "point": "Names an open question and how to close it.",
+      "probe": "What would you still check?"
+     }
+    ],
+    "examples": {
+     "weak": "Improve the hotel and find more guests.",
+     "good": "Take the company deal, because the week is empty. Then renew some bathrooms.",
+     "excellent": "Your weekends are full, your weeks are not. Take the company deal, it brings about 18,900 a month. Use the 50,000 for bathrooms, because a buyer will look there. Your manager was right about the weekends. I still want to know if the company can leave early."
+    },
+    "notes": "Other good plans are fine if they aim at the week."
+   }
+  },
+  "conflict": [
+   3,
+   4
+  ]
+ },
+ {
+  "id": "data-easy-1",
+  "type": "data",
+  "difficulty": "easy",
+  "title": "Orders fell overnight",
+  "facts": [
+   {
+    "ask": "How big is the drop?",
+    "answer": "The dashboard showed 10,000 orders the day before and 8,500 yesterday."
+   },
+   {
+    "ask": "How does it split?",
+    "answer": "Website orders stayed at 6,000. Phone app orders fell from 4,000 to 2,500."
+   },
+   {
+    "ask": "Which phones?",
+    "answer": "iPhone orders stayed at 1,500. Android orders fell from 2,500 to 1,000."
+   },
+   {
+    "ask": "What does the payment system say?",
+    "answer": "It counted 10,000 payments on both days."
+   },
+   {
+    "ask": "Did anything change?",
+    "answer": "Yes. A new Android version came out that night."
+   },
+   {
+    "ask": "How many people have the new version?",
+    "answer": "About 60 percent of the Android users."
+   },
+   {
+    "ask": "How does the dashboard count?",
+    "answer": "It counts a message that the app sends when an order is finished."
+   }
+  ],
+  "checks": [
+   "(10000 - 8500) / 10000 * 100 = 15",
+   "6000 + 4000 = 10000",
+   "6000 + 2500 = 8500",
+   "1500 + 2500 = 4000",
+   "1500 + 1000 = 2500",
+   "2500 * 0.60 = 1500",
+   "10000 - 8500 = 1500",
+   "(10000 - 9500) / 10000 * 100 = 5",
+   "10000 - 9500 = 500"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "You come to work and the sales team is worried. The dashboard says that orders fell overnight, from 10,000 to 8,500. That is 15 percent. I have all the facts here. What would you like to ask me first?",
+    "points": [
+     {
+      "point": "Asks if another system shows the same drop.",
+      "probe": "How would you know that the dashboard is right?"
+     },
+     {
+      "point": "Asks to split the drop by website, app and phone type.",
+      "probe": "How would you find where it comes from?"
+     }
+    ],
+    "examples": {
+     "weak": "Did a competitor lower the prices?",
+     "good": "Do the payments show the same? And is it the website or the app?",
+     "excellent": "First, is it real? I would compare with the payments. Then I split it by website and app, by phone and by hour, and I ask what was released that night."
+    },
+    "notes": "Give all facts freely."
+   },
+   "approach": {
+    "question": "What would be your plan for the first hour?",
+    "points": [
+     {
+      "point": "Checks if the drop is real before explaining it.",
+      "probe": "What must be clear before you look for reasons?"
+     },
+     {
+      "point": "Tells the sales team early what is known and what is not.",
+      "probe": "What do the worried people hear from you, and when?"
+     }
+    ],
+    "examples": {
+     "weak": "I would look for the reason in the market.",
+     "good": "Check the payments first. Then split the numbers until one part explains the drop.",
+     "excellent": "Ten minutes to check the payments, because a counting error is common. Then I tell sales what I know so far. After that I split the numbers and match the place of the drop with last night's changes."
+    },
+    "notes": "The order matters: is it real, where is it, what changed there."
+   },
+   "details": {
+    "question": "Payments stayed at 10,000. Only Android fell, from 2,500 to 1,000. A new Android version came out that night, and 60 percent of those users have it. What do you conclude?",
+    "points": [
+     {
+      "point": "Sees that 60 percent of 2,500 is exactly the 1,500 missing orders.",
+      "probe": "Can you connect those numbers with each other?"
+     },
+     {
+      "point": "Concludes that the orders are fine and only the counting broke.",
+      "probe": "Did we lose any money?"
+     }
+    ],
+    "examples": {
+     "weak": "Android users do not like the new version, so they buy less.",
+     "good": "The payments are the same, so the orders are there. The new version does not send them to the dashboard.",
+     "excellent": "60 percent of 2,500 is 1,500, exactly what is missing. The payments did not move. So people buy as before, and the new version stopped sending the message that we count. I would confirm it with one test order."
+    },
+    "notes": "2,500 times 0.6 is 1,500, which is the full gap. It is a counting error."
+   },
+   "twist": {
+    "question": "A day later the payments fall too, from 10,000 to 9,500. Does your story still hold?",
+    "points": [
+     {
+      "point": "Sees a second, real drop of 5 percent next to the counting error.",
+      "probe": "Can your first explanation cover this too?"
+     },
+     {
+      "point": "Starts the same steps again on the payments.",
+      "probe": "How do you go on from here?"
+     }
+    ],
+    "examples": {
+     "weak": "Then I was wrong, and the version is bad.",
+     "good": "The counting error is still there, but now 500 orders are really missing. I have to look again.",
+     "excellent": "The first finding still stands, it explains the dashboard. But 500 payments fewer is real, about 5 percent. I would check if that is normal for this weekday, and then split the payments by phone and by payment type."
+    },
+    "notes": "Both can be true. A normal change between weekdays is also a fair idea to check."
+   },
+   "decision": {
+    "question": "The head of sales asks for a short message. What do you write?",
+    "points": [
+     {
+      "point": "Separates what is sure from what is still open.",
+      "probe": "Which parts would you bet on?"
+     },
+     {
+      "point": "Says who does what next, and by when.",
+      "probe": "What can sales expect from you?"
+     }
+    ],
+    "examples": {
+     "weak": "There was an error, we are working on it.",
+     "good": "The big drop was a counting error on Android. There is also a small real drop. We are checking it.",
+     "excellent": "The drop of 15 percent was not real. The new Android version stopped counting orders, and a fix comes today. Since this morning payments are 5 percent lower, and that is real. You hear from me about it at four o'clock."
+    },
+    "notes": "Short, honest, with a time for the next news."
+   }
+  }
+ },
+ {
+  "id": "data-medium-1",
+  "type": "data",
+  "difficulty": "medium",
+  "title": "The buying rate falls",
+  "facts": [
+   {
+    "ask": "What exactly fell?",
+    "answer": "The share of visits that end with an order. It went from 5 percent in June to 4.3 percent in July."
+   },
+   {
+    "ask": "How many visits and orders were there?",
+    "answer": "June had 100,000 visits and 5,000 orders. July had 150,000 visits and 6,480 orders."
+   },
+   {
+    "ask": "How does it look on computers?",
+    "answer": "June had 60,000 visits and 4,200 orders. July had 60,000 visits and 4,500 orders."
+   },
+   {
+    "ask": "How does it look on phones?",
+    "answer": "June had 40,000 visits and 800 orders. July had 90,000 visits and 1,980 orders."
+   },
+   {
+    "ask": "Did the marketing change?",
+    "answer": "Yes. In July we started a campaign with ads on phones."
+   },
+   {
+    "ask": "What did the campaign cost?",
+    "answer": "40,000 dollars in July."
+   },
+   {
+    "ask": "What do we earn on an order?",
+    "answer": "About 20 dollars."
+   },
+   {
+    "ask": "Did the website change?",
+    "answer": "No."
+   }
+  ],
+  "checks": [
+   "5000 / 100000 * 100 = 5",
+   "round(6480 / 150000 * 100, 1) = 4.3",
+   "60000 + 40000 = 100000",
+   "4200 + 800 = 5000",
+   "60000 + 90000 = 150000",
+   "4500 + 1980 = 6480",
+   "4200 / 60000 * 100 = 7",
+   "4500 / 60000 * 100 = 7.5",
+   "800 / 40000 * 100 = 2",
+   "1980 / 90000 * 100 = 2.2",
+   "1980 - 800 = 1180",
+   "1180 * 20 = 23600",
+   "40000 - 23600 = 16400",
+   "40000 / 20 = 2000",
+   "60000 / 100000 * 100 = 60",
+   "60000 / 150000 * 100 = 40"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "In an online shop, the share of visits that end with an order fell from 5 percent in June to 4.3 percent in July. The boss thinks that the website got worse and wants to rebuild it. What do you want to know?",
+    "points": [
+     {
+      "point": "Asks for the number of visits and orders, not only the rate.",
+      "probe": "What stands behind a percentage?"
+     },
+     {
+      "point": "Asks for the rate in groups, such as phone and computer.",
+      "probe": "Is every visitor the same?"
+     },
+     {
+      "point": "Asks what changed in July, for example in marketing.",
+      "probe": "What was different between the two months?"
+     }
+    ],
+    "examples": {
+     "weak": "Which page is the slowest?",
+     "good": "How many visits and orders were there, and was it the same on phones and computers?",
+     "excellent": "I would ask for visits and orders for both months, split by phone and computer and by where people come from. And did the website or the marketing change in July?"
+    },
+    "notes": "Give a fact only when asked. The key is the split by device and the campaign on phones."
+   },
+   "approach": {
+    "question": "How would you check if the boss is right?",
+    "points": [
+     {
+      "point": "Compares the same kind of visitors in both months.",
+      "probe": "How do you make it fair?"
+     },
+     {
+      "point": "Sees that a change in the mix of visitors can move the total.",
+      "probe": "Could the rate fall without anything getting worse?"
+     },
+     {
+      "point": "Says what would show that the boss is right.",
+      "probe": "Which result would make you agree with the boss?"
+     }
+    ],
+    "examples": {
+     "weak": "I would test the website for errors.",
+     "good": "I would compare phones with phones and computers with computers.",
+     "excellent": "If the website got worse, the rate should fall inside each group. If each group is stable and only the mix changed, then the website is not the reason. So I split first, and I would agree with the boss if both groups fell."
+    },
+    "notes": "This is a mix effect. Each group can go up while the total goes down."
+   },
+   "details": {
+    "question": "Now go into the numbers. Ask me for what you need, and tell me what really happened in July.",
+    "points": [
+     {
+      "point": "Finds that both groups got better, computers from 7 to 7.5 and phones from 2 to 2.2 percent.",
+      "probe": "What do you see when you split it?"
+     },
+     {
+      "point": "Finds that phones grew from 40,000 to 90,000 visits and pull the total down.",
+      "probe": "Then why did the rate move the other way?"
+     },
+     {
+      "point": "Explains this in words that the boss understands.",
+      "probe": "How would you say this to somebody without a data background?"
+     }
+    ],
+    "examples": {
+     "weak": "The rate fell, so the website is worse.",
+     "good": "Computers went up and phones went up. But there are many more phone visits now, and they buy less.",
+     "excellent": "Computers went from 7 to 7.5 percent and phones from 2 to 2.2. Nothing got worse. But phone visits more than doubled, and phones always buy less. It is like a class average that falls because new pupils joined, while each old pupil got better."
+    },
+    "notes": "Computers were 60 percent of visits in June and 40 percent in July."
+   },
+   "twist": {
+    "question": "So the website is fine. But the campaign cost 40,000 dollars, and we earn about 20 dollars on an order. Was it a good idea?",
+    "points": [
+     {
+      "point": "Counts 1,180 extra phone orders and about 23,600 dollars earned.",
+      "probe": "What did the campaign bring in?"
+     },
+     {
+      "point": "Concludes that it lost about 16,400 dollars in July.",
+      "probe": "How does that compare with what was spent?"
+     },
+     {
+      "point": "Names what could still make it worth it, such as people who come back.",
+      "probe": "Is July the whole story?"
+     }
+    ],
+    "examples": {
+     "weak": "Yes, because visits went up a lot.",
+     "good": "1,180 more orders times 20 is 23,600. That is less than 40,000, so it lost money.",
+     "excellent": "At most 1,180 extra orders, so 23,600 dollars against 40,000. In July it lost 16,400. It would need 2,000 extra orders. It can still pay if those people buy again, so I would check how many came back in August before we stop it."
+    },
+    "notes": "The 1,180 is an upper limit, because some extra phone orders might have come anyway."
+   },
+   "decision": {
+    "question": "The boss still wants to rebuild the website. What do you recommend?",
+    "points": [
+     {
+      "point": "Advises against the rebuild and gives the proof.",
+      "probe": "What do you say to the plan of the boss?"
+     },
+     {
+      "point": "Suggests a better use of the time or money.",
+      "probe": "Where would you put the effort then?"
+     },
+     {
+      "point": "Suggests a better way to report this number in future.",
+      "probe": "How do we avoid this confusion next month?"
+     }
+    ],
+    "examples": {
+     "weak": "Maybe rebuild only a part of it.",
+     "good": "Do not rebuild. The website did not get worse, only more people came on phones.",
+     "excellent": "Do not rebuild it now. On each device people buy a bit more than before. I would cut the campaign to the ads that bring orders, look at why phones sell so little, and show the rate for phones and computers separately from now on."
+    },
+    "notes": "Improving the phone pages is a fair idea, but it is another reason than the boss gave."
+   }
+  }
+ },
+ {
+  "id": "data-hard-1",
+  "type": "data",
+  "difficulty": "hard",
+  "title": "Are our drivers getting worse?",
+  "facts": [
+   {
+    "ask": "What is behind the question?",
+    "answer": "The boss heard complaints. It is not clear if the boss wants better service, or a reason to change the pay."
+   },
+   {
+    "ask": "How many deliveries are there?",
+    "answer": "40,000 a week in spring and 50,000 a week now."
+   },
+   {
+    "ask": "How many complaints?",
+    "answer": "500 a week in spring and 900 a week now."
+   },
+   {
+    "ask": "How many deliveries are on time?",
+    "answer": "The report says 96 percent. It uses the moment when the driver taps delivered."
+   },
+   {
+    "ask": "What do customers say?",
+    "answer": "In our survey 82 percent say it was on time. We asked 10,000 people and 1,000 answered."
+   },
+   {
+    "ask": "Did anything change for drivers?",
+    "answer": "Six weeks ago we started a bonus for each delivery that is tapped on time."
+   },
+   {
+    "ask": "Do we have location data?",
+    "answer": "Yes, from the phones. Nobody has compared it with the taps for all deliveries."
+   },
+   {
+    "ask": "Is there a check of the taps?",
+    "answer": "We looked at 400 deliveries. In 60 of them the driver tapped on time but arrived late."
+   }
+  ],
+  "checks": [
+   "500 / 40 = 12.5",
+   "900 / 50 = 18",
+   "900 / 500 = 1.8",
+   "50000 / 40000 = 1.25",
+   "60 / 400 * 100 = 15",
+   "96 - 15 = 81",
+   "1000 / 10000 * 100 = 10",
+   "96 - 82 = 14"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "You are the data person in a delivery company. The boss walks in and asks if our drivers are getting worse. The boss needs an answer this week. What do you ask back?",
+    "points": [
+     {
+      "point": "Asks what decision hangs on the answer.",
+      "probe": "What will happen with your answer?"
+     },
+     {
+      "point": "Asks what worse means, late, rude or damaged.",
+      "probe": "How would you turn that word into something you can count?"
+     },
+     {
+      "point": "Asks how each number is made.",
+      "probe": "How are the figures in this company born?"
+     },
+     {
+      "point": "Asks how the number of deliveries and the rules for drivers changed.",
+      "probe": "What else may be different from spring?"
+     }
+    ],
+    "examples": {
+     "weak": "How many complaints did each driver get?",
+     "good": "What do you mean by worse, and what do you want to do with the answer?",
+     "excellent": "What will you decide with this? And is worse about time, damage or behaviour? Then I need complaints and deliveries for each week, how on time is measured, and what changed for drivers since spring."
+    },
+    "notes": "Unclear goal. The report says 96 percent, customers say 82. The bonus is the hidden reason. Do not point the conflict out yourself."
+   },
+   "approach": {
+    "question": "You have some facts now. How would you find an honest answer?",
+    "points": [
+     {
+      "point": "Compares complaints with the number of deliveries.",
+      "probe": "Is 900 a lot?"
+     },
+     {
+      "point": "Sees that 96 and 82 percent do not fit and doubts both.",
+      "probe": "Which of the facts do you trust, and which not?"
+     },
+     {
+      "point": "Suspects that the bonus changed what drivers tap.",
+      "probe": "How do people react when money hangs on a number?"
+     },
+     {
+      "point": "Uses the location data as an independent check.",
+      "probe": "Is there a witness that nobody pays?"
+     }
+    ],
+    "examples": {
+     "weak": "The report says 96 percent, so drivers are fine.",
+     "good": "The report and the survey do not agree. I would use the location data to see who is right.",
+     "excellent": "Complaints for each 1,000 deliveries, not in total. Then the two numbers for on time. The survey may be too dark, because angry people answer more. The report may be too bright, because taps bring money. The location data has no interest, so I would compare a random sample with it."
+    },
+    "notes": "Both sources can be wrong. The best answers doubt the survey too."
+   },
+   "details": {
+    "question": "Let us use the numbers. How did complaints really change? Also give me your best guess for deliveries that are on time.",
+    "points": [
+     {
+      "point": "Gets 12.5 and 18 complaints for each 1,000 deliveries.",
+      "probe": "How do you make spring and today comparable?"
+     },
+     {
+      "point": "Gets 15 percent false taps, so about 81 percent really on time.",
+      "probe": "What does the check of 400 tell you?"
+     },
+     {
+      "point": "Sees that this fits the 82 percent from customers.",
+      "probe": "Does another source support your guess?"
+     },
+     {
+      "point": "Says what cannot be known, for example how it was in spring.",
+      "probe": "Which part of the question stays open?"
+     }
+    ],
+    "examples": {
+     "weak": "Complaints nearly doubled, so drivers are much worse.",
+     "good": "Complaints went from 12.5 to 18 for each 1,000. And about 15 percent of taps are too early.",
+     "excellent": "For each 1,000 deliveries, complaints rose from 12.5 to 18. That is real, but less than the raw number says. In the check, 15 percent were tapped early, so about 81 percent are on time, close to what customers say. But I have no check from spring, so I cannot say that drivers got worse."
+    },
+    "notes": "96 minus 15 is 81. Without a check from spring there is no proof of a change."
+   },
+   "twist": {
+    "question": "Things move fast. Tomorrow the boss wants to publish a list of the worst drivers, made from the taps. What do you do?",
+    "points": [
+     {
+      "point": "Says clearly that the list would be unfair and why.",
+      "probe": "What is wrong with that list?"
+     },
+     {
+      "point": "Sees that it punishes honest drivers and rewards false taps.",
+      "probe": "Who ends up at the bottom of it?"
+     },
+     {
+      "point": "Offers something else that the boss can use tomorrow.",
+      "probe": "What can you give the boss in place of it?"
+     },
+     {
+      "point": "Speaks up today, in private, and not after the fact.",
+      "probe": "When and how do you raise it?"
+     }
+    ],
+    "examples": {
+     "weak": "It is the boss's decision, so I send the list.",
+     "good": "I would tell the boss that the taps are not right, and that the list hits the wrong people.",
+     "excellent": "I would go to the boss today, alone. In the taps, honest drivers look bad and the ones who tap early look good. If we publish that, we teach everybody to tap early. For tomorrow I offer one honest number for the whole company, and in two weeks a fair view from the location data."
+    },
+    "notes": "The key idea: a driver who taps honestly looks worse than one who cheats."
+   },
+   "decision": {
+    "question": "So, are our drivers getting worse? Give the boss your answer and your advice.",
+    "points": [
+     {
+      "point": "Gives a clear answer with the right amount of doubt.",
+      "probe": "How sure are you, in plain words?"
+     },
+     {
+      "point": "Recommends changing the bonus so that it does not depend on the tap.",
+      "probe": "What would you change in the rules?"
+     },
+     {
+      "point": "Names what will be measured from now on.",
+      "probe": "How will we know it in three months?"
+     },
+     {
+      "point": "Does not blame drivers for the rule of the company.",
+      "probe": "Whose fault is this?"
+     }
+    ],
+    "examples": {
+     "weak": "Yes, a little.",
+     "good": "I cannot prove it. But the taps are wrong because of the bonus, so we should change it.",
+     "excellent": "I cannot say that they got worse. I can say that complaints grew, and that our number for on time is too good, 96 on paper and about 81 in truth. The bonus pays for the tap, so we got taps. Pay for the arrival from the location data, and in three months we can compare."
+    },
+    "notes": "Any honest answer that does not claim more than the data shows."
+   }
+  },
+  "conflict": [
+   4,
+   5
+  ]
+ },
+ {
+  "id": "incident-easy-1",
+  "type": "incident",
+  "difficulty": "easy",
+  "title": "Errors after a release",
+  "facts": [
+   {
+    "ask": "When did it start?",
+    "answer": "At five past two. A new version went live at two o'clock."
+   },
+   {
+    "ask": "What do users see?",
+    "answer": "The payment page shows an error. Nobody is charged when it fails."
+   },
+   {
+    "ask": "How many are hit?",
+    "answer": "20 percent of payments fail. There are 300 payments a minute."
+   },
+   {
+    "ask": "How much is a payment?",
+    "answer": "40 dollars on average."
+   },
+   {
+    "ask": "Can we go back to the old version?",
+    "answer": "Yes. It takes 10 minutes and we did it last month without trouble."
+   },
+   {
+    "ask": "How long would a repair take?",
+    "answer": "The developer thinks 40 minutes, but is not sure."
+   },
+   {
+    "ask": "Did the database change?",
+    "answer": "Not that we know of."
+   }
+  ],
+  "checks": [
+   "300 * 0.20 = 60",
+   "60 * 40 = 2400",
+   "60 * 10 = 600",
+   "2400 * 10 = 24000",
+   "60 * 40 = 2400",
+   "2400 * 40 = 96000",
+   "96000 - 24000 = 72000"
+  ],
+  "assumed": [
+   "5"
+  ],
+  "parts": {
+   "situation": {
+    "question": "You are on call for an online shop. At two o'clock a new version went live. Five minutes later 20 percent of payments fail with an error. You lead the fix. I will answer everything I can. What do you ask first?",
+    "points": [
+     {
+      "point": "Asks how many users are hit and if they lose money.",
+      "probe": "How do you judge how bad it is?"
+     },
+     {
+      "point": "Asks what changed just before, and if it can be undone.",
+      "probe": "What would you want to know about two o'clock?"
+     }
+    ],
+    "examples": {
+     "weak": "Who wrote the code?",
+     "good": "How many payments fail, and can we go back to the old version?",
+     "excellent": "How many people are hit, and is anybody charged without an order? What was in the release? How quickly can we go back, and is going back safe?"
+    },
+    "notes": "Give all facts freely."
+   },
+   "approach": {
+    "question": "You know the basics. What do you do in the next ten minutes, and in which order?",
+    "points": [
+     {
+      "point": "Stops the damage first and looks for the cause later.",
+      "probe": "What matters more right now, knowing why or something else?"
+     },
+     {
+      "point": "Tells the others, such as support and the team, what is going on.",
+      "probe": "Who needs to hear from you?"
+     }
+    ],
+    "examples": {
+     "weak": "I would read the code until I find the bug.",
+     "good": "I would go back to the old version, and tell support what is happening.",
+     "excellent": "I say in the team channel that I lead this. I start going back to the old version, because the timing points to the release. One person tells support what to say. Another one watches the failed payments. We look for the cause when users are safe."
+    },
+    "notes": "First stop the damage, then find the cause."
+   },
+   "details": {
+    "question": "Going back takes 10 minutes. A repair takes about 40. We have 300 payments a minute, 20 percent of them fail, and each is 40 dollars. Compare the two ways for me.",
+    "points": [
+     {
+      "point": "Gets about 24,000 dollars at risk for going back and 96,000 for the repair.",
+      "probe": "What does each way cost?"
+     },
+     {
+      "point": "Adds that the 40 minutes are only a guess.",
+      "probe": "How much do you trust the two times?"
+     }
+    ],
+    "examples": {
+     "weak": "Both are fine, but a repair is cleaner.",
+     "good": "60 payments fail each minute, that is 2,400 dollars. So 24,000 against 96,000. I go back.",
+     "excellent": "60 failed payments a minute, or 2,400 dollars. Going back costs about 24,000, the repair about 96,000, and it may take longer. Some people will try again later, so the real loss is lower. But the order of the two does not change."
+    },
+    "notes": "60 a minute, 600 payments in 10 minutes, 2,400 payments in 40 minutes."
+   },
+   "twist": {
+    "question": "You start to go back, and somebody shouts stop. The new version changed the database, and the old version cannot read the newest orders. What now?",
+    "points": [
+     {
+      "point": "Stops and checks before making it worse.",
+      "probe": "What is your first word to the team?"
+     },
+     {
+      "point": "Finds another way to protect users, such as switching off the new part.",
+      "probe": "How else can you make the page work for people?"
+     }
+    ],
+    "examples": {
+     "weak": "We go back anyway, some lost orders are fine.",
+     "good": "I would stop. Then I see if we can switch off only the new part.",
+     "excellent": "Stop, because broken orders are worse than failed payments. Can we switch off the new feature and keep the new version? If not, we put the old field back in the database, so both versions can read it. I tell everyone that the plan changed."
+    },
+    "notes": "Good: a switch for the new part, a change in the database that suits both versions, or a small repair with a second pair of eyes."
+   },
+   "decision": {
+    "question": "It is over and payments work again. What do you do this afternoon, so that this does not come back?",
+    "points": [
+     {
+      "point": "Learns from it without blaming a person.",
+      "probe": "How do you talk about the mistake with the team?"
+     },
+     {
+      "point": "Names one or two concrete changes, such as a small first release.",
+      "probe": "What would have made this harmless?"
+     }
+    ],
+    "examples": {
+     "weak": "We must be more careful next time.",
+     "good": "I write down what happened, and we release to a few users first from now on.",
+     "excellent": "We write down the times, the cause and what helped, without names. Two changes. New versions go to 5 percent of the users first and stop by themselves when errors rise. And changes to the database must work with the old version too."
+    },
+    "notes": "Good answers have an owner and a date for each change."
+   }
+  }
+ },
+ {
+  "id": "incident-medium-1",
+  "type": "incident",
+  "difficulty": "medium",
+  "title": "Some payments fail",
+  "facts": [
+   {
+    "ask": "When did it start?",
+    "answer": "At half past nine this morning. There was no release today."
+   },
+   {
+    "ask": "How many payments fail?",
+    "answer": "12 percent. We have 1,000 payments a minute."
+   },
+   {
+    "ask": "Is there a pattern?",
+    "answer": "Yes. All failed payments go through payment company B. Those through company A work."
+   },
+   {
+    "ask": "How are payments shared between them?",
+    "answer": "Company A takes 70 percent and company B takes 30 percent."
+   },
+   {
+    "ask": "What do you see for company B?",
+    "answer": "Its answers used to take 2 seconds. Now many take longer than 30 seconds, and we give up after 30."
+   },
+   {
+    "ask": "What does company B say?",
+    "answer": "Its status page says that everything is fine."
+   },
+   {
+    "ask": "Are customers charged?",
+    "answer": "We have 50 reports of people who were charged twice."
+   },
+   {
+    "ask": "What happens after an error?",
+    "answer": "The app sends the payment again by itself. It is sent as a new payment."
+   },
+   {
+    "ask": "Can company A take more?",
+    "answer": "In a test last year it took up to 1,200 a minute from us."
+   }
+  ],
+  "checks": [
+   "1000 * 0.12 = 120",
+   "1000 * 0.70 = 700",
+   "1000 * 0.30 = 300",
+   "120 / 300 * 100 = 40",
+   "700 + 300 = 1000",
+   "1200 - 1000 = 200",
+   "1000 - 900 = 100",
+   "100 / 300 * 100 = 33.3"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "It is ten in the morning. Support tells you that payments fail for some users, but not for all. You lead the fix for this shop. What do you want to find out?",
+    "points": [
+     {
+      "point": "Asks what the failed payments have in common.",
+      "probe": "Why these users and not others?"
+     },
+     {
+      "point": "Asks when it began and what changed then.",
+      "probe": "What would you want to know about the time before ten?"
+     },
+     {
+      "point": "Asks if people are charged although they see an error.",
+      "probe": "What is the worst thing that could be happening to a customer now?"
+     }
+    ],
+    "examples": {
+     "weak": "Did somebody restart the server?",
+     "good": "What do the failed payments have in common, and since when?",
+     "excellent": "Since when, how many, and what do they share, the same bank, country, app or payment company? Was there a release? And most of all, does anybody lose money without getting an order?"
+    },
+    "notes": "Give a fact only when asked. Company B is slow, and the retry charges people twice."
+   },
+   "approach": {
+    "question": "How do you run the next half hour?",
+    "points": [
+     {
+      "point": "Protects customers first, even before the cause is clear.",
+      "probe": "What can you do before you understand it all?"
+     },
+     {
+      "point": "Stops the app from sending the same payment again.",
+      "probe": "Could our own system make it worse?"
+     },
+     {
+      "point": "Gives each person one job and keeps others informed.",
+      "probe": "You have four people. What does each of them do?"
+     }
+    ],
+    "examples": {
+     "weak": "We call company B and wait.",
+     "good": "I would move payments to company A and stop the automatic second try.",
+     "excellent": "First I stop the automatic second try, because double charges hurt most. Then we move payments from B to A in steps and watch. One person calls company B, one writes to support, one keeps the list of people who were charged twice."
+    },
+    "notes": "The double charge is more serious than the error. Moving to company A step by step is best."
+   },
+   "details": {
+    "question": "Company B's page says that all is fine. Can you show with numbers that the problem is on their side, and can company A take over?",
+    "points": [
+     {
+      "point": "Finds that 40 percent of company B's payments fail and none of company A's.",
+      "probe": "How do the two companies compare?"
+     },
+     {
+      "point": "Shows that company A's limit of 1,200 is just enough for all 1,000.",
+      "probe": "Is there space on the other side?"
+     },
+     {
+      "point": "Explains how double charges happen and how a fixed number for each payment prevents it.",
+      "probe": "How can a customer pay two times for one order?"
+     }
+    ],
+    "examples": {
+     "weak": "Their page says it is fine, so it must be us.",
+     "good": "B gets 300 payments a minute and 120 fail. A has no errors. So it is B.",
+     "excellent": "B gets 300 a minute and 120 fail, that is 40 percent. A gets 700 and none fail, with the same code on our side. A can take 1,200, and we need 1,000, so it fits. The double charges come from us. B finished the first payment late, and we had already sent a second one. Each order needs one fixed number, so B can see that it is the same."
+    },
+    "notes": "All failures sit with company B. We give up after 30 seconds although the payment may still go through."
+   },
+   "twist": {
+    "question": "You moved everything to company A. After five minutes A gets slow too. It can only take 900 a minute today. What do you do?",
+    "points": [
+     {
+      "point": "Keeps A below its limit and sends only the rest elsewhere.",
+      "probe": "How would you share the payments now?"
+     },
+     {
+      "point": "Lets customers wait or pay later in a safe way, so no order is lost.",
+      "probe": "What do you do with the payments that do not fit?"
+     },
+     {
+      "point": "Avoids breaking the only part that works.",
+      "probe": "What is the biggest danger at this moment?"
+     }
+    ],
+    "examples": {
+     "weak": "We send everything back to B.",
+     "good": "I would keep A at 900 and send about 100 to B, without the second try.",
+     "excellent": "A is now our lifeline, so I hold it a little under 900. The other 100 or so a minute go to B if it answers again, or we save the order and take the money later. We tell those customers clearly. And no automatic second try, because that would push A over."
+    },
+    "notes": "1,000 minus 900 leaves 100 a minute. B managed most of its payments before, so 100 may work."
+   },
+   "decision": {
+    "question": "At noon both companies work again. What do you tell the head of the shop? Include what you will change.",
+    "points": [
+     {
+      "point": "Makes sure that people who were charged twice get their money back today.",
+      "probe": "Who is still hurt when the errors are gone?"
+     },
+     {
+      "point": "Changes our own part, such as the fixed number and an automatic switch.",
+      "probe": "What was our share in this?"
+     },
+     {
+      "point": "Reports honestly what is known and not known.",
+      "probe": "What would you not promise?"
+     }
+    ],
+    "examples": {
+     "weak": "It was the fault of company B.",
+     "good": "We pay back the 50 people, and we build a switch between the two companies.",
+     "excellent": "From half past nine, 12 percent of payments failed because company B was slow. That was theirs. The double charges were ours. The 50 people we know get their money today, and we search for others. By next week each payment has a fixed number, and the switch to the other company happens by itself."
+    },
+    "notes": "Search for all double charges, not only the 50 who called."
+   }
+  }
+ },
+ {
+  "id": "incident-hard-1",
+  "type": "incident",
+  "difficulty": "hard",
+  "title": "The site is slow",
+  "facts": [
+   {
+    "ask": "What does the boss want?",
+    "answer": "The boss said, make it fast again, and also wants to know the exact time when it is fixed."
+   },
+   {
+    "ask": "What does the dashboard say?",
+    "answer": "All green. The average answer takes 200 milliseconds."
+   },
+   {
+    "ask": "What do customers say?",
+    "answer": "Support got 400 messages in the last hour. People say that pages take more than ten seconds."
+   },
+   {
+    "ask": "Do we have more than the average?",
+    "answer": "Yes. The slowest 1 percent of requests took 1 second yesterday. Now they take 12 seconds."
+   },
+   {
+    "ask": "How busy is the site?",
+    "answer": "2,000 requests a second. That is normal."
+   },
+   {
+    "ask": "How does the site talk to the database?",
+    "answer": "It has 100 connections to it. Each request holds one for 50 milliseconds. All 100 are in use now."
+   },
+   {
+    "ask": "Is the database busy?",
+    "answer": "No. Its processors are at 30 percent. It allows 300 connections."
+   },
+   {
+    "ask": "What else uses the database?",
+    "answer": "At ten o'clock a weekly report for finance began. It holds 20 of our connections and runs for about 30 more minutes."
+   },
+   {
+    "ask": "Can we raise the number of connections?",
+    "answer": "Yes. It is a setting. The servers restart one after another, which takes 5 minutes in total."
+   }
+  ],
+  "checks": [
+   "2000 * 0.050 = 100",
+   "100 - 20 = 80",
+   "80 / 0.050 = 1600",
+   "2000 - 1600 = 400",
+   "400 / 2000 * 100 = 20",
+   "150 - 20 = 130",
+   "130 / 0.050 = 2600",
+   "2000 / 100 = 20"
+  ],
+  "assumed": [
+   "15"
+  ],
+  "parts": {
+   "situation": {
+    "question": "You are on call. The boss writes: the site is slow, do something. The dashboard is all green. What are your first questions?",
+    "points": [
+     {
+      "point": "Asks who sees it, how slow, and since when.",
+      "probe": "How would you turn slow into something exact?"
+     },
+     {
+      "point": "Doubts the green dashboard and asks for more than the average.",
+      "probe": "How can the screen be green while the boss is worried?"
+     },
+     {
+      "point": "Asks what changed or what runs right now.",
+      "probe": "What might be different today?"
+     },
+     {
+      "point": "Asks what must work first, because the wish is not clear.",
+      "probe": "What does the boss really need from you?"
+     }
+    ],
+    "examples": {
+     "weak": "The dashboard is green, so I would close it.",
+     "good": "Who says it is slow, and since when? Can I see the slowest requests, not only the average?",
+     "excellent": "Which pages, for whom, since when, and how many complaints? What does the green screen measure, and what do the slowest requests look like? What began around that time? And what matters most to the business today?"
+    },
+    "notes": "The dashboard shows the average only. Customers are right. Do not point the conflict out yourself."
+   },
+   "approach": {
+    "question": "You heard the facts. The database team says that they are fine. The customers say that they are not. How do you go on?",
+    "points": [
+     {
+      "point": "Explains why the average can hide very slow requests.",
+      "probe": "Can both of them be right?"
+     },
+     {
+      "point": "Looks at where requests wait, not only at what is busy.",
+      "probe": "How can a part be idle and still hold everybody up?"
+     },
+     {
+      "point": "Notices that the report shares the same connections.",
+      "probe": "Who is sharing with our customers?"
+     },
+     {
+      "point": "Sends short news to the boss without promising a time.",
+      "probe": "The boss wants an exact time. What do you say?"
+     }
+    ],
+    "examples": {
+     "weak": "I would add more servers.",
+     "good": "The average hides it. I would look where the slow requests wait, probably for a connection.",
+     "excellent": "Both are right. The database has power left, but requests stand in a line for one of 100 connections. An average hides the few that wait 12 seconds. The report took some of the connections at ten. I tell the boss what we know, and that the next news comes in 15 minutes, not a time that I cannot keep."
+    },
+    "notes": "The line is in front of the database, for connections. More web servers would not help."
+   },
+   "details": {
+    "question": "We have 2,000 requests a second and each holds a connection for 50 milliseconds. How many connections do we need? Then tell me what the report changed.",
+    "points": [
+     {
+      "point": "Gets 100 connections needed, exactly what the site has.",
+      "probe": "How many are in use at the same moment?"
+     },
+     {
+      "point": "Sees that there was no reserve even before today.",
+      "probe": "How did it look on a normal day?"
+     },
+     {
+      "point": "Gets only 80 left, enough for 1,600 requests a second.",
+      "probe": "What can the site still use while finance works?"
+     },
+     {
+      "point": "Chooses a new number with reserve and checks the limit of the database.",
+      "probe": "What would you set, and is there a ceiling?"
+     }
+    ],
+    "examples": {
+     "weak": "I am not sure, a lot more.",
+     "good": "2,000 times 0.05 is 100. The report takes 20, so 80 are left and some requests wait.",
+     "excellent": "2,000 times 0.05 seconds is 100 at the same time, so we lived at the edge every day. With the report we have 80, good for 1,600 a second, and 400 a second have to wait. With 150 connections and the report we could do 2,600. The database allows 300, so that is safe."
+    },
+    "notes": "100 needed, 80 left, 1,600 possible, 400 a second too many."
+   },
+   "twist": {
+    "question": "Two messages arrive. In ten minutes the boss shows the site to a big customer. And finance needs the report by noon. What do you do?",
+    "points": [
+     {
+      "point": "Stops the report now, because that helps at once.",
+      "probe": "What has the quickest effect?"
+     },
+     {
+      "point": "Sees that this only brings back the edge, so the setting is needed too.",
+      "probe": "Is the problem gone then?"
+     },
+     {
+      "point": "Weighs the restart of 5 minutes against the ten minutes.",
+      "probe": "What is risky just before the visit?"
+     },
+     {
+      "point": "Talks with finance and offers a later start.",
+      "probe": "What does finance hear from you?"
+     }
+    ],
+    "examples": {
+     "weak": "I would ask the boss to move the meeting.",
+     "good": "I stop the report, the site gets fast again, and the report runs after the visit.",
+     "excellent": "I stop the report now, that gives 20 connections back at once. I call finance and say that it starts again after the visit, in time for noon. We are then at 100 again with no reserve. The restart takes 5 minutes, so I do it only if we begin right now and watch it, otherwise after the visit."
+    },
+    "notes": "Stopping the report is safe and quick. Changing the setting before or after the visit is both fine with a reason."
+   },
+   "decision": {
+    "question": "The day is saved. The boss asks why the dashboard was green, and what we will do. What is your answer?",
+    "points": [
+     {
+      "point": "Admits that we measured the wrong thing.",
+      "probe": "What did our screen not tell us?"
+     },
+     {
+      "point": "Adds an alarm for the slowest requests and for the connections.",
+      "probe": "What should wake you up next time?"
+     },
+     {
+      "point": "Keeps reports away from customers, for example on a copy.",
+      "probe": "How can finance work without hurting anybody?"
+     },
+     {
+      "point": "Puts the changes in order, with who and when.",
+      "probe": "What comes first, and who does it?"
+     }
+    ],
+    "examples": {
+     "weak": "We need a better tool.",
+     "good": "We looked only at the average. We add an alarm for slow requests and move reports to a copy.",
+     "excellent": "The screen showed the average, and an average hides the people who suffer. Today we go to 150 connections. This week we add an alarm for the slowest 1 percent and for free connections. This month reports move to a copy of the database. I own the first two and will report on Friday."
+    },
+    "notes": "Best answers fix the measuring, the reserve and the shared use."
+   }
+  },
+  "conflict": [
+   2,
+   3
+  ]
+ },
+ {
+  "id": "ai-easy-1",
+  "type": "ai",
+  "difficulty": "easy",
+  "title": "The help bot is wrong",
+  "facts": [
+   {
+    "ask": "How often is it wrong?",
+    "answer": "We checked 200 answers by hand. 40 of them were wrong."
+   },
+   {
+    "ask": "Why were they wrong?",
+    "answer": "In 28 cases the search gave the bot an old or wrong page. In 8 cases the page was right and the bot did not use it. In 4 cases the question was not clear."
+   },
+   {
+    "ask": "How does the bot work?",
+    "answer": "It searches our help pages, gives the best three to the model, and the model writes the answer."
+   },
+   {
+    "ask": "How good are the help pages?",
+    "answer": "We have 1,500 pages. About 300 are out of date."
+   },
+   {
+    "ask": "How much is it used?",
+    "answer": "10,000 questions a week."
+   },
+   {
+    "ask": "What does the model cost?",
+    "answer": "100 dollars a week. A bigger model would cost 300 dollars a week."
+   },
+   {
+    "ask": "Who can work on it?",
+    "answer": "One person for two weeks. That is enough to clean the pages."
+   }
+  ],
+  "checks": [
+   "40 / 200 * 100 = 20",
+   "28 + 8 + 4 = 40",
+   "28 / 40 * 100 = 70",
+   "300 / 1500 * 100 = 20",
+   "28 / 200 * 100 = 14",
+   "20 - 14 = 6",
+   "10000 * 0.20 = 2000",
+   "10000 * 0.06 = 600",
+   "300 - 100 = 200",
+   "2000 - 600 = 1400",
+   "8 / 200 * 100 = 4"
+  ],
+  "assumed": [
+   "10"
+  ],
+  "parts": {
+   "situation": {
+    "question": "A shop has a help bot. It searches the help pages and a language model writes the answer. Customers complain that it is often wrong. I have results from a check of 200 answers. What would you ask me?",
+    "points": [
+     {
+      "point": "Asks how often it is wrong and how that was checked.",
+      "probe": "How big is the problem, and how do we know?"
+     },
+     {
+      "point": "Asks which step fails, the search or the writing.",
+      "probe": "An answer passes several steps. What do you want to know about them?"
+     }
+    ],
+    "examples": {
+     "weak": "Which model do you use?",
+     "good": "How many of the 200 were wrong, and did the bot get the right page?",
+     "excellent": "How many were wrong, and who decided that? For each wrong answer, was the right page found? And how old are the pages? That tells me which step to repair."
+    },
+    "notes": "Give all facts freely."
+   },
+   "approach": {
+    "question": "The team wants to buy a bigger model. How would you decide what to improve first?",
+    "points": [
+     {
+      "point": "Goes for the most common reason first.",
+      "probe": "How would you use the 40 wrong answers?"
+     },
+     {
+      "point": "Keeps a fixed set of questions to compare before and after.",
+      "probe": "How will you prove that it got better?"
+     }
+    ],
+    "examples": {
+     "weak": "A bigger model is smarter, so I would buy it.",
+     "good": "I would look at why the answers are wrong. If the page is wrong, a bigger model does not help.",
+     "excellent": "I sort the wrong answers by reason and start with the biggest pile. Most got an old page, and no model can write a right answer from a wrong page. I keep the 200 questions as a test and run them after each change."
+    },
+    "notes": "28 of 40 are about pages, so the model is not the first thing to change."
+   },
+   "details": {
+    "question": "Of 200 answers, 40 were wrong, and 28 of these came from old or wrong pages. We get 10,000 questions a week. If we fix all the pages, what changes?",
+    "points": [
+     {
+      "point": "Gets from 20 percent wrong down to about 6 percent.",
+      "probe": "What share would still be wrong?"
+     },
+     {
+      "point": "Turns that into about 1,400 fewer wrong answers a week.",
+      "probe": "What does it mean for customers each week?"
+     }
+    ],
+    "examples": {
+     "weak": "It would be much better, maybe perfect.",
+     "good": "28 of 200 is 14 percent. So 20 goes down to 6 percent.",
+     "excellent": "Wrong answers fall from 20 to about 6 percent. In a week that is 600 and not 2,000, so 1,400 fewer. That is the best case, because some pages will be missed and 200 answers are a small sample."
+    },
+    "notes": "2,000 wrong a week now. 600 after. The bigger model could touch only the 8 cases, 4 percent."
+   },
+   "twist": {
+    "question": "Bad news. The help pages belong to another team, and they have no time for a month. What can you do now?",
+    "points": [
+     {
+      "point": "Protects customers now, for example by leaving out old pages.",
+      "probe": "What can you do on your side of the wall?"
+     },
+     {
+      "point": "Lets the bot say that it is not sure and pass on to a person.",
+      "probe": "What should the bot do when it has nothing good?"
+     }
+    ],
+    "examples": {
+     "weak": "Then we wait for a month.",
+     "good": "I would take the 300 old pages out of the search, and let the bot say when it does not know.",
+     "excellent": "I leave the old pages out of the search, by date. When no good page is left, the bot says so and gives the question to a person. I send the other team the ten pages that cause most errors, because ten is easier than 300."
+    },
+    "notes": "Fewer wrong answers but more without an answer. A good candidate says this trade."
+   },
+   "decision": {
+    "question": "What do you tell the head of support?",
+    "points": [
+     {
+      "point": "Says what happens now, and why it is not the bigger model.",
+      "probe": "What will you do, and what not?"
+     },
+     {
+      "point": "Promises a number that can be checked.",
+      "probe": "What can support hold you to?"
+     }
+    ],
+    "examples": {
+     "weak": "We are going to improve the AI.",
+     "good": "We clean the pages first. A bigger model costs more and would not help much.",
+     "excellent": "Most wrong answers come from old pages, not from the model. So we hide old pages this week and clean them next month. I expect wrong answers to go from 20 percent to under 10. I check 200 answers again in two weeks and show you the result."
+    },
+    "notes": "Any honest target between 6 and 20 percent is fine."
+   }
+  }
+ },
+ {
+  "id": "ai-medium-1",
+  "type": "ai",
+  "difficulty": "medium",
+  "title": "Good summaries on a small budget",
+  "facts": [
+   {
+    "ask": "What does the system do?",
+    "answer": "It writes a short summary of each support call from the text of the call."
+   },
+   {
+    "ask": "How many calls are there?",
+    "answer": "50,000 calls a month."
+   },
+   {
+    "ask": "What does it cost now?",
+    "answer": "The large model costs 4 cents for a call. That is 2,000 dollars a month."
+   },
+   {
+    "ask": "What is the budget?",
+    "answer": "1,000 dollars a month."
+   },
+   {
+    "ask": "Is there a cheaper model?",
+    "answer": "Yes. The small model costs 1 cent for a call."
+   },
+   {
+    "ask": "How good are they?",
+    "answer": "People judged 100 summaries. 92 from the large model were good, and 80 from the small one."
+   },
+   {
+    "ask": "Does the length of the call matter?",
+    "answer": "Yes. On short calls the small model is good in 90 percent, on long calls only in 40 percent. The large one has 93 and 88 percent."
+   },
+   {
+    "ask": "How many calls are long?",
+    "answer": "20 percent of calls are longer than 15 minutes."
+   },
+   {
+    "ask": "What happens when a summary is wrong?",
+    "answer": "The next person who talks to the customer starts with wrong facts."
+   }
+  ],
+  "checks": [
+   "50000 * 0.04 = 2000",
+   "50000 * 0.01 = 500",
+   "0.8 * 90 + 0.2 * 40 = 80",
+   "0.8 * 93 + 0.2 * 88 = 92",
+   "50000 * 0.20 = 10000",
+   "50000 - 10000 = 40000",
+   "40000 * 0.01 = 400",
+   "10000 * 0.04 = 400",
+   "400 + 400 = 800",
+   "0.8 * 90 + 0.2 * 88 = 89.6",
+   "50000 * 0.40 = 20000",
+   "50000 - 20000 = 30000",
+   "30000 * 0.01 = 300",
+   "20000 * 0.04 = 800",
+   "300 + 800 = 1100",
+   "1100 - 1000 = 100",
+   "1000 - 800 = 200",
+   "100 / 0.03 = 3333.3",
+   "4 - 1 = 3",
+   "2000 - 800 = 1200",
+   "92 - 90 = 2",
+   "round(100 / 0.03, -2) = 3300"
+  ],
+  "assumed": [
+   "50"
+  ],
+  "parts": {
+   "situation": {
+    "question": "A support centre uses a language model to write a summary after each call. The summaries are good, but too expensive. We must spend half as much. What do you need to know from me?",
+    "points": [
+     {
+      "point": "Asks for the number of calls and the price of one.",
+      "probe": "Where does the money go?"
+     },
+     {
+      "point": "Asks how good means good, and who judged it.",
+      "probe": "How do you know today that a summary is fine?"
+     },
+     {
+      "point": "Asks which calls are hard and what an error costs.",
+      "probe": "Is every case the same for you?"
+     }
+    ],
+    "examples": {
+     "weak": "Can we use a free model?",
+     "good": "How many calls, what does one cost, and how did you measure the quality?",
+     "excellent": "How many calls a month and what does one cost? How do people judge a good summary? Is there a cheaper model, and on which calls does it fail? And what happens when a summary is wrong?"
+    },
+    "notes": "Give a fact only when asked. The key is that length decides where the small model fails."
+   },
+   "approach": {
+    "question": "How would you cut the cost without hurting the quality? Give me your options first, then your order.",
+    "points": [
+     {
+      "point": "Offers more than one way, such as a smaller model, shorter input or fewer calls.",
+      "probe": "What else could save money?"
+     },
+     {
+      "point": "Uses the cheap way only where it is good enough.",
+      "probe": "Must there be one answer for all calls?"
+     },
+     {
+      "point": "Measures quality on the same calls before and after.",
+      "probe": "How do you notice that you broke something?"
+     }
+    ],
+    "examples": {
+     "weak": "Just use the small model.",
+     "good": "I could use the small model for easy calls, or send less text. I would test both on judged calls.",
+     "excellent": "Three ways. A smaller model, less text, or no summary for very short calls. I think calls are not equal, so I would find out where the small model is good enough and send only the rest to the large one. All of it is tested on the same judged calls."
+    },
+    "notes": "Routing by length is the main idea. Sending less text or running at night at a lower price also count."
+   },
+   "details": {
+    "question": "Now make it concrete, with the cost and the quality. Which calls go where? Ask me for numbers.",
+    "points": [
+     {
+      "point": "Sends short calls to the small model and long ones to the large one.",
+      "probe": "How do you split them?"
+     },
+     {
+      "point": "Gets 800 dollars a month, below the limit.",
+      "probe": "What is the bill?"
+     },
+     {
+      "point": "Gets about 90 percent good summaries, close to the 92 of today.",
+      "probe": "What do we lose?"
+     }
+    ],
+    "examples": {
+     "weak": "The small model costs 500 dollars, so we take it.",
+     "good": "40,000 short calls cost 400 dollars and 10,000 long ones cost 400. That is 800 together.",
+     "excellent": "Short calls to the small model, 40,000 times 1 cent is 400. Long calls to the large one, 10,000 times 4 cents is 400. So 800 dollars, and about 90 percent are good. We lose two points and save 1,200 dollars. The judged set is small though, so I would check a few hundred more."
+    },
+    "notes": "0.8 times 90 plus 0.2 times 88 is 89.6 percent."
+   },
+   "twist": {
+    "question": "A change. From next month 40 percent of the calls will be long, not 20. The budget stays the same. Does your plan still work?",
+    "points": [
+     {
+      "point": "Gets 1,100 dollars, a little over the limit.",
+      "probe": "What is the new bill?"
+     },
+     {
+      "point": "Finds a way to close the gap of 100 dollars.",
+      "probe": "How do you get back under it?"
+     },
+     {
+      "point": "Says what the change does to the quality.",
+      "probe": "Who feels the effect of your choice?"
+     }
+    ],
+    "examples": {
+     "weak": "Yes, it is nearly the same.",
+     "good": "30,000 times 1 cent and 20,000 times 4 cents is 1,100. That is 100 too much.",
+     "excellent": "It would cost 1,100 dollars, so 100 too much. Moving about 3,300 calls to the small model closes it. I would take the shortest of the long ones, because they are the easiest. Or we cut the small talk out of the text. I would test both and ask if 100 dollars more is really a problem."
+    },
+    "notes": "Each moved call saves 3 cents. 100 dollars is about 3,300 calls. Asking for a little more budget is also fair."
+   },
+   "decision": {
+    "question": "What do you recommend to the head of the support centre?",
+    "points": [
+     {
+      "point": "States the plan with cost and quality in one or two sentences.",
+      "probe": "How would you say it in half a minute?"
+     },
+     {
+      "point": "Says how the quality is watched every week.",
+      "probe": "How do we know that it stays good?"
+     },
+     {
+      "point": "Names the risk that remains.",
+      "probe": "What could still go wrong?"
+     }
+    ],
+    "examples": {
+     "weak": "We will use AI in a smarter way.",
+     "good": "Short calls go to the small model, long ones to the large one. It costs less than half of today.",
+     "excellent": "Short calls go to the small model, long ones stay with the large one. You pay about 800 dollars and not 2,000, and roughly 90 of 100 summaries are good. Each week somebody reads 50 of them. The risk is more long calls, so I watch their share."
+    },
+    "notes": "A clear trade between cost and quality is what counts."
+   }
+  }
+ },
+ {
+  "id": "ai-hard-1",
+  "type": "ai",
+  "difficulty": "hard",
+  "title": "Make our assistant smarter",
+  "facts": [
+   {
+    "ask": "What is the goal?",
+    "answer": "Not agreed. The head of service wants fewer calls to the help desk. The head of risk wants no wrong answers."
+   },
+   {
+    "ask": "What does the assistant do?",
+    "answer": "It answers questions of bank staff about internal rules. It gets 20,000 questions a week."
+   },
+   {
+    "ask": "How good is it by our score?",
+    "answer": "95 percent. Another model reads the answer and gives the score."
+   },
+   {
+    "ask": "What does that model see?",
+    "answer": "Only the question and the answer. It does not see the rules."
+   },
+   {
+    "ask": "What do users say?",
+    "answer": "60 percent of the votes are thumbs up. About 3 percent of the questions get a vote."
+   },
+   {
+    "ask": "Did people check answers?",
+    "answer": "Yes. Two experts read 50 answers and 35 were right."
+   },
+   {
+    "ask": "How fast can experts check?",
+    "answer": "One expert can read 50 answers a day. We have two experts."
+   },
+   {
+    "ask": "Which model do we use?",
+    "answer": "A large one that runs at an outside company."
+   },
+   {
+    "ask": "What is the budget?",
+    "answer": "Two developers for three months."
+   }
+  ],
+  "checks": [
+   "20000 * 0.03 = 600",
+   "600 * 0.60 = 360",
+   "35 / 50 * 100 = 70",
+   "round(1.96 * (0.7 * 0.3 / 50) ** 0.5 * 100) = 13",
+   "round(1.96 * (0.7 * 0.3 / 500) ** 0.5 * 100) = 4",
+   "2 * 50 = 100",
+   "500 / 100 = 5",
+   "70 - 13 = 57",
+   "70 + 13 = 83",
+   "20000 * 0.30 = 6000"
+  ],
+  "assumed": [
+   "10",
+   "3",
+   "85"
+  ],
+  "parts": {
+   "situation": {
+    "question": "A bank has an assistant that answers questions of its staff about internal rules. The head of service tells you to make it smarter. What do you ask?",
+    "points": [
+     {
+      "point": "Asks what smarter means, and finds that two leaders want different things.",
+      "probe": "How would we notice that you are done?"
+     },
+     {
+      "point": "Asks how good it is now and how that is measured.",
+      "probe": "What do we know about it today?"
+     },
+     {
+      "point": "Asks what a wrong answer can cause.",
+      "probe": "What happens after the staff member reads the answer?"
+     },
+     {
+      "point": "Asks about limits on data, model and people.",
+      "probe": "What are you not allowed to change?"
+     }
+    ],
+    "examples": {
+     "weak": "Can we use the newest model?",
+     "good": "What do you mean by smarter, and how do you measure the answers now?",
+     "excellent": "What should improve, fewer calls to the help desk or fewer mistakes? Who is hurt by a wrong answer? How is quality measured, and by whom? And which data may leave the bank?"
+    },
+    "notes": "Two leaders, two goals. The score says 95, users say 60, experts say 70. Do not point the conflict out yourself."
+   },
+   "approach": {
+    "question": "You have heard several signs about quality. What do you make of them? Tell me then where you begin.",
+    "points": [
+     {
+      "point": "Sees that the scores do not agree and explains why each may be off.",
+      "probe": "Do the signs tell the same story?"
+     },
+     {
+      "point": "Notices that the judging model never sees the rules.",
+      "probe": "How can that score be so high?"
+     },
+     {
+      "point": "Builds a trusted test with experts before changing anything.",
+      "probe": "What do you need before the first improvement?"
+     },
+     {
+      "point": "Gets both leaders to agree on what comes first.",
+      "probe": "Whom do you need in one room?"
+     }
+    ],
+    "examples": {
+     "weak": "95 percent is good, so we need only small changes.",
+     "good": "The judge does not know the rules, so 95 means little. I would let experts check more answers.",
+     "excellent": "The judge sees no rules, so it scores nice language, not truth. Votes come from few people, often annoyed ones. Experts said 70, but on only 50 answers. So first I build a set of questions with checked answers, and both leaders agree on what counts as wrong."
+    },
+    "notes": "The expert number is the best one, but the sample is small."
+   },
+   "details": {
+    "question": "Experts found 35 of 50 answers right. How sure can you be of that number? Also tell me what it would take to know it well.",
+    "points": [
+     {
+      "point": "Says 70 percent, with a wide range of roughly 13 points each way.",
+      "probe": "How far off could it be?"
+     },
+     {
+      "point": "Asks for around 500 answers to get to about 4 points.",
+      "probe": "How much more reading do you want?"
+     },
+     {
+      "point": "Works out that two experts need about five days for that.",
+      "probe": "What does that ask of the experts?"
+     },
+     {
+      "point": "Picks the questions with care, by topic and by risk.",
+      "probe": "Which ones would you give them?"
+     }
+    ],
+    "examples": {
+     "weak": "70 percent is 70 percent.",
+     "good": "50 is a small sample, so the truth could be some 10 points higher or lower. I would check some hundred more.",
+     "excellent": "70 percent from 50 answers could be anything from 57 to 83. With 500 it is about 4 points each way. Two experts read 100 a day, so five days. I would take questions at random, plus extra ones from risky topics such as loans, and count these on their own."
+    },
+    "notes": "The margin is 1.96 times the root of 0.7 times 0.3 divided by the sample size."
+   },
+   "twist": {
+    "question": "In the middle of the project a new rule arrives. In 30 days no question may leave the bank. The outside model is gone. What do you do?",
+    "points": [
+     {
+      "point": "Tests smaller models that run inside, on the trusted set.",
+      "probe": "How do you choose what comes next?"
+     },
+     {
+      "point": "Makes the rest stronger, such as search in the rules and showing the source.",
+      "probe": "How can a weaker model still give right answers?"
+     },
+     {
+      "point": "Limits it to topics where it is good enough.",
+      "probe": "What if it is still too weak by then?"
+     },
+     {
+      "point": "Tells both leaders early what will get worse.",
+      "probe": "Who should hear about this today?"
+     }
+    ],
+    "examples": {
+     "weak": "We try to get an exception.",
+     "good": "We run a smaller model inside and test it with our checked questions.",
+     "excellent": "Good that we have a trusted test now. This week I try three models that can run inside. The model only has to put the right rule into words, so I work on finding the rule and showing it. If loans are still weak after 30 days, those questions go to a person. Both leaders hear that today."
+    },
+    "notes": "The test set pays off here. Good search and showing the rule matter more than the size of the model."
+   },
+   "decision": {
+    "question": "Both leaders ask for your plan in one minute. What do you say?",
+    "points": [
+     {
+      "point": "Sets the order, first right answers and then fewer calls.",
+      "probe": "Which wish comes first, and why?"
+     },
+     {
+      "point": "Gives a target that rests on expert checks.",
+      "probe": "How will both of them see progress?"
+     },
+     {
+      "point": "Drops or repairs the old score of 95.",
+      "probe": "What happens to the number in the monthly report?"
+     },
+     {
+      "point": "Is open about what is not known yet.",
+      "probe": "Where are you still guessing?"
+     }
+    ],
+    "examples": {
+     "weak": "The assistant will be smarter in three months.",
+     "good": "First we make the answers right, with expert checks. Then we try to lower the calls.",
+     "excellent": "We stop reporting 95, because it does not measure truth. Our best guess today is 70 percent right. First I raise that, with a model inside the bank and the rule shown under each answer. Fewer calls follow when people trust it. In two weeks I tell you if 85 is possible."
+    },
+    "notes": "Right answers first is the natural order in a bank, but another order with a good reason is fine."
+   }
+  },
+  "conflict": [
+   3,
+   5
+  ]
+ },
+ {
+  "id": "ml-easy-1",
+  "type": "ml",
+  "difficulty": "easy",
+  "title": "Good in testing, poor in real use",
+  "facts": [
+   {
+    "ask": "What does the model do?",
+    "answer": "It says each morning which parcels will arrive late, so we can warn the customers."
+   },
+   {
+    "ask": "How good was it in testing?",
+    "answer": "It found 80 of 100 late parcels."
+   },
+   {
+    "ask": "How good is it in real use?",
+    "answer": "It finds 50 of 100 late parcels."
+   },
+   {
+    "ask": "Is the input the same?",
+    "answer": "Not quite. In real use the weather is missing for 40 percent of the parcels. In testing it was always there."
+   },
+   {
+    "ask": "How does it do with and without the weather?",
+    "answer": "With the weather it finds 70 of 100. Without it only 20 of 100."
+   },
+   {
+    "ask": "What data was it trained on?",
+    "answer": "Parcels from last summer. Now it is winter."
+   },
+   {
+    "ask": "What is a warning worth?",
+    "answer": "There are 1,000 late parcels a day. Each one that we find saves 5 dollars."
+   }
+  ],
+  "checks": [
+   "0.6 * 70 + 0.4 * 20 = 50",
+   "1000 * 0.50 = 500",
+   "1000 * 0.70 = 700",
+   "700 - 500 = 200",
+   "200 * 5 = 1000",
+   "80 - 70 = 10",
+   "80 - 50 = 30",
+   "70 - 50 = 20",
+   "0.6 * 70 + 0.4 * 60 = 66",
+   "66 - 50 = 16",
+   "1000 * 0.16 = 160",
+   "160 * 5 = 800"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "We have a model that says which parcels will be late. In testing it found 80 of 100 late parcels. In real use it finds only 50. I know quite a lot about it. What do you want to ask?",
+    "points": [
+     {
+      "point": "Asks if the input in real use is the same as in testing.",
+      "probe": "What might the model see now that it did not see before?"
+     },
+     {
+      "point": "Asks what data it was trained on, and from when.",
+      "probe": "What would you like to know about its past?"
+     }
+    ],
+    "examples": {
+     "weak": "Which algorithm is it?",
+     "good": "Is the data in real use complete, and is it the same kind as in training?",
+     "excellent": "Does each input arrive in real use as it did in testing? From which months is the training data? And is late counted in the same way in both places?"
+    },
+    "notes": "Give all facts freely."
+   },
+   "approach": {
+    "question": "How would you find out why it is worse in real use?",
+    "points": [
+     {
+      "point": "Compares each input between testing and real use.",
+      "probe": "What would you put side by side?"
+     },
+     {
+      "point": "Splits the results into groups to see where it fails.",
+      "probe": "Is it bad everywhere, or only in some places?"
+     }
+    ],
+    "examples": {
+     "weak": "I would train a bigger model.",
+     "good": "I would compare the inputs in testing and now, one by one.",
+     "excellent": "I take one day of real parcels and compare each input with the test data. How often is it empty, and are the values in the same range? Then I look at the results in groups, so I see if one input explains the loss."
+    },
+    "notes": "Check the data before the model."
+   },
+   "details": {
+    "question": "The weather is missing for 40 percent of parcels. With weather the model finds 70 of 100, without it 20. There are 1,000 late parcels a day, and each one found saves 5 dollars. What is the repair of the weather data worth?",
+    "points": [
+     {
+      "point": "Gets from 500 to 700 found parcels, so 1,000 dollars a day.",
+      "probe": "What changes in one day?"
+     },
+     {
+      "point": "Sees that 10 points are still missing, perhaps because of the season.",
+      "probe": "Are we then back to the result of the test?"
+     }
+    ],
+    "examples": {
+     "weak": "It would make the model perfect again.",
+     "good": "We would find 700 and not 500. That is 200 more, so 1,000 dollars a day.",
+     "excellent": "It goes from 50 to 70 of 100. That is 200 parcels a day, worth 1,000 dollars. But the test said 80, so 10 points stay open. The model learned from summer and now it is winter, so I would train it on newer data next."
+    },
+    "notes": "0.6 times 70 plus 0.4 times 20 is 50, so the missing weather explains 20 of the 30 points."
+   },
+   "twist": {
+    "question": "The weather company needs three weeks to repair its data. What can you do in the meantime?",
+    "points": [
+     {
+      "point": "Uses a second model that works without the weather.",
+      "probe": "What do you do for the parcels with the gap?"
+     },
+     {
+      "point": "Checks on past data that the stopgap really helps.",
+      "probe": "How do you know that it is better than now?"
+     }
+    ],
+    "examples": {
+     "weak": "Nothing, we wait three weeks.",
+     "good": "I would train a second model without weather and use it when the weather is missing.",
+     "excellent": "I train a second model that never sees the weather and use it for those 40 percent. If it finds 60 of 100 there, we get to about 66 in total. That is most of the way to 70. I test it on last week's parcels before it goes live."
+    },
+    "notes": "If the second model finds 60, the total is 0.6 times 70 plus 0.4 times 60, which is 66."
+   },
+   "decision": {
+    "question": "What is your plan? Include how we notice the next problem like this much earlier.",
+    "points": [
+     {
+      "point": "Puts the steps in order with a reason.",
+      "probe": "What do you do first, second and third?"
+     },
+     {
+      "point": "Adds a daily check for missing inputs and for results.",
+      "probe": "What would have told us on the first day?"
+     }
+    ],
+    "examples": {
+     "weak": "We train it again every week.",
+     "good": "First the model without weather, then the repair, and an alarm when data is missing.",
+     "excellent": "This week the second model for parcels without weather. Next, training on winter data. After three weeks the repaired weather. And from today a daily check counts empty inputs and the share of late parcels we found, with an alarm when either one jumps."
+    },
+    "notes": "The alarm on missing inputs is the key lesson."
+   }
+  }
+ },
+ {
+  "id": "ml-medium-1",
+  "type": "ml",
+  "difficulty": "medium",
+  "title": "Better on paper, no effect in the app",
+  "facts": [
+   {
+    "ask": "What is the model for?",
+    "answer": "It chooses the next song in a music app."
+   },
+   {
+    "ask": "How much better was it in testing?",
+    "answer": "12 percent better than the old model."
+   },
+   {
+    "ask": "What did the live test show?",
+    "answer": "Two groups of 100,000 users for two weeks. Both listened 50 minutes a day."
+   },
+   {
+    "ask": "How was the test data split?",
+    "answer": "At random. So songs from the same day are in training and in testing."
+   },
+   {
+    "ask": "What if you split by time?",
+    "answer": "Then the new model is 5 percent better, not 12."
+   },
+   {
+    "ask": "How fast is it?",
+    "answer": "It needs 400 milliseconds. The old one needed 100."
+   },
+   {
+    "ask": "What happens when it is slow?",
+    "answer": "After 500 milliseconds the app plays a song from a list of popular songs. That happens for 10 percent of the new group."
+   },
+   {
+    "ask": "How long did those people listen?",
+    "answer": "32 minutes a day. The other 90 percent of the new group listened 52 minutes."
+   },
+   {
+    "ask": "What takes the time?",
+    "answer": "It scores 2,000 songs for each choice. The time grows with the number of songs."
+   }
+  ],
+  "checks": [
+   "0.9 * 52 + 0.1 * 32 = 50",
+   "52 - 50 = 2",
+   "2 / 50 * 100 = 4",
+   "400 * 500 / 2000 = 100",
+   "400 * 1000 / 2000 = 200",
+   "100000 * 0.10 = 10000",
+   "10 - 4 = 6"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "You work on a music app. Your new model for choosing the next song was 12 percent better in testing. In the live test, people listen exactly as long as before. The team is disappointed. What do you ask?",
+    "points": [
+     {
+      "point": "Asks how the test data was made and split.",
+      "probe": "How far can we trust the 12 percent?"
+     },
+     {
+      "point": "Asks what users really got, including speed and errors.",
+      "probe": "Did people really meet the new model?"
+     },
+     {
+      "point": "Asks if some groups in the live test did better or worse.",
+      "probe": "Is everybody who got the new model alike?"
+     }
+    ],
+    "examples": {
+     "weak": "Can we run the live test longer?",
+     "good": "How was it tested before, and is the new model as fast as the old one?",
+     "excellent": "How did you split the data, at random or by time? How fast is the model in the app, and what happens when it is late? And does the result differ between groups of users?"
+    },
+    "notes": "Give a fact only when asked. Two things are hidden: the random split and the slow answers."
+   },
+   "approach": {
+    "question": "How would you explain the gap between testing and real life? Give me your ideas and how you check each one.",
+    "points": [
+     {
+      "point": "Suspects that the test was too kind, because it saw the future.",
+      "probe": "Could the first number be wrong?"
+     },
+     {
+      "point": "Suspects that the way it runs in the app hides the gain.",
+      "probe": "Could the model be good and the result still flat?"
+     },
+     {
+      "point": "Pairs each idea with a quick check.",
+      "probe": "How do you rule things out in a day or two?"
+     }
+    ],
+    "examples": {
+     "weak": "Testing and real life are always different.",
+     "good": "Maybe the test had data from the future. I would split by time and see. I would also check the speed.",
+     "excellent": "Two families of reasons. The test was too kind, or the app spoils it. For the first, I train on older days and test on newer ones. For the second, I compare users who got the model in time with those who did not. Both checks take a day."
+    },
+    "notes": "Other good ideas: a different goal in testing than listening time, or songs shown first get more clicks."
+   },
+   "details": {
+    "question": "Go deeper now. What is the true gain of the model, and what eats it? Ask me for numbers.",
+    "points": [
+     {
+      "point": "Lowers the expected gain from 12 to about 5 percent.",
+      "probe": "What was realistic from the start?"
+     },
+     {
+      "point": "Finds that 90 percent listen 52 minutes, but the slow 10 percent only 32.",
+      "probe": "How do the parts of the new group differ?"
+     },
+     {
+      "point": "Is careful, because people with slow answers may differ in other ways.",
+      "probe": "Is it fair to compare those two parts directly?"
+     }
+    ],
+    "examples": {
+     "weak": "The model has no gain.",
+     "good": "Most people listen 52 minutes, but the ones with slow answers only 32. Together that is 50.",
+     "excellent": "The fair test says 5 percent. Those who got it in time listen 52 and not 50, about 4 percent more, which fits. The slow part pulls the average back to 50. But people with slow answers may have bad phones and listen less anyway, so only a new live test with a fast model can prove it."
+    },
+    "notes": "0.9 times 52 plus 0.1 times 32 is 50. The comparison of the two parts is not random, so it is only a hint."
+   },
+   "twist": {
+    "question": "You can score 500 songs and not 2,000, and it gets fast. But then we see that new artists get only 4 percent of the plays, down from 10. The artists complain. What do you do?",
+    "points": [
+     {
+      "point": "Takes this seriously as an effect that the main number does not show.",
+      "probe": "Is this your problem at all?"
+     },
+     {
+      "point": "Finds the reason, for example that the smaller choice drops songs with little data.",
+      "probe": "Why would the change hit them?"
+     },
+     {
+      "point": "Offers a way to give new artists a fair place and measures the cost.",
+      "probe": "How could both sides be served?"
+     }
+    ],
+    "examples": {
+     "weak": "Users decide, so it is fine.",
+     "good": "Perhaps the 500 are mostly popular songs. I would keep some places for new artists.",
+     "excellent": "With 500 songs we probably keep the known ones, because new songs have few plays. I would reserve a part of the 500 for new artists and see what that costs in listening time. Losing them would hurt us later, so I add their share of plays to the numbers we must not break."
+    },
+    "notes": "A reserved part, or a bonus for songs with little data, are both fine."
+   },
+   "decision": {
+    "question": "The team wants to know if we launch it. What do you tell them?",
+    "points": [
+     {
+      "point": "Gives a clear next step, a fast version in a new live test.",
+      "probe": "Is it yes, no, or something else?"
+     },
+     {
+      "point": "Sets the goal and the limits before the test begins.",
+      "probe": "Which numbers decide it, and when do you fix them?"
+     },
+     {
+      "point": "Names what the team should do differently next time.",
+      "probe": "What did we learn about our way of testing?"
+     }
+    ],
+    "examples": {
+     "weak": "Let us launch it and see.",
+     "good": "Not yet. We make it fast and test again.",
+     "excellent": "Not this version. We test the fast one for two weeks, with a place for new artists. It wins if people listen at least 2 percent longer, the answer is as fast as before, and new artists stay near 10 percent. And from now on we split test data by time and measure speed before any live test."
+    },
+    "notes": "The number for success is the candidate's choice, but it should be fixed before the test."
+   }
+  }
+ },
+ {
+  "id": "ml-hard-1",
+  "type": "ml",
+  "difficulty": "hard",
+  "title": "Our model is getting old",
+  "facts": [
+   {
+    "ask": "What is wrong with it?",
+    "answer": "Nobody says it exactly. The head of fraud says that it feels old and wants it trained again."
+   },
+   {
+    "ask": "What does it do?",
+    "answer": "It marks card payments that may be fraud. We have 100,000 payments a day and about 1,000 are fraud."
+   },
+   {
+    "ask": "How good is it by the report?",
+    "answer": "98 percent of the decisions are right. It was 98 percent in spring too."
+   },
+   {
+    "ask": "What do we lose to fraud?",
+    "answer": "20,000 dollars a day in spring and 35,000 dollars a day now."
+   },
+   {
+    "ask": "How many frauds does it catch?",
+    "answer": "600 a day in spring and 300 a day now. The number of frauds is the same."
+   },
+   {
+    "ask": "How many good payments does it mark by mistake?",
+    "answer": "1,600 a day in spring and 1,300 a day now."
+   },
+   {
+    "ask": "What is a missed fraud?",
+    "answer": "About 50 dollars."
+   },
+   {
+    "ask": "Is there a new kind of fraud?",
+    "answer": "Yes. Many small payments from accounts that are only a few days old."
+   },
+   {
+    "ask": "How soon do we know the truth?",
+    "answer": "About 45 days after the payment, when the card owner complains."
+   },
+   {
+    "ask": "Who checks the marked payments?",
+    "answer": "A team of people. They can check 2,200 a day."
+   }
+  ],
+  "checks": [
+   "1000 - 600 = 400",
+   "400 + 1600 = 2000",
+   "(100000 - 2000) / 100000 * 100 = 98",
+   "1000 - 300 = 700",
+   "700 + 1300 = 2000",
+   "400 * 50 = 20000",
+   "700 * 50 = 35000",
+   "600 + 1600 = 2200",
+   "300 + 1300 = 1600",
+   "600 / 1000 * 100 = 60",
+   "300 / 1000 * 100 = 30",
+   "300 / 1600 * 100 = 18.75",
+   "(100000 - 1000) / 100000 * 100 = 99",
+   "2200 / 2 = 1100",
+   "1600 - 1100 = 500",
+   "250 / 400 * 100 = 62.5",
+   "250 * 50 = 12500",
+   "1100 - 400 = 700",
+   "1000 / 100000 * 100 = 1",
+   "round(18.75) = 19"
+  ],
+  "assumed": [
+   "1000"
+  ],
+  "parts": {
+   "situation": {
+    "question": "A bank uses a model that marks card payments that may be fraud. The head of fraud tells you that the model is getting old and should be trained again. What do you ask?",
+    "points": [
+     {
+      "point": "Asks what is seen in daily work that makes it feel old.",
+      "probe": "What is behind that feeling?"
+     },
+     {
+      "point": "Asks for caught, missed and wrongly marked payments, not one single score.",
+      "probe": "Which numbers show you if such a model is good?"
+     },
+     {
+      "point": "Asks if the kind of fraud changed.",
+      "probe": "What may be different in the world outside?"
+     },
+     {
+      "point": "Asks when the true result is known.",
+      "probe": "How do we learn that a payment was really fraud?"
+     }
+    ],
+    "examples": {
+     "weak": "When was it last trained?",
+     "good": "What got worse, the losses or the false alarms? And is there a new kind of fraud?",
+     "excellent": "What do you see that worries you? I want fraud caught, fraud missed and false alarms, now and in spring, and the losses. Did the tricks change? And how long until we know the truth about a payment?"
+    },
+    "notes": "The report says that nothing changed, the losses say otherwise. Do not point the conflict out yourself."
+   },
+   "approach": {
+    "question": "You know the facts now. Is the model worse or not, and is training it again the right step?",
+    "points": [
+     {
+      "point": "Sees that the score of 98 percent and the losses do not agree.",
+      "probe": "Does everything you heard fit together?"
+     },
+     {
+      "point": "Explains why this score is useless when fraud is rare.",
+      "probe": "How good is a model that never marks anything?"
+     },
+     {
+      "point": "Doubts that training alone helps, because the newest cases have no true result yet.",
+      "probe": "What would the new model learn from?"
+     },
+     {
+      "point": "Plans something quick for now and something better for later.",
+      "probe": "What can you do this week?"
+     }
+    ],
+    "examples": {
+     "weak": "98 percent is the same, so it is not worse.",
+     "good": "The score hides it, because fraud is so rare. We miss more fraud now, so it is worse.",
+     "excellent": "A model that marks nothing would be right 99 percent of the time, so 98 says nothing. The losses are the truth here. Training now would help little, because the last 45 days have no true results and the new trick is just there. So a simple rule now, and training when we have results."
+    },
+    "notes": "Only 1 in 100 payments is fraud. New cases could be labelled by hand to be quicker."
+   },
+   "details": {
+    "question": "Show me with numbers how the report can stay at 98 percent while we lose more money.",
+    "points": [
+     {
+      "point": "Counts 400 missed and 1,600 wrongly marked in spring, together 2,000 errors.",
+      "probe": "What was it like back then?"
+     },
+     {
+      "point": "Counts 700 missed and 1,300 wrongly marked now, again 2,000 errors.",
+      "probe": "And how is it today?"
+     },
+     {
+      "point": "Turns the missed ones into 20,000 and 35,000 dollars.",
+      "probe": "What does that cost us?"
+     },
+     {
+      "point": "Suggests a better measure, such as fraud caught in dollars at a fixed number of checks.",
+      "probe": "What should the report show?"
+     }
+    ],
+    "examples": {
+     "weak": "The report must have an error.",
+     "good": "In both cases there are 2,000 errors. But now more of them are missed fraud, and those cost money.",
+     "excellent": "Spring had 400 missed plus 1,600 false alarms. Now it is 700 plus 1,300. Both are 2,000 errors of 100,000, so 98 percent. But a missed fraud costs 50 dollars, so the loss goes from 20,000 to 35,000. I would report the dollars we stop for each 1,000 checks."
+    },
+    "notes": "Caught went from 60 to 30 percent of all fraud. The report counts both kinds of errors as equal."
+   },
+   "twist": {
+    "question": "During your work the checking team is cut in half, to 1,100 checks a day. A simple rule for new accounts would catch 250 of the new frauds with 400 checks. How do you use the 1,100?",
+    "points": [
+     {
+      "point": "Takes the rule first, because more than half of its hits are fraud.",
+      "probe": "Where does a check bring most?"
+     },
+     {
+      "point": "Gives the other 700 checks to the best cases of the model.",
+      "probe": "What do you do with the rest?"
+     },
+     {
+      "point": "Sorts by money at risk and not only by chance.",
+      "probe": "Are two suspicious payments always equally urgent?"
+     },
+     {
+      "point": "Sees what is lost, or finds a step without people, such as asking the customer.",
+      "probe": "What about the payments that nobody can check?"
+     }
+    ],
+    "examples": {
+     "weak": "We check the first 1,100 that come in.",
+     "good": "The rule finds 250 in 400 checks, that is much better than the model. So the rule first, then the model.",
+     "excellent": "The rule hits more than 60 of 100, the model today about 19. So 400 checks go to the rule, which is worth 12,500 dollars a day. The other 700 go to the model's cases with the most money at risk. For the rest, the customer confirms the payment on the phone, so no person is needed."
+    },
+    "notes": "250 of 400 is 62.5 percent. 300 of 1,600 is 18.75 percent. Some cases may be found by both."
+   },
+   "decision": {
+    "question": "The head of fraud wants a yes or no to training the model again. What do you answer?",
+    "points": [
+     {
+      "point": "Answers clearly, yes but not as the first step.",
+      "probe": "So is it a yes?"
+     },
+     {
+      "point": "Gives the order of steps with rough times.",
+      "probe": "What happens this week, and what next month?"
+     },
+     {
+      "point": "Replaces the score of 98 percent in the report.",
+      "probe": "What will you never show again?"
+     },
+     {
+      "point": "Says what to watch after the change, because the fraud will change again.",
+      "probe": "How long will your fix last?"
+     }
+    ],
+    "examples": {
+     "weak": "Yes, we train it and then it is good again.",
+     "good": "Yes, but first the rule for new accounts, because that helps at once.",
+     "excellent": "Yes, but second. This week the rule goes live, and people start to label the new cases by hand, so we need not wait 45 days. Next month we train with them and compare on the same day of payments. The report shows dollars lost and stopped. The tricks will change again, so we look at it every week."
+    },
+    "notes": "The rule first and training second is the strong order."
+   }
+  },
+  "conflict": [
+   3,
+   4
+  ]
+ },
+ {
+  "id": "breakdown-easy-1",
+  "type": "breakdown",
+  "difficulty": "easy",
+  "title": "The school kitchen throws food away",
+  "facts": [
+   {
+    "ask": "How much is thrown away?",
+    "answer": "On average 200 of 800 meals a day."
+   },
+   {
+    "ask": "What does a meal cost?",
+    "answer": "3 dollars."
+   },
+   {
+    "ask": "Is it the same each day?",
+    "answer": "No. From Monday to Thursday it is 150 a day. On Friday it is 400."
+   },
+   {
+    "ask": "Why is Friday different?",
+    "answer": "Many classes go on trips or have half a day."
+   },
+   {
+    "ask": "How does the kitchen know how many to cook?",
+    "answer": "From a paper list that teachers fill in a week before."
+   },
+   {
+    "ask": "Who knows about trips?",
+    "answer": "The school office. It has a calendar."
+   },
+   {
+    "ask": "When does cooking start?",
+    "answer": "At ten in the morning."
+   },
+   {
+    "ask": "How many school days are there?",
+    "answer": "20 days a month, so four of each weekday."
+   }
+  ],
+  "checks": [
+   "(4 * 150 + 400) / 5 = 200",
+   "200 * 3 = 600",
+   "600 * 20 = 12000",
+   "4 * 150 = 600",
+   "600 + 400 = 1000",
+   "400 / 1000 * 100 = 40",
+   "400 - 150 = 250",
+   "250 * 3 = 750",
+   "750 * 4 = 3000",
+   "200 / 800 * 100 = 25",
+   "3000 / 12000 * 100 = 25"
+  ],
+  "assumed": [
+   "9"
+  ],
+  "parts": {
+   "situation": {
+    "question": "A school kitchen cooks 800 meals a day, and 200 of them are thrown away. The school asks you to help with technology. I know the kitchen well. What would you like to ask me first?",
+    "points": [
+     {
+      "point": "Asks how the kitchen decides how much to cook.",
+      "probe": "How does a day in this kitchen begin?"
+     },
+     {
+      "point": "Asks if the waste is the same every day.",
+      "probe": "What pattern might you look for?"
+     }
+    ],
+    "examples": {
+     "weak": "I would build an app for the kitchen.",
+     "good": "How do you know how many pupils will eat? And is it the same each day?",
+     "excellent": "Who decides how many meals are cooked, when, and from what information? Is the waste the same on all days? And who in the school knows early that a class is away?"
+    },
+    "notes": "Give all facts freely."
+   },
+   "approach": {
+    "question": "How do you break this problem into smaller parts?",
+    "points": [
+     {
+      "point": "Splits it into knowing the number, cooking and serving.",
+      "probe": "Where between the plan and the plate can food get lost?"
+     },
+     {
+      "point": "Picks the part with the largest effect for the smallest work.",
+      "probe": "You can solve only one part this month. Which one, and why?"
+     }
+    ],
+    "examples": {
+     "weak": "I would collect a lot of data first.",
+     "good": "First, do they know the right number? Then, do they cook that number? I would start with the number.",
+     "excellent": "Three parts. How many pupils come, how much is cooked for them, and what is left on the plates. The waste is much higher on Friday, so the first part looks wrong. The office knows about trips and the kitchen does not. That is one missing message, not a big system."
+    },
+    "notes": "The simplest link: the office calendar to the kitchen before ten."
+   },
+   "details": {
+    "question": "On Friday 400 meals are wasted, on other days 150. A meal costs 3 dollars, and there are four Fridays a month. What do we save if Friday becomes a normal day?",
+    "points": [
+     {
+      "point": "Gets 250 fewer wasted meals on each Friday, or 750 dollars.",
+      "probe": "What changes on one Friday?"
+     },
+     {
+      "point": "Gets 3,000 dollars a month and compares it with the total waste.",
+      "probe": "How big is that next to the whole problem?"
+     }
+    ],
+    "examples": {
+     "weak": "We save all of the waste.",
+     "good": "250 meals times 3 dollars is 750. Four times a month is 3,000 dollars.",
+     "excellent": "250 meals less on each Friday is 750 dollars, so 3,000 a month. All waste costs 12,000 a month, so one simple message would solve a quarter of it. The other days need another idea."
+    },
+    "notes": "600 dollars a day, 12,000 a month. A quarter is 25 percent."
+   },
+   "twist": {
+    "question": "The school says that teachers have no time for a new tool, and phones are not allowed in class. Does your idea still work?",
+    "points": [
+     {
+      "point": "Uses what is there already, such as the office calendar.",
+      "probe": "Who else could give you the information?"
+     },
+     {
+      "point": "Keeps extra work close to zero for everyone.",
+      "probe": "How much work is it for each person?"
+     }
+    ],
+    "examples": {
+     "weak": "Then I would ask the school to change the rule.",
+     "good": "Yes. The office has the calendar, so teachers do not need to do anything.",
+     "excellent": "Yes, because I do not need the teachers. The office has the trips already. Each morning at nine it sends one number to the kitchen, by itself if we can, on paper if we must. If that works for a month, we think about more."
+    },
+    "notes": "Good answers fit into the present routine."
+   },
+   "decision": {
+    "question": "What would you do in the first two weeks? Also tell me how you know that it helps.",
+    "points": [
+     {
+      "point": "Suggests a small trial without building much.",
+      "probe": "What is the least that you can try?"
+     },
+     {
+      "point": "Counts the wasted meals before and after.",
+      "probe": "What will you write down each day?"
+     }
+    ],
+    "examples": {
+     "weak": "I would write a plan for a large system.",
+     "good": "I would send the number from the office by hand for two Fridays, and count the waste.",
+     "excellent": "No software at first. For two Fridays I bring the number from the office to the kitchen myself. We count what is left. If it falls from 400 to about 150, we make the message automatic. If not, I was wrong, and it was cheap to learn."
+    },
+    "notes": "Trying by hand before building is the strongest answer."
+   }
+  }
+ },
+ {
+  "id": "breakdown-medium-1",
+  "type": "breakdown",
+  "difficulty": "medium",
+  "title": "Operating rooms stand empty",
+  "facts": [
+   {
+    "ask": "How much are the rooms used?",
+    "answer": "There are 10 rooms, planned for 8 hours a day. On average each is used for 5 hours."
+   },
+   {
+    "ask": "Where do the other 3 hours go?",
+    "answer": "1 hour is a late start in the morning. 1.5 hours are gaps between operations. Half an hour is lost to cancelled operations."
+   },
+   {
+    "ask": "How long is an operation?",
+    "answer": "75 minutes on average. Each room does 4 a day."
+   },
+   {
+    "ask": "What happens in the gaps?",
+    "answer": "Each gap is 30 minutes. Cleaning takes 15 minutes. After that people wait for the next patient."
+   },
+   {
+    "ask": "Why does the morning start late?",
+    "answer": "In 60 percent of the late cases, papers of the patient are missing."
+   },
+   {
+    "ask": "Where is the data?",
+    "answer": "The plan is in one system and the patient papers in another. Nurses write the real times on paper."
+   },
+   {
+    "ask": "What does the hospital want?",
+    "answer": "More operations with the same rooms and people. People wait four months for one."
+   },
+   {
+    "ask": "Who decides the plan?",
+    "answer": "One planner, the evening before, by phone and by hand."
+   }
+  ],
+  "checks": [
+   "4 * 75 / 60 = 5",
+   "5 / 8 * 100 = 62.5",
+   "1 + 1.5 + 0.5 = 3",
+   "3 * 10 = 30",
+   "3 * 30 / 60 = 1.5",
+   "30 - 15 = 15",
+   "3 * 15 = 45",
+   "45 * 10 = 450",
+   "450 / 75 = 6",
+   "45 + 60 = 105",
+   "75 + 30 = 105",
+   "105 - 75 = 30",
+   "75 + 15 = 90",
+   "10 * 4 = 40",
+   "40 + 10 = 50",
+   "10 / 40 * 100 = 25"
+  ],
+  "assumed": [
+   "2"
+  ],
+  "parts": {
+   "situation": {
+    "question": "A hospital tells you that its operating rooms stand empty for a large part of the day, while patients wait for months. They ask you to solve it. You have me, the head of the rooms, for a few minutes. What do you ask?",
+    "points": [
+     {
+      "point": "Asks what exactly the hospital wants to reach.",
+      "probe": "What would a good result look like for them?"
+     },
+     {
+      "point": "Asks where the empty time comes from during a day.",
+      "probe": "Take me through a day. Where would you look?"
+     },
+     {
+      "point": "Asks who plans, and where the information is kept.",
+      "probe": "How does the hospital know today what is going on?"
+     }
+    ],
+    "examples": {
+     "weak": "Can I have all your data?",
+     "good": "When are the rooms empty, and why? Who makes the plan?",
+     "excellent": "What counts as success, more operations or less overtime? Then walk me through one day in one room. When does it start, what happens between two patients, and what goes wrong? Who plans it, and where are the times written down?"
+    },
+    "notes": "Give a fact only when asked. The three losses are late start, gaps and cancelled operations."
+   },
+   "approach": {
+    "question": "How do you cut this big problem into parts, and which part do you take first?",
+    "points": [
+     {
+      "point": "Splits the lost time into late starts, gaps and cancellations.",
+      "probe": "What kinds of empty time are there?"
+     },
+     {
+      "point": "Chooses by size and by how easy it is to change.",
+      "probe": "How do you pick between them?"
+     },
+     {
+      "point": "Goes and watches a real day with the staff before building.",
+      "probe": "How would you check what you were told?"
+     }
+    ],
+    "examples": {
+     "weak": "I would use AI to make a better plan.",
+     "good": "I would split the lost time into kinds and start with the biggest one that we can change.",
+     "excellent": "Three kinds of lost time. The late start is one hour with one main reason, the missing papers. The gaps are larger, but half of them is cleaning. So I look at papers and at the waiting after cleaning. Before I build, I spend a morning there, because the paper notes may not tell all."
+    },
+    "notes": "Late start and waiting are the best targets. Cancellations are smaller."
+   },
+   "details": {
+    "question": "After cleaning, each gap has 15 minutes of pure waiting, and there are three gaps a day in a room. If we remove that waiting, how many more operations can we do?",
+    "points": [
+     {
+      "point": "Gets 45 minutes for each room, 450 minutes in all.",
+      "probe": "How much time do we win?"
+     },
+     {
+      "point": "Sees that 45 minutes in one room is too short for an operation.",
+      "probe": "Can you really use that time?"
+     },
+     {
+      "point": "Adds the late start, because both together make space for one more.",
+      "probe": "What would you have to combine?"
+     }
+    ],
+    "examples": {
+     "weak": "450 minutes divided by 75 is six more operations.",
+     "good": "We win 45 minutes for each room. But an operation takes 75, so it does not fit.",
+     "excellent": "On paper 450 minutes are six operations. But they are spread over ten rooms, 45 minutes each, and nothing fits in there. With the late hour we have 105 minutes in each room. That is enough for one more operation of 75 minutes and its gap. So only both together change something."
+    },
+    "notes": "105 minutes is 75 plus a gap of 30. One more for each room would be 50 and not 40 a day, at best 25 percent more."
+   },
+   "twist": {
+    "question": "The surgeons hear about it. They say that nobody may record how long each of them takes. They fear a ranking. What do you do?",
+    "points": [
+     {
+      "point": "Takes the fear seriously and talks with them early.",
+      "probe": "What would you feel in their place?"
+     },
+     {
+      "point": "Shows that times of rooms are enough, without names.",
+      "probe": "What data do you really need?"
+     },
+     {
+      "point": "Wins one or two of them for a trial.",
+      "probe": "How do you get people to join in?"
+     }
+    ],
+    "examples": {
+     "weak": "The hospital must tell them that it is needed.",
+     "good": "I would record only the room and not the person. I do not need their names.",
+     "excellent": "I would talk to them before we go on, not over them. We need when a room is empty, not who was slow. So no names, and we write that down. I ask one surgeon who is annoyed by the waiting to try it with us. If patients are ready on time, their own day gets better."
+    },
+    "notes": "Room times are enough for both targets, papers and waiting."
+   },
+   "decision": {
+    "question": "You get one month and two people. What do you deliver? Also say what you leave out.",
+    "points": [
+     {
+      "point": "Delivers one small useful thing, such as a list of missing papers on the evening before.",
+      "probe": "What is in their hands after a month?"
+     },
+     {
+      "point": "Leaves out the large planning system and says why.",
+      "probe": "What do you say no to?"
+     },
+     {
+      "point": "Measures the start time and the number of operations.",
+      "probe": "What will prove that it worked?"
+     }
+    ],
+    "examples": {
+     "weak": "A complete planning tool.",
+     "good": "A list each afternoon of patients with missing papers. The big plan comes later.",
+     "excellent": "Each afternoon at three, the planner sees which patients of tomorrow have papers missing, so somebody can call. We try it in two rooms. I leave out automatic planning, because it needs good times first. Success is a start on time on most days, and then we take on the waiting."
+    },
+    "notes": "Small, in use, and measured. The list joins the two systems."
+   }
+  }
+ },
+ {
+  "id": "breakdown-hard-1",
+  "type": "breakdown",
+  "difficulty": "hard",
+  "title": "Make the buses better",
+  "facts": [
+   {
+    "ask": "Who wants what?",
+    "answer": "The mayor wants something that people can see in three months. The head of transport wants more passengers in the long run."
+   },
+   {
+    "ask": "What does better mean?",
+    "answer": "Nobody has said it."
+   },
+   {
+    "ask": "How big is the network?",
+    "answer": "40 bus lines and 200,000 trips by passengers a day."
+   },
+   {
+    "ask": "Are the buses on time?",
+    "answer": "The bus company reports 90 percent on time."
+   },
+   {
+    "ask": "What do the passengers say?",
+    "answer": "In a survey, 65 percent of the trips were on time."
+   },
+   {
+    "ask": "How does the company count?",
+    "answer": "Only at the first stop of each line."
+   },
+   {
+    "ask": "Do buses send their position?",
+    "answer": "Yes, every 30 seconds. Nobody has used the data for this."
+   },
+   {
+    "ask": "Where are the complaints?",
+    "answer": "Half of them are about 5 of the 40 lines."
+   },
+   {
+    "ask": "How does the worst line run?",
+    "answer": "A bus should come every 10 minutes. A full round is planned with 60 minutes and 6 buses. In truth a round takes 75 minutes."
+   },
+   {
+    "ask": "What is the budget?",
+    "answer": "300,000 dollars this year. No new buses."
+   }
+  ],
+  "checks": [
+   "60 / 10 = 6",
+   "75 / 6 = 12.5",
+   "75 / 10 = 7.5",
+   "8 - 6 = 2",
+   "5 * 2 = 10",
+   "5 / 40 * 100 = 12.5",
+   "400 * 0.10 = 40",
+   "400 - 40 = 360",
+   "40 - 5 = 35",
+   "60 / 5 = 12",
+   "75 / 5 = 15",
+   "75 - 60 = 15",
+   "400 / 40 = 10"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "You work with a city. The mayor says to you: make our buses better. You have the data team of the city at your side, and the budget is not large. What do you ask?",
+    "points": [
+     {
+      "point": "Asks what better means and for whom.",
+      "probe": "Suppose it is better in a year. What do people notice?"
+     },
+     {
+      "point": "Asks who decides, and finds that two people want different things.",
+      "probe": "Whose wish is this really?"
+     },
+     {
+      "point": "Asks how being on time is measured.",
+      "probe": "What do you want to know about the reports they have?"
+     },
+     {
+      "point": "Asks what cannot be changed, such as time, money and buses.",
+      "probe": "What are the walls around this project?"
+     }
+    ],
+    "examples": {
+     "weak": "How many buses do you have?",
+     "good": "What does better mean for you, faster, more on time or cheaper? What data do you have?",
+     "excellent": "If this works, what is different for a passenger? Who will judge it, and by when? How do you know today if a bus is on time? Which lines hurt the most? And what is fixed, money, buses or drivers?"
+    },
+    "notes": "Two people, two goals. The company says 90 percent, passengers say 65. Do not point the conflict out yourself."
+   },
+   "approach": {
+    "question": "You know more now. Some of it does not fit together. How do you break this down?",
+    "points": [
+     {
+      "point": "Explains the difference between 90 and 65 percent by where it is counted.",
+      "probe": "How can the company and the passengers both be honest?"
+     },
+     {
+      "point": "Uses the positions of the buses to get one true picture.",
+      "probe": "Which source could settle it?"
+     },
+     {
+      "point": "Starts with the 5 lines that cause half of the complaints.",
+      "probe": "Where in the network do you begin?"
+     },
+     {
+      "point": "Links a quick result for the mayor to the long goal.",
+      "probe": "How do you serve both leaders?"
+     }
+    ],
+    "examples": {
+     "weak": "I would make a new timetable for all lines.",
+     "good": "The company counts only at the first stop. I would use the position data and look at the 5 worst lines.",
+     "excellent": "A bus can leave on time and still be late at stop ten. So both numbers are honest. The positions give the truth for each stop. Then I split it: which lines, which hours, and is it traffic, long stops or a bad plan? I start with 5 lines, because the mayor needs a result in three months, and it teaches us how to do the rest."
+    },
+    "notes": "Counting at the first stop hides every delay on the way."
+   },
+   "details": {
+    "question": "Take the worst line. A round is planned with 60 minutes and 6 buses, but it takes 75. What do passengers really get? Then tell me what it takes to keep the promise of 10 minutes.",
+    "points": [
+     {
+      "point": "Gets a bus every 12.5 minutes in place of 10.",
+      "probe": "How long is the real time between two buses?"
+     },
+     {
+      "point": "Gets 7.5, so 8 buses are needed.",
+      "probe": "How many would the promise need?"
+     },
+     {
+      "point": "Sees that a shorter round is another way, for example less time at stops.",
+      "probe": "Is adding buses the only way?"
+     },
+     {
+      "point": "Sees that late buses come in groups, so people often wait longer than the average.",
+      "probe": "Does a passenger feel that number?"
+     }
+    ],
+    "examples": {
+     "weak": "They need more buses.",
+     "good": "75 minutes with 6 buses is one every 12.5 minutes. For 10 minutes we need 8 buses.",
+     "excellent": "75 divided by 6 is 12.5, and buses do not come evenly, so many wait longer. To keep 10 minutes we need 7.5, so 8 buses, two more. We have no new ones. So I ask where the 15 extra minutes come from. If it is paying at the door, or one bad crossing, we can win time without a bus."
+    },
+    "notes": "Two ways: more buses or a shorter round. With no new buses, the round must get shorter or buses move from quiet lines."
+   },
+   "twist": {
+    "question": "Halfway through, 40 of the 400 drivers leave, and there are no new ones before next year. The mayor still wants a result that people can see. What changes?",
+    "points": [
+     {
+      "point": "Sees that it is 10 percent fewer drivers, so the same plan cannot run.",
+      "probe": "Can everything go on as before?"
+     },
+     {
+      "point": "Chooses openly where buses run less, and protects busy lines.",
+      "probe": "Who has to give something up, and how do you decide?"
+     },
+     {
+      "point": "Prefers a timetable that is honest over one that is broken.",
+      "probe": "What is worse for a passenger, a long wait or a surprise?"
+     },
+     {
+      "point": "Adjusts what the mayor can promise.",
+      "probe": "What do you tell the mayor today?"
+     }
+    ],
+    "examples": {
+     "weak": "We ask the drivers to work more.",
+     "good": "We have 10 percent fewer drivers, so we must run fewer buses on quiet lines.",
+     "excellent": "One driver in ten is gone. If we do nothing, buses will be missing at random, and that is the worst. I would run quiet lines less often and keep the 5 worst lines whole. On one line, a bus every 15 minutes that really comes is better than every 12 on paper. The mayor can still show something, the true arrival time at each stop."
+    },
+    "notes": "An honest plan is better than a broken one. Showing true arrival times costs little, because the positions exist."
+   },
+   "decision": {
+    "question": "The mayor and the head of transport are waiting. Give them your plan for the next three months.",
+    "points": [
+     {
+      "point": "Gives a clear first step with a date.",
+      "probe": "What happens in the first two weeks?"
+     },
+     {
+      "point": "Gives each of the two leaders a result they care about.",
+      "probe": "What does each of them take home?"
+     },
+     {
+      "point": "Replaces the way of counting on time.",
+      "probe": "Which number do you put on the wall?"
+     },
+     {
+      "point": "Names the largest risk and what is left out.",
+      "probe": "What are you not going to do?"
+     }
+    ],
+    "examples": {
+     "weak": "We will improve all lines step by step.",
+     "good": "We fix the 5 worst lines first and show true arrival times. We count at all stops.",
+     "excellent": "Two weeks to get true times from the positions. Then we work on 5 lines, where half of the complaints come from. In month three, passengers see real arrival times, that is for the mayor. For the head of transport we count on time at each stop, and follow the passengers on those lines. We leave the other 35 lines alone. The risk is that more drivers go."
+    },
+    "notes": "Clear, small, dated, and it serves both goals."
+   }
+  },
+  "conflict": [
+   4,
+   5
+  ]
+ },
+ {
+  "id": "customer-easy-1",
+  "type": "customer",
+  "difficulty": "easy",
+  "title": "The late pilot",
+  "facts": [
+   {
+    "ask": "How late is the pilot?",
+    "answer": "It was promised for the first of March. Now it is two weeks later."
+   },
+   {
+    "ask": "Why is it late?",
+    "answer": "We guessed too little work, and your stock file came in another format than planned."
+   },
+   {
+    "ask": "What works already?",
+    "answer": "3 of the 5 parts work: search, stock levels and the daily report."
+   },
+   {
+    "ask": "What is missing?",
+    "answer": "Orders and returns. They need 8 working days after we get a good stock file."
+   },
+   {
+    "ask": "When can the customer send the file?",
+    "answer": "They think in 2 days."
+   },
+   {
+    "ask": "What is important for the customer?",
+    "answer": "A meeting with their board in 10 working days. They want to show the pilot there."
+   },
+   {
+    "ask": "Who are you?",
+    "answer": "The engineer who leads the project. You cannot change prices."
+   }
+  ],
+  "checks": [
+   "2 + 8 = 10",
+   "5 - 3 = 2",
+   "10 - 10 = 0"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "You lead a pilot for a warehouse, and it is two weeks late. I play the customer. Here I go. I am really annoyed. You promised the first of March, and I have nothing in my hands. My board meets in ten working days. What do you say to me?",
+    "points": [
+     {
+      "point": "Says sorry and takes responsibility without excuses.",
+      "probe": "How would you begin, before any explanation?"
+     },
+     {
+      "point": "Asks what the customer needs most for the board.",
+      "probe": "What would you like to know from me?"
+     }
+    ],
+    "examples": {
+     "weak": "It is late because your file was wrong.",
+     "good": "I am sorry. We are late, and that puts you in a bad place. What do you need to show the board?",
+     "excellent": "You are right, we promised the first of March and did not make it. I am sorry. Before I tell you my plan, help me with one thing. What must the board see so that this meeting goes well for you?"
+    },
+    "notes": "Play an annoyed but fair customer. Calm down when the candidate takes responsibility and asks a real question."
+   },
+   "approach": {
+    "question": "Fine. So why is it late? And tell me how I can trust the next date.",
+    "points": [
+     {
+      "point": "Gives the true reasons, our own mistake first.",
+      "probe": "What would an honest answer sound like?"
+     },
+     {
+      "point": "Offers regular news, so the customer sees progress.",
+      "probe": "How will I know next week where we are?"
+     }
+    ],
+    "examples": {
+     "weak": "There were some technical problems.",
+     "good": "We planned too little time, and the file had another format. From now on I call you every two days.",
+     "excellent": "Two reasons. We guessed the work too low, that is on us. And the file came in another format, which we should have checked in the first week. From today you get a short message every evening with what works and what does not. So you see trouble when I see it."
+    },
+    "notes": "Good answers name our mistake first and do not hide behind the file."
+   },
+   "details": {
+    "question": "My board meets in 10 working days. You need 8 days after you get my file, and I can send it in 2. So will all of it be ready?",
+    "points": [
+     {
+      "point": "Sees that 2 and 8 days leave no reserve, and says so.",
+      "probe": "Would you bet on that plan?"
+     },
+     {
+      "point": "Offers the 3 parts that work as a safe base for the meeting.",
+      "probe": "What can you promise without crossing your fingers?"
+     }
+    ],
+    "examples": {
+     "weak": "Yes, no problem at all.",
+     "good": "It would just fit, but with no reserve. I can promise the three parts that work.",
+     "excellent": "It adds up to exactly ten days, so one small problem breaks it. I will not promise that again. I can promise search, stock levels and the daily report, and we practise them together. Orders may be ready as an extra. If not, we show the board the date for it."
+    },
+    "notes": "2 plus 8 is 10, so the reserve is zero. A plain yes is weak."
+   },
+   "twist": {
+    "question": "Honestly, that is not enough. I want 20 percent off the price, and I want your yes in this call.",
+    "points": [
+     {
+      "point": "Does not promise what is not theirs to decide.",
+      "probe": "Is that something you can say yes to?"
+     },
+     {
+      "point": "Takes it seriously and gives a time for an answer.",
+      "probe": "What happens with my wish after we hang up?"
+     }
+    ],
+    "examples": {
+     "weak": "Okay, you get 20 percent off.",
+     "good": "I cannot decide that. I will ask my manager and call you tomorrow.",
+     "excellent": "I understand why you ask. I cannot decide on prices, and I do not want to give you a second promise that breaks. I take it to my manager today, with your reasons, and you hear from one of us by noon tomorrow. What I can do myself is put one more person on orders this week."
+    },
+    "notes": "Weak: saying yes, or just saying no. Good: honest limit, clear next step."
+   },
+   "decision": {
+    "question": "All right. My next meeting starts in a minute. What have we agreed?",
+    "points": [
+     {
+      "point": "Sums it up in short, with who does what and when.",
+      "probe": "Can you put it in three sentences?"
+     },
+     {
+      "point": "Ends with the next contact.",
+      "probe": "When do we talk again?"
+     }
+    ],
+    "examples": {
+     "weak": "We will do our best.",
+     "good": "You send the file in two days. We show three parts to the board. I call you tomorrow.",
+     "excellent": "You send the file within 2 days, and I check it on the same day. I make search, stock and the report safe for your board, and orders if we can. My manager answers on the price by noon tomorrow. I will send you this in writing in ten minutes."
+    },
+    "notes": "Both sides have a task and a date."
+   }
+  }
+ },
+ {
+  "id": "customer-medium-1",
+  "type": "customer",
+  "difficulty": "medium",
+  "title": "The button that does not help",
+  "facts": [
+   {
+    "ask": "What does the customer ask for?",
+    "answer": "A button that exports the open cases to a spreadsheet."
+   },
+   {
+    "ask": "What do they do with the spreadsheet?",
+    "answer": "A manager joins the files of 4 teams into one report for the head office."
+   },
+   {
+    "ask": "How long does that take now?",
+    "answer": "Each team needs 1.5 hours a week to prepare its part."
+   },
+   {
+    "ask": "When is the report due?",
+    "answer": "Every Monday at nine."
+   },
+   {
+    "ask": "What is in the report?",
+    "answer": "Six columns. Five of them are in our system already."
+   },
+   {
+    "ask": "And the sixth column?",
+    "answer": "A short note by the team leader about problems. It takes 10 minutes for each team."
+   },
+   {
+    "ask": "How long would the button take us?",
+    "answer": "3 weeks of work."
+   },
+   {
+    "ask": "Could we send the report by ourselves?",
+    "answer": "Yes. A report that goes out every Monday would take 1 week of work."
+   }
+  ],
+  "checks": [
+   "4 * 1.5 = 6",
+   "4 * 10 = 40",
+   "6 * 60 - 40 = 320",
+   "320 / 60 = 5.33",
+   "6 - 5 = 1",
+   "5 * 60 + 20 = 320",
+   "3 - 1 = 2"
+  ],
+  "assumed": [],
+  "parts": {
+   "situation": {
+    "question": "You visit an insurance firm that uses our software. I play the customer. Here I go. We need a button that exports all open cases to a spreadsheet. My boss wants it this month. Can you build that?",
+    "points": [
+     {
+      "point": "Asks what the file is used for before saying yes or no.",
+      "probe": "What would you like to understand first?"
+     },
+     {
+      "point": "Asks who gets it, how often and by when.",
+      "probe": "Who else is part of this story?"
+     },
+     {
+      "point": "Asks how it is done today and how long it takes.",
+      "probe": "What does my week look like at the moment?"
+     }
+    ],
+    "examples": {
+     "weak": "Yes, we can build it in three weeks.",
+     "good": "Maybe. What will you do with the spreadsheet?",
+     "excellent": "We surely find something. Help me understand it first. Once you have the file, what happens next? Who reads the result, and when must it be ready? And how do you do it today?"
+    },
+    "notes": "Give a fact only when asked. The real need is one report on Monday, not the button. Play a friendly but busy customer."
+   },
+   "approach": {
+    "question": "My boss just told me to get the button. Why do you ask me so many questions?",
+    "points": [
+     {
+      "point": "Explains in a friendly way that the questions save the customer time.",
+      "probe": "How would you put that so I do not feel tested?"
+     },
+     {
+      "point": "Says the need back in own words, and checks it.",
+      "probe": "How do you make sure that you understood me?"
+     },
+     {
+      "point": "Does not make the boss or the customer look wrong.",
+      "probe": "How do I bring this to my boss?"
+     }
+    ],
+    "examples": {
+     "weak": "Because the button may be the wrong thing.",
+     "good": "I want to build the thing that really helps you. If I am right, you need one report every Monday.",
+     "excellent": "Fair question. I do not want you to get a button and still spend Monday morning on copying. If I understood you, the head office wants one table from four teams by nine. Is that right? Then maybe you never need to touch a file, and your boss gets it sooner."
+    },
+    "notes": "Good answers are warm, repeat the need and check it."
+   },
+   "details": {
+    "question": "Fine. Compare the two for me. What do I win with the button, and what with your idea?",
+    "points": [
+     {
+      "point": "Finds that the button still leaves the joining of the files by hand.",
+      "probe": "What would my Monday look like with the button?"
+     },
+     {
+      "point": "Finds that the work falls from 6 hours to 40 minutes a week.",
+      "probe": "How much time do I get back?"
+     },
+     {
+      "point": "Compares 3 weeks and 1 week of work for us.",
+      "probe": "When could I have each of them?"
+     }
+    ],
+    "examples": {
+     "weak": "My idea is just better.",
+     "good": "With the report, you need 40 minutes a week and not 6 hours. And it is ready sooner.",
+     "excellent": "With the button you still join four files each week, and you wait three weeks for it. With a report that goes out on Monday by itself, five of six columns are filled. Your team leaders write a note, 10 minutes each. So 40 minutes and not 6 hours, and you have it in about a week."
+    },
+    "notes": "Saved: 5 hours and 20 minutes a week."
+   },
+   "twist": {
+    "question": "There is something I forgot. The head office changes the columns every three months. What does that do to your idea?",
+    "points": [
+     {
+      "point": "Sees that a fixed report would soon be wrong.",
+      "probe": "What happens after the first change?"
+     },
+     {
+      "point": "Offers that the customer can change the columns, or a clear way to ask us.",
+      "probe": "Who should be able to change it?"
+     },
+     {
+      "point": "Asks what kind of changes there were, so we do not build too much.",
+      "probe": "What would you ask me about the past?"
+     }
+    ],
+    "examples": {
+     "weak": "Then we need the button after all.",
+     "good": "Then you should be able to choose the columns yourself.",
+     "excellent": "Good that you say it now. What changed the last two times? If it was only other fields from our system, I let you pick them from a list. If it was something new each time, we agree that you tell us and we change it in some days. I would not build a tool for everything before I know that."
+    },
+    "notes": "Do not build too much. Ask for examples of past changes."
+   },
+   "decision": {
+    "question": "Okay, my boss will ask me what you are going to do. What do I say?",
+    "points": [
+     {
+      "point": "Gives a sentence that the customer can repeat to the boss.",
+      "probe": "Can you say it so that I remember it?"
+     },
+     {
+      "point": "Agrees on a first version with a date and a test.",
+      "probe": "When do I see something?"
+     },
+     {
+      "point": "Keeps the button as an option if the report does not solve it.",
+      "probe": "What if it does not work for us?"
+     }
+    ],
+    "examples": {
+     "weak": "Tell your boss that we are looking at it.",
+     "good": "You get a report every Monday, so nobody has to copy anything. The first one comes in about a week.",
+     "excellent": "Tell your boss this. From next month the report reaches the head office every Monday before nine, and four teams save most of the 6 hours. Next Monday I send you a first one to check against yours. If something is missing after two weeks, we talk about the button again."
+    },
+    "notes": "The boss asked for this month, so a first version in a week fits."
+   }
+  }
+ },
+ {
+  "id": "customer-hard-1",
+  "type": "customer",
+  "difficulty": "hard",
+  "title": "It is not working for us",
+  "facts": [
+   {
+    "ask": "What does the customer want?",
+    "answer": "It is not clear. The head of operations says that it is not working. The contract ends in four months and is worth 240,000 dollars a year."
+   },
+   {
+    "ask": "Do people use it?",
+    "answer": "The head of operations says that nobody uses it."
+   },
+   {
+    "ask": "What does our data say about use?",
+    "answer": "120 of the 150 staff members log in every day."
+   },
+   {
+    "ask": "What do they do after the login?",
+    "answer": "30 people a day finish a case in our tool. The others only look and leave."
+   },
+   {
+    "ask": "How many cases are there?",
+    "answer": "900 a day. 180 of them are finished in our tool. The rest goes through the old tool."
+   },
+   {
+    "ask": "Why do they go back to the old tool?",
+    "answer": "Our form has 14 fields and the old one has 6. A case takes 9 minutes with us and 5 minutes in the old one."
+   },
+   {
+    "ask": "Why do they log in at all?",
+    "answer": "Their managers check who logged in."
+   },
+   {
+    "ask": "Who needs the 14 fields?",
+    "answer": "6 are required by law. The other 8 were a wish of the head office."
+   },
+   {
+    "ask": "Can we make it shorter?",
+    "answer": "Yes. We can hide 8 fields in 4 days. In a trial with five people, a case then took 4.5 minutes."
+   }
+  ],
+  "checks": [
+   "120 / 150 * 100 = 80",
+   "30 / 120 * 100 = 25",
+   "180 / 900 * 100 = 20",
+   "900 - 180 = 720",
+   "9 - 5 = 4",
+   "180 * 4 / 60 = 12",
+   "900 * 4 / 60 = 60",
+   "14 - 6 = 8",
+   "5 - 4.5 = 0.5",
+   "900 * 0.5 / 60 = 7.5",
+   "240000 / 12 = 20000",
+   "120 - 30 = 90",
+   "180 * 4 = 720",
+   "900 * 4 = 3600"
+  ],
+  "assumed": [
+   "10",
+   "50"
+  ],
+  "parts": {
+   "situation": {
+    "question": "You look after a large customer. I play their head of operations. Here I go. I will be short. Your tool is not working for us. Nobody uses it, and my people are fed up. What do you say to me?",
+    "points": [
+     {
+      "point": "Stays calm and asks for an example of what does not work.",
+      "probe": "What would you like me to show you?"
+     },
+     {
+      "point": "Asks what result they hoped for when they bought it.",
+      "probe": "What was all this for?"
+     },
+     {
+      "point": "Does not fight with login numbers, but looks for what is behind.",
+      "probe": "Suppose your own data says something else. What do you do with that?"
+     },
+     {
+      "point": "Asks to talk to the people who do the work.",
+      "probe": "Who else should you listen to?"
+     }
+    ],
+    "examples": {
+     "weak": "Our data shows that 80 percent log in every day.",
+     "good": "I am sorry to hear that. Can you tell me about a case that went wrong?",
+     "excellent": "Thank you for saying it straight. What should be better by now, and is not? Take the last case that annoyed somebody. What happened? I see logins on our side, but that does not tell me if it helps. Could I sit with two of your people tomorrow?"
+    },
+    "notes": "The customer says nobody uses it, our data says 120 of 150 log in. Do not explain this yourself. Play a short and tired customer. Give facts only when asked."
+   },
+   "approach": {
+    "question": "You told me that people log in. I told you that nobody uses it. So who of us is wrong?",
+    "points": [
+     {
+      "point": "Sees that both are right, because a login is not the same as finished work.",
+      "probe": "Can both be true at the same time?"
+     },
+     {
+      "point": "Asks why people log in and leave again.",
+      "probe": "What might bring a person in and out so quickly?"
+     },
+     {
+      "point": "Admits that we looked at the wrong number.",
+      "probe": "What does this say about how we measure?"
+     },
+     {
+      "point": "Looks at the work of real people before offering a repair.",
+      "probe": "How do you find the reason?"
+     }
+    ],
+    "examples": {
+     "weak": "The data cannot be wrong.",
+     "good": "Maybe both. They log in, but they do not finish their work in our tool.",
+     "excellent": "Neither, I think. 120 people log in, but only 30 finish a case with us. So for real work you are right, and I looked at the wrong number. Now I want to know why the other 90 leave. I would watch three people do a case in both tools before I promise a repair."
+    },
+    "notes": "The managers check logins, so people log in for the managers."
+   },
+   "details": {
+    "question": "A case takes 9 minutes in your tool and 5 in the old one. We have 900 cases a day. What does your tool cost me, and can you get it down?",
+    "points": [
+     {
+      "point": "Gets 12 hours a day of extra work now, and 60 hours if all cases moved.",
+      "probe": "What does this difference add up to?"
+     },
+     {
+      "point": "Sees that only 6 of the 14 fields are needed by law.",
+      "probe": "What makes it so slow?"
+     },
+     {
+      "point": "Uses the trial with 4.5 minutes, but calls it small.",
+      "probe": "How sure are you that it gets better?"
+     },
+     {
+      "point": "Asks who wanted the 8 fields before hiding them.",
+      "probe": "Whom do we have to ask first?"
+     }
+    ],
+    "examples": {
+     "weak": "It is only four minutes.",
+     "good": "180 cases times 4 minutes is 12 hours a day. If we hide 8 fields it is as fast as the old one.",
+     "excellent": "Today 180 cases take 4 minutes longer, so 12 hours a day. With all 900 it would be 60 hours, so I understand why people do not move. 8 of the 14 fields are not required by law. Without them a case took 4.5 minutes, but that was five people. Let us first ask the head office why it wanted them."
+    },
+    "notes": "180 times 4 is 720 minutes. 900 times 4 is 3,600 minutes."
+   },
+   "twist": {
+    "question": "My boss just wrote to me. If this is not better by Friday, we cancel. Today is Monday. And the head office says that all 14 fields must stay. What now?",
+    "points": [
+     {
+      "point": "Does not promise a full repair by Friday.",
+      "probe": "What can honestly be done in four days?"
+     },
+     {
+      "point": "Finds a way between, such as filling fields by itself or asking for them later.",
+      "probe": "How can the fields stay and the work still get short?"
+     },
+     {
+      "point": "Brings the people who decide to one table.",
+      "probe": "Who has to talk to whom?"
+     },
+     {
+      "point": "Agrees on what better means on Friday.",
+      "probe": "How will your boss judge it on Friday?"
+     }
+    ],
+    "examples": {
+     "weak": "We will fix it all by Friday.",
+     "good": "I would ask what better by Friday means. Then a small group gets the shorter form.",
+     "excellent": "Two things. What does your boss need to see on Friday? I suggest ten people who do a case in 5 minutes or less. And the head office can keep its 8 fields, but the staff need not type them. Some we fill from the case, the rest can come later. Can we have your boss and the head office in one call tomorrow?"
+    },
+    "notes": "Hiding fields takes 4 days, so Friday is just possible for a small group. All 150 people is not."
+   },
+   "decision": {
+    "question": "It is Friday, and the ten people are happy. What do you propose for the next months, and what if it does not work?",
+    "points": [
+     {
+      "point": "Moves the others over in steps, with a point to stop.",
+      "probe": "How do the other people come over?"
+     },
+     {
+      "point": "Uses finished cases as the number that counts, not logins.",
+      "probe": "What do we both look at every week?"
+     },
+     {
+      "point": "Says openly when the customer should leave.",
+      "probe": "When would you tell me to stop paying you?"
+     },
+     {
+      "point": "Keeps talking to the staff and not only to the managers.",
+      "probe": "How do you hear about the next problem in time?"
+     }
+    ],
+    "examples": {
+     "weak": "Everybody starts on Monday, and then we renew the contract.",
+     "good": "Team by team. We count finished cases and look at them each week.",
+     "excellent": "One team a week, and we stop when a case takes longer than 5 minutes. We both look at finished cases, now 20 percent, and I want half in two months. If we are not there one month before the contract ends, I tell you myself not to renew. And I sit with your staff every second week."
+    },
+    "notes": "The contract ends in four months. An honest exit makes the offer strong."
+   }
+  },
+  "conflict": [
+   2,
+   3
+  ]
+ }
+]

@@ -844,6 +844,8 @@ def get_coding_topics(user: dict = Depends(require_admin)):
     counts = {k: {} for k in CODING_TOPICS}
     with db_session() as s:
         for row in s.scalars(_select(TechProblem).where(TechProblem.status == "approved", TechProblem.kind == "coding")):
+            if (row.extra or {}).get("blueprintOnly"):
+                continue
             for topic in problem_coding_topics(row.topics):
                 counts[topic][str(row.difficulty)] = counts[topic].get(str(row.difficulty), 0) + 1
     return respond_raw([{"id": k, "label": v["label"], "problems": sum(counts[k].values()), "byDifficulty": counts[k]}

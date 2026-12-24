@@ -105,10 +105,17 @@ export interface MockTranscriptTurn {
 }
 
 export interface MockInterviewStatus extends GetBuddySessionStatusResponse {
-  setup: MockSetup;
+  /** `kind: 'blueprint'` is the full interview: easy/medium/hard, up to 90 minutes. */
+  setup: Omit<MockSetup, 'difficulty' | 'durationMinutes'> & { difficulty: string; durationMinutes: number; kind?: string };
+  /** Blueprint interviews: a chosen start time, when the page opens, and what to know before. */
+  startAt?: string | null;
+  openAt?: string | null;
+  notes?: string[];
   remainingMs: number | null;
   retryPending: boolean;
   feedback: {
+    /** 'blueprint': the report has its own shape, `BlueprintReport` in api/blueprint.ts. */
+    kind?: string;
     answerCount: number;
     strengths: MockFeedbackPoint[];
     improvements: MockFeedbackPoint[];

@@ -86,6 +86,8 @@ from buddy.db import db_session
 from buddy.errors import BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError
 from buddy.services.buddy import reconnect
 from buddy.services.buddy import design_interview
+from buddy.services.buddy.blueprint import live as blueprint_live
+from buddy.services.buddy.blueprint import sessions as blueprint_sessions
 from buddy.services.buddy.mock_interview import (
     MOCK_INTERVIEW_TYPE, MockSetup, create_mock, remaining_ms, retry_mock_feedback, retry_mock_plan, retry_pending,
 )
@@ -226,11 +228,24 @@ def get_mock_interview(sessionId: SessionId, user: dict = Depends(get_current_us
         raise NotFoundError("Mock interview not found.")
     # Send a duration relative to the current server time, avoiding clock skew
     # between the browser and the interview server on resume.
+    booking = {}
+    setup = session.mock_setup
+    if blueprint_live.is_blueprint(setup):
+        planned = blueprint_sessions.start_at(setup)
+        setup = blueprint_sessions.public_setup(setup)
+        booking = {
+            "startAt": blueprint_sessions.utc_text(planned),
+            "openAt": blueprint_sessions.utc_text(planned and planned - blueprint_sessions.OPENS_BEFORE),
+            "bookingState": blueprint_sessions.schedule_state(setup),
+            "notes": blueprint_sessions.notes_of(session.id),
+        }
     return respond_raw({
         **sessions.status_view(session),
-        "setup": session.mock_setup,
+        **booking,
+        "setup": setup,
         "remainingMs": remaining_ms(session),
-        "feedback": session.mock_feedback,
+        # "judged" is kept for the extra round only.
+        "feedback": session.mock_feedback and {k: v for k, v in session.mock_feedback.items() if k != "judged"},
         "retryPending": retry_pending(session),
     })
 

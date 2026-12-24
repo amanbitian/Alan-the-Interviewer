@@ -361,8 +361,10 @@ def speech_for_session(stt: Any, session_id: str) -> Any:
     and the model is here, otherwise `stt`. Never raises."""
     try:
         from buddy.services.buddy import feature_switches as fs
+        from buddy.services.buddy.blueprint.live import is_blueprint_session
 
-        if fs.is_on(fs.LARGER_SPEECH_MODEL, session_id):
+        # A blueprint interview is scored on what was said, so it always gets the better model.
+        if fs.is_on(fs.LARGER_SPEECH_MODEL, session_id) or is_blueprint_session(session_id):
             return stt.larger() or stt
     except Exception as err:  # noqa: BLE001 - an answer must not be lost over this
         logger.warning("[BuddyStt] larger model not used: %r", err)

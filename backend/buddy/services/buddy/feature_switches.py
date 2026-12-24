@@ -33,6 +33,7 @@ DESIGN_PRACTICE = "design_practice"
 REVIEWER_TRACKING = "reviewer_tracking"
 TRANSCRIPT_CHECK = "transcript_check"
 LARGER_SPEECH_MODEL = "larger_speech_model"
+BLUEPRINT_HIRING = "blueprint_hiring"
 
 
 @dataclass(frozen=True)
@@ -87,6 +88,11 @@ SWITCHES: tuple[Switch, ...] = (
            False, True,
            "Compare the marked answers of interviews with it on and off, while the transcript check is on. The reply time "
            "is on the session page."),
+    Switch(BLUEPRINT_HIRING, "Hiring mode in Start interview",
+           "Lets an interview give no help and no practice advice, as in a real hiring round. Keep it off until about 100 "
+           "interviews were also scored by a person and the scores agree.",
+           False, False,
+           "The start page shows a Hiring choice."),
 )
 BY_KEY = {x.key: x for x in SWITCHES}
 

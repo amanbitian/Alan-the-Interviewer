@@ -1,0 +1,3471 @@
+{
+ "version": 1,
+ "checked": "2026-12-24",
+ "note": "Buddy's own summary of public pages. Not endorsed by any company. Round formats change, so the recruiter's list always wins.",
+ "basisLabels": {
+  "official": "Official",
+  "official_nearest": "Official page for the closest job",
+  "official_general": "Official outline, details estimated",
+  "guide": "Interview guide",
+  "guide_nearest": "Guide for the closest job",
+  "reports": "Candidate reports",
+  "estimate": "Estimate",
+  "not_found": "Not found"
+ },
+ "roles": {
+  "software_developer": {
+   "name": "Software developer",
+   "focus": "Working, tested code and clear trade-offs",
+   "usualRounds": [
+    {
+     "name": "Coding",
+     "count": 2,
+     "minutes": 45,
+     "section": "coding",
+     "kind": "algorithms"
+    },
+    {
+     "name": "System design",
+     "count": 1,
+     "minutes": 45,
+     "section": "design",
+     "kind": "system"
+    },
+    {
+     "name": "Behaviour",
+     "count": 1,
+     "minutes": 45,
+     "section": "behaviour",
+     "kind": "past examples"
+    }
+   ]
+  },
+  "data_scientist": {
+   "name": "Data scientist",
+   "focus": "Turning a vague question into a tested answer",
+   "usualRounds": [
+    {
+     "name": "SQL and Python",
+     "count": 1,
+     "minutes": 45,
+     "section": "coding",
+     "kind": "sql"
+    },
+    {
+     "name": "Statistics and experiments",
+     "count": 1,
+     "minutes": 45,
+     "section": "skills",
+     "kind": "statistics"
+    },
+    {
+     "name": "Data case",
+     "count": 1,
+     "minutes": 45,
+     "section": "case_study",
+     "kind": "data"
+    },
+    {
+     "name": "Behaviour",
+     "count": 1,
+     "minutes": 45,
+     "section": "behaviour",
+     "kind": "past examples"
+    }
+   ]
+  },
+  "business_analyst": {
+   "name": "Business analyst",
+   "focus": "Right numbers, plain advice, handling stakeholders",
+   "usualRounds": [
+    {
+     "name": "SQL and reporting",
+     "count": 1,
+     "minutes": 45,
+     "section": "coding",
+     "kind": "sql"
+    },
+    {
+     "name": "Business case",
+     "count": 1,
+     "minutes": 45,
+     "section": "case_study",
+     "kind": "business"
+    },
+    {
+     "name": "Past work",
+     "count": 1,
+     "minutes": 30,
+     "section": "projects",
+     "kind": "deep dive"
+    },
+    {
+     "name": "Behaviour",
+     "count": 1,
+     "minutes": 45,
+     "section": "behaviour",
+     "kind": "past examples"
+    }
+   ]
+  },
+  "product_analyst": {
+   "name": "Product analyst",
+   "focus": "Choosing the right metric and testing it",
+   "usualRounds": [
+    {
+     "name": "SQL",
+     "count": 1,
+     "minutes": 45,
+     "section": "coding",
+     "kind": "sql"
+    },
+    {
+     "name": "Product case and metrics",
+     "count": 1,
+     "minutes": 45,
+     "section": "case_study",
+     "kind": "product"
+    },
+    {
+     "name": "Experiment design",
+     "count": 1,
+     "minutes": 45,
+     "section": "skills",
+     "kind": "experiments"
+    },
+    {
+     "name": "Behaviour",
+     "count": 1,
+     "minutes": 45,
+     "section": "behaviour",
+     "kind": "past examples"
+    }
+   ]
+  },
+  "product_manager": {
+   "name": "Product manager",
+   "focus": "User problems, priorities and decisions with data",
+   "usualRounds": [
+    {
+     "name": "Product sense",
+     "count": 1,
+     "minutes": 45,
+     "section": "case_study",
+     "kind": "product"
+    },
+    {
+     "name": "Numbers and execution",
+     "count": 1,
+     "minutes": 45,
+     "section": "case_study",
+     "kind": "data"
+    },
+    {
+     "name": "Leadership",
+     "count": 1,
+     "minutes": 45,
+     "section": "behaviour",
+     "kind": "past examples"
+    }
+   ]
+  },
+  "ai_engineer": {
+   "name": "AI engineer",
+   "focus": "LLM systems that can be measured and trusted",
+   "usualRounds": [
+    {
+     "name": "Practical coding",
+     "count": 1,
+     "minutes": 45,
+     "section": "coding",
+     "kind": "practical"
+    },
+    {
+     "name": "LLM system design",
+     "count": 1,
+     "minutes": 45,
+     "section": "design",
+     "kind": "llm"
+    },
+    {
+     "name": "Project deep dive",
+     "count": 1,
+     "minutes": 45,
+     "section": "projects",
+     "kind": "deep dive"
+    },
+    {
+     "name": "Behaviour",
+     "count": 1,
+     "minutes": 45,
+     "section": "behaviour",
+     "kind": "past examples"
+    }
+   ]
+  },
+  "ml_engineer": {
+   "name": "ML engineer",
+   "focus": "Models that work in production",
+   "usualRounds": [
+    {
+     "name": "Coding",
+     "count": 1,
+     "minutes": 45,
+     "section": "coding",
+     "kind": "algorithms"
+    },
+    {
+     "name": "ML system design",
+     "count": 1,
+     "minutes": 45,
+     "section": "design",
+     "kind": "ml"
+    },
+    {
+     "name": "ML knowledge",
+     "count": 1,
+     "minutes": 45,
+     "section": "skills",
+     "kind": "machine learning"
+    },
+    {
+     "name": "Behaviour",
+     "count": 1,
+     "minutes": 45,
+     "section": "behaviour",
+     "kind": "past examples"
+    }
+   ]
+  },
+  "forward_deployed_engineer": {
+   "name": "Forward deployed engineer",
+   "focus": "Solving a customer's messy problem quickly",
+   "usualRounds": [
+    {
+     "name": "Practical coding",
+     "count": 1,
+     "minutes": 45,
+     "section": "coding",
+     "kind": "practical"
+    },
+    {
+     "name": "Break down a vague problem",
+     "count": 1,
+     "minutes": 60,
+     "section": "case_study",
+     "kind": "decomposition"
+    },
+    {
+     "name": "Project deep dive",
+     "count": 1,
+     "minutes": 45,
+     "section": "projects",
+     "kind": "deep dive"
+    },
+    {
+     "name": "Customer role play",
+     "count": 1,
+     "minutes": 30,
+     "section": "case_study",
+     "kind": "customer"
+    },
+    {
+     "name": "Behaviour",
+     "count": 1,
+     "minutes": 45,
+     "section": "behaviour",
+     "kind": "past examples"
+    }
+   ]
+  }
+ },
+ "sources": {
+  "amz-sde": "https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/software-development-engineer-ii",
+  "amz-bie": "https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/business-intelligence-engineer",
+  "amz-as": "https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/applied-scientist",
+  "amz-pm": "https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/product-manager",
+  "amz-lp": "https://atoz.amazon/en-us/discover/leadership-principles",
+  "amz-ba": "https://www.tryexponent.com/guides/amazon-business-analyst-interview",
+  "goo-swe": "https://www.aced.io/guides/google-software-engineer-interview",
+  "goo-ds": "https://prepfully.com/interview-guides/google-data-scientist.md",
+  "goo-pm": "https://www.aced.io/guides/google-product-manager-interview",
+  "goo-mle": "https://www.aced.io/guides/google-machine-learning-engineer-interview",
+  "meta-hire": "https://www.metacareers.com/hiring-process",
+  "meta-swe": "https://aceoffer.app/interviews/meta/interview-process",
+  "meta-code": "https://devinterview.ai/blog/meta-coding-interview",
+  "meta-ds": "https://www.aced.io/guides/meta-data-scientist-interview",
+  "meta-pa": "https://www.tryexponent.com/guides/meta-product-growth-analyst-interview",
+  "meta-pm": "https://www.aced.io/guides/meta-product-manager-interview",
+  "meta-mle": "https://prepfully.com/interview-guides/meta-machine-learning-engineer.md",
+  "ms-hire": "https://careers.microsoft.com/v2/global/en/hiring-tips/interview-tips.html",
+  "ms-swe": "https://www.aced.io/guides/microsoft-software-engineer-interview",
+  "ms-ds": "https://www.aced.io/guides/microsoft-data-scientist-interview",
+  "ms-pm": "https://www.aced.io/guides/microsoft-product-manager-interview",
+  "app-ds": "https://www.glassdoor.co.in/Interview/Apple-Interview-E1138-RVW21786845.htm",
+  "app-mle": "https://www.glassdoor.co.in/Interview/Apple-Senior-Machine-Learning-Engineer-Interview-Questions-EI_IE1138.0,5_KO6,38.htm",
+  "nfx-swe": "https://www.tryexponent.com/guides/netflix-software-engineer-interview",
+  "nfx-cul": "https://jobs.netflix.com/culture",
+  "oai": "https://openai.com/interview-guide/",
+  "ant-ai": "https://www.anthropic.com/candidate-ai-guidance",
+  "ant-car": "https://www.anthropic.com/careers",
+  "ant-app": "https://www.techinterview.org/post/3233476824/ai-engineer-interview-rag-agents-evals/",
+  "fde": "https://news.sulat.com/2026/12/24/forward-deployed-engineer-interviews/",
+  "fde2": "https://www.sundeepteki.org/advice/the-definitive-guide-to-forward-deployed-engineer-interviews-in-2026",
+  "pal": "https://www.techinterview.org/post/3233476805/palantir-interview-process",
+  "pal-swe": "https://prepfully.com/interview-guides/palantir-software-engineer.md",
+  "dbx": "https://www.databricks.com/company/careers/interview-prep"
+ },
+ "companies": {
+  "amazon": {
+   "name": "Amazon",
+   "group": "faang",
+   "style": "Formal. Every interviewer asks for real examples with 'I', actions and numbers, then digs in.",
+   "values": [
+    "Customer Obsession",
+    "Ownership",
+    "Dive Deep",
+    "Bias for Action",
+    "Deliver Results",
+    "Earn Trust"
+   ],
+   "aiTools": {
+    "rule": "Not stated on the pages read",
+    "basis": "not_found",
+    "sources": [
+     "amz-sde"
+    ]
+   },
+   "usualMinutes": 55,
+   "roles": {
+    "software_developer": {
+     "basis": "official",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 2,
+       "minutes": 55,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "System design",
+       "count": 1,
+       "minutes": 55,
+       "section": "design",
+       "kind": "system"
+      },
+      {
+       "name": "Leadership Principles",
+       "count": 1,
+       "minutes": 55,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "amz-sde",
+      "amz-lp"
+     ],
+     "note": "Official: four 55-minute interviews, after a 90-minute online test. 2 or 3 Leadership Principles questions inside every interview. The split between topics is Buddy's.",
+     "totalMinutes": 220
+    },
+    "data_scientist": {
+     "basis": "official_nearest",
+     "rounds": [
+      {
+       "name": "Coding and problem solving",
+       "count": 1,
+       "minutes": 55,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Science depth and breadth",
+       "count": 1,
+       "minutes": 55,
+       "section": "skills",
+       "kind": "statistics"
+      },
+      {
+       "name": "Technical talk",
+       "count": 1,
+       "minutes": 55,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Leadership Principles",
+       "count": 1,
+       "minutes": 55,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "amz-as"
+     ],
+     "note": "Uses Amazon's official Applied Scientist page. No page for data scientist was found.",
+     "totalMinutes": 220
+    },
+    "business_analyst": {
+     "basis": "official_nearest",
+     "rounds": [
+      {
+       "name": "SQL and scripting",
+       "count": 1,
+       "minutes": 55,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Analytical problem solving",
+       "count": 1,
+       "minutes": 55,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Metrics and reporting",
+       "count": 1,
+       "minutes": 55,
+       "section": "skills",
+       "kind": "reporting"
+      },
+      {
+       "name": "Business acumen",
+       "count": 1,
+       "minutes": 55,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Leadership Principles",
+       "count": 1,
+       "minutes": 55,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "amz-bie",
+      "amz-ba"
+     ],
+     "note": "Uses Amazon's official Business Intelligence Engineer page: five 55-minute interviews.",
+     "totalMinutes": 275
+    },
+    "product_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Product case and metrics",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Experiment design",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "experiments"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "product_manager": {
+     "basis": "official",
+     "rounds": [
+      {
+       "name": "Product management",
+       "count": 2,
+       "minutes": 55,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Stakeholders",
+       "count": 1,
+       "minutes": 55,
+       "section": "behaviour",
+       "kind": "influence"
+      },
+      {
+       "name": "Leadership Principles",
+       "count": 2,
+       "minutes": 55,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "amz-pm"
+     ],
+     "note": "Official: five 55-minute interviews and a writing exercise sent two days before. Buddy has no writing exercise yet.",
+     "totalMinutes": 275
+    },
+    "ai_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "LLM system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "ml_engineer": {
+     "basis": "official_nearest",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 1,
+       "minutes": 55,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "ML depth and breadth",
+       "count": 1,
+       "minutes": 55,
+       "section": "skills",
+       "kind": "machine learning"
+      },
+      {
+       "name": "ML system design",
+       "count": 1,
+       "minutes": 55,
+       "section": "design",
+       "kind": "ml"
+      },
+      {
+       "name": "Leadership Principles",
+       "count": 1,
+       "minutes": 55,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "amz-as"
+     ],
+     "note": "Uses the Applied Scientist page. The ML design round is Buddy's choice.",
+     "totalMinutes": 220
+    },
+    "forward_deployed_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Break down a vague problem",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "decomposition"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Customer role play",
+       "count": 1,
+       "minutes": 30,
+       "section": "case_study",
+       "kind": "customer"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 225
+    }
+   },
+   "questionList": "amazon",
+   "questionCounts": {
+    "total": 1885,
+    "last6Months": 716,
+    "blind150": 149
+   }
+  },
+  "google": {
+   "name": "Google",
+   "group": "faang",
+   "style": "Friendly but probing. Open problems, and 'how did you get there' matters as much as the answer.",
+   "values": [
+    "Problem solving",
+    "Role knowledge",
+    "Leadership",
+    "Googleyness"
+   ],
+   "aiTools": {
+    "rule": "Normal coding rounds: no AI. A code-reading round with Gemini is being tried for some junior and mid-level US teams",
+    "basis": "guide",
+    "sources": [
+     "goo-swe"
+    ]
+   },
+   "usualMinutes": 45,
+   "roles": {
+    "software_developer": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 3,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "System design (senior)",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "system"
+      },
+      {
+       "name": "Googleyness and leadership",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "goo-swe"
+     ],
+     "note": "Two or three coding rounds. Design is mainly for senior levels.",
+     "totalMinutes": 225
+    },
+    "data_scientist": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Measurement and modelling",
+       "count": 2,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "statistics"
+      },
+      {
+       "name": "Coding, analysis and experiments",
+       "count": 2,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Googleyness, leadership and code reading",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "goo-ds"
+     ],
+     "note": "Five 45-minute interviews in two stages. Guides disagree on the final count.",
+     "totalMinutes": 225
+    },
+    "business_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and reporting",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Business case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 30,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 165
+    },
+    "product_analyst": {
+     "basis": "guide_nearest",
+     "rounds": [
+      {
+       "name": "Measurement and metrics",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "SQL and experiments",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Applied analysis",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Googleyness and leadership",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "goo-ds"
+     ],
+     "note": "Uses the guide for Google's product data scientists.",
+     "totalMinutes": 180
+    },
+    "product_manager": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Product vision and design",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Product analysis",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Strategy",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Googleyness and leadership",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "goo-pm"
+     ],
+     "note": "Three to five interviews of about 45 minutes.",
+     "totalMinutes": 180
+    },
+    "ai_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "LLM system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "ml_engineer": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "ML domain",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "machine learning"
+      },
+      {
+       "name": "Coding",
+       "count": 2,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "ML system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "ml"
+      },
+      {
+       "name": "Googleyness and leadership",
+       "count": 1,
+       "minutes": 30,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "goo-mle"
+     ],
+     "note": "Three or four technical interviews. The ML design round is Buddy's choice.",
+     "totalMinutes": 210
+    },
+    "forward_deployed_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Break down a vague problem",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "decomposition"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Customer role play",
+       "count": 1,
+       "minutes": 30,
+       "section": "case_study",
+       "kind": "customer"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 225
+    }
+   },
+   "questionList": "google",
+   "questionCounts": {
+    "total": 2231,
+    "last6Months": 783,
+    "blind150": 150
+   }
+  },
+  "meta": {
+   "name": "Meta",
+   "group": "faang",
+   "style": "Fast. Two problems in one coding round is normal, so speed and talking while coding both count.",
+   "values": [
+    "Move fast",
+    "Focus on impact",
+    "Ownership",
+    "Handling conflict"
+   ],
+   "aiTools": {
+    "rule": "Only the assistant built into the coding tool, in chosen interviews. Nothing from outside",
+    "basis": "official",
+    "sources": [
+     "meta-hire"
+    ]
+   },
+   "usualMinutes": 45,
+   "roles": {
+    "software_developer": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Coding with an AI assistant",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "ai_assisted"
+      },
+      {
+       "name": "Coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "System design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "system"
+      },
+      {
+       "name": "Product design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "system"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "meta-swe",
+      "meta-code",
+      "meta-hire"
+     ],
+     "note": "Reports disagree: one says both coding rounds use AI since April 2026.",
+     "totalMinutes": 240
+    },
+    "data_scientist": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "SQL",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Case: analysis",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Case: product",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "meta-ds"
+     ],
+     "note": "Four final rounds. Minutes come from candidate reports.",
+     "totalMinutes": 180
+    },
+    "business_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and reporting",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Business case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 30,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 165
+    },
+    "product_analyst": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Product improvement",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "SQL",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Problem solving",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Execution and behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "meta-pa"
+     ],
+     "note": "From the Product Growth Analyst guide.",
+     "totalMinutes": 180
+    },
+    "product_manager": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Product sense",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Analytical thinking",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Leadership and drive",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "meta-pm"
+     ],
+     "note": "Sometimes an extra AI product sense round.",
+     "totalMinutes": 135
+    },
+    "ai_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "LLM system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "ml_engineer": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Coding with an AI assistant",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "ai_assisted"
+      },
+      {
+       "name": "Coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "ML system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "ml"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "meta-mle"
+     ],
+     "note": "Four to six rounds.",
+     "totalMinutes": 195
+    },
+    "forward_deployed_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Break down a vague problem",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "decomposition"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Customer role play",
+       "count": 1,
+       "minutes": 30,
+       "section": "case_study",
+       "kind": "customer"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 225
+    }
+   },
+   "questionList": "meta",
+   "questionCounts": {
+    "total": 1315,
+    "last6Months": 366,
+    "blind150": 146
+   }
+  },
+  "microsoft": {
+   "name": "Microsoft",
+   "group": "faang",
+   "style": "Conversational. Expects clarifying questions and stated assumptions first.",
+   "values": [
+    "Growth mindset",
+    "Working together",
+    "Customer focus"
+   ],
+   "aiTools": {
+    "rule": "Your own skills, unless they clearly allow a tool",
+    "basis": "official",
+    "sources": [
+     "ms-hire"
+    ]
+   },
+   "usualMinutes": 60,
+   "roles": {
+    "software_developer": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 2,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "Design",
+       "count": 1,
+       "minutes": 60,
+       "section": "design",
+       "kind": "system"
+      },
+      {
+       "name": "Final manager interview",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "ms-swe",
+      "ms-hire"
+     ],
+     "note": "Official: 2 to 4 conversations of up to an hour. The split comes from a guide.",
+     "totalMinutes": 225
+    },
+    "data_scientist": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "SQL and coding",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "ML and statistics",
+       "count": 1,
+       "minutes": 60,
+       "section": "skills",
+       "kind": "statistics"
+      },
+      {
+       "name": "Product case",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "ms-ds"
+     ],
+     "note": "Four or five rounds of 45 to 60 minutes.",
+     "totalMinutes": 270
+    },
+    "business_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and reporting",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Business case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 30,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 165
+    },
+    "product_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Product case and metrics",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Experiment design",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "experiments"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "product_manager": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Product and analysis",
+       "count": 2,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "ms-pm"
+     ],
+     "note": "Differs between teams.",
+     "totalMinutes": 210
+    },
+    "ai_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "LLM system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "ml_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "ML system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "ml"
+      },
+      {
+       "name": "ML knowledge",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "machine learning"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "forward_deployed_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Break down a vague problem",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "decomposition"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Customer role play",
+       "count": 1,
+       "minutes": 30,
+       "section": "case_study",
+       "kind": "customer"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 225
+    }
+   },
+   "questionList": "microsoft",
+   "questionCounts": {
+    "total": 1308,
+    "last6Months": 421,
+    "blind150": 146
+   }
+  },
+  "apple": {
+   "name": "Apple",
+   "group": "faang",
+   "style": "Each team runs its own process. Detailed questions about your own work.",
+   "values": [
+    "Craft",
+    "Attention to detail",
+    "Privacy"
+   ],
+   "aiTools": {
+    "rule": "Not found",
+    "basis": "not_found",
+    "sources": []
+   },
+   "usualMinutes": 45,
+   "roles": {
+    "software_developer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 2,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "System design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "system"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "data_scientist": {
+     "basis": "reports",
+     "rounds": [
+      {
+       "name": "SQL and Python",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Past projects",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Data case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Manager interviews",
+       "count": 2,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "app-ds"
+     ],
+     "note": "A few candidate reports: 3 to 8 interviews, sometimes with a take-home task.",
+     "totalMinutes": 225
+    },
+    "business_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and reporting",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Business case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 30,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 165
+    },
+    "product_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Product case and metrics",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Experiment design",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "experiments"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "product_manager": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Product sense",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Numbers and execution",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Leadership",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 135
+    },
+    "ai_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "LLM system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "ml_engineer": {
+     "basis": "reports",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 2,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "ML knowledge",
+       "count": 2,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "machine learning"
+      },
+      {
+       "name": "Present your work",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      }
+     ],
+     "sources": [
+      "app-mle"
+     ],
+     "note": "One candidate report: five rounds and a 45-minute presentation.",
+     "totalMinutes": 225
+    },
+    "forward_deployed_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Break down a vague problem",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "decomposition"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Customer role play",
+       "count": 1,
+       "minutes": 30,
+       "section": "case_study",
+       "kind": "customer"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 225
+    }
+   },
+   "questionList": "apple",
+   "questionCounts": {
+    "total": 279,
+    "last6Months": 77,
+    "blind150": 100
+   }
+  },
+  "netflix": {
+   "name": "Netflix",
+   "group": "faang",
+   "style": "Senior and direct. How you think about scale and failure beats puzzles. Culture questions are serious.",
+   "values": [
+    "Judgment",
+    "Candor",
+    "Impact",
+    "Courage"
+   ],
+   "aiTools": {
+    "rule": "Not found",
+    "basis": "not_found",
+    "sources": []
+   },
+   "usualMinutes": 45,
+   "roles": {
+    "software_developer": {
+     "basis": "reports",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "System design",
+       "count": 1,
+       "minutes": 60,
+       "section": "design",
+       "kind": "system"
+      },
+      {
+       "name": "Past work at scale",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Culture",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "nfx-swe",
+      "nfx-cul"
+     ],
+     "note": "Every team designs its own process.",
+     "totalMinutes": 210
+    },
+    "data_scientist": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and Python",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Statistics and experiments",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "statistics"
+      },
+      {
+       "name": "Data case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "business_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and reporting",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Business case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 30,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 165
+    },
+    "product_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Product case and metrics",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Experiment design",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "experiments"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "product_manager": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Product sense",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Numbers and execution",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Leadership",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 135
+    },
+    "ai_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "LLM system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "ml_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "ML system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "ml"
+      },
+      {
+       "name": "ML knowledge",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "machine learning"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "forward_deployed_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Break down a vague problem",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "decomposition"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Customer role play",
+       "count": 1,
+       "minutes": 30,
+       "section": "case_study",
+       "kind": "customer"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 225
+    }
+   },
+   "questionList": "netflix",
+   "questionCounts": {
+    "total": 23,
+    "last6Months": 8,
+    "blind150": 13
+   }
+  },
+  "openai": {
+   "name": "OpenAI",
+   "group": "ai_lab",
+   "style": "Practical work over puzzles. Clear reasoning, quality code and tests.",
+   "values": [
+    "Quality code",
+    "Communication",
+    "Collaboration",
+    "Mission"
+   ],
+   "aiTools": {
+    "rule": "Differs by interview. The recruiter tells you",
+    "basis": "official",
+    "sources": [
+     "oai"
+    ]
+   },
+   "usualMinutes": 60,
+   "roles": {
+    "software_developer": {
+     "basis": "official_general",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 2,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "System design",
+       "count": 1,
+       "minutes": 60,
+       "section": "design",
+       "kind": "system"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 60,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "oai"
+     ],
+     "note": "Official: final stage of 4 to 6 hours with 4 to 6 people. The round split is Buddy's.",
+     "totalMinutes": 285
+    },
+    "data_scientist": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and Python",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Statistics and experiments",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "statistics"
+      },
+      {
+       "name": "Data case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "business_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and reporting",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Business case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 30,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 165
+    },
+    "product_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Product case and metrics",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Experiment design",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "experiments"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "product_manager": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Product sense",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Numbers and execution",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Leadership",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 135
+    },
+    "ai_engineer": {
+     "basis": "official_general",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "LLM system design",
+       "count": 1,
+       "minutes": 60,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 60,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "oai"
+     ],
+     "note": "Official total only. The round split is Buddy's.",
+     "totalMinutes": 225
+    },
+    "ml_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "ML system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "ml"
+      },
+      {
+       "name": "ML knowledge",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "machine learning"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "forward_deployed_engineer": {
+     "basis": "reports",
+     "rounds": [
+      {
+       "name": "System design",
+       "count": 1,
+       "minutes": 60,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 60,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Break down a vague problem",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "decomposition"
+      },
+      {
+       "name": "Values",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "fde",
+      "oai"
+     ],
+     "note": "Candidate reports. Sometimes a take-home task first.",
+     "totalMinutes": 225
+    }
+   },
+   "questionList": "openai",
+   "questionCounts": {
+    "total": 16,
+    "last6Months": 5,
+    "blind150": 4
+   }
+  },
+  "anthropic": {
+   "name": "Anthropic",
+   "group": "ai_lab",
+   "style": "Practical coding, honest reasoning, and a serious values interview.",
+   "values": [
+    "Safety",
+    "Honesty",
+    "Clear thinking"
+   ],
+   "aiTools": {
+    "rule": "No AI in live interviews or take-home work unless they say so",
+    "basis": "official",
+    "sources": [
+     "ant-ai"
+    ]
+   },
+   "usualMinutes": 60,
+   "roles": {
+    "software_developer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 2,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "System design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "system"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "data_scientist": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and Python",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Statistics and experiments",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "statistics"
+      },
+      {
+       "name": "Data case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "business_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and reporting",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Business case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 30,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 165
+    },
+    "product_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Product case and metrics",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Experiment design",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "experiments"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "product_manager": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Product sense",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Numbers and execution",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Leadership",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 135
+    },
+    "ai_engineer": {
+     "basis": "reports",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "LLM system design",
+       "count": 1,
+       "minutes": 60,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Customer conversation",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "customer"
+      },
+      {
+       "name": "Values",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "ant-app",
+      "ant-car"
+     ],
+     "note": "Candidate reports. Anthropic doesn't publish the rounds.",
+     "totalMinutes": 210
+    },
+    "ml_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "ML system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "ml"
+      },
+      {
+       "name": "ML knowledge",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "machine learning"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "forward_deployed_engineer": {
+     "basis": "reports",
+     "rounds": [
+      {
+       "name": "Practical coding in steps",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Solution design",
+       "count": 1,
+       "minutes": 60,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Values",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "fde",
+      "fde2"
+     ],
+     "note": "Candidate reports.",
+     "totalMinutes": 210
+    }
+   },
+   "questionList": "anthropic",
+   "questionCounts": {
+    "total": 4,
+    "last6Months": 0,
+    "blind150": 0
+   }
+  },
+  "palantir": {
+   "name": "Palantir",
+   "group": "tier1",
+   "style": "Vague real problems. They watch how you break them down and learn something new on the spot.",
+   "values": [
+    "Ownership",
+    "Learning fast",
+    "Mission"
+   ],
+   "aiTools": {
+    "rule": "No AI, according to candidates",
+    "basis": "reports",
+    "sources": [
+     "fde"
+    ]
+   },
+   "usualMinutes": 60,
+   "roles": {
+    "software_developer": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Break down a vague problem",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "decomposition"
+      },
+      {
+       "name": "Coding",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "System design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "system"
+      }
+     ],
+     "sources": [
+      "pal-swe",
+      "pal"
+     ],
+     "note": "Three or four rounds picked from five kinds. About 20 minutes of behaviour inside each.",
+     "totalMinutes": 165
+    },
+    "data_scientist": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and Python",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Statistics and experiments",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "statistics"
+      },
+      {
+       "name": "Data case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "business_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and reporting",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Business case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 30,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 165
+    },
+    "product_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Product case and metrics",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Experiment design",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "experiments"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "product_manager": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Product sense",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Numbers and execution",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Leadership",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 135
+    },
+    "ai_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "LLM system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "ml_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "ML system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "ml"
+      },
+      {
+       "name": "ML knowledge",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "machine learning"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "forward_deployed_engineer": {
+     "basis": "guide",
+     "rounds": [
+      {
+       "name": "Break down a vague problem",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "decomposition"
+      },
+      {
+       "name": "Learn something new",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Fix unfamiliar code",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Manager interview",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "fde",
+      "fde2",
+      "pal"
+     ],
+     "note": "Rounds are picked from a pool, so two people can get different ones.",
+     "totalMinutes": 225
+    }
+   },
+   "questionList": "palantir",
+   "questionCounts": {
+    "total": 28,
+    "last6Months": 4,
+    "blind150": 8
+   }
+  },
+  "databricks": {
+   "name": "Databricks",
+   "group": "tier1",
+   "style": "Data at scale. Expects depth in data systems.",
+   "values": [
+    "Customer focus",
+    "Data-driven",
+    "Ownership"
+   ],
+   "aiTools": {
+    "rule": "Not found",
+    "basis": "not_found",
+    "sources": []
+   },
+   "usualMinutes": 60,
+   "roles": {
+    "software_developer": {
+     "basis": "official_general",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 2,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "System design",
+       "count": 1,
+       "minutes": 60,
+       "section": "design",
+       "kind": "system"
+      },
+      {
+       "name": "Manager interview",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "dbx"
+     ],
+     "note": "Official: four to six interviews. The round split is Buddy's.",
+     "totalMinutes": 225
+    },
+    "data_scientist": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and Python",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Statistics and experiments",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "statistics"
+      },
+      {
+       "name": "Data case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "business_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL and reporting",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Business case",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "business"
+      },
+      {
+       "name": "Past work",
+       "count": 1,
+       "minutes": 30,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 165
+    },
+    "product_analyst": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "SQL",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Product case and metrics",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Experiment design",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "experiments"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "product_manager": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Product sense",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "product"
+      },
+      {
+       "name": "Numbers and execution",
+       "count": 1,
+       "minutes": 45,
+       "section": "case_study",
+       "kind": "data"
+      },
+      {
+       "name": "Leadership",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 135
+    },
+    "ai_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "LLM system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "llm"
+      },
+      {
+       "name": "Project deep dive",
+       "count": 1,
+       "minutes": 45,
+       "section": "projects",
+       "kind": "deep dive"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "ml_engineer": {
+     "basis": "estimate",
+     "rounds": [
+      {
+       "name": "Coding",
+       "count": 1,
+       "minutes": 45,
+       "section": "coding",
+       "kind": "algorithms"
+      },
+      {
+       "name": "ML system design",
+       "count": 1,
+       "minutes": 45,
+       "section": "design",
+       "kind": "ml"
+      },
+      {
+       "name": "ML knowledge",
+       "count": 1,
+       "minutes": 45,
+       "section": "skills",
+       "kind": "machine learning"
+      },
+      {
+       "name": "Behaviour",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [],
+     "note": "No reliable source found. Usual rounds for this job, in this company's style.",
+     "totalMinutes": 180
+    },
+    "forward_deployed_engineer": {
+     "basis": "reports",
+     "rounds": [
+      {
+       "name": "SQL and data",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "sql"
+      },
+      {
+       "name": "Practical coding",
+       "count": 1,
+       "minutes": 60,
+       "section": "coding",
+       "kind": "practical"
+      },
+      {
+       "name": "Break down a vague problem",
+       "count": 1,
+       "minutes": 60,
+       "section": "case_study",
+       "kind": "decomposition"
+      },
+      {
+       "name": "Leadership",
+       "count": 1,
+       "minutes": 45,
+       "section": "behaviour",
+       "kind": "past examples"
+      }
+     ],
+     "sources": [
+      "fde",
+      "dbx"
+     ],
+     "note": "Candidate reports.",
+     "totalMinutes": 225
+    }
+   },
+   "questionList": "databricks",
+   "questionCounts": {
+    "total": 30,
+    "last6Months": 10,
+    "blind150": 7
+   }
+  }
+ }
+}

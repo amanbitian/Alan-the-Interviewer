@@ -19,6 +19,7 @@ from buddy.models.buddy import BuddyInterviewPlan, BuddyInterviewSession, BuddyI
 from buddy.models.buddy.buddy_local_job import BuddyLocalJob
 from buddy.queues import BUDDY_CLAIM_EXTRACTION_JOB_QUEUE, BUDDY_POST_SESSION_JOB_QUEUE, LIVE_STATUSES, enqueue_job
 from buddy.services.buddy import design_interview
+from buddy.services.buddy.blueprint import live as blueprint_live
 from buddy.services.buddy.brain import bank_probes
 from buddy.services.buddy.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
 from buddy.services.buddy.brain.conversation_guard import count_similar_questions
@@ -106,9 +107,9 @@ def enqueue_plan(transaction, session_id: str) -> None:
     )
 
 
-def create_mock(user_id: int, session_id: str, setup: MockSetup) -> BuddyInterviewSession:
-    """Retrying the same launch returns the same session."""
-    data = setup.model_dump(exclude_none=True)
+def create_mock(user_id: int, session_id: str, setup: MockSetup | dict) -> BuddyInterviewSession:
+    """Retrying the same launch returns the same session. A dict is a blueprint interview's setup (blueprint/sessions.py)."""
+    data = setup if isinstance(setup, dict) else setup.model_dump(exclude_none=True)
     try:
         with db_session() as s:
             existing = s.get(BuddyInterviewSession, session_id)
@@ -122,7 +123,7 @@ def create_mock(user_id: int, session_id: str, setup: MockSetup) -> BuddyIntervi
                 existing = BuddyInterviewSession(
                     id=session_id, user_id=user_id, submit_id=0, track_challenge_id=0,
                     profile_snapshot_id=profile.id, interview_type=MOCK_INTERVIEW_TYPE,
-                    mock_setup=data, role_applied=setup.topic, consent_signed=1,
+                    mock_setup=data, role_applied=data["topic"], consent_signed=1,
                     prompt_version=PROMPT_VERSION, scorer_prompt_version=PROMPT_VERSION,
                     plan_generation_status=PlanGenerationStatus.QUEUED.value,
                 )
@@ -252,6 +253,11 @@ def prepare_mock(session: BuddyInterviewSession) -> None:
     if design_interview.is_design(session.mock_setup):
         design_interview.prepare(session)
         return
+    if blueprint_live.is_blueprint(session.mock_setup):
+        from buddy.services.buddy.blueprint import prepare
+
+        prepare.prepare(session)
+        return
     setup = MockSetup.model_validate(session.mock_setup)
     count = {5: 2, 10: 3, 15: 4, 20: 5, 30: 7}[setup.durationMinutes]
     plan = _ask(
@@ -328,6 +334,8 @@ class MockBrain:
 
     def start(self, session_id: str) -> dict:
         plan = self.preload(session_id)["plan"]
+        if plan.get("blueprint"):
+            return {"firstQuestion": blueprint_live.opening(plan), "stageId": "practice_1"}
         question = plan["stages"][0]["question"]
         if plan.get("design"):
             return {"firstQuestion": design_interview.opening(question), "stageId": "practice_1"}
@@ -335,6 +343,9 @@ class MockBrain:
 
     def advance(self, args: dict[str, Any]) -> dict:
         session = args["session"]
+        if args["preloadedPlan"].get("blueprint"):
+            left = remaining_ms(session)
+            return blueprint_live.BlueprintBrain().advance(args, 60_000 if left is None else left)
         stages = args["preloadedPlan"]["stages"]
         state = args["preloadedState"]
         stage = stages[state.stage_idx]
@@ -412,6 +423,10 @@ class MockBrain:
             "persist": {"evalRow": None, "state": state},
         }
 
+    def speculate_judge(self, session: BuddyInterviewSession, text: str) -> None:
+        if blueprint_live.is_blueprint(session.mock_setup):
+            blueprint_live.think_ahead(session, text)
+
     def _closing(self, state) -> dict:
         return self._reply(
             state, "closing", "Thanks for practicing with me. Your feedback will be ready shortly.", complete=True,
@@ -421,6 +436,11 @@ class MockBrain:
 def generate_mock_feedback(session: BuddyInterviewSession) -> None:
     if design_interview.is_design(session.mock_setup):
         design_interview.generate_feedback(session)
+        return
+    if blueprint_live.is_blueprint(session.mock_setup):
+        from buddy.services.buddy.blueprint import sessions
+
+        sessions.generate_feedback(session)
         return
     with db_session() as s:
         turns = list(s.scalars(select(BuddyInterviewTurn).where(BuddyInterviewTurn.session_id == session.id)

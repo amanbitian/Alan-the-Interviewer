@@ -75,6 +75,28 @@ the score, because the small live model was too weak for it. Recordings and tran
 interview. Logic in `backend/buddy/services/buddy/design_interview.py`; the questions and expected points come from
 `frontend/src/pages/design/topics`.
 
+## Full practice interview
+
+**Mock Interview → Full interview** runs a whole interview by voice for a role, a resume, a job description, or both.
+
+- **You choose** the role, level, company, length, difficulty, and if you like the sections and coding topics. The card on the right shows the exact plan before you start.
+- **Sections:** coding (with an editor and real tests), system design, case study, projects, skills and behaviour. The role and company decide the usual mix. Where a company does not publish its rounds, the page says "Estimate".
+- **Now or later:** book a time and join from 10 minutes before it.
+- **After it:** a score for each section with your own words as proof, better answers, a study plan, and one extra round on your weak spots.
+- **Hiring mode** (switch `blueprint_hiring`) is built but off. Its scores must first be compared with about 100 interviews that people have reviewed.
+
+Load two models before you start, both in Coding agent mode: Qwen 4 35B on the r9700 (context 49152) and Qwen3 8B on the 9070xt (context 8192). The start page tells you when something is missing. Coding needs Docker Desktop.
+
+| Where | What |
+|---|---|
+| `docs/interview-blueprint-plan.md` | The plan: flow, rules, scoring, edge cases |
+| `docs/interview-models.md` | Which model runs the interview, and why |
+| `docs/interview-simulation.md` | Fourteen test interviews on both GPUs, and what they changed |
+| `docs/company-packs.md` | What is known about each company's interview, with sources |
+| `backend/buddy/services/buddy/blueprint/` | The code and the question banks |
+| `tools/blueprint_simulator.py` | Checks the rules on thousands of random setups, without a model |
+| `backend/scripts/blueprint_gpu_sim.py` | Whole interviews with made-up candidates on the real models |
+
 ## Resume Scorer
 
 Open **Resume Scorer** in Buddy's admin navigation. Upload a PDF, DOCX, TXT, or Markdown document, or create a draft. Buddy shows the original extraction, checks resume presentation, and can match the saved revision to a pasted job description, a Buddy challenge, or a dated sample of job postings. Use the Editor to apply individual suggestions, confirm factual changes, compare saved versions, and download a single-column PDF or DOCX.
