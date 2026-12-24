@@ -58,6 +58,7 @@ from buddy.services.buddy.stt_token_retry import (
     is_transient_stt_token_mint_error,
     stt_token_mint_error_status,
 )
+from buddy.services.buddy import design_interview
 from buddy.services.buddy.turn_detection import resolve_buddy_cartesia_turn_detection
 
 logger = logging.getLogger("buddy.realtime_token_service")
@@ -292,6 +293,8 @@ class RealtimeTokenService:
                 if clips:
                     minted["thinkingFiller"]["clips"] = clips
                 minted["endpointing"] = _endpointing(early_transcript_enabled(stt))
+                if design_interview.is_design_session(session_id):
+                    minted["endpointing"] = design_interview.patient_endpointing(minted["endpointing"])
             return minted
         except Exception as err:  # noqa: BLE001 - reported, then re-raised unchanged
             latency_ms = _now_ms() - t_start

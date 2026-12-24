@@ -3,9 +3,11 @@
  * answer, open the model answer, and judge for yourself what was missing.
  */
 import React, { useRef, useState } from 'react';
-import { Alert, Button, Checkbox, Drawer, Input, Segmented, Skeleton, Space, Tooltip } from 'antd';
-import { BookOutlined, BulbOutlined, EyeOutlined, LeftOutlined, RightOutlined, StarFilled, StarOutlined } from '@ant-design/icons';
+import { Alert, Button, Checkbox, Drawer, Input, Popconfirm, Segmented, Skeleton, Space, Tooltip } from 'antd';
+import { AudioOutlined, BookOutlined, BulbOutlined, EyeOutlined, LeftOutlined, RightOutlined, StarFilled, StarOutlined } from '@ant-design/icons';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { api, ApiError, errorMessage, setAuth } from '@/api/client';
+import { ensureCandidate } from '@/pages/local/practiceCandidate';
 import { CheatsheetView } from '@/pages/practice/CheatsheetView';
 import { CompanyChips, DifficultyPill } from '@/pages/practice/components';
 import { GuideDiagram } from '@/pages/practice/GuideDiagram';
@@ -90,6 +92,41 @@ const ModelAnswer: React.FC<{ q: DesignQuestion }> = ({ q }) => {
   );
 };
 
+/** A spoken interview with Buddy about this question. */
+const InterviewButton: React.FC<{ questionId: string }> = ({ questionId }) => {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const start = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await ensureCandidate();
+      const { sessionId } = await api.createDesignInterview({ questionId, launchId: crypto.randomUUID(), consentSigned: true });
+      navigate(`/interview/mock/${sessionId}`);
+    } catch (e) {
+      const expired = e instanceof ApiError && e.status === 401;
+      if (expired) setAuth(null, 'candidate');
+      setError(expired ? 'Your session has expired. Try again or sign in.' : errorMessage(e));
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Popconfirm
+        title="Practise this question with Buddy?"
+        description="You talk, Buddy asks. Your voice is recorded and written down on this computer to score your answers."
+        okText="I agree, start"
+        overlayStyle={{ maxWidth: 340 }}
+        onConfirm={() => void start()}
+      >
+        <Button type="primary" icon={<AudioOutlined />} loading={busy}>Interview with Buddy</Button>
+      </Popconfirm>
+      {error && <Alert type="error" showIcon message={error} />}
+    </>
+  );
+};
+
 const Answer: React.FC<{ topic: DesignTopic; index: number }> = ({ topic, index }) => {
   const q = topic.questions[index];
   const navigate = useNavigate();
@@ -154,6 +191,7 @@ const Answer: React.FC<{ topic: DesignTopic; index: number }> = ({ topic, index 
           <div className="pr-section-label">Hint</div>
           {showHint && <div className="pr-hintbox" style={{ marginBottom: 10 }}>{q.hint}</div>}
           <Space wrap>
+            <InterviewButton questionId={q.id} />
             {!showHint && <Button icon={<BulbOutlined />} onClick={() => setShowHint(true)}>Show a hint</Button>}
             <Button icon={<BookOutlined />} onClick={() => setSheetOpen(true)}>Open the lesson</Button>
           </Space>

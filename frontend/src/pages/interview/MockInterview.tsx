@@ -3,7 +3,7 @@ import { Alert, Button, Card, Space, Spin, Tag, Typography } from 'antd';
 import { AudioOutlined } from '@ant-design/icons';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, errorMessage } from '@/api/client';
-import type { BuddyTurn, MockFeedbackPoint, MockInterviewStatus, MockTranscriptTurn } from '@/api/types';
+import type { BuddyTurn, DesignPartScore, MockFeedbackPoint, MockInterviewStatus, MockTranscriptTurn } from '@/api/types';
 import { setBrowserRecognitionAllowed } from '@/lib/answerCapture';
 import { InterviewRoom } from './Room';
 import { SpeechCheck, type SpeechCheckStatus } from './Screens';
@@ -22,6 +22,44 @@ function FeedbackList({ title, points }: { title: string; points: MockFeedbackPo
             <blockquote style={{ margin: 0 }}>“{point.answer}”</blockquote>
           </div>
         ))}
+      </Space>
+    </Card>
+  );
+}
+
+/** Design interviews: the score out of 100 and how each part did. */
+function DesignScore({ feedback }: { feedback: NonNullable<MockInterviewStatus['feedback']> }) {
+  if (feedback.score === undefined) return null;
+  const help = (part: DesignPartScore) => [
+    part.hints > 0 && `${part.hints} ${part.hints === 1 ? 'hint' : 'hints'}`,
+    part.explanations > 0 && `${part.explanations} ${part.explanations === 1 ? 'explanation' : 'explanations'}`,
+  ].filter(Boolean).join(', ');
+  return (
+    <Card size="small" title={`Your score: ${feedback.score} out of 100`}>
+      <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        {feedback.parts?.map((part) => (
+          <div key={part.label}>
+            <Text strong>{part.label}: {part.answered ? `${part.score} out of ${part.maxScore}` : 'not answered'}</Text>
+            {help(part) && <Text type="secondary"> (with {help(part)}, which lowers the score)</Text>}
+            {part.reason && <Paragraph type="secondary" style={{ margin: '4px 0' }}>{part.reason}</Paragraph>}
+            {part.missed.length > 0 && (
+              <>
+                <Text type="secondary">Not mentioned:</Text>
+                <ul style={{ margin: '4px 0 0', paddingInlineStart: 20 }}>
+                  {part.missed.map((point) => <li key={point}>{point}</li>)}
+                </ul>
+              </>
+            )}
+          </div>
+        ))}
+        {feedback.communication && (
+          <div>
+            <Text strong>How you explained it: {feedback.communication.score} out of {feedback.communication.maxScore}</Text>
+            {feedback.communication.reason && (
+              <Paragraph type="secondary" style={{ margin: '4px 0 0' }}>{feedback.communication.reason}</Paragraph>
+            )}
+          </div>
+        )}
       </Space>
     </Card>
   );
@@ -241,10 +279,13 @@ function MockSession({ sessionId }: { sessionId: string }) {
 
   const canStart = view?.planReady && ['created', 'consent_pending', 'device_check', 'ready', 'in_progress'].includes(view.status);
   const feedback = view?.feedback;
+  // `design-social-1` is question 1 of the topic `design-social`.
+  const designId = view?.setup.designQuestionId;
+  const designPath = designId && `/design-practice/${designId.replace(/-\d+$/, '')}/${designId}`;
   return (
     <main style={{ maxWidth: 720, margin: '0 auto', padding: '32px 16px' }}>
       <Space direction="vertical" size="large" style={{ width: '100%' }}>
-        <Link to="/mock-interview">← Mock Interview</Link>
+        {designPath ? <Link to={designPath}>← Back to the question</Link> : <Link to="/mock-interview">← Mock Interview</Link>}
         <div>
           <Title level={3} style={{ margin: '0 0 8px' }}>
             {feedback ? 'Practice feedback' : 'Mock Interview with Buddy'}
@@ -256,13 +297,15 @@ function MockSession({ sessionId }: { sessionId: string }) {
         {feedback && (
           <>
             <Text type="secondary">{feedback.answerCount} spoken {feedback.answerCount === 1 ? 'response' : 'responses'}</Text>
+            <DesignScore feedback={feedback} />
             <FeedbackList title="What went well" points={feedback.strengths} />
             <FeedbackList title="What to improve" points={feedback.improvements} />
-            {feedback.notAssessed.length > 0 && (
+            {feedback.score === undefined && feedback.notAssessed.length > 0 && (
               <Card size="small" title="Not assessed"><Text>{feedback.notAssessed.join(', ')}</Text></Card>
             )}
             <Card size="small" title="Next practice step"><Text>{feedback.nextStep}</Text></Card>
-            <Link to="/mock-interview" state={{ setup: view?.setup }}>Practice again</Link>
+            {designPath ? <Link to={designPath}>Practice again</Link>
+              : <Link to="/mock-interview" state={{ setup: view?.setup }}>Practice again</Link>}
           </>
         )}
         {!view && !pollError && <Spin />}

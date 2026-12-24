@@ -21,6 +21,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, File, Form, Path, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from pydantic import BaseModel
 
 from buddy.api._services import service, tts_service
 from buddy.api.auth import get_current_user, get_optional_user, require_admin
@@ -84,6 +85,7 @@ from buddy.api.schemas.buddy_sessions import (
 from buddy.db import db_session
 from buddy.errors import BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError
 from buddy.services.buddy import reconnect
+from buddy.services.buddy import design_interview
 from buddy.services.buddy.mock_interview import (
     MOCK_INTERVIEW_TYPE, MockSetup, create_mock, remaining_ms, retry_mock_feedback, retry_mock_plan, retry_pending,
 )
@@ -195,9 +197,24 @@ class CreateMockInterviewBody(MockSetup):
 def create_mock_interview(body: CreateMockInterviewBody, user: dict = Depends(get_current_user)):
     if not body.consentSigned:
         raise BadRequestError("Consent is required to start the mock interview.")
-    setup = MockSetup.model_validate(body.model_dump())
+    setup = MockSetup.model_validate({**body.model_dump(), "designQuestionId": None})
     session = create_mock(require_user_id(user), str(body.launchId), setup)
     return respond_raw({"sessionId": session.id})
+
+
+class CreateDesignInterviewBody(BaseModel):
+    launchId: UUID
+    consentSigned: bool
+    questionId: str
+
+
+@router.post("/buddy/design-interviews")
+def create_design_interview(body: CreateDesignInterviewBody, user: dict = Depends(get_current_user)):
+    """A mock interview about one question of Design practice (design_interview.py)."""
+    if not body.consentSigned:
+        raise BadRequestError("Consent is required to start the interview.")
+    setup = MockSetup.model_validate(design_interview.setup_for(body.questionId))
+    return respond_raw({"sessionId": create_mock(require_user_id(user), str(body.launchId), setup).id})
 
 
 @router.get("/buddy/mock-interviews/{sessionId}")

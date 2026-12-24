@@ -2,8 +2,9 @@ import { useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Form, Input, Select, Space, Typography } from 'antd';
 import { AudioOutlined } from '@ant-design/icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { api, ApiError, errorMessage, getAuth, loginAs, request, setAuth } from '@/api/client';
-import type { LocalLoginResponse, MockSetup } from '@/api/types';
+import { api, ApiError, errorMessage, getAuth, setAuth } from '@/api/client';
+import type { MockSetup } from '@/api/types';
+import { ensureCandidate } from './practiceCandidate';
 
 const EMPTY_SETUP: MockSetup = { topic: '', focus: '', difficulty: 'intermediate', durationMinutes: 10 };
 
@@ -14,21 +15,6 @@ function recentSession() {
   } catch {
     return null;
   }
-}
-
-async function ensureCandidate() {
-  const current = getAuth('candidate');
-  if (current) return current;
-  const admin = getAuth('admin');
-  if (!admin) return loginAs({ email: 'practice@alan.local', admin: false }, 'candidate');
-
-  const identity = await request<LocalLoginResponse>('POST', '/api/local/login', {
-    body: { userId: admin.userId, admin: false },
-    role: 'admin',
-  });
-  const candidate = { ...identity, email: admin.email, name: admin.name };
-  setAuth(candidate, 'candidate');
-  return candidate;
 }
 
 export default function MockSetupPage() {

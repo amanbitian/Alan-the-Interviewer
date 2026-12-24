@@ -74,7 +74,22 @@ export interface MockSetup {
   topic: string;
   focus: string;
   difficulty: 'beginner' | 'intermediate' | 'advanced';
-  durationMinutes: 5 | 10 | 15 | 20;
+  durationMinutes: 5 | 10 | 15 | 20 | 30;
+  /** An interview about one question of Design practice. */
+  designQuestionId?: string;
+}
+
+/** One part of a design interview's score. */
+export interface DesignPartScore {
+  label: string;
+  question: string;
+  score: number;
+  maxScore: number;
+  answered: boolean;
+  hints: number;
+  explanations: number;
+  reason: string;
+  missed: string[];
 }
 
 export interface MockFeedbackPoint {
@@ -99,6 +114,10 @@ export interface MockInterviewStatus extends GetBuddySessionStatusResponse {
     improvements: MockFeedbackPoint[];
     notAssessed: string[];
     nextStep: string;
+    /** Design interviews only: 0 to 100, and how it is made up. */
+    score?: number;
+    parts?: DesignPartScore[];
+    communication?: { score: number; maxScore: number; reason: string };
   } | null;
 }
 

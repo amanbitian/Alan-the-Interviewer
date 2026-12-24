@@ -5,7 +5,7 @@ import json
 import logging
 import threading
 from datetime import datetime, timedelta
-from typing import Annotated, Any, Literal, TypeVar
+from typing import Annotated, Any, Literal, Optional, TypeVar
 
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import select
@@ -18,6 +18,7 @@ from buddy.locks import held
 from buddy.models.buddy import BuddyInterviewPlan, BuddyInterviewSession, BuddyInterviewState, BuddyInterviewTurn, BuddyProfileSnapshot
 from buddy.models.buddy.buddy_local_job import BuddyLocalJob
 from buddy.queues import BUDDY_CLAIM_EXTRACTION_JOB_QUEUE, BUDDY_POST_SESSION_JOB_QUEUE, LIVE_STATUSES, enqueue_job
+from buddy.services.buddy import design_interview
 from buddy.services.buddy.brain import bank_probes
 from buddy.services.buddy.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
 from buddy.services.buddy.brain.conversation_guard import count_similar_questions
@@ -38,7 +39,9 @@ class MockSetup(BaseModel):
     topic: Topic
     focus: Focus = ""
     difficulty: Literal["beginner", "intermediate", "advanced"] = "intermediate"
-    durationMinutes: Literal[5, 10, 15, 20] = 10
+    durationMinutes: Literal[5, 10, 15, 20, 30] = 10
+    # A question from Design practice (design_interview.py). Set by the server only.
+    designQuestionId: Optional[str] = None
 
 
 class Objective(BaseModel):
@@ -105,7 +108,7 @@ def enqueue_plan(transaction, session_id: str) -> None:
 
 def create_mock(user_id: int, session_id: str, setup: MockSetup) -> BuddyInterviewSession:
     """Retrying the same launch returns the same session."""
-    data = setup.model_dump()
+    data = setup.model_dump(exclude_none=True)
     try:
         with db_session() as s:
             existing = s.get(BuddyInterviewSession, session_id)
@@ -246,8 +249,11 @@ def prepare_mock(session: BuddyInterviewSession) -> None:
         if row.plan_generation_status == PlanGenerationStatus.READY.value:
             return
         row.plan_generation_status = PlanGenerationStatus.RUNNING.value
+    if design_interview.is_design(session.mock_setup):
+        design_interview.prepare(session)
+        return
     setup = MockSetup.model_validate(session.mock_setup)
-    count = {5: 2, 10: 3, 15: 4, 20: 5}[setup.durationMinutes]
+    count = {5: 2, 10: 3, 15: 4, 20: 5, 30: 7}[setup.durationMinutes]
     plan = _ask(
         MockPlan, session.id, "m1_plan",
         "Create exactly the requested number of distinct objectives on the selected topic, from an accessible "
@@ -321,7 +327,10 @@ class MockBrain:
         return {"plan": plan, "state": state}
 
     def start(self, session_id: str) -> dict:
-        question = self.preload(session_id)["plan"]["stages"][0]["question"]
+        plan = self.preload(session_id)["plan"]
+        question = plan["stages"][0]["question"]
+        if plan.get("design"):
+            return {"firstQuestion": design_interview.opening(question), "stageId": "practice_1"}
         return {"firstQuestion": f"Hi, I’m Buddy. Let’s get started. {question}", "stageId": "practice_1"}
 
     def advance(self, args: dict[str, Any]) -> dict:
@@ -334,6 +343,8 @@ class MockBrain:
         end_at = deadline(session)
         if end_at is not None and utc_now() >= end_at:
             return self._closing(state)
+        if args["preloadedPlan"].get("design"):
+            return design_interview.DesignBrain().advance(args)
         if not text:
             return self._reply(state, stage_id, f"I didn’t catch that. {state.active_question_text}")
 
@@ -408,6 +419,9 @@ class MockBrain:
 
 
 def generate_mock_feedback(session: BuddyInterviewSession) -> None:
+    if design_interview.is_design(session.mock_setup):
+        design_interview.generate_feedback(session)
+        return
     with db_session() as s:
         turns = list(s.scalars(select(BuddyInterviewTurn).where(BuddyInterviewTurn.session_id == session.id)
                               .order_by(BuddyInterviewTurn.sequence_num)))

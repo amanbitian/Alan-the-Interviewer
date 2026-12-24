@@ -54,6 +54,15 @@ optional topics are asked, and is enforced in code. Not set = the interview beha
 Stored as `alan_configuration.interview_tuning`; logic in
 `backend/buddy/services/buddy/brain/interview_tuning.py`.
 
+## System design interview
+
+Every question in **System design & LLM** has an **Interview with Buddy** button. Buddy asks the question by voice,
+follows up, challenges weak choices, and gives a hint or explains an idea when asked ("give me a hint", "explain it to
+me"). At the end it scores each part and shows a total out of 100. The background model runs both the conversation and
+the score, because the small live model was too weak for it. Recordings and transcript are saved like those of a mock
+interview. Logic in `backend/buddy/services/buddy/design_interview.py`; the questions and expected points come from
+`frontend/src/pages/design/topics`.
+
 ## Resume Scorer
 
 Open **Resume Scorer** in Buddy's admin navigation. Upload a PDF, DOCX, TXT, or Markdown document, or create a draft. Buddy shows the original extraction, checks resume presentation, and can match the saved revision to a pasted job description, a Buddy challenge, or a dated sample of job postings. Use the Editor to apply individual suggestions, confirm factual changes, compare saved versions, and download a single-column PDF or DOCX.

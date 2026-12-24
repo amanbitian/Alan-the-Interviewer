@@ -90,8 +90,13 @@ BrainCallType = Literal[
     "m1_domain_compact",
     "m4_domain",
     "m4_correctness_review",
+    # A turn of a spoken system design interview (design_interview.py).
+    "m4_design",
     "m5_answer_rescore",
     "m5_scorer_domain",
+    # The score of a design interview. Not one of the thinking calls: its plan of
+    # reasons before scores does that work, and thinking used up the whole reply.
+    "m5_design",
     "cx_scorer",
     "evidence_extractor",
     "evidence_consolidator",
@@ -153,8 +158,10 @@ CALL_TIMEOUTS_MS: dict[str, int] = {
     "m1_domain_compact": 120_000,
     "m4_domain": 15_000,
     "m4_correctness_review": 30_000,
+    "m4_design": 15_000,
     "m5_answer_rescore": 60_000,
     "m5_scorer_domain": 90_000,
+    "m5_design": 120_000,
     "cx_scorer": 60_000,
     "evidence_extractor": 60_000,
     "evidence_consolidator": 60_000,
@@ -192,7 +199,11 @@ FAST_TIER_CALL_TYPES = (
 # Background-model calls made from inside a live turn: the candidate is waiting
 # for them, so they get a short total budget (config.correctness_review_budget_s)
 # and neither wait out the live-priority window nor fail over to another model.
-LIVE_PATH_BACKGROUND_CALL_TYPES = ("m4_correctness_review",)
+# A design interview's turn is the answer itself, not an extra check, so it has
+# its own budget. It runs here because the fast model was too weak for it: in 14
+# test answers it miscounted the points made and explained one idea wrongly.
+LIVE_PATH_BACKGROUND_CALL_TYPES = ("m4_correctness_review", "m4_design")
+DESIGN_TURN_BUDGET_S = 20.0
 
 # The Tier 4 vision checks (image parts in the user turn).
 VISION_CALL_TYPES = ("m5_tier4_face", "m5_tier4_curtain", "m5_tier4_video")
@@ -613,6 +624,8 @@ class BrainLlmClient:
         every other call (and when the budget is switched off)."""
         if call_type not in LIVE_PATH_BACKGROUND_CALL_TYPES:
             return 0.0
+        if call_type == "m4_design":
+            return DESIGN_TURN_BUDGET_S
         return max(0.0, float(self._llm().correctness_review_budget_s or 0))
 
     def _wait_for_live_priority(self, call_type: str) -> float:
