@@ -38,7 +38,19 @@ also stops it all, so no GPU or port is left in use. Parts already running are r
 | `python main.py --no-gateway --llm-url http://127.0.0.1:11434/v1` | Uses another model server instead (e.g. Ollama) |
 | `python main.py --help` | Lists all options: ports, model files, data folder, gateway paths |
 
-The data (database and media) is in `data/my-interview/`, logs in `data/logs/`. Buddy runs in strict
+**On your phone or another computer (same Wi-Fi):**
+
+```powershell
+.\.venv-win\Scripts\python.exe backend\scripts\serve_lan.py
+```
+
+Then open **https://interviewbuddy.local** on any device. The first run asks for a password; sign in with
+`admin@alan.local`. It uses `.env` and `data/alan.db`, so stop the normal server first. The browser warns once per
+device, because the certificate is made on this computer: continue past it, or install
+`data/lan/interviewbuddy.local-authority.crt` on that device. Another name: `--name mybuddy`. The model gateway must be
+running with both models loaded, as for the normal server.
+
+The data (database and media) of `python main.py` is in `data/my-interview/`, logs in `data/logs/`. Buddy runs in strict
 offline mode on 127.0.0.1 with no login. The settings are at the top of `main.py`.
 
 [how_to_run.md](how_to_run.md) is the step-by-step guide: install, tests, Ollama mode, **AMD dual-GPU

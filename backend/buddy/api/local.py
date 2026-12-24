@@ -41,7 +41,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from buddy.api.auth import generate_token, get_current_user, require_admin
-from buddy.api.common import require_user_id, respond_raw, to_jsonable
+from buddy.api.common import RateLimiterMemory, require_user_id, respond_raw, to_jsonable, too_many_requests
 from buddy.api.document_text import extract_document_text, read_document_upload
 from buddy.config import get_properties
 from buddy.db import db_session
@@ -261,6 +261,10 @@ def _bearer_admin(request: Request) -> bool:
         return False
 
 
+# Password guesses allowed per device and minute.
+_login_limiter = RateLimiterMemory(points=10, duration_seconds=60)
+
+
 def _password_login(body: "LocalLoginBody") -> dict[str, Any]:
     """Auth enabled (B6): email + password against alan_local_credentials; the
     admin flag comes from the credential row, never from the request."""
@@ -289,6 +293,8 @@ def local_login(request: Request, body: Optional[LocalLoginBody] = Body(None)):
     body = body or LocalLoginBody()
     if not get_properties().auth_disabled:
         if body.password is not None or not _bearer_admin(request):
+            if body.password and not _login_limiter.consume(request.client.host if request.client else "?"):
+                return too_many_requests()
             return respond_raw(_password_login(body))
     with db_session() as s:
         user: Optional[UserListV4] = None

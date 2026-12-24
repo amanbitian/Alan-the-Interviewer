@@ -77,7 +77,7 @@ export function withToken(url: string | null | undefined): string | undefined {
  */
 export const AUTH_REQUIRED_EVENT = 'buddy-auth-required';
 
-function notifyAuthRequired(role: AuthRole): void {
+export function notifyAuthRequired(role: AuthRole): void {
   try {
     window.dispatchEvent(new CustomEvent(AUTH_REQUIRED_EVENT, { detail: { role } }));
   } catch {

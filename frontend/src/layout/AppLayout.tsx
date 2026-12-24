@@ -197,7 +197,7 @@ export const AppLayout: React.FC = () => {
                 admin · user #{auth.userId}
               </Tag>
             ) : (
-              <Tag>auth disabled (no token)</Tag>
+              <Tag>not signed in</Tag>
             )}
             <Tooltip title={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
               <Button
