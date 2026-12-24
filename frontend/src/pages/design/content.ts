@@ -1,10 +1,11 @@
 /**
- * System design and LLM practice: 9 topics, 100 questions.
+ * System design and LLM practice: lessons, short questions and full case studies.
  * Content: tools/practice_guides/design (generated into ./topics).
  */
 import { useEffect, useState } from 'react';
 import type { Diagram } from '@/pages/practice/GuideDiagram';
 import type { GuideTable } from '@/pages/practice/guideParts';
+import type { Block } from '@/pages/practice/Lesson';
 import { DIFF, type PracticeQuestion, type PracticeTopic, type TopicMeta } from '@/pages/practice/types';
 import metas from './topics/index.json';
 
@@ -24,10 +25,20 @@ interface RawQuestion {
   /** A short answer to say out loud. */
   say: string;
   watch: string;
-  next: string;
+  /** A follow-up question; a case study has `qa` instead. */
+  next?: string;
+  companies?: string[];
+  asked?: number;
+  /** The rest is only there for a case study. [question, answer] to ask before designing. */
+  clear?: [string, string][];
+  nums?: { label: string; calc: string; value: string }[];
+  steps?: { title: string; blocks: Block[] }[];
+  real?: { text: string; title: string; url: string };
+  /** Follow-up questions with their answers. */
+  qa?: [string, string][];
 }
 
-export interface DesignQuestion extends PracticeQuestion, Pick<RawQuestion, 'points' | 'show' | 'say' | 'watch' | 'next'> {}
+export interface DesignQuestion extends PracticeQuestion, Pick<RawQuestion, 'points' | 'show' | 'say' | 'watch' | 'next' | 'clear' | 'nums' | 'steps' | 'real' | 'qa'> {}
 export interface DesignTopic extends PracticeTopic {
   questions: DesignQuestion[];
 }
@@ -43,7 +54,7 @@ async function load(meta: TopicMeta): Promise<DesignTopic> {
     topicId: meta.id,
     difficulty: DIFF[level],
     statement: ask,
-    companies: [],
+    companies: q.companies ?? [],
   }));
   return { ...meta, questions };
 }

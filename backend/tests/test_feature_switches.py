@@ -1,4 +1,4 @@
-"""The admin feature switches and the six features behind them, each tried with
+"""The admin feature switches and the features behind them, each tried with
 its switch on and off."""
 from __future__ import annotations
 
@@ -288,6 +288,7 @@ def test_routes_need_the_right_person_and_follow_the_switches(store):
         ("POST", "/api/local/prompt_check", {"promptKey": "m4_domain", "content": "x"}),
         ("GET", "/api/local/prompt_check/none", None),
         ("GET", "/api/local/calibration/reviewers", None),
+        ("GET", "/api/local/sessions/x/transcript_check", None),
     ):
         assert client.request(method, path, json=body, headers=candidate).status_code == 401, path
 
@@ -296,7 +297,8 @@ def test_routes_need_the_right_person_and_follow_the_switches(store):
     assert client.put("/api/local/features/design_practice", json={"on": "yes"}, headers=admin).status_code == 400
     assert client.put("/api/local/features/unknown", json={"on": True}, headers=admin).status_code in (400, 404)
     cards = client.get("/api/local/features", headers=admin).json()["data"]
-    assert [c["key"] for c in cards if not c["on"]] == ["answer_guard", "prepare_at_invite", "design_practice"]
+    assert [c["key"] for c in cards if not c["on"]] == [
+        "answer_guard", "prepare_at_invite", "design_practice", "larger_speech_model"]
     assert client.get("/api/local/calibration/reviewers", headers=admin).json()["data"]["on"] is True
     client.put("/api/local/features/reviewer_tracking", json={"on": False}, headers=admin)
     assert client.get("/api/local/calibration/reviewers", headers=admin).json()["data"] == {"on": False}
@@ -315,3 +317,179 @@ def test_routes_need_the_right_person_and_follow_the_switches(store):
     off = _session(status="in_progress")
     r = client.post(f"/api/buddy/sessions/{off}/technical_problem", json=problem, headers=candidate)
     assert r.json()["data"]["accepted"] is False
+
+
+# ── transcript check and larger speech model ─────────────────────────────────
+@pytest.mark.parametrize("a, b, expected", [
+    ("It took 900 ms, about 250 rows.", "it took nine hundred milliseconds about two hundred and fifty rows", []),
+    ("We used Fast API and it, um, worked.", "We used FastAPI and it worked", []),
+    ("I cannot say twenty one percent", "I can't say 21%", []),
+    ("a recall of seventeen percent", "a recall of seventy percent", [("17", "70")]),
+    ("I did deploy it", "I did not deploy it", [("", "not")]),
+    ("one nine and search and two", "1 9 and search and 2", []),
+    ("1,200 rows, 3.5 seconds", "twelve hundred rows, 3.5 seconds", []),
+    ("", "", []),
+])
+def test_only_real_differences_count(a, b, expected):
+    from buddy.services.buddy.transcript_check import differences
+
+    assert [(d["wrote"], d["heard"]) for d in differences(a, b)] == expected
+
+
+def _speech_settings(monkeypatch, module, **values):
+    """Whatever .env says, `module` sees these speech settings."""
+    from dataclasses import replace
+
+    from buddy.config import get_properties
+
+    now = get_properties()
+    monkeypatch.setattr(module, "get_properties", lambda: replace(now, speech=replace(now.speech, **values)))
+
+
+class _Stt:
+    """Hears `texts[recording]`; the larger one is a second instance."""
+
+    def __init__(self, texts, larger=None):
+        self.texts, self._big, self.hints, self.prepared = texts, larger, [], 0
+
+    def is_enabled(self):
+        return True
+
+    def larger(self):
+        return self._big
+
+    def prepare_larger(self):
+        self.prepared += 1
+
+    def transcribe(self, audio, mime, hotwords=None):
+        self.hints.append(hotwords)
+        return {"text": self.texts[audio.decode()], "provider": "whisper", "latencyMs": 1, "audioSeconds": 1}
+
+
+@pytest.fixture
+def speech(store, monkeypatch):
+    from buddy.services.buddy import speech_vocabulary
+    from buddy.services.buddy.media_service import MediaService
+    from buddy.services.buddy.speech_to_text_service import SpeechToTextService
+
+    big = _Stt({"a": "We moved to Kubernetes", "b": "I did not write it"})
+    stt = _Stt(big.texts, big)
+    media = MediaService()
+    monkeypatch.setattr(media, "root", lambda: store.tmp / "media")
+    services = {SpeechToTextService: stt, MediaService: media}
+    normal = Container.get
+    monkeypatch.setattr(Container, "get", lambda cls: services.get(cls) or normal(cls))
+    monkeypatch.setattr(speech_vocabulary, "session_plan_vocabulary", lambda sid: "Kubernetes, Kafka")
+    return SimpleNamespace(stt=stt, big=big, folder=store.tmp / "media")
+
+
+def _answer(sid, n, text, path=None, folder=None, role="candidate"):
+    from buddy.models.buddy import BuddyInterviewTurn
+
+    tid = str(uuid.uuid4())
+    with db.db_session() as s:
+        s.add(BuddyInterviewTurn(id=tid, session_id=sid, sequence_num=n, role=role, content_text=text, audio_gcs_path=path))
+    if folder:
+        folder.mkdir(exist_ok=True)
+        (folder / path).write_text(path)
+    return tid
+
+
+def _finished_check(sid):
+    from buddy.services.buddy.transcript_check import session_check
+
+    for _ in range(100):
+        out = session_check(sid)
+        if out["state"] != "running":
+            return out
+        time.sleep(0.05)
+    raise AssertionError("the check did not finish")
+
+
+def test_transcript_check_marks_the_answers_that_differ(speech):
+    fs.set_switch(fs.TRANSCRIPT_CHECK, True)
+    sid = _session()
+    fs.record_for_session(sid)
+    wrong = _answer(sid, 1, "We moved to communities", "a", speech.folder)
+    _answer(sid, 2, "I didn't write it.".replace("didn't", "did not"), "b", speech.folder)
+    _answer(sid, 3, "deleted recording", "gone")
+    _answer(sid, 4, "typed answer")
+    out = _finished_check(sid)
+    assert (out["state"], out["total"], out["unreadable"]) == ("done", 3, 1)
+    assert out["answers"] == [{"turnId": wrong, "differences": [{"wrote": "communities", "heard": "kubernetes"}], "more": 0}]
+    assert speech.big.hints == ["Kubernetes, Kafka"] * 2 and speech.stt.hints == []
+    assert _finished_check(sid) == out and len(speech.big.hints) == 2  # kept, nothing is heard again
+    off = fs.results()[fs.LARGER_SPEECH_MODEL]["off"]
+    assert (off["answersChecked"], off["answersDoubtful"]) == (2, 1)
+
+
+def test_transcript_check_off_or_too_early(speech):
+    from buddy.services.buddy.transcript_check import session_check
+
+    assert session_check(_session(status="in_progress"))["state"] == "not_finished"
+    fs.set_switch(fs.TRANSCRIPT_CHECK, False)
+    sid = _session()
+    _answer(sid, 1, "We moved to communities", "a", speech.folder)
+    assert session_check(sid)["state"] == "off" and speech.big.hints == []
+    fs.set_switch(fs.TRANSCRIPT_CHECK, True)  # an earlier interview can be checked too
+    assert len(_finished_check(sid)["answers"]) == 1
+
+
+def test_transcript_check_waits_for_a_running_interview(speech, monkeypatch):
+    from buddy.services.buddy import transcript_check
+
+    monkeypatch.setattr(transcript_check, "BUSY_WAIT_SECONDS", 0.05)
+    fs.set_switch(fs.TRANSCRIPT_CHECK, True)
+    sid, other = _session(), _session(status="in_progress")
+    _answer(sid, 1, "We moved to Kubernetes", "a", speech.folder)
+    _answer(other, 1, "I am talking")
+    assert transcript_check.session_check(sid)["state"] == "running"
+    time.sleep(0.4)
+    assert transcript_check.session_check(sid)["done"] == 0 and speech.big.hints == []
+    from buddy.models.buddy import BuddyInterviewSession
+
+    with db.db_session() as s:
+        s.get(BuddyInterviewSession, other).status = "completed"
+    assert _finished_check(sid)["answers"] == []
+
+
+def test_larger_model_only_for_interviews_that_started_with_it(speech):
+    from buddy.services.buddy.speech_to_text_service import speech_for_session
+
+    before = _session()
+    fs.record_for_session(before)
+    assert speech.stt.prepared == 0 and speech_for_session(speech.stt, before) is speech.stt
+    fs.set_switch(fs.LARGER_SPEECH_MODEL, True)
+    after = _session()
+    fs.record_for_session(after)
+    assert speech.stt.prepared == 1 and speech_for_session(speech.stt, before) is speech.stt
+    assert speech_for_session(speech.stt, after) is speech.big
+    speech.stt._big = None  # the model is not on this computer
+    assert speech_for_session(speech.stt, after) is speech.stt
+    # The second listen must differ from the first: no names when the model is the same.
+    speech.stt._big = speech.big
+    fs.set_switch(fs.TRANSCRIPT_CHECK, True)
+    both = _session()
+    fs.record_for_session(both)
+    _answer(both, 1, "We moved to Kubernetes", "a", speech.folder)
+    assert _finished_check(both)["answers"] == [] and speech.big.hints == [None]
+
+
+def test_larger_model_is_never_downloaded(monkeypatch):
+    from buddy.services.buddy import speech_to_text_service as module
+
+    built = []
+
+    def build(name, local_only=False):
+        built.append((name, local_only))
+        if local_only:
+            raise RuntimeError("not here")
+        return object()
+
+    monkeypatch.setattr(module.SpeechToTextService, "is_enabled", lambda self: True)
+    monkeypatch.setattr(module.SpeechToTextService, "_build_model", staticmethod(build))
+    _speech_settings(monkeypatch, module, whisper_model="base.en")
+    stt = module.SpeechToTextService()
+    assert stt.larger() is None and stt.larger() is None and built == [("small.en", True)]
+    _speech_settings(monkeypatch, module, whisper_model="small.en")
+    assert module.SpeechToTextService().larger()._model_name is None

@@ -31,6 +31,8 @@ PROBLEM_REPORTS = "problem_reports"
 PROMPT_CHECK = "prompt_check"
 DESIGN_PRACTICE = "design_practice"
 REVIEWER_TRACKING = "reviewer_tracking"
+TRANSCRIPT_CHECK = "transcript_check"
+LARGER_SPEECH_MODEL = "larger_speech_model"
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,18 @@ SWITCHES: tuple[Switch, ...] = (
            "Compares each approve or reject decision with Buddy's recommendation.",
            True, False,
            "Open Expert ratings → Reviewer decisions, once reviewers have made some decisions."),
+    Switch(TRANSCRIPT_CHECK, "Transcript check",
+           "When you open a finished interview, Buddy listens to every spoken answer a second time and marks the ones "
+           "where the two transcripts differ. Nothing changes for the candidate or the score.",
+           True, False,
+           "Open a finished interview and play the marked answers, and a few that are not marked. The mark finds most "
+           "mistakes, not all of them."),
+    Switch(LARGER_SPEECH_MODEL, "Larger speech model",
+           "Writes down answers with a bigger model (small.en). It makes fewer mistakes, but needs about 2 seconds for an "
+           "answer instead of half a second. It must be on this computer already; if not, the usual model is used.",
+           False, True,
+           "Compare the marked answers of interviews with it on and off, while the transcript check is on. The reply time "
+           "is on the session page."),
 )
 BY_KEY = {x.key: x for x in SWITCHES}
 
@@ -140,7 +154,12 @@ def record_for_session(session_id: str) -> None:
     from buddy.container import Container
     from buddy.services.buddy.audit_log_service import AuditLogService
 
-    Container.get(AuditLogService).append(session_id, "system", None, AUDIT_ACTION, dict(states()))
+    now = states()
+    Container.get(AuditLogService).append(session_id, "system", None, AUDIT_ACTION, dict(now))
+    if now[LARGER_SPEECH_MODEL]:  # loaded before the first answer needs it
+        from buddy.services.buddy.speech_to_text_service import SpeechToTextService
+
+        Container.get(SpeechToTextService).prepare_larger()
 
 
 # ── with and without ─────────────────────────────────────────────────────────
@@ -150,6 +169,7 @@ def results() -> dict[str, dict[str, Any]]:
     from buddy.db import db_session
     from buddy.models.buddy import BuddyAuditLog, BuddyInterviewPlan, BuddyInterviewSession, BuddyTrackScore
     from buddy.services.buddy.technical_problems import ACTION, MIC_STOPPED_ACTION
+    from buddy.services.buddy.transcript_check import ACTION as CHECK_ACTION
 
     with db_session() as s:
         flags = {sid: p for sid, p in s.execute(select(BuddyAuditLog.session_id, BuddyAuditLog.payload)
@@ -164,12 +184,17 @@ def results() -> dict[str, dict[str, Any]]:
                 scores.setdefault(sid, []).append(float(score))
         faulty = set(s.scalars(select(BuddyAuditLog.session_id).where(
             BuddyAuditLog.action.in_([ACTION, MIC_STOPPED_ACTION]))))
+        checks = {sid: p for sid, p in s.execute(select(BuddyAuditLog.session_id, BuddyAuditLog.payload)
+                                                 .where(BuddyAuditLog.action == CHECK_ACTION)) if isinstance(p, dict)}
 
     def group(key: str, on: bool) -> dict[str, Any]:
         mine = [r for r in rows if (flags[r[0]].get(key) is True) == on]
         waits = [max(0.0, (plan - created).total_seconds()) for _, created, plan in mine if plan and created]
         marks = [mean(scores[r[0]]) for r in mine if r[0] in scores]
+        checked = [checks[r[0]] for r in mine if r[0] in checks]
         return {"interviews": len(mine),
+                "answersChecked": sum(c["done"] - c["unreadable"] for c in checked),
+                "answersDoubtful": sum(len(c["answers"]) for c in checked),
                 "medianWaitSeconds": round(median(waits), 1) if waits else None,
                 "scored": len(marks), "averageScore": round(mean(marks), 2) if marks else None,
                 "withProblems": sum(r[0] in faulty for r in mine)}

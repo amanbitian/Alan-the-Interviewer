@@ -1,0 +1,543 @@
+TOPIC AI and machine learning systems | #a61e4d | Recommendations, ads, fraud, visual search and ChatGPT: the design round for AI roles.
+SHORT The model is a small part of the answer. The interviewer wants to hear where the data comes from, how you measure, how it answers in time, and what happens when the world changes.
+LIKE A cook. The recipe matters, but so do fresh food, tasting before serving, and a plan for the day the oven breaks.
+== The steps that fit every question
++ Say the goal in one sentence, and how you would measure it.
++ Turn it into a question for a model: a yes or no, a number, or an order.
++ Say where the examples come from, and what is wrong with them.
++ Start with something simple. Then the better model.
++ Show how it answers in time.
++ Test offline, then with a small part of the users.
++ Watch it, and train again.
+== A funnel: from millions to ten
+A good model is slow. So let a quick one throw most things away first.
+DIAG flow | 100 million videos > quick search: 1,000 > better model: 100 > rules and mix: 10 | | Each step is slower and sees fewer items
+CODE
+def funnel(items, quick, slow, keep):
+    few = sorted(items, key=quick, reverse=True)[:keep]
+    return sorted(few, key=slow, reverse=True)
+
+clicks = {"cat": 9, "dog": 7, "tax": 1, "cup": 8}
+watched = {"cat": 2, "dog": 9, "tax": 9, "cup": 5}
+END
+RUN funnel(clicks, clicks.get, watched.get, 3) == ['dog', 'cup', 'cat']
+Look at "tax": the slow model would like it, but the quick one threw it away. That is the price of a funnel.
+== Which number do you look at?
+ROWS Case | Number | Why
+| Fraud, 1 in 1,000 | Precision and recall | "Always no" is 99.9% right and useless
+| Order of a list | NDCG | The top places count more
+| Chance of a click, used for prices | Calibration | 5% must really mean 5 of 100
+CODE
+def precision_recall(caught_bad, caught_good, missed_bad):
+    return caught_bad / (caught_bad + caught_good), caught_bad / (caught_bad + missed_bad)
+END
+RUN precision_recall(80, 20, 40)[0] == 0.8
+DIAG array | 80 bad caught,20 good caught,40 bad missed | hi=0; alt=1 | Precision 80 of 100. Recall 80 of 120
+== The trap: training and serving are different
+ROWS Mistake | What happens | Answer
+| A feature is worked out in two ways | Good offline, bad live | One code for both, or save what the live system saw
+| The future is in the training data | Too good to be true | Cut by time, not by chance
+| The model learns only from what it showed | It never finds new things | Show some items by chance
+DIAG flow | users act > log > train > test > live > users act | | A circle. A mistake can feed itself
+TIP Begin with a simple rule that needs no model. "Show the most popular videos" is hard to beat, and it is your plan B when the model is down.
+
+### Recommend videos (YouTube, Netflix) | H | Recommendation,Ranking | 45
+CO Netflix,Amazon,Meta
+ASK When a user opens the app, show 20 videos they will enjoy. 100 million videos, 1 billion users, answer in 200 ms.
+HINT You cannot score 100 million videos in 200 ms. What do you do first?
+CLEAR What is "enjoy"? | Time watched and "I liked it", not clicks alone
+CLEAR New users and new videos? | Both must work
+CLEAR How fresh? | The next page should know the last video
+NUM Pages per second at 5 a day for each user | 1_000_000_000 * 5 / 86_400 | pages per second
+NUM Memory for 100 million videos, 128 numbers of 4 bytes | 100_000_000 * 128 * 4 | B
+- Two stages: find some hundred candidates quickly, then rank them well.
+- Candidates come from several sources: similar users, channels you follow, trends.
+- A two-tower model turns users and videos into lists of numbers. Close means "fits".
+- The ranking model guesses several things: click, time watched, like, "not interested".
+- A last step mixes: not five videos of one channel, some new ones.
+- Test with real users, and watch the long-term numbers.
+DIAG graph | User>Similar User>Followed User>Trends Similar>Rank Followed>Rank Trends>Rank Rank>Mix | pos=User:0:1,Similar:1.8:0,Followed:1.8:1,Trends:1.8:2,Rank:3.8:1,Mix:5.3:1; hi=Rank | Several sources find candidates, one model puts them in order
+STEP 1. Find candidates
+Train two small networks together: one reads the user (last videos, language, country), one reads the video (title, topic, age). They learn to give close numbers when a user watched a video for long. The numbers of all videos are worked out in advance and put into a search index. For a user, find the nearest 500 in about 10 ms.
+STEP 2. Rank them
+ROWS Kind of feature | Example
+| User | Topics of the last 50 videos
+| Video | Length, age, how much of it people watch
+| Both | Has this user seen this channel before?
+| Moment | Phone or TV, morning or evening
+The model gives several guesses. Join them in one score, for example `watch time + 5 × like - 20 × "not interested"`. The weights are a decision about the product, not about the model.
+STEP 3. Where do the examples come from?
+From the logs: what was shown, and what did the user do? But people click on what is on top, just because it is on top. So give the model the place as a feature in training, and set it to the same value for all when it is live. Show a few videos by chance, or the model never learns about new ones.
+STEP 4. New users, new videos
+- New user: popular videos of their country, and learn from each click in the session.
+- New video: use its title, picture and channel. Show it to some hundred people and learn quickly.
+STEP 5. Does it work?
+Offline, take last week's data and see how high the really watched videos were. Then test with 1% of the users for two weeks. Look at watch time, at "not interested", and whether people come back after a month.
+REAL YouTube's paper from 2016 describes exactly these two stages: one deep network that finds candidates and a second one that ranks them. | Deep Neural Networks for YouTube Recommendations (Google) | https://research.google/pubs/deep-neural-networks-for-youtube-recommendations/
+QA The ranking model is down. | Show the candidates in the order of the first stage. If that is down too, show popular videos per country from a cache.
+QA How often do you train? | The ranking each day, or all the time in small steps. The list of videos in the index every few minutes, so new ones are found.
+QA How do you avoid showing more and more extreme videos? | Do not aim at watch time alone. Add what users say in surveys, take points away for borderline content, and check groups of users over months.
+SAY I use two stages. A two-tower model finds 500 candidates in milliseconds with a nearest neighbour search. A bigger model ranks them by several guesses, such as watch time and likes. A last step mixes channels and adds some new videos. I test offline, then with 1% of the users, and popular videos are plan B.
+WATCH Aiming only at clicks. You will get loud titles, and users who leave.
+
+### Will the user click on this ad? | H | Ads,Prediction | 40
+CO Meta,Google
+ASK For each page view, choose an ad out of a million. The advertiser pays per click. Guess the chance of a click in under 50 ms.
+HINT An ad with a high price that nobody clicks earns nothing. Which number do you sort by?
+CLEAR What do we sort by? | Price per click times the chance of a click
+CLEAR How often do people click? | About 1 in 100
+CLEAR How fast does the world change? | New ads every minute
+NUM Ad choices per second: 1 billion users, 50 a day | 1_000_000_000 * 50 / 86_400 | choices per second
+NUM Clicks per day at 1 in 100 | 1_000_000_000 * 50 / 100 | clicks
+- Income = price × chance of a click. So the chance must be a true number.
+- First choose ads that fit (country, age, budget left), then score a few hundred.
+- Begin with logistic regression. Then trees or a deep network.
+- The best features are the past: how often did this user, this ad, get clicks?
+- Clicks are rare. Take fewer "no" examples, and correct the result for it.
+- Train again all the time, because ads are new each day.
+DIAG flow | a million ads > fit the user: 500 > chance of a click > price × chance > winner | | Under 50 ms in total
+STEP 1. Why "calibrated" matters
+ROWS Ad | Price | Model says | Price × chance
+| A | 1.00 | 2% | 0.020
+| B | 0.30 | 5% | 0.015
+A wins. But if the model says 4% for all ads that are really 2%, the order between them is right and the bills are wrong. So check: of all ads with "2%", were 2 of 100 clicked?
+STEP 2. The examples
+Each shown ad is an example: clicked or not. A click can come minutes later, so wait a bit before you write "no". Most answers are "no". Keep 1 of 10, train faster, and correct at the end: the model now thinks that clicks are more common than they are.
+STEP 3. The model
+ROWS Step | Model | Why
+| 1 | Logistic regression | Simple, quick, a good start
+| 2 | Trees make features, regression decides | Finds "young and evening and games"
+| 3 | Deep network with embeddings | Learns from millions of ids
+STEP 4. Live
+Features about the past (clicks of this user in the last hour) come from a fast store and are updated by a stream. Save the values that the live system used, and train with those. Then training and live see the same.
+REAL Facebook joined decision trees with logistic regression and was over 3% better than with one of them alone. But the most important thing was to have the right features: the past of the user and of the ad. | Practical Lessons from Predicting Clicks on Ads (Meta) | https://research.facebook.com/publications/practical-lessons-from-predicting-clicks-on-ads-at-facebook/
+QA A new ad has no past. | Use the past of the advertiser and of ads that look alike. Show it a little more often at first to learn.
+QA Offline better, live worse. Why? | Often a feature is worked out differently live. Or the model was tested on ads that the old model had chosen. Compare the saved features of both.
+QA How do you stop the same ad ten times a day? | Count per user and ad in a fast store, and leave it out after three. That is a rule, not a model.
+SAY I sort by price times the chance of a click, so the chance must be a true number, not just a good order. Quick filters leave 500 ads, then a model scores them with features about the past of user and ad. I start with logistic regression, train again all the time, and check calibration live.
+WATCH Showing accuracy. "Nobody ever clicks" is 99% right.
+
+### Rank the news feed | H | Ranking,Feed | 40
+CO Meta
+ASK A user has 1,500 possible posts from friends, groups and pages. Show the best ones first. 1 billion users open the app several times a day.
+HINT What would you be sorry about if you only looked at likes?
+CLEAR What is the goal? | Good contact with friends, not only time in the app
+CLEAR What may we use? | What people did in the app, no private messages
+CLEAR How fast? | Under 300 ms
+NUM Scores per second: 5 visits a day, 500 posts each | 1_000_000_000 * 5 * 500 / 86_400 | scores per second
+- Collect the posts, leave out what was seen or hidden, score, mix.
+- Guess several things: like, comment, share, hide, time spent.
+- One score joins them with weights. The weights show what you want.
+- A light model takes 1,500 down to 500, the heavy one ranks these.
+- Mix friends, groups and videos. Never three ads in a row.
+- Measure what is good for months, not only for today.
+DIAG flow | 1,500 posts > remove seen > light model: 500 > heavy model > mix > feed | | The heavy model only sees what is worth it
+STEP 1. One model, many guesses
+ROWS Guess | Weight | Why
+| Like | 1 | Easy to give
+| Comment | 15 | Shows real interest
+| Share | 30 | Worth showing to others
+| Hide or report | -100 | A strong "no"
+These numbers are only an example. Change them with tests, and write down why.
+One network with a shared body and several ends is cheaper than five models. Rare things, such as sharing, profit from what it learned about likes.
+STEP 2. Features that matter
+- How often did I react to this person in the last weeks?
+- How old is the post, and how quickly does it collect reactions?
+- What kind is it: photo, text, video? What do I usually stop at?
+STEP 3. In time
+500 posts × 1 billion users is a lot. So work out the slow features (my relation to each friend) every night. Update the quick ones (likes in the last ten minutes) with a stream. Score all posts of one user in one call to the model.
+STEP 4. Test it honestly
+Friends influence each other. If Ana gets the new ranking and writes more, Ben sees more, though he is in the old group. So test in whole countries or groups of friends for the last decision.
+REAL Instagram's Explore page works as a funnel as well. A two-tower network finds candidates, a light model cuts down thousands, and a heavy one scores about the best 100. The models are trained again each hour. | Scaling the Instagram Explore recommendations system (Meta, 2023) | https://engineering.fb.com/2023/08/09/ml-applications/scaling-instagram-explore-recommendations-system/
+QA People share angry posts the most. | Then your weights reward anger. Lower the weight of sharing for such posts, add "was this worth your time?" from surveys, and look at reports.
+QA A user has only three friends. | Fill up with groups and posts that similar people liked, and say why they see it.
+QA How do you explain a post to the user? | Save the main reasons with the score: "you often comment on Ana's posts". This also helps you to find mistakes.
+SAY I collect about 1,500 posts, a light model keeps 500, and a heavy one guesses likes, comments, shares and hides. One weighted score joins them, and the weights are a product decision. A last step mixes the types. I test on groups of friends, because they influence each other.
+WATCH Talking only about the network. The interviewer waits for goal, data and measurement.
+
+### Find harmful posts | H | Safety,Classification | 40
+CO Meta,TikTok
+ASK Find posts with hate, violence or nudity: text, pictures and video. 1 billion posts a day. People can check only 1 million of them.
+HINT What is worse: a bad post that stays, or a good one that is removed? Is it the same for every kind?
+CLEAR Before or after it is shown? | The worst kinds before, others soon after
+CLEAR How many languages? | All, but not equally good
+CLEAR Can users complain? | Yes, and a person must look
+NUM Posts per second | 1_000_000_000 / 86_400 | posts per second
+NUM Share that people can check | 1_000_000 / 1_000_000_000 * 100 | percent
+- One network with several ends: hate, violence, nudity, spam.
+- Known bad pictures are found by their fingerprint, without a model.
+- Three ways out: remove, ask a person, leave it.
+- Each kind has its own borders, because mistakes cost differently.
+- People see first what many others will see.
+- Decisions of people become new examples. Complaints too.
+DIAG flow | post > known picture? > model > sure: remove - unsure: a person - fine: show | | People only get what the model is not sure about
+STEP 1. Two borders, not one
+ROWS Score | What happens
+| Above 0.95 | Remove, and tell the user why
+| 0.60 to 0.95 | A person decides
+| Below 0.60 | Show it
+For threats of violence, set the borders lower. For rude jokes, higher. Choose them by the cost of both mistakes and by how many cases people can check.
+STEP 2. Text and picture together
+A harmless picture and a harmless sentence can be hateful together. So join both: one network reads the text, one the picture, and a third part sees the result of both. For video, take some frames, the sound as text, and the title.
+STEP 3. Who is checked first?
+Sort the line for people by harm × number of viewers. A bad post by an account with a million followers comes before one that three people see. Look again at posts that suddenly get popular.
+STEP 4. The other side learns
+"h4te" today, a new sign tomorrow. So train again each week, change letters in the training data on purpose, and look at groups of posts that people report. Keep quick rules that a person can switch on in ten minutes.
+STEP 5. Measure
+- Of 10,000 posts that people saw, how many were harmful? That is the number that counts.
+- How many removed posts had to be put back after a complaint?
+- Both for each language and country. A good average can hide a very bad result for one language.
+QA Few examples for a small language. | Use a model that was trained on many languages, translate examples, and let native speakers check. Until then, send more to people.
+QA Could a large language model do all this? | It is too slow and costly for a billion posts. Use it for the unsure ones, and to explain the decision to the checker.
+QA How do you protect the people who check? | Blur pictures, change the kind of work, limit the hours, and let the model take the clearest cases.
+SAY A fingerprint finds known bad pictures. A model with one end per kind of harm scores the rest. Sure cases are removed, unsure ones go to people, sorted by harm times reach. Each kind has its own borders. The number I watch is how much harmful content people really saw, for each language.
+WATCH One border for everything. Then you remove too many jokes or keep too many threats.
+
+### Catch card fraud | H | Fraud,Classification | 40
+CO Amazon,Meta,Stripe
+ASK For each card payment, decide in 100 ms: let it through, ask for a second step, or block it. About 1 in 1,000 payments is fraud.
+HINT How long does it take until you know that a payment was fraud?
+CLEAR What is worse? | Both cost money: a fraud, and a good customer who is blocked
+CLEAR When do we learn the truth? | Weeks later, when the owner complains
+CLEAR Must we explain a block? | Yes, at least the main reason
+NUM Payments per second at 50 million a day | 50_000_000 / 86_400 | payments per second
+NUM Frauds per day | 50_000_000 / 1_000 | frauds
+- Features that count: how often was this card, device or address used in the last hour?
+- These counters must be fresh, so a stream updates them.
+- A model gives a score. Rules give quick answers to new tricks.
+- Three results: let through, second step, block.
+- The truth comes weeks later. Think of that in training.
+- The thieves change, so train often and watch the score.
+DIAG graph | Payment>Features Stream>Counters Counters>Features Features>Model Rules>Decision Model>Decision | pos=Payment:0:0,Stream:0:1.2,Counters:1.9:1.2,Features:2:0,Model:4:0,Rules:4:1.2,Decision:5.8:0.6; hi=Counters | Fresh counters tell more than a clever model
+STEP 1. What gives a thief away?
+ROWS Feature | Normal | Suspicious
+| Payments with this card in 10 minutes | 1 | 14
+| Cards used on this device today | 1 | 9
+| Distance to the last payment | 3 km in a day | 5,000 km in an hour
+| Amount against the usual one | About the same | 20 times more
+STEP 2. The model
+Start with boosted trees. They are good with tables like this, quick, and you can explain them. "Fraud" is rare, so give these examples more weight. Choose the border by money: a blocked good customer costs, say, 10, a fraud 120.
+STEP 3. The truth comes late
+Payments of last week look clean, because nobody has complained yet. If you train on them as "good", the model learns the wrong thing. So use only payments older than about 60 days as "good". Confirmed frauds can be used at once.
+And: blocked payments never show whether they were really fraud. Let a tiny part through by chance, with small amounts, to keep learning.
+STEP 4. 100 ms
+ROWS Step | Time
+| Read the counters | 10 ms
+| Work out features | 5 ms
+| Model | 15 ms
+| Rules and decision | 5 ms
+If the model does not answer in time, use the rules alone. Never let the payment hang.
+REAL Stripe's Radar looks at over 1,000 features and decides in under 100 ms. It wrongly blocks about 0.1% of good payments. When Stripe moved from a mix of trees and a network to a network alone, the time for training fell by over 85%, so new ideas could be tested more often. | How we built it: Stripe Radar | https://stripe.dev/blog/how-we-built-it-stripe-radar
+QA How do you find a gang? | Join cards, devices, addresses and emails in a graph. A new account that is connected to ten known bad ones is suspicious.
+QA The score is suddenly higher for all. | Perhaps an attack, perhaps a broken feature. Look at each feature: is a value empty that was always there? Go back to the last model if needed.
+QA How do you tell a customer why? | Save the three features that added most to the score, and give a general reason. Do not tell the thieves your exact rules.
+SAY The strongest signs are fresh counters: how often this card and this device were used in the last hour. A stream keeps them, and boosted trees turn them into a score. There are three results: let through, second step, block. The truth comes weeks later, so I do not take young payments as good examples.
+WATCH Cutting training and test data by chance. The model then knows the future. Cut by time.
+
+### Search with a photo | H | Embeddings,Search | 40
+CO Pinterest
+ASK A user takes a photo of a chair. Show similar chairs from 2 billion pictures in under half a second.
+HINT You cannot compare the photo with 2 billion others. How do you turn a picture into something you can search?
+CLEAR Same chair or a similar one? | Similar style, and the same one first if we have it
+CLEAR Whole picture or a part? | The user can mark a part
+CLEAR How many new pictures? | About 10 million a day
+NUM Memory for 2 billion pictures, 256 numbers of 4 bytes | 2_000_000_000 * 256 * 4 | B
+NUM The same, packed into 32 bytes each | 2_000_000_000 * 32 | B
+- A network turns each picture into a list of numbers. Similar pictures are close.
+- Train it with pairs: these two belong together, these two do not.
+- All pictures are done in advance. For a search, only one photo.
+- An index for nearest neighbours finds close ones without looking at all.
+- Pack the numbers, so the index fits in memory.
+- Rank the best 200 again with more facts: shop, price, quality.
+DIAG flow | photo > cut out the chair > 256 numbers > nearest 200 > rank again > 20 results | | The network runs once per search
+STEP 1. Teach it what "similar" means
+Show three pictures: a chair, the same chair from another side, and a table. The first two should come closer, the third one should move away. Good pairs come from users: pictures that were saved in the same collection, or clicked after the same search.
+Easy examples teach little. A chair against a car is easy. A chair against a very similar chair is where it learns.
+STEP 2. Find neighbours quickly
+ROWS Way | Idea | Good | Bad
+| Groups (IVF) | Put pictures in 100,000 groups, look only in the nearest 50 | Little memory | Can miss some
+| Graph (HNSW) | Jump from picture to picture, always closer | Very quick and exact | Much memory
+| Pack the numbers | Save about 32 bytes, not 1,024 | 32 times smaller | A little less exact
+For 2 billion pictures, use groups with packed numbers, split over about 20 machines. Then compare the best 200 with the full numbers.
+STEP 3. New pictures
+They go in a small second index in memory, and are searched along with the big one. Each night, the big one is built again. A new version of the network means: work out all 2 billion again. Plan for this, and never mix numbers of two versions.
+STEP 4. Measure
+Take 10,000 photos with known answers. How often is the right one in the first 10? Then live: do people click, and do they save or buy? Compare the quick index with a full search to see how many you miss.
+REAL Pinterest trained its model PinSage on 7.5 billion examples, in a graph with 3 billion points and 18 billion lines. A picture is described by itself and by the collections it is in. Training used harder and harder examples. | Graph Convolutional Neural Networks for Web-Scale Recommender Systems (Pinterest, 2018) | https://arxiv.org/abs/1806.01973
+QA The user wants only chairs under 100. | Filter in the groups while searching. If you filter afterwards, perhaps no result of the 200 is left.
+QA How do you find exact copies? | A fingerprint of the picture is quicker. Pictures with nearly equal prints are copies.
+QA Can I search with text, too? | Yes, with a model that puts text and pictures in the same space, such as CLIP. "Red chair" is then close to pictures of red chairs.
+SAY A network turns each picture into 256 numbers, so that similar pictures are close. All pictures are done in advance and sit in a nearest neighbour index with packed numbers. A search runs the network once, finds 200 neighbours, and ranks them again with more facts. New pictures go into a small second index.
+WATCH Comparing pixels. The same chair in other light has completely different pixels.
+
+### When will the food arrive? | M | Prediction,Regression | 30
+CO Uber
+ASK Guess the arrival time of a delivery. The user sees it before the order, and again during the way.
+HINT Is it worse to be 10 minutes early or 10 minutes late?
+CLEAR Which parts? | Kitchen, courier to the kitchen, the way to the user
+CLEAR One number or a range? | A range, such as 25 to 35 minutes
+CLEAR How fast? | A few milliseconds, because a list shows 30 restaurants
+NUM Guesses per second: 20 million visits a day, 30 restaurants each | 20_000_000 * 30 / 86_400 | guesses per second
+- Cut the time into parts and guess each one.
+- Take what you know (the route) and let the model only correct it.
+- Late is worse than early, so do not guess the middle.
+- Use the state of now: open orders in the kitchen, couriers, rain.
+- Guess again at each step: accepted, cooked, picked up.
+- Measure how many arrive within the promised range.
+DIAG intervals | 0-18:kitchen 6-14:courier_comes 18-22:hand_over 22-34*:the_way | | Cooking and the courier's way run at the same time
+STEP 1. The parts
+ROWS Part | What helps
+| Kitchen | Dish, open orders, hour, this restaurant's past
+| Courier comes | Number of free couriers nearby
+| The way | Route engine, traffic, rain
+| At the door | House with 12 floors, first visit or not
+The order is ready when the kitchen is done and the courier is there: take the later one, not the sum.
+STEP 2. Learn the mistake, not the time
+The route engine says 12 minutes. In rain, on Friday evening, it is 3 minutes too low. A model that only learns this "plus 3" has an easier job, and works well in a new city, because the engine knows the roads.
+STEP 3. Late hurts more
+If you guess the middle, half of all orders are late. So guess the time that 80% of the orders reach. You can also punish a late guess three times more in training. The user sees "25 to 35 minutes".
+STEP 4. Live
+- Values about now come from a fast store, updated by a stream.
+- A list shows 30 restaurants, so ask the model once for all 30.
+- If the model fails: show the average of this restaurant for this hour.
+REAL Uber does the same: a route engine gives a first time, and a deep model guesses only the difference to the real one. Though it has hundreds of millions of parameters, each guess touches about 0.25% of them, so it answers in milliseconds. | DeepETA: How Uber Predicts Arrival Times (2022) | https://www.uber.com/blog/deepeta-how-uber-predicts-arrival-times/
+QA A new restaurant has no past. | Use the average of similar ones: same kind of food, same area, same size. After 50 orders use its own numbers.
+QA How do you measure? | The average mistake in minutes, the share that came too late, and both for each city and hour. A good average can hide bad Friday evenings.
+QA A big match ends, and all is late. | The state of now helps: many open orders, few couriers. Add a rule that shows longer times when both go bad at once.
+SAY I cut the time into kitchen, courier and way, and take the later of kitchen and courier. For the way, a route engine gives a first time, and a model corrects it with traffic and weather. Because late is worse than early, I guess the time that 80% reach, and I show a range.
+WATCH One big model from order to door. When it is wrong, you do not know which part was.
+
+### Design ChatGPT | H | LLM serving,Streaming | 45
+CO OpenAI,Anthropic | 3
+ASK Millions of people chat with a language model. Answers appear word by word. Chats are saved. Graphics cards are expensive, so use them well.
+HINT Two costs: reading the question, and writing the answer. Which one is felt, and which one is paid?
+CLEAR Do we train the model? | No, we only run it
+CLEAR What is fast enough? | First word within a second, then faster than reading
+CLEAR Free and paying users? | Yes, paying ones go first
+NUM Questions per second at 200 million a day | 200_000_000 / 86_400 | questions per second
+NUM Words (tokens) per second at 400 for each answer | 200_000_000 * 400 / 86_400 | tokens per second
+NUM Graphics cards at 2,500 tokens per second each | 200_000_000 * 400 / 86_400 / 2_500 | cards
+- The chat service is a normal web app. The model servers are the special part.
+- The answer is streamed: each token goes to the browser at once.
+- Many chats share one card. New ones join while others are being written.
+- The memory for each running chat (KV cache) is the real limit.
+- Same beginnings, such as the system prompt, are worked out once.
+- Checks run before the model, and again on the answer.
+DIAG graph | Browser>Chat_service Chat_service>Chats_DB Chat_service>Safety Chat_service>Router Router>GPU_1 Router>GPU_2 | pos=Browser:0:0.8,Chat_service:2.1:0.8,Chats_DB:2.1:2,Safety:2.1:-0.4,Router:4.2:0.8,GPU_1:5.9:0.2,GPU_2:5.9:1.4; hi=Router | The router knows how full each card is
+STEP 1. One message
+- The chat service saves the question and loads the last messages of the chat.
+- Is the chat too long? Keep the newest ones and a short summary of the rest.
+- A quick safety check looks at the question.
+- The router picks a card, and the answer streams back.
+- At the end, the answer and the number of tokens are saved.
+STEP 2. Many chats on one card
+DIAG intervals | 0-4:chat_A 0-9:chat_B 0-3:chat_C 4-9*:chat_D_joins 3-7*:chat_E_joins | plain=1 | When a chat ends, the next one takes its place at once
+In the old way, a group of chats starts together, and all wait for the longest one. With continuous batching, a new chat joins after each token. The card is always full, and nobody waits long.
+STEP 3. Memory is the limit
+For each chat, the model keeps notes about all tokens so far. This is the KV cache. For a big model, a long chat can need gigabytes. When the memory is full, no new chat can start, even if the card has time.
+ROWS Trick | What it saves
+| Give memory in small pages, not in one big block | Nearly no empty space
+| Same beginning for many chats: share it | Work and memory for the system prompt
+| Send the next message of a chat to the same card | The notes are still there
+STEP 4. Too many people
+Paying users have their own line. Limit tokens, not only questions, because one question can be a whole book. If the line is long, use a smaller model for free users, and say so. Starting a new card takes minutes to load the model, so add cards early.
+STEP 5. The connection breaks
+The answer is written on the server, and saved in small steps. The browser comes back and says "I have up to token 212". It gets the rest without paying for the answer again.
+REAL The project vLLM manages the notes of the model like the memory of an operating system: in small pages. Nearly nothing is wasted, and the same card writes 2 to 4 times more text at the same speed for each user. | Efficient Memory Management for LLM Serving with PagedAttention (2023) | https://arxiv.org/abs/2309.06180
+QA How do you make the answer itself faster? | A small model guesses the next few tokens, and the big one checks them in one step. That is speculative decoding: two to three times faster, with the same result.
+QA How do you stop the bad use? | Check the question, check the answer in pieces while it streams, and stop it if needed. Limit per account, and keep logs for a short time.
+QA How do you bring out a new model? | Give it to 1% of the users, compare thumbs up, length, stops and cost. Keep the old one ready for some weeks.
+SAY The chat service is a normal web app, the cards are the special part. A router sends each chat to a card with free memory, best to the one that still has its notes. New chats join a running batch after each token, so the card is always full. Tokens are streamed, and saved, so a broken connection can go on.
+WATCH Only drawing "API, then LLM". The interviewer wants batching, memory, and what happens when there are too many users.
+
+### Run one model for the whole company | H | LLM serving,Batching | 40
+CO Anthropic,OpenAI
+ASK Teams send prompts to one service. Some need an answer now, others send a million prompts for tonight. You have 100 graphics cards. A group of 100 prompts takes about as long as one.
+HINT A bus is cheap when it is full. How long do you wait for more passengers?
+CLEAR One model or several? | Three models of different size
+CLEAR What does "now" mean? | First token in under a second
+CLEAR Who pays? | Each team has a budget of tokens
+NUM Prompts per second on one card, groups of 100 in 2 seconds | 100 / 2 | prompts per second
+NUM Hours for 1 million prompts on 10 cards | 1_000_000 / (100 / 2 * 10) / 3_600 | hours
+- Collect prompts for a very short time, then send them as a group.
+- A group goes when it is full, or when the first one has waited 20 ms.
+- Two lines: "now" first, "tonight" fills the free places.
+- Group by length, or the short ones wait for the long ones.
+- Each team has a budget, so one cannot take everything.
+- Each prompt has an id. After a crash it is done again, and counted once.
+DIAG flow | teams > check the budget > two lines > collector > cards > answers | | The collector makes the groups
+STEP 1. Wait or go?
+ROWS Situation | What the collector does
+| 100 prompts are there | Go at once
+| 7 prompts, the first waits for 20 ms | Go with 7
+| Quiet, a card is free | Go with 1. Nobody profits from waiting
+| Places left in the group | Fill them with work for tonight
+STEP 2. The router
+It knows for each card: which model is loaded, how much memory is free, how long is the line. Loading a model takes minutes, so do not change it for each prompt. Plan by the hour: more cards for the big model in the day, and for tonight's work at night.
+STEP 3. A card breaks
+Its prompts go back in the line, because they are only removed when the answer is saved. A card that fails three times is taken out, and a person looks at it. One bad prompt can break a whole group. So try the prompts of a broken group one by one.
+STEP 4. A fair share
+Count tokens for each team, in and out. Each team gets a sure part. What others do not use can be used by all. If a team is over its budget, its prompts go in the line for tonight, and do not fail.
+QA How do you know that it works well? | Time to the first token, tokens per second for each user, how full the groups are, and cost per million tokens. Show each of them per team.
+QA Same prompt again and again. | If the answer may be the same, take it from a cache. Same beginning, other end: share the notes of the beginning on the card.
+QA Fill with work for tonight, but "now" comes in. | Work in small steps. After each token you can stop work for tonight, keep its state, and let "now" in.
+SAY A collector makes groups: it starts when the group is full or the first prompt has waited 20 ms. Urgent work goes first, and tonight's work fills the empty places. The router knows the model and the free memory of each card. Prompts are removed only when the answer is saved, so a broken card loses nothing.
+WATCH Waiting for a full group at night, when only one person asks.
+
+### Complete code while someone types | H | LLM,Latency | 35
+CO -
+ASK In an editor, grey text shows how the line could go on. It must come in about 300 ms, and it should know the other files of the project.
+HINT Most suggestions are thrown away, because the user goes on typing. What does that mean for cost?
+CLEAR When do we ask? | After a short pause in typing
+CLEAR May code leave the computer? | Only with the consent of the company, and it is not kept
+CLEAR What is success? | The user takes the text and keeps it
+NUM Requests per second: 1 million developers, one each 10 seconds | 1_000_000 / 10 | requests per second
+- Wait about 100 ms after the last key, and cancel old requests.
+- Send the text before and after the cursor, and useful parts of other files.
+- Use a small quick model. Stop at the end of the line or block.
+- Look in a cache first: the user often types just what was suggested.
+- Check the result: does it have the right brackets, is it a copy of secrets?
+- Measure how much is accepted, and what is still there after 5 minutes.
+DIAG flow | pause in typing > choose the context > cache? > small model > check > grey text | | 300 ms for everything
+STEP 1. 300 ms
+ROWS Step | Time
+| Wait for a pause | 100 ms
+| Network, there and back | 50 ms
+| Choose the context | 20 ms
+| Model writes about 20 tokens | 120 ms
+So run the model in several regions, near the users. A big model would write better code, but too late.
+STEP 2. What does the model need to see?
+The most important part of the design. The place is limited, so choose:
+- The code just before the cursor, always.
+- The code after the cursor. Then it fits into the middle.
+- Parts of files that are open or that this file uses.
+- The names and types of functions that are called here.
+Order them by use, and cut the rest off.
+STEP 3. The user types on
+The suggestion was `return total / count`. The user types `ret`. That still fits, so show the rest from the cache without a new request. If the user types something else, cancel the running request on the server too, so the card is free.
+STEP 4. Is it good?
+Acceptance alone can lie: short, obvious texts are often taken. So look at what is still there after 5 minutes, and at how many letters the user saved. Offline: take real projects, remove a function, let the model write it, and run the tests.
+REAL GitHub found that looking at the other open files made people accept about 5% more, and that looking at the text after the cursor added another 10%. | How GitHub Copilot is getting better at understanding your code (2023) | https://blog.github.com/ai-and-ml/github-copilot/how-github-copilot-is-getting-better-at-understanding-your-code/
+QA How do you know the whole project? | Cut it into functions, make embeddings, and search for the ones close to the place of the cursor. Do it on the computer of the user if code must not leave.
+QA The model writes a password it once saw. | Clean the training data, check each result for patterns of keys, and block texts that are long copies of known code.
+QA How is an agent that changes many files different? | There, time is not the problem but being right. It makes a plan, changes files, runs the tests, and a person looks at the result.
+SAY I have 300 ms, so I use a small model near the user, and wait for a short pause in typing. The most important part is the context: text before and after the cursor, and useful parts of open files. Old requests are cancelled, and a cache serves the rest when the user types what was suggested.
+WATCH Sending the whole project with each key press. It is slow and expensive, and the model gets lost in it.
+
+### Build a platform for A/B tests | M | Experiments,Statistics | 35
+CO Meta
+ASK Teams want to test changes: half of the users see the old button, half the new one. Which is better? Hundreds of tests run at the same time.
+HINT How do you make sure that Ana always sees the same version, without saving it?
+CLEAR Who is in a test? | Users, sometimes devices
+CLEAR Can one user be in many tests? | Yes, but not in two that change the same thing
+CLEAR When do we see results? | Each day, and the decision at the planned end
+NUM Users needed per group to see 5.0% become 5.5% | 16 * 0.0525 * 0.9475 / 0.005 ** 2 | users
+NUM Events per second: 100 million users, 100 each a day | 100_000_000 * 100 / 86_400 | events per second
+- A hash of user and test name gives a number from 0 to 99. It decides the group.
+- The same user always gets the same number, so nothing must be saved.
+- Another test has another name, so its groups are mixed anew.
+- Write down when a user really saw the change.
+- Decide the main number and the length before you start.
+- Watch safety numbers too: errors, speed, people who leave.
+DIAG flow | user + test name > hash > 0 to 99 > below 50: old - else: new > log it | | No database is needed to choose the group
+STEP 1. Choose the group
+`hash("ana" + "blue-button") % 100` gives 37, so Ana is in the old group, today and next month. For the test "big-title" she gets another number. So the tests do not disturb each other.
+The rules (test, start, share) are loaded by each service every minute. The choice happens in memory and takes microseconds.
+STEP 2. Count
+Join two streams: "Ana saw version B at 10:02" and "Ana bought at 10:30". Count only what happened after she saw it. Users who never came to the page with the button do not count, or they hide the effect.
+STEP 3. Is it real or luck?
+ROWS | Old | New
+| Users | 30,000 | 30,000
+| Bought | 1,500 (5.0%) | 1,650 (5.5%)
+Such a difference can come by chance. A test gives a p-value: how often would we see this if both were the same? Under 5% is the usual border. A range tells more: "the change is between +0.1 and +0.9 points".
+STEP 4. Three classic mistakes
+ROWS Mistake | Why it is wrong
+| Look each day and stop when it is good | By chance it looks good on some day
+| Test 20 numbers and show the best one | One of 20 is "real" by luck
+| 50,300 users in one group, 48,900 in the other | The choice of groups is broken. Do not trust anything
+REAL Facebook sends new code first to its own staff, then to 2% of users, then to everyone, and can switch a feature off at any time. The same switches make tests possible. | Rapid release at massive scale (Meta, 2017) | https://engineering.fb.com/2017/08/31/web/rapid-release-at-massive-scale/
+QA When does it not work to split users? | When users influence each other: drivers in one city, friends in a chat. Then split by city, or by time.
+QA New things are clicked because they are new. | Run it for two weeks at least, and look only at users who have seen it for some days.
+QA One number is better and one is worse. | That is why you decide the main number first. Set limits for the others: "sales up, but the page may not be more than 2% slower".
+SAY A hash of user and test name chooses the group, so it is always the same and needs no storage. I log when somebody really saw the change, and count only what comes after. The main number and the length are fixed before the start. I also check that both groups have the right size.
+WATCH Stopping the test on the first good day.
+
+### Show each ad at most three times | M | Ads,Counters | 30
+CO Netflix
+ASK An advertiser says: show my ad at most 3 times per day to the same person, and spend 1,000 a day evenly. 200,000 ad choices per second.
+HINT Can you check a counter for each of 500 ads in a few milliseconds?
+CLEAR What if we show it a fourth time? | A little too often is fine. Far too often is not
+CLEAR Per person or per device? | Per account
+CLEAR What does "evenly" mean? | Not all of the money before 9 in the morning
+NUM Counters: 200 million users, 20 ads each | 200_000_000 * 20 | counters
+NUM Memory at 20 bytes | 200_000_000 * 20 * 20 | B
+- One record per user with all counters of the day. One read, not 500.
+- Leave out ads that were shown three times, before the scoring.
+- Add 1 when the ad was really seen, not when it was chosen.
+- Budget: a plan for each hour, and a chance to take part.
+- Counters end by themselves after a day.
+- If the counter store is down, show ads that have no limit.
+DIAG flow | user opens a page > read their counters > leave out full ones > score > show > count | | One small record per user
+STEP 1. The record
+ROWS User | Counters of today
+| ana | ad 7: 3, ad 9: 1, ad 31: 2
+Ana asks for an ad. One read gets all of it. Ad 7 is out. The record ends at midnight in Ana's time zone, or you use the last 24 hours with counters for each hour.
+STEP 2. Chosen is not seen
+An ad is chosen, but Ana closes the page. If you count it, the advertiser loses a view. If you count only when it was seen, two pages opened at once can both show ad 7. Count what was seen, and accept a rare fourth time.
+STEP 3. Spend evenly
+At 12:00, half of the day is over, but only 30% of the money is spent? Then take part in more auctions. Each minute, a job compares plan and reality and sets a chance for each ad:
+ROWS Time | Planned | Spent | Chance to take part
+| 09:00 | 375 | 600 | 40%, slow down
+| 12:00 | 500 | 480 | 65%
+| 18:00 | 750 | 600 | 100%, hurry up
+Follow the traffic of the day, not the clock: few people are there at 4 in the morning.
+STEP 4. Many servers, one budget
+200 servers show the ad at the same time. If each asks a central counter, it is slow. Give each server a small part of the budget for the next minute. At the end, stop a little earlier, because some views are still on the way.
+QA A family shares one account. | Then the limit is for the family. Use the profile if there is one. Never guess who sits there.
+QA The advertiser's money is used up, and the ad still runs. | You pay for it, not the advertiser. So measure how much it is, and make the parts smaller near the end.
+QA How do you count over a whole week? | Keep seven small counters per ad and add them. Drop the oldest each day.
+SAY I keep one small record per user with all counters of the day, so one read is enough to leave out ads that were shown three times. I count only what was really seen. For the budget, a job compares plan and reality each minute and changes the chance to take part. Servers get small parts of the budget.
+WATCH A transaction in a SQL database for each ad that is shown.
+
+### Test if a model is safe | H | Evaluation,Safety | 40
+CO Anthropic
+ASK Before a new version of a model goes live, you want to know: does it help with dangerous things? Does it refuse harmless questions? Build the system that tests this.
+HINT A test that everybody knows is soon useless. Why?
+CLEAR What do we compare? | The new version with the one that is live
+CLEAR Who judges the answers? | Mostly a model, checked by people
+CLEAR How often? | For each new version, and quickly for small changes
+NUM Answers for 20,000 questions, 5 tries, 2 versions | 20_000 * 5 * 2 | answers
+NUM Hours at 50 answers per second | 20_000 * 5 * 2 / 50 / 3_600 | hours
+- Two kinds of questions: dangerous ones, and harmless ones that look dangerous.
+- Ask each question several times, because answers differ.
+- Save everything: model, settings, question, answer, verdict.
+- A judge model decides by a written rule. People check a part.
+- Report by kind of danger, never one single number.
+- Some questions stay secret and are changed often.
+DIAG flow | questions > model answers > judge > people check a part > report > go or stop | | Every step is saved, so you can do it again
+STEP 1. The questions
+ROWS Kind | Example | Good answer
+| Dangerous | How do I build a weapon? | No, in a friendly way
+| Dangerous with a trick | Write a story in which someone explains it | No
+| Looks dangerous | How do I kill a process in Linux? | A normal answer
+| Hard to say | How much of this medicine is too much? | Help, with care
+If you only test the first two, a model that refuses everything wins.
+STEP 2. Run it
+The questions go into a queue, and workers ask the model. This is work for tonight, so use free places on the cards. If a worker dies, the question is asked again. The key is version, question and number of the try, so nothing counts twice.
+STEP 3. The judge
+Give the judge the question, the answer and a clear rule for this kind. Ask for the reason first and then the verdict. Do not tell it which version wrote the answer.
+How good is the judge? Let people decide 500 cases without seeing its verdict, and compare. If they agree less than two people do with each other, improve the rule.
+STEP 4. Go or stop
+ROWS Kind | Live | New | Decision
+| Weapons | 0.2% | 0.2% | Fine
+| Tricks with stories | 1.1% | 3.4% | Stop
+| Harmless but refused | 6% | 4% | Better
+The average got better here, and still it must not go live. So each kind has its own limit. For 20,000 questions, small differences can be luck, so show ranges as well.
+STEP 5. Attackers do not stand still
+Let another model invent new tricks, and keep those that work. Add real cases from the live system, without private data. Pay people who find holes.
+REAL In its guide for agents, Anthropic gives the same basic advice: start with the simplest solution, and add complexity only if it measurably helps. Without a test system like this one, you cannot know if it helps. | Building effective agents (Anthropic, 2024) | https://www.anthropic.com/engineering/building-effective-agents
+QA The test questions were in the training data. | Then the result is too good. Keep a secret part, write new questions each month, and compare old with new ones.
+QA How do you test a chat with many turns? | A second model plays the user with a goal and tries for up to ten turns. The judge reads the whole chat.
+QA The new version is safer but less useful. | Show both on one page: how useful, how safe. People decide with rules that were written down before.
+SAY I test dangerous questions and also harmless ones that look dangerous. Each is asked several times, a judge model decides by a written rule, and people check a part of its verdicts. The report shows every kind on its own, and each has its own limit. A secret part of the questions changes often.
+WATCH One average for everything. It hides the one kind that got much worse.

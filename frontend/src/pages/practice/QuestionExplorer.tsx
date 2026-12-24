@@ -28,7 +28,7 @@ function oncePerProblem(questions: PracticeQuestion[], progress: ProgressMap): P
   return questions.filter((x) => kept.get(x.guide) === x);
 }
 
-type Sort = 'default' | 'easy' | 'hard' | 'time';
+type Sort = 'default' | 'asked' | 'easy' | 'hard' | 'time';
 
 export const QuestionExplorer: React.FC<{
   questions: PracticeQuestion[];
@@ -40,21 +40,24 @@ export const QuestionExplorer: React.FC<{
   from?: string;
   /** Section the question pages live under. */
   basePath?: string;
-}> = ({ questions, progress, topicLabels, singleTopic, from, basePath = '/practice' }) => {
+  /** Technique filter to start with. */
+  initialTag?: string;
+}> = ({ questions, progress, topicLabels, singleTopic, from, basePath = '/practice', initialTag }) => {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [diff, setDiff] = useState<Difficulty[]>([]);
   const [status, setStatus] = useState<Status | 'bookmarked' | undefined>();
   const [topic, setTopic] = useState<string | undefined>();
   const [company, setCompany] = useState<string | undefined>();
-  const [tag, setTag] = useState<string | undefined>();
+  const [tag, setTag] = useState<string | undefined>(initialTag);
   const [list, setList] = useState<StudyList | undefined>();
-  const [sort, setSort] = useState<Sort>('default');
+  const [sort, setSort] = useState<Sort>(initialTag ? 'asked' : 'default');
   const [page, setPage] = useState(1);
 
   const companies = useMemo(() => [...new Set(questions.flatMap((x) => x.companies))].sort(), [questions]);
   const tags = useMemo(() => [...new Set(questions.flatMap((x) => x.tags))].sort(), [questions]);
 
+  const hasAsked = useMemo(() => questions.some((x) => x.asked), [questions]);
   const hasLists = useMemo(() => questions.some((x) => x.lists), [questions]);
   const inList = useMemo(
     () => (list ? oncePerProblem(questions.filter((x) => x.lists?.includes(list)), progress) : questions),
@@ -76,6 +79,7 @@ export const QuestionExplorer: React.FC<{
       if (status && st !== status) return false;
       return true;
     });
+    if (sort === 'asked') out = [...out].sort((a, b) => (b.asked ?? 0) - (a.asked ?? 0));
     if (sort === 'easy') out = [...out].sort((a, b) => ORDER[a.difficulty] - ORDER[b.difficulty]);
     if (sort === 'hard') out = [...out].sort((a, b) => ORDER[b.difficulty] - ORDER[a.difficulty]);
     if (sort === 'time') out = [...out].sort((a, b) => a.minutes - b.minutes);
@@ -184,6 +188,7 @@ export const QuestionExplorer: React.FC<{
           onChange={reset(setSort)}
           options={[
             { value: 'default', label: 'Suggested order' },
+            ...(hasAsked ? [{ value: 'asked' as const, label: 'Most asked first' }] : []),
             { value: 'easy', label: 'Easiest first' },
             { value: 'hard', label: 'Hardest first' },
             { value: 'time', label: 'Shortest first' },

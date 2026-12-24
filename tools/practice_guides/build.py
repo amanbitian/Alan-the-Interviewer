@@ -75,7 +75,8 @@ PAGES = HERE.parents[1] / "frontend" / "src" / "pages"
 PRACTICE = PAGES / "practice"
 OUT = {"content": PRACTICE / "guides", "lessons": PRACTICE / "lessons", "sql": PAGES / "sql" / "guides", "design": PAGES / "design" / "topics"}
 # The design topics, in the order a beginner should read them.
-DESIGN = ["design-basics", "design-data", "design-reliability", "design-cases", "llm-basics", "llm-rag", "llm-agents", "llm-production", "voice-ai"]
+DESIGN = ["design-basics", "design-data", "design-reliability", "design-cases", "design-social", "design-orders", "design-apps", "design-infra",
+          "llm-basics", "llm-rag", "llm-agents", "llm-production", "design-ml", "voice-ai"]
 SQL_ROWS = 5
 sys.path.insert(0, str(HERE.parents[1] / "backend"))
 
@@ -792,15 +793,114 @@ def build_sql_guide(lines: list[str], q) -> dict:
 
 
 # ── system design and LLM topics ────────────────────────────────────────────
+# A question in at least this many of the 11 public lists compared here gets the tag "Most asked".
+# https://prachub.com/resources/top-30-system-design-questions-ranked-by-how-often-they-re-asked
+MOST_ASKED, LISTS = 5, 11
+WORDS = ((1e12, "trillion"), (1e9, "billion"), (1e6, "million"))
+BYTES = ((1e18, "EB"), (1e15, "PB"), (1e12, "TB"), (1e9, "GB"), (1e6, "MB"), (1e3, "KB"))
+
+
+def two_digits(v: float) -> str:
+    """1157.4 -> 1,200 and 2.31 -> 2.3, but 625 stays"""
+    r = float(f"{v:.3g}")
+    r = r if r == round(v, 9) else float(f"{v:.2g}")
+    return f"{r:,.0f}" if r >= 10 or r == int(r) else f"{r:g}"
+
+
+def build_number(rest: str) -> dict:
+    """`label | calculation | unit`. The result is worked out here, so it is always right."""
+    label, expr, unit = (x.strip() for x in rest.split(" | "))
+    if not re.fullmatch(r"[\d_.\s()*/+-]+", expr):
+        raise Bad(f"not a calculation: {expr!r}")
+    value = float(eval(expr))  # noqa: S307 - digits and operators only
+    data = unit.split(" ")[0] == "B"
+    for size, name in BYTES if data else WORDS:
+        if value >= size:
+            shown, scaled = f"{two_digits(value / size)} {name}", value / size
+            break
+    else:
+        shown, scaled = two_digits(value) + (" B" if data else ""), value
+    if value < 1:
+        shown, scaled = f"{value:.2g}", float(f"{value:.2g}")
+    exact = abs(float(re.sub(r"[^\d.]", "", shown.split(" ")[0])) - scaled) < 1e-9 * max(1, scaled)
+
+    def pretty_number(m: re.Match) -> str:
+        n = float(m[0].replace("_", ""))
+        for size, name in ((BYTES[1],) if data else ()) + WORDS:
+            if n >= size and n / size == round(n / size, 1):
+                return f"{n / size:,g} {name}"
+        return f"{n:,.0f}" if n == int(n) else m[0]
+
+    calc = re.sub(r"[\d_.]+", pretty_number, expr).replace("**", "^").replace("*", "×").replace("/", "÷")
+    unit = unit.partition(" ")[2] if data else unit
+    return {"label": label, "calc": calc, "value": " ".join(filter(None, ["" if exact else "about", shown, unit]))}
+
+
+def build_steps(lines: list[str]) -> list[dict]:
+    """The full answer: `STEP title`, then text, bullets, diagrams and tables."""
+    steps: list[dict] = []
+    for line in lines:
+        key, _, rest = line.partition(" ")
+        rest = rest.strip()
+        if key == "STEP":
+            steps.append({"title": rest, "blocks": []})
+            continue
+        out = steps[-1]["blocks"]
+        if key == "-":
+            if not out or out[-1]["t"] != "ul":
+                out.append({"t": "ul", "x": []})
+            out[-1]["x"].append(rest)
+        elif key == "DIAG":
+            out.append({"t": "diagram", "d": diagram(rest, dict(HELPERS))})
+        elif key == "ROWS":
+            out.append({"t": "table", "head": split_cells(rest), "rows": []})
+        elif key == "|":
+            row = split_cells(rest)
+            if not out or out[-1]["t"] != "table" or len(row) != len(out[-1]["head"]):
+                raise Bad(f"bad table row {line!r}")
+            out[-1]["rows"].append(row)
+        elif re.match(r"[A-Z_]{3,}$", key):
+            raise Bad(f"cannot read {line!r}")
+        else:
+            out.append({"t": "p", "x": line.strip()})
+    if any(not s["blocks"] for s in steps):
+        raise Bad("an empty step")
+    return steps
+
+
 def build_design_question(chunk: str) -> dict:
+    """The short form has points and NEXT. A case study adds CO (companies, and
+    in how many public lists it is), CLEAR, NUM, STEP, REAL and QA."""
     head, *lines = chunk.strip().split("\n")
     title, level, tags, minutes = head.removeprefix("### ").split(" | ")
     if level not in ("E", "M", "H"):
         raise Bad(f"unknown difficulty {level!r}")
     q: dict[str, Any] = {"title": title, "level": level, "tags": tags.split(","), "minutes": int(minutes), "points": [], "show": []}
+    walk: list[str] = []
     for line in filter(str.strip, lines):
         key, _, rest = line.partition(" ")
-        if key in ("ASK", "HINT", "SAY", "WATCH", "NEXT"):
+        if key == "STEP" or (walk and key not in ("REAL", "QA", "SAY", "WATCH", "NEXT") and "say" not in q):
+            walk.append(line)
+        elif key == "CO":
+            names, _, count = rest.partition(" | ")
+            q["companies"] = [] if names.strip() == "-" else names.strip().split(",")
+            if count:
+                q["asked"] = int(count)
+                if q["asked"] > LISTS:
+                    raise Bad(f"there are only {LISTS} lists")
+                if q["asked"] >= MOST_ASKED:
+                    q["tags"].insert(0, "Most asked")
+        elif key in ("CLEAR", "QA"):
+            question, answer = rest.split(" | ")
+            q.setdefault(key.lower(), []).append([question.strip(), answer.strip()])
+        elif key == "NUM":
+            q.setdefault("nums", []).append(build_number(rest))
+        elif key == "REAL":
+            text, title_, url = rest.split(" | ")
+            if not url.startswith("https://"):
+                raise Bad(f"not a link: {url}")
+            q["real"] = {"text": text, "title": title_, "url": url}
+        elif key in ("ASK", "HINT", "SAY", "WATCH", "NEXT"):
             if key.lower() in q:
                 raise Bad(f"{key} is written twice")
             q[key.lower()] = rest.strip()
@@ -817,7 +917,12 @@ def build_design_question(chunk: str) -> dict:
             q["show"][-1]["rows"].append(row)
         else:
             raise Bad(f"cannot read {line!r}")
-    missing = [k for k in ("ask", "hint", "say", "watch", "next") if not q.get(k)]
+    if walk:
+        q["steps"] = build_steps(walk)
+        short = [k for k, n in (("clear", 3), ("nums", 1), ("steps", 3), ("qa", 3)) if len(q.get(k, [])) < n]
+        if short:
+            raise Bad(f"a case study needs more of {short}")
+    missing = [k for k in ("ask", "hint", "say", "watch", "qa" if walk else "next") if not q.get(k)]
     if missing or len(q["points"]) < 3 or not q["show"]:
         raise Bad(f"needs three points and a diagram or table; missing {missing}")
     return q

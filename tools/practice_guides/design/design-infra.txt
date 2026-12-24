@@ -1,0 +1,510 @@
+TOPIC Building blocks | #0b7285 | Caches, key-value stores, queues, file storage and monitoring: design the parts themselves.
+SHORT Here you do not use Redis or Kafka, you build them. Three ideas come back each time: split the data, copy the data, and decide what happens when a machine dies.
+LIKE A library with many houses. Which house has my book? How many houses keep a copy? What if one is closed today?
+== Which machine has my data?
+The simple way is `hash(key) % machines`. It breaks when you add a machine, because nearly every key moves. With a ring, only a few keys move.
+CODE
+import hashlib
+
+def h(text):
+    return int(hashlib.md5(text.encode()).hexdigest(), 16) % 1000
+
+def moved_simple(keys, before, after):
+    return sum(h(k) % before != h(k) % after for k in keys)
+
+def owner(key, machines):
+    points = sorted((h(f"{m}#{i}"), m) for m in machines for i in range(20))
+    return next((m for p, m in points if p >= h(key)), points[0][1])
+
+def moved_ring(keys, before, after):
+    return sum(owner(k, before) != owner(k, after) for k in keys)
+
+keys = [f"user{i}" for i in range(300)]
+END
+RUN moved_simple(keys, 4, 5) > 200 == True
+RUN moved_ring(keys, "ABCD", "ABCDE") < 120 == True
+DIAG array | A,k1,k2,B,k3,C,k4,k5,D | hi=0,3,5,8 | Walk to the right from your key. The first machine you meet has it
+== How many copies, and how many must answer?
+ROWS N copies | W must confirm a write | R must answer a read | Result
+| 3 | 2 | 2 | Reads see the newest value
+| 3 | 1 | 1 | Fast, but reads can be old
+| 3 | 3 | 1 | Fast reads, but one dead machine stops all writes
+If W + R is bigger than N, at least one machine is in both groups. It knows the newest value.
+CODE
+def sees_newest(n, w, r):
+    return w + r > n
+END
+RUN sees_newest(3, 2, 2) == True
+RUN sees_newest(3, 1, 1) == False
+DIAG array | copy 1 new,copy 2 new,copy 3 old | hi=1; read=1; write=0 | Write to 1 and 2, read from 2 and 3. Number 2 is in both
+== Writing fast: add to the end
+Disks are quick when you only add to the end. That is why logs, Kafka and many databases work like this: write to a log, sort in memory, save sorted files, and merge them later.
+DIAG flow | write > log on disk > sorted in memory > sorted file > merged files | | The log saves you after a crash
+== What if a machine dies?
+ROWS Part | What we lose | What we do
+| One of three copies | Nothing | Make a new copy from the others
+| The leader | Some seconds of writing | The others choose a new leader
+| A cache | Speed | The database takes the load, so slow down the requests
+TIP For every box you draw, say one sentence: "If this one dies, then...". That is what these questions are about.
+
+### Design a distributed cache (Redis) | H | Caching,Sharding | 40
+CO Google,Amazon,Meta | 6
+ASK Design a cache in memory that many services use. 1 TB of data, 1 million requests per second, answers in about 1 ms.
+HINT One machine is too small. How does a client know which machine has the key?
+CLEAR May data get lost? | Yes, it is a cache. The database has the truth
+CLEAR What do we remove when it is full? | What was not used for the longest time
+CLEAR How big is one value? | Usually about 1 KB
+NUM Machines for 1 TB with 64 GB each | 1_000_000_000_000 / 64_000_000_000 | machines
+NUM Requests per machine and second with 16 machines | 1_000_000 / 16 | requests per second
+- One machine: a hash map to find a value, and a linked list for the order of use.
+- Many machines: a hash ring decides who has which key.
+- Each part has a copy on a second machine that can take over.
+- Values have an end time. They are removed when read, and by a small cleaner.
+- A very hot key is copied to several machines or kept in the client.
+- When a value is missing, only one request asks the database.
+DIAG graph | Service>Client_library Client_library>Cache_A:k1 Client_library>Cache_B:k2 Cache_A>Copy_A Cache_B>Copy_B | pos=Service:0:0.6,Client_library:2:0.6,Cache_A:4.4:0,Cache_B:4.4:1.2,Copy_A:6.3:0,Copy_B:6.3:1.2; hi=Client_library | The client works out the machine itself, so there is no middle man
+STEP 1. One machine
+DIAG list | newest: ana,ben,cleo,oldest: dan | hi=0; alt=3 | Used now: move to the front. Full: remove from the end
+A hash map gives the value in one step. The list keeps the order of use. Both together make get, set and remove quick, whatever the size. This is the LRU cache from the coding interview.
+STEP 2. Many machines
+Put the machines on a ring, each at about 100 points. A key belongs to the next machine on the ring. If one machine is added, it takes a small part from each of the others. With `hash % 16` nearly all keys would move, and the database would get all requests at once.
+A small service keeps the list of living machines, and the clients get each change.
+STEP 3. A machine dies
+Its copy takes over in a few seconds. The copy is updated a moment later than the first machine, so the last writes can be missing. For a cache that is fine. Say it aloud, because it is a choice.
+STEP 4. Three famous problems
+ROWS Problem | What happens | Answer
+| A hot key ends | 10,000 requests ask the database for it | One asks, the others wait for that answer
+| Many keys end together | The database gets a wave | Add a random time to each end
+| Keys that do not exist | Each request goes to the database | Save "not there" for one minute
+STEP 5. Old values
+When the database changes, delete the key in the cache. Do not write the new value: two changes can arrive in the wrong order, and then the old one stays. Always set an end time too, as a safety net.
+REAL Facebook built a cache from many memcached machines. It holds trillions of items and answers billions of requests per second. They accepted that a value can be old for a moment, and got speed and a simple system for it. | Scaling Memcache at Facebook (NSDI 2013) | https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala
+QA Why not ask a proxy instead of the client library? | A proxy makes clients simple and is easier to update. It costs one more step, about half a millisecond, and must be copied too.
+QA How do you see if the cache is good? | Watch how often a value is found. If it drops from 95% to 90%, the database gets twice the load.
+QA One key has 200,000 reads per second. | Keep it for one second in each service. Or save it under `key#1` to `key#10` on different machines and pick one by chance.
+SAY One machine is a hash map plus a list for the order of use. For many machines I use a hash ring, so adding one moves few keys. Every part has a copy. The dangerous moments are hot keys and many keys that end together, so only one request asks the database and end times get a random part.
+WATCH Forgetting what happens to the database when the cache is empty after a restart.
+
+### Design a key-value store (DynamoDB) | H | Sharding,Replication | 45
+CO Amazon,Google,Apple,LinkedIn | 3
+ASK Build a store with only two calls: put(key, value) and get(key). It must hold hundreds of terabytes and keep working when machines fail.
+HINT There are three copies, and one machine does not answer. Do you refuse the write or accept it?
+CLEAR Always writable, or always right? | Always writable. We accept old values for a moment
+CLEAR How big are the values? | Under 1 MB
+CLEAR Do we search by value? | No, only by key
+NUM Machines for 200 TB with 3 copies, 4 TB used on each | 200 * 3 / 4 | machines
+- A hash ring splits the keys. Each machine has many points on it.
+- Each key is on 3 machines, best in different buildings.
+- A write is good when 2 of 3 confirm. A read asks 2 of 3.
+- If a machine is away, a neighbour keeps its writes and passes them on later.
+- Two different versions of a value can exist. We need a rule for that.
+- On each machine: a log, a sorted table in memory, and sorted files.
+DIAG graph | Client>Any_node Any_node>Copy_1:write Any_node>Copy_2:write Any_node>Copy_3:slow | pos=Client:0:0.8,Any_node:1.8:0.8,Copy_1:4:0,Copy_2:4:0.8,Copy_3:4:1.6; hi=Copy_1,Copy_2 | Two answers are enough. The third one can be late
+STEP 1. Who keeps a key?
+Go around the ring from the key and take the next 3 different machines. Every machine knows the ring. They tell each other news all the time, like gossip in a village. So a client can ask any machine.
+STEP 2. Reading and writing
+ROWS N | W | R | Good for
+| 3 | 2 | 2 | A normal choice
+| 3 | 1 | 1 | Logs, where speed counts
+| 3 | 3 | 1 | Settings that are read all the time
+When a read gets two different versions, the newer one wins, and the machine with the old one is corrected at once.
+STEP 3. Which version is newer?
+Two clients change the same key on two machines that cannot see each other. Clocks are not exact enough to decide.
+ROWS Rule | Good | Bad
+| Latest time wins | Simple | One change disappears without a word
+| Version per machine (vector clock) | We see that both happened | The app must join them
+For a cart, join both. For the last login, let the latest time win.
+STEP 4. Inside one machine
+- A write goes to the log, then to a sorted table in memory. Done.
+- When the table is full, it is saved as a sorted file.
+- A read looks in memory first, then in the files, newest first.
+- A Bloom filter for each file says "surely not here", so most files are skipped.
+- In the background, files are merged and old versions are removed.
+STEP 5. A machine is gone for good
+Take it out of the ring. The next machines copy its keys from the other two. To compare two copies quickly, use a tree of hashes: if the top is the same, all is the same. If not, go down only where it differs.
+REAL Amazon's Dynamo works like this. It gives up some consistency so that writes always work. The goal was not the average but the slowest requests: 99.9% of them had to be answered within, for example, 300 ms. | Amazon's Dynamo (2007) | https://www.allthingsdistributed.com/2007/10/amazons_dynamo.html
+QA How would you make it always right? | One leader per group of keys, chosen with Raft. Writes go through it and need a majority. If the leader dies, writing stops for some seconds.
+QA How do you delete? | Write a mark "deleted" as a new version. If you just remove it, a machine that was away brings the old value back.
+QA One key is much hotter than the others. | Splitting the ring does not help for a single key. Put a cache in front of it, or let all 3 copies answer.
+SAY I split keys with a hash ring and keep three copies of each. Two of three must confirm a write and answer a read, so reads see the newest value. If a machine is away, others keep its writes. Two versions can exist for a moment, and for each kind of data I say who wins.
+WATCH Saying "I use three copies" and stopping there. The interviewer wants to know what happens when they do not agree.
+
+### Design a message queue like Kafka | H | Queues,Streaming | 45
+CO Amazon,Google,Microsoft,LinkedIn,Apple | 4
+ASK Many services write messages, and many read them. Messages are kept for 7 days and can be read again. 1 million messages per second.
+HINT What if the reader remembers its place, and not the queue?
+CLEAR Must the order be kept? | Yes, for messages with the same key
+CLEAR May a message come twice? | Yes, but never get lost
+CLEAR How many groups of readers? | Many, each at its own speed
+NUM Data per second at 1 KB each | 1_000_000 * 1_000 | B per second
+NUM Storage for 7 days with 3 copies | 1_000_000 * 1_000 * 86_400 * 7 * 3 | B
+- A topic is cut into parts (partitions). Each part is a file you only add to.
+- Messages with the same key go to the same part, so their order stays.
+- The reader keeps a number: "I have read up to 5,012".
+- One reader of a group per part. More parts mean more readers.
+- Each part has a leader and two copies on other machines.
+- Old files are deleted after 7 days, whether they were read or not.
+DIAG array | 5008,5009,5010,5011,5012,5013,5014 | hi=4; alt=6; billing=4; email=6 | One file, two groups of readers, each with its own place
+STEP 1. Why it is so fast
+- Adding to the end of a file is the fastest thing a disk can do.
+- Messages are sent in groups and packed together, not one by one.
+- A reader far behind reads one long piece of a file. That does not disturb the others.
+- The server does not remember who read what. The readers do it themselves.
+STEP 2. Write safely
+ROWS The writer waits for | Speed | Can we lose it?
+| Nobody | Fastest | Yes
+| The leader | Fast | Yes, if the leader dies at once
+| Leader and one copy | A bit slower | Only if both die
+Choose the last one for orders and payments, and the first one for clicks.
+STEP 3. Read safely
+Read, do the work, and then save your place. If the reader dies between work and saving, the next one does the work again. That is "at least once". So the work must be safe to do twice, for example with an id. If you save your place first, you may lose a message.
+STEP 4. A leader dies
+A small group of controllers notices that the leader is silent. It picks a copy that has all confirmed messages and makes it the leader. Writers and readers ask who the new leader is. That takes a few seconds, and nothing confirmed is lost.
+STEP 5. One reader is too slow
+Watch the distance between the newest message and the reader's place. If it grows, add readers, up to the number of parts. A message that fails again and again goes to a side queue, so it does not block the rest.
+REAL LinkedIn, where Kafka was made, sent over 7 trillion messages per day through more than 100 clusters with 4,000 machines in 2019. | How LinkedIn customizes Apache Kafka (2019) | https://www.linkedin.com/blog/engineering/open-source/apache-kafka-trillion-messages
+QA How is a normal queue like SQS different? | There, each message goes to one worker and is deleted after the work. Good for jobs. The log is better when many services want the same events, or want to read them again.
+QA How many parts do you choose? | Start with the number of readers you need at the busiest time, and add some room. Changing it later moves keys to other parts and breaks their order.
+QA Can you get "exactly once"? | From queue to queue, with transactions. For the outside world, use an id so that doing it twice changes nothing.
+SAY A topic is split into parts, and each part is a file that only grows at the end. The key decides the part, so the order per key is safe. Readers remember their own place, so many groups can read the same data at their own speed. A write counts when the leader and a copy have it.
+WATCH Promising one order for all messages. That needs a single part, and then you cannot grow.
+
+### Design file storage like S3 | H | Storage,Durability | 45
+CO Amazon,Google,Meta
+ASK Users store files from 1 byte to 5 TB and get them back by name. A stored file must practically never be lost. 100 petabytes in total.
+HINT Three full copies cost three times the space. Is there another way to survive two broken disks?
+CLEAR Can a file be changed in the middle? | No. You replace the whole file
+CLEAR How fast must it be? | Start within about 100 ms. Big files at high speed
+CLEAR Must a new file be readable at once? | Yes
+NUM Space with 3 full copies | 100_000_000_000_000_000 * 3 | B
+NUM Space with 8 data and 4 extra pieces | 100_000_000_000_000_000 * 12 / 8 | B
+NUM Disks of 20 TB for that (100 PB are 100,000 TB) | 100_000 * 12 / 8 / 20 | disks
+- Keep names and data apart. Names are small and searched, data is big and never changes.
+- The name service knows: bucket, name, version, and where the pieces are.
+- The data service only knows pieces with an id.
+- Cut a file into 8 pieces and work out 4 more. Any 8 of the 12 are enough.
+- Put the 12 pieces on different disks, racks and buildings.
+- Check each piece with a checksum, again and again, and repair broken ones.
+DIAG graph | Client>API API>Names:where? API>Data_service Data_service>Disk_1 Data_service>Disk_2 Data_service>Disk_12 | pos=Client:0:0.8,API:1.5:0.8,Names:3:0,Data_service:3.3:1.2,Disk_1:5.6:0.4,Disk_2:5.6:1.2,Disk_12:5.6:2; hi=Names | First the pieces, then the name
+STEP 1. Store a file
+- The API checks who you are and cuts the file into pieces.
+- The data service writes the pieces to 12 disks and gives back their ids.
+- Only then the name service saves "photos/cat.jpg is these pieces".
+If the server dies before the last step, no name exists, so nobody sees a half file. A cleaner removes pieces without a name later.
+STEP 2. Why 8 + 4?
+DIAG array | d1,d2,d3,d4,d5,d6,d7,d8,x1,x2,x3,x4 | hi=8,9,10,11; alt=2,6 | d3 and d7 are lost. The other ten can work them out again
+ROWS Way | Space for 1 TB | How many can break
+| 3 full copies | 3 TB | 2
+| 8 + 4 pieces | 1.5 TB | 4
+Pieces cost more work: reading needs 8 disks, and a repair must read 8 pieces. So use full copies for small and hot files, and pieces for the rest.
+STEP 3. Big files
+The user sends a 100 GB file in parts, several at the same time. If one part breaks, only this one is sent again. At the end, a last call joins the list of parts under one name.
+STEP 4. Disks are slow
+A hard disk can do only about 120 small reads per second, whatever its size. So the danger is not that the disk is full, but that it is busy. Spread the files of one customer over very many disks.
+STEP 5. Never lose anything
+With thousands of disks, some die each day. That is normal. What counts is how fast you repair. The pieces of a dead disk are spread over all others, so hundreds of disks help to rebuild it in a short time.
+REAL S3 spreads the data of a customer over a very large number of disks. A short rush of one customer can then be served by over a million disks, which no customer could pay for alone. | Building and operating a pretty big storage system (Amazon, 2023) | https://www.allthingsdistributed.com/2023/07/building-and-operating-a-pretty-big-storage-system.html
+QA How do you list all files that start with "photos/2026"? | The name service keeps names sorted, split into ranges. A range that gets too big or too busy is cut in two.
+QA Millions of files of 1 KB? | Put many of them into one big block and save the position. One disk read each, and no waste.
+QA How do you make old files cheaper? | Move them to slower disks or tape after 90 days. The name stays, only the place changes.
+SAY I separate names from data. The data is cut into 8 pieces plus 4 extra ones on 12 disks, so four can break and I pay 1.5 times the space, not 3 times. The name is saved last, so nobody sees half a file. Checksums find broken pieces, and many disks together rebuild a lost one.
+WATCH Putting the files into a database. Names belong there, not the data.
+
+### Design a monitoring system (Datadog) | H | Time series,Streaming | 40
+CO Google,Amazon,Datadog,Meta | 5
+ASK 100,000 servers send numbers every 10 seconds: CPU, memory, errors. Show charts and wake somebody up when something is wrong.
+HINT Do you need to know in two years how busy a server was at 14:03:10?
+CLEAR How fresh are the charts? | About 10 to 30 seconds
+CLEAR How long do we keep the data? | Exact for a week, rough for a year
+CLEAR May we lose some points? | A few points yes, an alarm never
+NUM Points per second at 100 numbers per server | 100_000 * 100 / 10 | points per second
+NUM Storage per day at 16 bytes each | 100_000 * 100 * 8_640 * 16 | B
+- A small agent on each server collects the numbers and sends them in groups.
+- A queue catches the rush, so nothing is lost when the store is slow.
+- A time series store saves the points of one series next to each other.
+- Old data is made rough: one value per minute, then per hour.
+- Rules check the data all the time, not only when somebody looks.
+- The monitoring must not depend on the systems it watches.
+DIAG graph | Agents>Queue Queue>Store Queue>Alarm_rules Alarm_rules>Phone Store>Charts | pos=Agents:0:0.6,Queue:1.8:0.6,Store:3.6:0,Alarm_rules:3.8:1.2,Charts:5.6:0,Phone:5.8:1.2; hi=Alarm_rules | Alarms read the stream, not the store
+STEP 1. What is a series?
+A name with labels: `cpu{server=web7, city=paris}`. Each different mix of labels is its own series. So never use the user id as a label. A million users would make a million series, and the store breaks.
+STEP 2. Save very little
+ROWS Points come | We save | Why it is small
+| 10:00:00, 10:00:10, 10:00:20 | Start, then "+10 again" | The step is nearly always the same
+| 71, 71, 72 | 71, "same", small difference | Neighbours look alike
+Keep the last hours in memory, since most charts and alarms ask for them. Older data goes in sorted blocks to cheap storage.
+STEP 3. Rough data for old times
+ROWS Age | We keep one value per
+| Up to 7 days | 10 seconds
+| Up to 3 months | 1 minute
+| Up to 2 years | 1 hour
+Save smallest, biggest, sum and number for each step. With only the average you would never see the short peak that broke the site.
+STEP 4. Good alarms
+- "Errors above 2% for 5 minutes", not "one error". Short peaks should not wake anyone.
+- Group them: one database down gives one message, not 300.
+- If nobody answers in 5 minutes, call the next person.
+- "No data" is an alarm too. A dead server sends nothing.
+STEP 5. Who watches the watcher?
+Run a small second system in another place. It only checks one thing: does the first one still work? And send alarms over a way that does not need your own network.
+QA Push or pull? | With pull, the monitor visits each server, so it sees at once who is dead. With push, short jobs and servers behind a wall are easier. Both work. Give one reason and choose.
+QA How do you get the 99th percentile over 1,000 servers? | You cannot take the average of percentiles. Each server sends counts for ranges, such as "0 to 10 ms: 500". Add up the ranges, then read the percentile.
+QA A chart over one year is slow. | Read the rough data. A screen has about 1,000 dots, so more points are useless.
+SAY Agents send numbers in groups to a queue. From there they go to a time series store and, at the same time, to the alarm rules. New data is exact, old data gets rough, but I keep the peaks. Alarms need a problem that lasts, and a small second system watches the first one.
+WATCH Using a normal SQL table with one row per point. A million rows per second will not work, and nobody deletes them.
+
+### Count the clicks on ads | H | Streaming,Exactly once | 40
+CO Meta,Google,Amazon | 5
+ASK Count each click on an ad. Advertisers see the numbers per minute, and pay for each click. 10,000 clicks per second.
+HINT These numbers are money. How do you notice a click that was counted twice?
+CLEAR How fresh must the numbers be? | One minute is fine
+CLEAR What about clicks that arrive late? | Count them, if they come within a day
+CLEAR Do we pay by these numbers? | Yes, so they must be right in the end
+NUM Clicks per day | 10_000 * 86_400 | clicks per day
+NUM Raw data per day at 500 bytes | 10_000 * 86_400 * 500 | B
+- The click goes to a small server that saves it in a stream and sends the user on.
+- Each ad that is shown has its own id. The same id counts only once.
+- A stream job counts per ad and minute.
+- The results go to a store that is made for sums over time.
+- The raw clicks are kept too. Each night a second job counts them again.
+- The time of the click counts, not the time it arrived.
+DIAG graph | Click>Click_server Click_server>Stream Stream>Minute_counts Stream>Raw_files Minute_counts>Dashboard Raw_files>Nightly_check | pos=Click:0:0.6,Click_server:1.4:0.6,Stream:2.9:0.6,Minute_counts:4.5:0,Raw_files:4.4:1.2,Dashboard:6.2:0,Nightly_check:6.2:1.2; hi=Stream | Quick numbers above, exact numbers below
+STEP 1. One click
+Send the user to the shop at once. Counting must never slow that down. The server signs each ad id when the ad is shown. Then nobody can invent clicks for ads that were never shown.
+STEP 2. Count in windows of one minute
+DIAG array | 12:00 → 840,12:01 → 910,12:02 → open | hi=2 | The last window stays open a little for late clicks
+A phone in a tunnel sends its click 20 seconds late. Wait a short time before you close a window. If a click comes even later, correct the old number.
+STEP 3. Never count twice
+- The stream job saves its place and its counts together. After a crash it goes back to the last saved state.
+- Each result is written with a fixed key: ad and minute. Writing it again replaces it, and does not add.
+- The id of the ad view finds double clicks. Keep these ids for some minutes.
+STEP 4. A star's ad
+One ad gets half of all clicks, so one machine has all the work. Split its key: `ad9#1` to `ad9#10`. Count each part, then add the ten numbers.
+STEP 5. The nightly check
+Count the raw files again without hurry, and compare. If the difference is over 0.1%, a person looks at it. The bill uses the nightly number.
+REAL Uber counts events of its ads this way with Kafka, Flink and Pinot. It uses windows of one minute, gives each record a unique id to find doubles, and handles hundreds of millions of ad events per week in two regions at the same time. | Real-Time Exactly-Once Ad Event Processing (Uber, 2021) | https://www.uber.com/blog/real-time-exactly-once-ad-event-processing/
+QA How do you find fake clicks? | Quick rules in the stream: too many clicks from one device. Slow models at night. Take bad clicks off the bill, and do not tell the clicker.
+QA How does an advertiser see "last 30 days by country"? | Save sums per hour, ad and country. Then it is a sum over some thousand rows, not billions of clicks.
+QA The stream job had a bug for three hours. | Start the correct job from the place three hours ago. It writes the same keys and so replaces the wrong numbers.
+SAY The click server only writes to a stream and sends the user on. A stream job counts per ad and minute, by the time of the click. Results have a fixed key, so writing twice does no harm. The raw clicks are counted again at night, and that number goes on the bill.
+WATCH Adding 1 in a database for each click, before the user is sent on.
+
+### Give each thing its own number | M | IDs,Clocks | 25
+CO Meta | 3
+ASK Thousands of servers create ids for posts and orders. They must be unique, fit into 64 bits, and be about in order of time. 1 million ids per second.
+HINT How can two servers be sure to give different numbers, without asking each other?
+CLEAR Must they be exactly in order? | Nearly is enough. The same second may be mixed
+CLEAR Can an id be guessed? | It does no harm here. But say it
+CLEAR May numbers be left out? | Yes
+NUM Ids per server and second with 12 bits for each millisecond | 4_096 * 1_000 | ids per second
+NUM Years you can count milliseconds with 41 bits | 2 ** 41 / 1_000 / 86_400 / 365 | years
+- Build the number from parts: time, machine, counter.
+- Two machines have different machine numbers, so they never make the same id.
+- In the same millisecond, the counter goes up.
+- The time comes first, so sorting by id is sorting by time.
+- The dangerous case is a clock that goes back.
+- Each machine must get its own number when it starts.
+ROWS Way | Unique | In order | Problem
+| Counter in one database | Yes | Yes | One place to ask, and it can break
+| Random UUID | Yes | No | 128 bits, and slow as a database key
+| Ranges from a central place | Yes | Roughly | Lost numbers after a crash
+| Time + machine + counter | Yes | Nearly | Clocks
+STEP 1. How the 64 bits are used
+DIAG array | 1 bit: 0,41 bits: time,10 bits: machine,12 bits: counter | hi=1 | Together 64 bits. This is the idea of Snowflake
+41 bits of milliseconds last for 69 years. 10 bits are 1,024 machines. 12 bits are 4,096 ids per machine and millisecond.
+STEP 2. Make one id
+- Read the clock. The same millisecond as before? Add 1 to the counter.
+- A new millisecond? Set the counter to 0.
+- The counter is full? Wait for the next millisecond.
+- Move the parts into place: `time << 22 | machine << 12 | counter`.
+Nobody is asked, so it takes less than a microsecond.
+STEP 3. The clock goes back
+Computers correct their clocks. If the clock is 5 ms behind the last id, the same number could come again. A few milliseconds: wait. More: refuse to make ids and raise an alarm. A missing server is better than a double id.
+STEP 4. Which machine number am I?
+Two servers with the same number are the worst case. Let each one take a free number from a small safe store such as etcd when it starts, and keep it alive with a signal. If the signal is lost, the server must stop making ids.
+QA Why are random ids bad for a database? | The table is sorted by id. Random ids go to random places, so many pages are changed. Ids in time order are added at the end.
+QA What does an id tell strangers? | When it was made, and about how many there are. Use another random id in public links if this matters.
+QA Do you always need this? | No. For one database, its own counter is best. UUID version 7 also starts with the time and needs no machine number.
+SAY I build the id from the time, the machine number and a small counter. So each server makes millions of ids per second without asking anyone, and they are nearly in order. If the clock goes back, the server waits or stops. Machine numbers come from a small safe store at the start.
+WATCH One database counter for all services. It is right, but everything stops when it does.
+
+### Search in the logs of all servers | H | Logs,Search | 35
+CO Google,Amazon,Meta
+ASK 10,000 servers write log lines. Developers search the last 14 days by words, service and time. New lines must be found after some seconds.
+HINT How many of all these lines will ever be read?
+CLEAR How much data? | About 50 TB per day
+CLEAR What do people search? | Mostly the last hour of one service, or one request id
+CLEAR May lines be lost? | Debug lines yes, security logs no
+NUM Data per second at 50 TB per day | 50_000_000_000_000 / 86_400 | B per second
+NUM Lines per second at 500 bytes | 50_000_000_000_000 / 500 / 86_400 | lines per second
+- An agent on each server reads the log files and sends them in packets.
+- A queue holds the data when the rest is too slow.
+- Split by time and service. Most searches need one small part only.
+- Index the labels (service, level, server). Do not index each word of old data.
+- New data is on fast disks, old data is packed in object storage.
+- Take out passwords and card numbers before saving.
+DIAG flow | server > agent > queue > clean > hourly blocks > search | | The agent keeps the lines on its disk until the queue has them
+STEP 1. Index every word, or not?
+ROWS Way | Search | Cost
+| Index each word | Very fast | The index can be as big as the logs
+| Index labels only, read the rest | Slower, but reads one small part | Much cheaper
+| Both: words for the last day | Fast where it matters | In between
+Choose the last one. Nearly all searches are about the last hours.
+STEP 2. One search
+"Errors of the payment service, 14:00 to 14:10, with the word timeout."
+- Time and service pick 10 blocks out of a million.
+- A small filter in each block says whether "timeout" can be in it. Skip the others.
+- Many workers read the blocks at the same time and send lines as they find them.
+- Stop after 500 lines. Nobody reads more.
+STEP 3. When one service goes mad
+A bug writes a million lines per second. Without a limit, it fills the queue and nobody can see their logs. Give each service a limit. Above it, keep every tenth line and write how many were left out.
+STEP 4. Follow one request
+Each request gets an id at the front door, and all services write it in their lines. Then one search shows the whole way of a request through 20 services.
+QA How do you keep costs down? | Keep debug lines for 2 days, errors for 30. Pack old blocks. Show each team what its logs cost.
+QA The search is down during an outage. | Then you need it most. So run it apart from the main systems, and let the agents keep lines on their own disks for some hours.
+QA How do you make sure nobody deletes security logs? | Write them to a separate place where files cannot be changed for a year, and few people can read them.
+SAY Agents send lines to a queue, and workers store them in blocks by hour and service. I index the labels and, for the last day, the words too. Old blocks are packed in object storage. Each service has a limit, so one mad service cannot fill the system. A request id joins the lines of all services.
+WATCH Keeping everything for ever, just in case. The logs will soon cost more than the product.
+
+### Design a CDN | H | Caching,Networks | 40
+CO Amazon,Google,Netflix
+ASK Bring pictures, videos and scripts quickly to users all over the world. The owner of a website can say "this file is new, forget the old one".
+HINT Paris to Sydney and back takes about 300 ms. No server can be faster than light. So what do you move?
+CLEAR Only files, or also pages for each user? | Files first
+CLEAR How quickly must an old file go away? | Within some seconds
+CLEAR How many places? | About 200 cities
+NUM Traffic at the origin if 95% is found in the CDN, from 100 Tbit per second | 100_000_000_000_000 * 0.05 / 8 | B per second
+- Put cache servers in many cities, near the users.
+- Send each user to the nearest place that is healthy.
+- If a file is not there, ask a bigger middle place, and only then the origin.
+- Many requests for the same missing file become one.
+- Files with a hash in their name never get old.
+- "Forget this file" is sent to all places over a fast channel.
+DIAG graph | User>City:5_ms City>Region:miss Region>Origin:miss | pos=User:0:0,City:2:0,Region:4.2:0,Origin:6.4:0; hi=City | Most requests end in the city
+STEP 1. Find the nearest place
+ROWS Way | How | Good | Bad
+| DNS | Each region gets another address | Easy to control | Change takes a minute, because answers are saved
+| Anycast | All places have the same address, the network picks | Quick when one place dies | Less control
+Many use both: anycast to reach a place, and DNS to share the load.
+STEP 2. Inside one place
+A city has about 50 servers. A hash of the file name picks one, so each file is stored once and not 50 times. Very hot files are kept on all of them. New files stay in memory, the rest on fast disks. If it is full, the ones not used for long go first.
+STEP 3. When is a file old?
+- `logo.a81f.png`: the hash is in the name. Keep it for a year. A new logo has a new name.
+- `index.html`: keep it for a minute. Then ask the origin "is it still the same?" The answer is often a short "yes".
+- When the origin is down, show the old file. Old is better than nothing.
+STEP 4. Forget a file at once
+The owner sends a name or a label, such as `product-9`. The message goes to all 200 places. A place that was offline asks for all missed messages before it serves users again. Do not delete at once: mark the file as old, so the next user makes the place ask the origin.
+REAL Netflix gives its own cache servers to internet providers for free. They are filled at night, when the network is quiet, so the films are already close when people come home. | Open Connect (Netflix) | https://openconnect.netflix.com/en/
+QA How do you protect files that cost money? | A signed link with an end time. The city server checks the signature itself, without asking the origin.
+QA Can a CDN help with pages for each user? | Yes, in part. It keeps the connection to the user short, holds a warm line to the origin, and can run small functions.
+QA Someone attacks the site. | 200 places share the load. Filter at the edge, limit per address, and hide the origin's real address.
+SAY I move the files close to the users: cache servers in 200 cities, a middle layer, then the origin. DNS or anycast finds the nearest place. Files with a hash in the name can stay for a year, others only for a minute. A message to all places marks a file as old within seconds.
+WATCH Letting all cities ask the origin when a new file appears. Use a middle layer that asks once.
+
+### Design an API gateway | M | APIs,Security | 30
+CO Amazon,Google
+ASK A company has 200 services. All requests from apps come through one door: it checks who you are, limits the speed, and sends the request to the right service.
+HINT This door is in front of everything. What must it never do?
+CLEAR Do we check rights here too? | Only who you are. What you may do is checked by the service
+CLEAR How much time may it cost? | Under 5 ms
+CLEAR Who changes the rules? | Each team, for its own service
+NUM Requests per second at 10 billion a day, 3 times more at the peak | 10_000_000_000 * 3 / 86_400 | requests per second
+- Many equal servers without own data, behind a load balancer.
+- The steps: check the token, check the limit, find the service, send it on, write a log.
+- The rules are in memory. They are loaded again when they change.
+- Tokens are signed, so they can be checked without asking a database.
+- Slow services get a time limit and a circuit breaker.
+- No business rules in the gateway.
+DIAG flow | app > token ok? > limit ok? > which service? > send it on > log and answer | | Each step is quick and can say no
+STEP 1. Who are you?
+The token is signed by the login service. The gateway has the public key and checks the signature itself. It gives the user id to the service in a header. It must also remove this header from outside requests, or else anybody could write a false one.
+STEP 2. Not too fast
+Keep a small counter per user in Redis. To save time, each gateway server takes a pack of 10 permits at once and gives them out itself. If Redis is down, let requests through, and write a warning.
+STEP 3. Find the service
+ROWS Path | Goes to | Time limit
+| /orders/* | order service, version 2 | 2 s
+| /search/* | search service, 5% to version 3 | 500 ms
+The list of living servers comes from service discovery. New rules are tested on one gateway first. A wrong rule can close the whole company, so you must be able to go back in one minute.
+STEP 4. A service is slow
+Without a time limit, waiting requests fill the gateway, and then all other services seem dead too. So: a limit of time and of open requests for each service. After many errors, answer "try again later" at once and test from time to time.
+REAL Stripe uses four kinds of limits: requests per second for each user, open requests at the same time, and two that drop less important work when servers are busy, so that payments always have room. If the limiter itself breaks, requests are let through. | Scaling your API with rate limiters (Stripe, 2017) | https://stripe.com/blog/rate-limiters
+QA Should the gateway join answers of several services? | A little, for the app's start page. But better in a small service of the app team. Else the gateway knows everything, and all teams wait for it.
+QA How do services talk to each other? | Directly, not through this door. There a service mesh can do checks and retries.
+QA How do you update the gateway without stopping? | One server after the other. Stop sending it new requests, let the open ones finish, then change it.
+SAY The gateway is a row of equal servers without own data. Each request goes through quick steps: check the signed token, check the limit, find the service, pass it on. Each service has its own time limit, so one slow service cannot take all others down. Business rules stay out of it.
+WATCH Asking the login service for every request. It gets all the traffic and becomes the weak point.
+
+### Bring new code to 10,000 servers | M | Deployment,Operations | 35
+CO Google,Amazon,Meta
+ASK A developer merges code. The system builds it, tests it and brings it to all servers without downtime. A bad version must be stopped quickly.
+HINT How many users should see a bug before you notice it?
+CLEAR How often do we deploy? | Hundreds of times per day, for all teams
+CLEAR How long may it take? | About an hour to all servers
+CLEAR How fast must we go back? | In a few minutes
+NUM Load if 10,000 servers get a 500 MB package at once | 10_000 * 500_000_000 | B
+- Build once. The same package goes to test and to all servers.
+- Go in steps: 1 server, 1%, 10%, 50%, all.
+- After each step, compare errors and speed with the old version.
+- Worse? Stop and go back by itself. No person is needed.
+- The servers fetch the package themselves, from copies near them.
+- New features are behind a switch, so shipping and showing are two things.
+DIAG flow | merge > build > test > 1% > 10% > 100% | | Each step waits until the numbers look good
+STEP 1. Build
+Each merge puts a job in a queue. A worker builds the package in a clean container and gives it a version. Save parts that did not change. Tests run at the same time on many workers. The result is stored and never changed.
+STEP 2. Tell the servers
+A control service saves the wish: "service pay, version 81, on 10% of the servers". An agent on each server asks regularly: what should I run? It loads the package, starts it, checks its health, and then takes traffic.
+A wish is better than a command. A server that was off for an hour simply reads the wish when it is back.
+STEP 3. Send 500 MB to everyone
+Not all from one place. Each region has a copy. In a region, servers can also give pieces to each other.
+STEP 4. Is it good or bad?
+ROWS Compare | Old version | New version | Decision
+| Errors | 0.1% | 0.1% | Fine
+| Slowest 1% | 200 ms | 480 ms | Stop
+Compare both versions at the same time, on the same kind of traffic. If you compare with yesterday, a busy day looks like a bug.
+STEP 5. The database
+Code goes back in a minute, data does not. So change tables in two steps: first add the new column, and let old and new code both work. Remove the old column a week later.
+REAL Facebook changed from big weekly releases to sending each change on its own: first to employees, then to 2% of users, then to all, within some hours. Switches can turn a new feature off without sending code again. | Rapid release at massive scale (Meta, 2017) | https://engineering.fb.com/2017/08/31/web/rapid-release-at-massive-scale/
+QA 500 developers merge on one day. Does everyone wait? | A merge queue tests several changes together. If the group fails, cut it in half to find the bad one.
+QA How do you deploy the deployment system? | The same way, but from a second copy. And write down how to do it by hand.
+QA A secret key is in the package. | Never put it there. The server gets secrets at start from a secret store, and they can be changed without a build.
+SAY I build one package and send it out in steps: 1%, 10%, all. After each step, errors and speed are compared with the old version, and it goes back by itself if they are worse. Servers read the wanted version and fetch the package from a copy near them. New features sit behind switches.
+WATCH Sending a new version to all servers at once because the tests were green.
+
+### Follow one request through 50 services | M | Tracing,Monitoring | 30
+CO Google,Amazon,Uber
+ASK A page is slow. The request went through 50 services. Show which one took the time.
+HINT What must each service pass on to the next one?
+CLEAR Do we need every request? | No, but all slow and broken ones would be nice
+CLEAR How much may it slow down the services? | Hardly at all
+CLEAR Must each team change its code? | As little as possible
+NUM Records per second: 100,000 requests, 50 services | 100_000 * 50 | records per second
+NUM If we keep one request of 1,000 | 100_000 * 50 / 1_000 | records per second
+- Each request gets a trace id at the first service.
+- Each piece of work is a span: name, start, length, and who called it.
+- The ids travel in the header of each call.
+- Put this into the common library for calls, so teams get it for free.
+- Keep only a part of all traces.
+- Send spans in the background. If that fails, throw them away.
+DIAG intervals | 0-100:page 5-20:login 22-90*:search 25-85*:database | plain=1 | One look: the database inside "search" took nearly all the time
+STEP 1. What is in a span?
+ROWS Field | Example
+| trace id | 7f3a (same for all spans of this request)
+| span id | 12
+| parent | 4 (the span that called me)
+| name, start, length | db.query, 25 ms, 60 ms
+| labels | shop=eu, rows=9000
+With the parents you can draw the tree. With the times you can draw the bars.
+STEP 2. The way of the data
+DIAG flow | service > agent on the server > queue > store by trace id > page with bars | | The request never waits for this
+STEP 3. Which traces do we keep?
+ROWS Way | Good | Bad
+| Decide at the start, by chance | Simple and cheap | Misses the rare slow ones
+| Decide at the end | Keeps all slow and broken ones | All spans must wait in memory for some seconds
+Start with the first one: 1 of 1,000. Add the second one when you need it. For a customer with a problem, switch on "keep all" for this user.
+STEP 4. Queues and background work
+A message in a queue must carry the trace id too. Otherwise the trace ends there, and that is often the place where the time is lost.
+REAL Google's Dapper had three goals: cost nearly nothing, need no change in the applications, and run everywhere. It reached them with samples, and by changing only a few common libraries that all services use. | Dapper (Google, 2010) | https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/
+QA The clocks of the servers differ by 5 ms. | A child may seem to start before its parent. Use the parent's times as borders and move the child inside.
+QA How do traces, logs and metrics fit together? | Metrics say that something is wrong. The trace says where. The log says why. Write the trace id into each log line.
+QA May the labels contain an email address? | No. Traces are read by many people. Use an id, and check the labels in the library.
+SAY The first service makes a trace id, and it travels with every call. Each service records spans with start, length and parent. This sits in the common library, so teams change nothing. I keep one of a thousand traces, plus the slow and broken ones. The bars show at once where the time went.
+WATCH Sending the spans while the user waits. If the tracing is down, your page is down too.

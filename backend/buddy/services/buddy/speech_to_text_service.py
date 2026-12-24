@@ -54,6 +54,7 @@ _SUFFIX_BY_MIME = {
 _WHISPER_INSTALLED: Optional[bool] = None
 
 WHISPER_SAMPLE_RATE = 16_000
+LARGER_MODEL = "small.en"
 
 
 def decode_audio(audio_bytes: bytes) -> Any:
@@ -78,7 +79,10 @@ def decode_audio(audio_bytes: bytes) -> Any:
 
 
 class SpeechToTextService:
-    def __init__(self) -> None:
+    def __init__(self, model_name: Optional[str] = None) -> None:
+        """`model_name`: another model than the configured one, used only when it is on this computer already."""
+        self._model_name = model_name
+        self._larger: Optional[SpeechToTextService] = None
         self._model: Any = None
         self._model_lock = threading.Lock()
         # Set once loading failed so we do not retry the (slow) load per turn.
@@ -143,7 +147,7 @@ class SpeechToTextService:
 
     # ── model ────────────────────────────────────────────────────────────────
     @staticmethod
-    def _build_model(model_name: str) -> Any:
+    def _build_model(model_name: str, local_only: bool = False) -> Any:
         """Local cache first (no network round trip, works offline); only when
         the model has never been downloaded does it go to the model hub."""
         from faster_whisper import WhisperModel
@@ -163,6 +167,8 @@ class SpeechToTextService:
         try:
             return WhisperModel(model_name, local_files_only=True, **kwargs)
         except Exception:  # noqa: BLE001 - not cached yet (or a path that needs the hub)
+            if local_only:
+                raise
             return WhisperModel(model_name, **kwargs)
 
     def _get_model(self) -> Any:
@@ -172,11 +178,11 @@ class SpeechToTextService:
             return None
         with self._model_lock:
             if self._model is None and self._load_error is None:
-                model_name = get_properties().speech.whisper_model
+                model_name = self._model_name or get_properties().speech.whisper_model
                 self._loading = True
                 try:
                     t0 = time.time()
-                    self._model = self._build_model(model_name)
+                    self._model = self._build_model(model_name, *([True] if self._model_name else []))
                     self._load_ms = int((time.time() - t0) * 1000)
                     logger.info(
                         "[BuddyStt] loaded faster-whisper model %s",
@@ -191,6 +197,24 @@ class SpeechToTextService:
                 finally:
                     self._loading = False
         return self._model
+
+    # ── the larger model (Admin → Feature switches) ──────────────────────────
+    def _larger_service(self) -> "SpeechToTextService":
+        if not (get_properties().speech.whisper_model or "").startswith(("tiny", "base")):
+            return self  # the configured model is at least as large
+        with self._model_lock:
+            if self._larger is None:
+                self._larger = SpeechToTextService(LARGER_MODEL)
+            return self._larger
+
+    def larger(self) -> Optional["SpeechToTextService"]:
+        """The same service with the larger model, or None when it cannot be used here."""
+        service = self._larger_service() if self.is_enabled() else None
+        return service if service is not None and service._get_model() is not None else None
+
+    def prepare_larger(self) -> None:
+        if self.is_enabled():
+            self._larger_service().warm_up()
 
     def warm_up(self, *, background: bool = True) -> bool:
         """Load the model (and run one tiny transcription so the first real
@@ -330,3 +354,16 @@ class SpeechToTextService:
                     os.unlink(path)
                 except OSError:
                     pass
+
+
+def speech_for_session(stt: Any, session_id: str) -> Any:
+    """The recogniser for one interview: the larger model when its switch is on
+    and the model is here, otherwise `stt`. Never raises."""
+    try:
+        from buddy.services.buddy import feature_switches as fs
+
+        if fs.is_on(fs.LARGER_SPEECH_MODEL, session_id):
+            return stt.larger() or stt
+    except Exception as err:  # noqa: BLE001 - an answer must not be lost over this
+        logger.warning("[BuddyStt] larger model not used: %r", err)
+    return stt

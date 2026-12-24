@@ -1,0 +1,520 @@
+TOPIC Rides, shopping and money | #d6336c | Uber, Yelp, food delivery, bookings, payments and trading, with full case studies.
+SHORT These systems sell real things: a ride, a room, a parcel. There is only one of each, and money is involved. So being right matters more than being fast.
+LIKE A cloakroom. Every coat gets one number, and no number is given out twice. If the lamp goes out for a minute, the coats must still be there.
+== Being right or being fast?
+ROWS Part | What matters | So use
+| Search and maps | Fast, may be a little old | Cache, search index
+| Booking and stock | Never sell twice | One database, transactions
+| Payment | Never charge twice | A key per payment, a ledger
+Nearly every system here has both kinds of parts. Say which part is which, and your design becomes simple.
+== Find things near me
+A normal index sorts by one value. A place has two: north-south and east-west. The trick is to divide the map into cells with names. Near places then have the same cell or a neighbour cell.
+DIAG grid | A1 A2 A3/B1 me B3/C1 C2 C3 | hi=1:1; alt=0:0,0:1,0:2,1:0,1:2,2:0,2:1,2:2 | Look in my cell and the 8 around it. Never in the whole world
+CODE
+def cell(lat, lon, size=0.01):    # 0.01 degrees is about 1 km
+    return int(lat // size), int(lon // size)
+
+def cells_near(lat, lon):
+    row, col = cell(lat, lon)
+    return [(row + r, col + c) for r in (-1, 0, 1) for c in (-1, 0, 1)]
+END
+RUN len(cells_near(48.8566, 2.3522)) == 9
+RUN cell(48.8566, 2.3522) in cells_near(48.8570, 2.3600) == True
+== One item, two buyers
+Hold it first, then take the money, then sell it. The hold ends by itself when nobody pays.
+DIAG flow | free > held for 10 minutes > paid > sold | | No payment: it goes back to free
+== Money is a list, not a number
+Do not store only "Ana has 70". Store each movement. The balance is the sum, and you can always explain it.
+CODE
+ledger = [("ana", 100), ("ana", -30), ("shop", 30)]
+
+def balance(who):
+    return sum(amount for name, amount in ledger if name == who)
+END
+RUN balance("ana") == 70
+RUN balance("shop") == 30
+DIAG array | +100 paid in,-30 to the shop,= 70 | hi=2 | The number at the end can be checked at any time
+== A process with several services
+ROWS Step | If it fails, undo with
+| Reserve the item | Free the item
+| Take the money | Give it back
+| Book the courier | Cancel the courier
+This is called a saga. There is no big transaction over all services. Each step has its own opposite step.
+TIP Say the sentence: "Search may be old, booking may not." It shows that you know where to be careful.
+
+### Design Uber | H | Location,Matching | 45
+CO Uber,Lyft,Google,Meta,Amazon,Microsoft | 9
+ASK A rider asks for a car. Find a good driver nearby within seconds, and show the car moving on the map. 1 million drivers are online.
+HINT One driver must never get two riders. Who makes sure of that?
+CLEAR The nearest driver or the best one? | The one who arrives first, so use roads and not a straight line
+CLEAR How often do drivers send their place? | Every 4 seconds
+CLEAR Do we include payment? | Only say where it fits
+NUM Places per second | 1_000_000 / 4 | updates per second
+NUM Rides per second at 20 million a day | 20_000_000 / 86_400 | rides per second
+- Two very different loads: many cheap position updates, and few important rides.
+- The newest positions live in memory, sorted by map cell.
+- To match: take drivers from near cells, work out the arrival time, ask the best one.
+- Lock the driver for the offer, so no other rider gets the same car.
+- The ride is saved in a database, and its state moves forward step by step.
+- Split everything by city. Rides in Paris do not need data from Delhi.
+DIAG graph | Driver>Location:every_4_s Location>Cells Rider>Matching Cells>Matching Matching>Rides_DB Matching>Driver_lock | pos=Driver:0:0,Location:2:0,Cells:4:0,Rider:0:1.4,Matching:4:1.4,Rides_DB:6:0.8,Driver_lock:6:2; hi=Matching | Positions above, rides below
+STEP 1. Where are the drivers?
+Divide the map into cells. For each cell, keep the list of drivers in it, in memory. Each update replaces the old place. An entry without news for 30 seconds is removed, so you never offer a car that is offline.
+Losing this data is harmless. After 4 seconds it is complete again. So do not write it to a database. Send a copy to a stream if you want the history.
+STEP 2. Find the driver
+- Take the rider's cell and the cells around it. Too few drivers? Go one ring further.
+- Work out the arrival time by road for about 20 of them.
+- Pick the best, and lock this driver for 10 seconds.
+- Send the offer. No answer or "no": free the lock and ask the next one.
+In busy places, wait two seconds and match a group of riders and drivers together. That gives shorter waits for all than serving one rider after the other.
+STEP 3. A driver cannot be taken twice
+The lock is one change that only one request can win: set `driver:7` to this ride, only if it is empty, for 10 seconds. If the matching server dies, the lock ends by itself.
+DIAG flow | asked > driver accepted > driver arrived > on the way > finished > paid | | A ride only moves forward. Each step is saved
+STEP 4. Show the moving car
+During a ride, the driver's app sends its place, and the rider's app gets it over an open connection. Only this one rider listens. The phone moves the car smoothly between two points.
+STEP 5. When things go wrong
+ROWS Problem | What happens
+| Matching server dies | Locks end, the rider's request is taken by another server
+| The rider's phone is offline | The ride is in the database. The app loads it again
+| A stadium is full of riders | One cell is too busy: split it, and use a waiting line
+REAL Uber built H3, a map of hexagons with 16 sizes. In a grid of squares, some neighbours are further away than others. In a grid of hexagons, all neighbours have the same distance, which makes "near" simple. | H3: Uber's Hexagonal Hierarchical Spatial Index (2018) | https://www.uber.com/blog/h3/
+QA Why not a normal database with an index on place? | A quarter of a million updates per second would keep the index busy all the time. And nobody needs the old positions there.
+QA What if a whole region goes down? | Each city belongs to one region with a copy in a second one. Rides are copied, positions simply arrive again.
+QA How do you tell the rider when the car comes? | A road graph gives a first time. A model corrects it with traffic and past rides.
+SAY I split it into positions and rides. Positions are many and may be lost, so they live in memory by map cell. Rides are few and important, so they go to a database. Matching takes drivers from near cells, sorts by arrival time, and locks one driver for ten seconds, so no car is offered twice.
+WATCH Writing all positions to the ride database. It gets a thousand times more load for data you never read again.
+
+### Find restaurants near me (Yelp) | M | Location,Search | 35
+CO Uber,Amazon | 7
+ASK A user opens the app and sees good restaurants within 2 km, with filters like "open now". 200 million places, 50,000 searches per second.
+HINT Do restaurants move? What does that allow you to do?
+CLEAR How fast must a new restaurant appear? | A few hours is fine
+CLEAR Sort by distance or by stars? | A mix, and the user can choose
+CLEAR Do we write reviews too? | Yes, but there are far fewer
+NUM Size of all places at 1 KB each | 200_000_000 * 1_000 | B
+NUM Reads for each write: 50,000 searches, 100 reviews per second | 50_000 / 100 | reads for each write
+- Places do not move, so prepare a map index and read it very often.
+- Give each place a cell name (geohash). Near places start with the same letters.
+- Search the cell of the user and its 8 neighbours, then check the real distance.
+- Cities are full and deserts are empty, so cells should have different sizes.
+- Copies of the index answer the searches. The database takes the writes.
+- "Open now" is worked out when searching, never saved.
+DIAG flow | place of the user > 9 cells > places in them > filter > exact distance > sort > first 20 | | From 200 million to 20 in a few steps
+STEP 1. Geohash in one minute
+Cut the world in half, and in half again. Each cut adds a sign to the name. The longer the name, the smaller the box.
+ROWS Name | Size of the box
+| u0 | about 1,250 by 625 km
+| u09t | about 39 by 20 km
+| u09tvw | about 1.2 by 0.6 km
+Searching for names that start with `u09tv` is a normal index search, and that is fast in any database.
+STEP 2. Why the neighbours?
+DIAG array | me |,edge,| pizza | hi=0; alt=2 | The pizza place is 20 metres away, but in the next box
+If you only look in your own box, you miss places just over the edge. So always take the 8 boxes around it.
+STEP 3. Full cities
+A box of 1 km in Tokyo has thousands of places, in the desert none. A quadtree solves it: a box with more than 100 places is cut into four. With 200 million places the tree fits in the memory of one machine, so every server can have its own copy.
+STEP 4. Reviews and stars
+A new review is saved in the database. The average is not worked out for each search. Keep `number of stars` and `number of reviews` with the place and add to them.
+QA How do you filter by "vegan" and "open now"? | Take the places from the boxes first, a few hundred, and filter them in memory. Or use a search engine that knows words and places.
+QA Many people search in the same street. | Round the position to about 100 metres. Then many searches are the same, and a cache can answer them.
+QA Two reviews arrive at the same moment. Is the average right? | Yes, if you add in one step in the database: `stars = stars + 5, reviews = reviews + 1`.
+SAY Places do not move, so I prepare a map index and copy it to many read servers. A search looks in the user's box and the eight around it, checks the real distance, filters and sorts. Boxes are smaller where there are more places. Reviews go to the database and only change two sums.
+WATCH Working out the distance to all 200 million places for each search.
+
+### Design food delivery (DoorDash) | H | Orders,Matching | 40
+CO Amazon,Uber | 4
+ASK A user orders food from a restaurant. A courier brings it. Everyone sees the state of the order. Dinner time is ten times busier than the morning.
+HINT Three people wait for each other: guest, kitchen and courier. What if one of them says no?
+CLEAR Do we pay before or after? | Reserve the money at the order, take it when the restaurant accepts
+CLEAR Can a courier carry two orders? | Later. Start with one
+CLEAR How exact is the time? | Within 5 to 10 minutes
+NUM Orders per second at dinner: 5 million a day, half of them in 3 hours | 5_000_000 / 2 / 10_800 | orders per second
+NUM Courier positions per second: 200,000 couriers, every 5 seconds | 200_000 / 5 | updates per second
+- The order is a row with a state. Every change of the state is saved and published.
+- Menus are read very often, so they come from a cache or a CDN.
+- Check price and availability again in the database when ordering.
+- Send the courier so that they arrive when the food is ready, not before.
+- Each step has a time limit and an opposite step.
+- Positions of couriers are handled like in Uber: in memory, by map cell.
+DIAG flow | placed > accepted > cooking > ready > picked up > delivered | | Each step tells the guest, the kitchen and the courier
+STEP 1. Place the order
+- The app sends the order with a key, so a double click does not make two orders.
+- Check the price and whether the kitchen is open. Do not trust the prices from the phone.
+- Reserve the money at the payment service.
+- Save the order as "placed", and an event in the same transaction.
+- The event goes to a queue. The restaurant, the courier search and the notifications read it.
+STEP 2. When someone says no
+ROWS Problem | What we do
+| The restaurant does not answer in 5 minutes | Cancel, free the money, tell the guest
+| No courier is found | Search wider, pay the courier more, tell the guest the new time
+| The courier has an accident | Give the order to another courier
+| A dish is sold out | Ask the guest, or give money back for that dish
+STEP 3. When do we send the courier?
+The kitchen needs 20 minutes. The courier needs 8. If we call the courier at once, they wait 12 minutes. So plan the call for minute 12. The cooking time comes from past orders of that restaurant, at that time of day.
+STEP 4. Dinner time
+Add servers before 18:00, because you know it will be busy. When there are too few couriers, show longer times and smaller areas. It is better to promise less than to be late.
+QA How do you put two orders on one trip? | Same or near restaurant, near homes, and no guest waits more than a few minutes longer. Check these three rules before joining.
+QA How does the guest see each change at once? | An open connection for the current order. If it breaks, the app loads the state from the database.
+QA Which parts may fail without stopping orders? | Stars, photos, suggestions, and the live map. Orders and payment must go on.
+SAY The order is a state machine: placed, accepted, cooking, picked up, delivered. Every change is saved together with an event, and other services react to it. Each step has a time limit and a way back. Couriers are called so that they arrive when the food is ready.
+WATCH One long transaction over restaurant, payment and courier. They answer after minutes, not milliseconds.
+
+### Design hotel booking (Airbnb) | M | Booking,Concurrency | 35
+CO Amazon,Apple,Booking.com,Airbnb | 3
+ASK Guests search for rooms by city and date, and book one. A room must never be booked twice for the same night.
+HINT Is a room one thing, or one thing for each night?
+CLEAR Single homes or hotels with many rooms of one kind? | Hotels: 50 double rooms are all the same
+CLEAR May hotels sell more rooms than they have? | Yes, up to 5% more, because some guests do not come
+CLEAR How long is a room held while paying? | 10 minutes
+NUM Rows for stock: 1 million room kinds, 2 years | 1_000_000 * 730 | rows
+NUM Bookings per second at 1 million a day | 1_000_000 / 86_400 | bookings per second
+- Store the stock per room kind and night, not per booking.
+- A booking for three nights changes three rows, all or nothing.
+- One conditional update decides who gets the last room.
+- Searching uses a copy that may be a few minutes old. Booking asks the real database.
+- Only about 12 bookings per second: a normal SQL database is enough.
+- Give each booking request a key, so pressing twice books once.
+DIAG array | Fri 48/50,Sat 50/50,Sun 31/50 | hi=1; me=1 | Saturday is full, so Friday to Sunday cannot be booked
+STEP 1. The table that matters
+ROWS hotel | room kind | night | total | booked
+| 12 | double | 2026-05-01 | 50 | 48
+| 12 | double | 2026-05-02 | 50 | 50
+| 12 | double | 2026-05-03 | 50 | 31
+STEP 2. Book without selling twice
+In one transaction, for each night: `UPDATE stock SET booked = booked + 1 WHERE ... AND booked < total * 1.05`. The database changes one row at a time. If any night changes no row, undo everything and say "sold out".
+Always update the nights in the same order. Two guests who lock the same nights in different orders can block each other for ever.
+STEP 3. Search is a different system
+Search asks: which hotels in Rome have a free double room from Friday to Sunday, under 150? Copy the data into a search engine and update it with events. A result can be a few minutes old. Then the booking step says "sorry, just sold". That happens rarely, and it is far cheaper than being exact.
+STEP 4. Payment
+DIAG flow | hold the room > pay > booked | | After 10 minutes without payment, a job gives the room back
+Pay outside of the transaction. A payment can take many seconds, and rows must not be locked that long.
+QA What is different for Airbnb, with one home per host? | Then total is 1. You can also save bookings as date ranges and let the database refuse two that overlap.
+QA How do you cancel? | Take 1 away from `booked` for each night, in one transaction, and start the refund with its own key.
+QA New Year in one famous hotel: thousands want it. | Few rows, many people. The row is a short line to wait in. Refuse quickly when it is full, and cache the "sold out" for some seconds.
+SAY I keep stock per room kind and night. Booking three nights is one transaction that raises three rows, only if each is below the limit. So the database decides who gets the last room. Search runs on a copy that may be a bit old, because the booking step checks again.
+WATCH Reading "is it free?" and then writing the booking in a second step. Two guests can both read "free".
+
+### Design a payment system (Stripe) | H | Payments,Idempotency | 45
+CO Amazon,Stripe,PayPal | 6
+ASK Shops send payments to your service. You call banks and card companies. Nobody may be charged twice, and no payment may be lost.
+HINT You call the bank and get no answer. Did the payment happen?
+CLEAR Do we store card numbers? | No. A special provider keeps them and gives us a token
+CLEAR Do we pay out to the shops too? | Yes, once a day
+CLEAR What is worse, slow or wrong? | Wrong. A payment may take some seconds
+NUM Payments per second at 10 million a day | 10_000_000 / 86_400 | payments per second
+NUM Ledger lines per year, 4 per payment | 10_000_000 * 4 * 365 | lines
+- The number of payments is small. The problem is being right, not being big.
+- Every request has a key. The same key gives the same answer, not a second charge.
+- Save the payment before you call the bank, and again after it.
+- No answer from the bank means "unknown", not "failed". Ask before trying again.
+- Write each movement of money in a ledger with two sides. Never change old lines.
+- Compare your ledger with the bank's file every night.
+DIAG graph | Shop>Payment_API:with_key Payment_API>Database Payment_API>Queue Queue>Bank_worker Bank_worker>Bank Bank_worker>Ledger | pos=Shop:0:0,Payment_API:2.3:0,Database:2.3:1.2,Queue:4.2:0,Bank_worker:6:0,Bank:8:0,Ledger:6:1.2; hi=Ledger | Save first, then call the bank
+STEP 1. One payment, one key
+The shop creates a key such as `order-981` and sends it with the request. A unique index on the key makes sure that only one payment exists for it. If the shop's network breaks and it sends the request again, it gets the first answer.
+STEP 2. The states
+DIAG flow | created > sent to the bank > paid or refused | | A payment can also be "unknown" until we have asked the bank
+ROWS Answer of the bank | What we do
+| Yes | Save as paid, write the ledger, tell the shop
+| No | Save as refused with the reason
+| No answer | Save as unknown. Ask the bank for this key, then decide
+Never go from "no answer" to a second payment with a new key. That is how people pay twice.
+STEP 3. The ledger
+ROWS Line | Account | Plus or minus
+| 1 | Ana's card | -100
+| 2 | Shop | +97
+| 3 | Our fee | +3
+The lines of a payment always add up to zero. If they do not, something is broken, and you know it at once. A refund is a new group of lines, not a change of the old ones.
+STEP 4. Every night
+Banks send a file with all payments they made. Compare it with your ledger. Each difference goes to a list that a person looks at. This step finds the mistakes which no test finds.
+STEP 5. Tell the shop
+Send a message to the shop's server (a webhook), with a signature. If it does not answer, try again for up to three days with longer pauses. The shop may get it twice, so it carries an id.
+REAL Stripe lets clients send an `Idempotency-Key` with a request. After a network error, the client simply sends the same key again and gets the saved result. Retries wait longer each time, plus a random bit, so that not all clients come back in the same second. | Designing robust and predictable APIs with idempotency (Stripe, 2017) | https://stripe.com/blog/idempotency
+QA Why a queue between API and bank? | Banks can be slow or down. The payment is already saved, so it can wait safely. The shop hears the result later.
+QA How do you handle many currencies? | Save the amount as a whole number in the smallest unit, plus the currency. Changing money is its own pair of ledger lines with the rate of that moment.
+QA How do you make sure an event is not lost between database and queue? | Write the event into a table in the same transaction. A small job sends it to the queue. This is the outbox pattern.
+SAY Payments are few, so I spend my time on being right. Every request carries a key, so a retry never charges twice. I save the payment before calling the bank, and treat no answer as unknown, not as failed. Money is written as ledger lines that add up to zero, and each night I compare them with the bank's file.
+WATCH Saving money as a floating point number. `0.1 + 0.2` is not exactly `0.3`. Use whole cents.
+
+### Design a wallet for sending money | H | Payments,Transactions | 40
+CO Amazon,Apple,PayPal
+ASK Users keep money in an app and send it to friends, like PayPal or Venmo. A balance must never go below zero, and no money may appear or disappear.
+HINT Ana's account and Ben's account may live on two different databases. What if one of them is down?
+CLEAR Only between users of the app? | Yes. Banks come later
+CLEAR Must Ben see it at once? | Within seconds
+CLEAR One currency? | Yes, to start
+NUM Transfers per second at 50 million a day | 50_000_000 / 86_400 | transfers per second
+- On one database: one transaction takes from Ana and gives to Ben.
+- Take money only with a condition: the balance must be big enough.
+- On two databases: take first, then give. Use a saved transfer that a worker finishes.
+- In between, the money sits in a "moving" account, so it is never missing.
+- Every movement is a ledger line. The balance is a saved sum of them.
+- Each transfer has a key, so a double click sends once.
+DIAG flow | Ana -20 > "moving" +20 > "moving" -20 > Ben +20 | | At each moment, all accounts together have the same total
+STEP 1. The easy case
+Both accounts are on the same database. Then one transaction does everything:
+- `UPDATE accounts SET balance = balance - 20 WHERE id = 'ana' AND balance >= 20`
+- If no row changed: not enough money, stop.
+- Add 20 to Ben and write two ledger lines.
+Lock the two accounts always in the order of their ids. Otherwise Ana to Ben and Ben to Ana can block each other.
+STEP 2. The hard case: two databases
+- Step A on Ana's database: take 20 from Ana, give 20 to "moving", save the transfer as "taken".
+- A worker sees the transfer and does step B on Ben's database: give 20 to Ben, remember the transfer id.
+- Then mark the transfer as "done".
+If the worker dies after step B, another one tries again. Ben's database already knows the transfer id and does nothing. So each half happens exactly once.
+STEP 3. If step B is not possible
+Ben closed his account. Then do the opposite of step A: give 20 back to Ana, as new ledger lines. Never delete the old ones.
+STEP 4. Prove that it is right
+Every hour, add up all accounts. The total must be the money that came in minus the money that went out. And for a sample of users, add the ledger lines and compare with the saved balance.
+QA Why not a two-phase commit? | It works, but both databases hold their locks until everyone answers. If the leader dies in the middle, accounts stay blocked. Small steps with a way back are safer here.
+QA A shop gets 10,000 payments a second. | Its account is one hot row. Split it into 100 parts, or collect the payments and add them once per second.
+QA How do you find thieves? | Send each transfer to a check first: new phone, new receiver, unusual amount. Hold strange ones for some minutes.
+SAY Inside one database a transfer is one transaction with the rule that the balance stays above zero. Between databases I take the money first, keep it in a moving account, and a worker gives it to the receiver. The transfer id makes each half happen once. All accounts together always have the same total.
+WATCH Giving first and taking second. If the second step fails, you have made money out of nothing.
+
+### Design the checkout of an online shop | H | Orders,Saga | 40
+CO Amazon
+ASK A user has a cart and presses "buy". The system checks the stock, takes the money, and starts the shipping. Design it for a very big shop.
+HINT Three services take part. What if the second one fails?
+CLEAR When is stock reserved: in the cart or at "buy"? | At "buy". Carts are left alone too often
+CLEAR May we sell a little too much? | Better not, but a rare "sorry" is allowed
+CLEAR How many warehouses? | Many. Pick one near the user that has the item
+NUM Orders per second: 10 million a day, 10 times more on the busiest day | 10_000_000 * 10 / 86_400 | orders per second
+- The cart is simple data per user. It must always work, even if it is a little old.
+- "Buy" creates an order with a key, state "new".
+- Then: reserve stock, take the money, tell the warehouse. Each step has a way back.
+- A coordinator saves which step is done, so another server can go on.
+- Prices and stock are checked again at "buy". The cart can be days old.
+- The page shows "thank you" after the payment. Shipping runs in the background.
+DIAG flow | order > reserve stock > take money > send to warehouse > email | | Red light at any step: undo the steps before it
+STEP 1. The cart
+Save it by user id in a key-value store. If two devices change it at the same time, join both versions. A deleted item may come back, which is a little annoying. A lost item would cost a sale, which is worse.
+STEP 2. The order as a chain
+ROWS Step | It works | It fails
+| Reserve stock | Go on | Tell the user it is sold out
+| Take the money | Go on | Free the stock
+| Tell the warehouse | Done | Try again. Money back only when it is really impossible
+The coordinator writes each step to its database before and after doing it. When it dies, a new one reads the last state and goes on. All steps have the order id as a key, so doing one twice is harmless.
+STEP 3. Stock
+For each item and warehouse, keep `in stock` and `reserved`. Reserve with one conditional update. A reservation ends after 15 minutes if the payment did not come.
+STEP 4. The busiest day
+- Product pages come from a CDN and a cache.
+- Reviews and suggestions can be switched off if servers are too busy.
+- Orders go into a queue. The user sees "we have your order" at once, and the details follow.
+REAL Amazon built the store Dynamo so that a customer can always add something to the cart, even while machines fail. It accepts that two versions of a cart can exist for a moment, and lets the shop join them. One page at Amazon asked about 150 services. | Amazon's Dynamo (2007) | https://www.allthingsdistributed.com/2007/10/amazons_dynamo.html
+QA Coordinator or only events? | With only events, each service reacts to the one before. That is loose, but nobody knows the whole state. For money I want one place that knows it.
+QA One order, two warehouses. | Split it into two parcels. Each has its own state. Take the money for each parcel when it leaves.
+QA How do you stop double orders? | The page gets a key when it opens. "Buy" sends it. The same key gives the same order.
+SAY I model the order as a chain of steps with a way back: reserve stock, take money, tell the warehouse. A coordinator saves each step, so another server can go on after a crash. The cart always works and may be a bit old, but stock and price are checked again at the moment of buying.
+WATCH Taking the money first and looking at the stock later. You will send many refunds and apologies.
+
+### 6 million free burgers in one hour | H | Flash sale,Queues | 35
+CO Google
+ASK An app gives away 6 million burgers. It starts at 12:00, one per person, and ends when they are gone. 50 million people will try in the first minutes.
+HINT You cannot serve everyone at 12:00:00. Do they have to know that at once?
+CLEAR Must it be exactly 6 million? | Never more. A few less is fine
+CLEAR First come, first served? | About so. Exact order is not promised
+CLEAR What does a winner get? | A code to use in a restaurant this week
+NUM Requests per second if 50 million come in 5 minutes | 50_000_000 / 300 | requests per second
+NUM Codes per second to give out 6 million in one hour | 6_000_000 / 3600 | codes per second
+- Most people will get nothing. Tell them quickly and cheaply.
+- The page itself comes from a CDN.
+- A waiting room lets people in at the speed the system can handle.
+- Split the 6 million into parts, so servers do not fight for one counter.
+- One code per person: a unique key on the user id.
+- Make the codes before the start. Giving one out is then very quick.
+DIAG flow | 50 million people > waiting room > one per person? > take a code > show it | | Each step lets fewer people through
+STEP 1. Before 12:00
+- Make 6 million random codes and store them in 100 lists of 60,000 in Redis.
+- Put the page and its pictures on the CDN.
+- Start more servers. You know the time, so do not wait for automatic scaling.
+STEP 2. At 12:00
+Everyone gets a place in the line, with a random wait of some seconds. The page asks again only when told to. Without this, 50 million people press "reload", and your real traffic is ten times higher.
+STEP 3. Give out one code
+- Check `user 7 has a code?` with one write that works only once: set if not there.
+- If it worked, take one code from list `7 mod 100`.
+- Is the list empty? Try two other lists, then say "sold out".
+- Save user and code in a database through a queue.
+Taking from a list is one step in Redis, so two people never get the same code.
+STEP 4. If Redis dies
+A copy takes over, but the last few codes may be lost or given out twice. So the restaurant checks each code in the database, and a code works once. The rule "never more than 6 million" holds at the till, where it matters.
+STEP 5. Unfair players
+Ask for a login that is older than today. Limit tries per account and per network. Check strange winners later, because the code can still be blocked.
+QA Why not one counter in SQL? | All requests would wait for the same row. That gives maybe a thousand per second, and we have over a hundred thousand.
+QA Some lists are empty and others are full. | Near the end, a small job moves codes between lists. Or accept that a few hundred burgers are left.
+QA What do you show the people who lose? | A simple page from the CDN: "sorry, all gone". It never reaches your servers.
+SAY Most of the 50 million will lose, so I make losing cheap: a CDN page and a waiting room. Codes are made in advance and split into 100 lists, so there is no single counter to fight for. A write that works only once per user stops double wins. The restaurant checks each code again.
+WATCH Scaling the database for the first minute. Slow down the people instead.
+
+### Design an auction site (eBay) | M | Realtime,Concurrency | 35
+CO eBay
+ASK Users bid on items. The highest bid wins when the time is over. Everyone who watches sees new bids at once.
+HINT Two people bid 100 in the same second. Who has it?
+CLEAR Can a bid be taken back? | No
+CLEAR What about bids in the last seconds? | Each late bid adds 2 minutes
+CLEAR How many people watch a popular item? | Up to 100,000
+NUM Bids per second: 10 million auctions a day, 10 bids each | 10_000_000 * 10 / 86_400 | bids per second
+- A bid counts only if it is higher than the best one at that moment.
+- Check and change in one step in the database.
+- Save all bids, also the losing ones. Someone will ask later.
+- Use the server's clock, never the phone's.
+- Closing is a job at the end time, and it checks again before it closes.
+- Send new prices to watchers over open connections.
+DIAG graph | Bidder>Bid_API Bid_API>Database:higher? Database>Events Events>Live_servers Live_servers>Watchers | pos=Bidder:0:0,Bid_API:1.8:0,Database:4.1:0,Events:4.1:1.4,Live_servers:2.2:1.4,Watchers:0:1.4; hi=Database | The database decides, everyone else only hears about it
+STEP 1. One bid
+In one transaction: `UPDATE auctions SET best = 105, winner = 'ben' WHERE id = 9 AND best < 105 AND ends_at > now()`. If one row changed, Ben leads. If none did, tell him the new price. Write the bid to the table `bids` in the same transaction.
+ROWS Time | Bid | Best before | Result
+| 10:00:01.10 | Ana 100 | 95 | Leads
+| 10:00:01.12 | Ben 100 | 100 | Too low
+| 10:00:02.00 | Ben 105 | 100 | Leads
+STEP 2. Show it to the watchers
+The change goes to a channel for this auction. Servers with open connections send it on. If one message is lost, the next one has the right price anyway, so nothing special is needed.
+STEP 3. The end
+A job is planned for the end time. When it runs, it reads the auction again. Did a late bid move the end? Then plan the job anew. If not, set the auction to "closed" in one step, and send the messages to winner and seller.
+Even if the job is late, no bid gets in, because each bid checks `ends_at > now()`.
+STEP 4. Automatic bids
+"Bid for me up to 200." Save this limit. When someone bids 120, the system bids 125 for you in the same transaction. Two such limits are worked out at once: the higher one wins, one step above the lower one.
+QA A star's guitar gets 5,000 bids a second. | Most are too low. A cache with the best price refuses them early. Only bids above it reach the database.
+QA Can you put bids in a queue first? | Yes. One queue per auction gives a clear order. But the bidder hears "accepted" a moment later, so the page must be able to wait.
+QA The winner does not pay. | After three days, offer it to the second one. That is why all bids are saved.
+SAY Each bid is one conditional update: it counts only if it is higher and the auction is still open. So two equal bids can never both win. All bids are saved. Watchers get the new price over open connections, and a job closes the auction after checking the time again.
+WATCH Trusting the job to end the auction. If the job is late, bids must still be refused.
+
+### Design a stock trading app | H | Trading,Low latency | 45
+CO Google,Amazon,Bloomberg,Robinhood | 4
+ASK Users see live prices and send orders to buy and sell. Orders must be matched fairly: best price first, then the earliest. Design the app and the matching part.
+HINT Would ten servers make the matching fairer, or less fair?
+CLEAR Do we match orders ourselves? | Yes, in this version we are the exchange
+CLEAR Which orders? | Buy or sell with a price limit, and cancel
+CLEAR What must never happen? | A lost order, or two results for the same order
+NUM Orders per second at 1 billion in a day of 6.5 hours | 1_000_000_000 / 23_400 | orders per second
+NUM At the opening, 10 times as many | 1_000_000_000 * 10 / 23_400 | orders per second
+- For each stock there is one order book: buyers on one side, sellers on the other.
+- One single thread matches one stock. So the order is clear and no locks are needed.
+- Each order gets a number first and is written to a log. Then it is matched.
+- The same log always gives the same result, so a second machine can follow live.
+- Check the money before the order goes into the book.
+- Prices go out to the users as a stream. Slow phones get fewer updates.
+DIAG flow | order > check the money > give a number and log it > match > tell both sides > prices to all | | The log is the truth. All else can be built from it
+STEP 1. The order book
+ROWS Buyers want | Price | Sellers want | Price
+| 100 shares | 9.98 | 50 shares | 10.00
+| 300 shares | 9.97 | 200 shares | 10.01
+A new order "buy 120 at 10.01" takes 50 at 10.00 and 70 at 10.01. The best price comes first. For the same price, the one who came first is served first.
+Keep each price as a line of orders. Then adding, matching and cancelling take the same short time, however long the book is.
+STEP 2. Why one thread is fast enough
+There is no waiting for locks, for disks or for other machines. All data is in memory. A single thread can do millions of simple steps per second. If you have many stocks, spread them over many threads, but keep each stock on one.
+STEP 3. Never lose an order
+- Write the order to a log on several machines before matching it.
+- A second machine reads the same log and does the same work, without sending results.
+- The first one dies: the second one already has the same book and takes over.
+- To start again, load a saved picture of the book and replay the log after it.
+STEP 4. Prices for millions of users
+The phone cannot show 1,000 prices a second. Send the newest price a few times per second and leave out the ones between. Users who watch the same stock share one channel.
+REAL LMAX, a trading exchange, ran all its business logic on one thread in memory and handled 6 million orders per second. It saves all events, and can rebuild its state from them. | The LMAX Architecture (Martin Fowler, 2011) | https://martinfowler.com/articles/lmax.html
+QA How do you make sure Ana has the money? | Reserve it before the order goes in. When it is matched, take it. When it is cancelled, free it.
+QA A user presses "buy" twice. | The app gives each order its own id. The second one has the same id and is refused.
+QA And if we only pass orders to a real exchange? | Then the hard part is to keep both sides in step. Save the order, send it with an id, and compare all orders with the exchange's list when the line was broken.
+SAY For each stock, one thread owns the order book, so the result is fair and needs no locks. Each order is numbered and written to a log before it is matched. A second machine follows the same log and can take over at once. Prices go out as a stream, and slow phones only get the newest one.
+WATCH Matching orders with SQL transactions on many servers. It is slow, and the order of arrival gets lost.
+
+### Design surge pricing | M | Streaming,Location | 30
+CO Uber,Lyft,Amazon
+ASK When many people want a ride and few cars are there, the price goes up. Work out this factor for each part of a city, every minute.
+HINT Which two numbers do you compare, and for which area?
+CLEAR How big is an area? | A cell of about 1 km
+CLEAR May the price change while I look at it? | No. A price I was shown is good for 2 minutes
+CLEAR Is there a highest factor? | Yes, for example 3
+NUM Events per second: 1 million drivers every 4 seconds | 1_000_000 / 4 | events per second
+NUM Cells for 500 cities with 1,000 cells each | 500 * 1_000 | cells
+- Read two streams: ride requests and free drivers.
+- Count both per map cell for the last few minutes.
+- The factor grows with requests divided by free drivers.
+- Make it smooth: compare with neighbours and with the last minute.
+- Save the factor per cell in a cache with a short life.
+- Lock the price for the user for two minutes.
+DIAG flow | requests and drivers > count per cell > divide > smooth > cache > price for the user | | Only 500,000 small numbers each minute
+STEP 1. From counts to a factor
+ROWS Cell | Requests | Free cars | Requests ÷ cars | Factor
+| Station | 90 | 30 | 3.0 | 2.0
+| Park | 5 | 10 | 0.5 | 1.0
+| Suburb | 1 | 0 | none | 1.0
+Look at the suburb. One request and no car is not a rush. Ask for a minimum number of requests before the factor may go up.
+STEP 2. Why smooth it?
+Without it, one street costs double and the next one is normal, so people walk around the corner. Mix each cell with its neighbours. And let the factor go up or down by at most 0.3 per minute, so it does not jump.
+STEP 3. The price for one user
+The app asks for a price. The service reads the factor, works out the price, and saves this offer with an id for two minutes. The ride uses the offer id, so the user pays what they saw.
+STEP 4. When something breaks
+No fresh factor? Use the last one for five minutes, then 1.0. A price that is too low costs a little money. A wrong high price costs trust. During a disaster, a person must be able to switch it off for a whole city.
+QA How do you know that it works? | Compare similar cities or times: do people wait less, and are more rides finished? A higher income alone is not the goal.
+QA Drivers switch off the app to push the price up. | Count drivers who left in the last minutes as well, and look for groups that leave together.
+QA Could a model do it better? | Yes, it can see the end of a concert coming. Keep the simple rule as a safe fallback and as a highest limit.
+SAY I count ride requests and free cars per map cell in a stream, and turn the ratio into a factor each minute. I smooth it over neighbours and time, and set a highest value. The user gets an offer that holds for two minutes. If the data stops, the factor goes back to one.
+WATCH Working out the factor inside the price request. A thousand people would count the same cell again and again.
+
+### Design parcel lockers | M | Booking,Devices | 30
+CO Amazon
+ASK Parcels are put into lockers at stations and shops. A user opens the door with a code. Parcels and doors have three sizes. Parcels that nobody picks up go back after 3 days.
+HINT What if the locker has no internet at the moment the user stands in front of it?
+CLEAR May a small parcel use a big door? | Yes, if no small one is free
+CLEAR One parcel per door? | Yes
+CLEAR Who can open? | The user with a code, the courier with an app
+NUM Doors: 50,000 lockers with 80 doors each | 50_000 * 80 | doors
+NUM Parcels per second at 5 million a day | 5_000_000 / 86_400 | parcels per second
+- Keep a door for the parcel when the order leaves the warehouse, not when the courier arrives.
+- Choose the smallest door that fits.
+- Reserve it with one conditional update, so no door gets two parcels.
+- The code works once and only for this door.
+- The locker keeps its codes itself, so it works without internet.
+- Each opening is an event. It is sent when the network is back.
+DIAG flow | reserved > parcel in > code sent > picked up > free | | After 3 days: the courier takes it back, then free
+STEP 1. Find a door
+ROWS Parcel | Doors that fit, in this order
+| Small | Small, medium, large
+| Medium | Medium, large
+| Large | Large
+`UPDATE doors SET parcel = 77 WHERE locker = 5 AND size = 'S' AND parcel IS NULL LIMIT 1`. If no row changes, try the next size. If all are full, offer another locker near the user.
+STEP 2. The code
+The server makes a random code with 6 digits, valid for this locker only. It sends it to the user, and only a hash of it to the locker. After 5 wrong tries the locker waits for some minutes. Six digits are enough, because one must stand in front of it.
+STEP 3. Without internet
+The locker checks the code with its own list and opens. It writes "door 12 opened at 14:03" into its own memory and sends it later. Each event has a number, so sending it twice does no harm.
+What if the courier must put in a parcel while offline? The courier's phone carries a signed list for today, and the locker can check the signature itself.
+STEP 4. After three days
+A job looks each hour for parcels that are too old. It stops the code and puts the door on the courier's list. The door is free only when the courier has really taken the parcel out.
+QA The user says the door was empty. | Look at the events: who opened when? Door sensors and weight help. Give the parcel's history to the support team.
+QA Christmas: all lockers are full. | Show free places before the user chooses. Shorten the time to pick up, and send a reminder after one day.
+QA How would you write the classes? | `Locker`, `Door` with a size and state, `Parcel`, and one function that picks a door. Start with this if the interviewer asks for object design.
+SAY I reserve the smallest free door that fits when the parcel leaves the warehouse, with one conditional update. The locker has the hashed codes in its own memory, so it opens without internet and sends the events later. After three days a job stops the code, and the door is free when the courier has emptied it.
+WATCH Making the locker ask the server for each opening. A user in the cellar of a station will stand there in vain.
+
+### Design a car park with payment | E | Booking,Object design | 25
+CO Amazon,Apple
+ASK A car park has several floors and places for motorbikes, cars and vans. A driver takes a ticket, parks, pays by time and leaves.
+HINT Which things are in this story? Write down the nouns first.
+CLEAR One car park or a chain? | One first. Then talk about 1,000
+CLEAR Must a car use a fixed place? | No. Only the number of free places per size counts
+CLEAR How is the price made? | First hour 3, each further hour 2
+NUM Events per day: 1,000 car parks, 2,000 cars, in and out | 1_000 * 2_000 * 2 | events
+- Things: car park, floor, place, ticket, payment.
+- Actions: enter, pay, leave.
+- A counter per size says how many places are free.
+- Take a place with one safe step, because two gates can open at once.
+- The price is its own small function, because it will change.
+- The gate must work without internet.
+DIAG graph | Car_park>Floor Floor>Place Ticket>Place Ticket>Payment | pos=Car_park:0:0,Floor:2.2:0,Place:4:0,Ticket:4:1.2,Payment:6:1.2; hi=Ticket | The ticket joins the car, the place and the money
+STEP 1. The classes
+ROWS Class | Knows | Can do
+| CarPark | Floors, free places per size | enter, leave
+| Place | Number, size, free or not | take, free
+| Ticket | Plate, time in, time out, paid | -
+| PriceRule | Prices | price(ticket)
+STEP 2. The price
+Hours are always rounded up. 2 hours and 10 minutes are 3 hours: 3 + 2 + 2 = 7. Put it in one function with tests: 0 minutes, 60 minutes, 61 minutes, a full day, a lost ticket.
+STEP 3. Two gates, one last place
+Both gates see "1 free" and let a car in. So the check and the change must be one step. In a program, use a lock around it. In a database: `UPDATE ... SET free = free - 1 WHERE size = 'car' AND free > 0`.
+STEP 4. A chain of 1,000
+Each car park has a small computer that works alone. It sends events to a central system, which knows prices, reports and the free places for the app. If the line is cut, cars still get in and out.
+QA The driver pays and then drinks a coffee. | After paying, there are 15 minutes to leave. After that, the gate asks for the rest.
+QA How do you add electric places? | A new kind of place and a new price rule. Nothing else changes, and that shows the classes are good.
+QA How does the app reserve a place? | Take 1 away from the free places for that hour, and hold it for 20 minutes after the planned time.
+SAY I start with the things: car park, floor, place, ticket and price rule. Entering takes one free place of the right size in one safe step, so two gates cannot give the last place twice. The price is its own function. For a chain, each car park works alone and sends its events to a central system.
+WATCH Starting with microservices and Kafka. For one car park, five classes are the answer.

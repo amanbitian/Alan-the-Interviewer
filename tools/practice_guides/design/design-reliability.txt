@@ -95,8 +95,14 @@ WATCH Checking "is it there?" and then inserting. Two requests at the same momen
 NEXT How long do you keep the keys?
 
 ### Design a rate limiter | M | Rate limiting | 25
+CO Google,Amazon,Meta,Microsoft,Uber,Stripe | 9
 ASK Each user may send 100 requests per minute. You have 20 servers. How do you do that?
 HINT If each server counts alone, how many requests can a user send?
+CLEAR Limit by what? | By user, and by network address when nobody is logged in
+CLEAR Must it be exact? | Nearly. 103 instead of 100 is fine
+CLEAR What does a user get who is too fast? | Error 429 and the time to wait
+NUM Memory for 10 million users at 100 bytes | 10_000_000 * 100 | B
+NUM Checks per second at 5 billion requests a day, 3 times more at the peak | 5_000_000_000 * 3 / 86_400 | checks per second
 - One server alone cannot know the total, so the count goes into a shared store like Redis.
 - Use a token bucket per user: 100 tokens, 100 new ones per minute.
 - Take a token in one atomic step (a small script in Redis), so two servers do not both take the last one.
@@ -107,9 +113,28 @@ ROWS Method | Good | Bad
 | Sliding window | Exact | Needs more memory
 | Token bucket | Small, allows short peaks | A bit harder to explain
 DIAG graph | Server_1>Redis Server_2>Redis Server_3>Redis | pos=Server_1:0:0,Server_2:0:1,Server_3:0:2,Redis:2.4:1; hi=Redis | One shared count
+STEP 1. Where does it stand?
+In front of your services, best in the API gateway. There it stops requests before they cost anything. Single services can have a second limit for very expensive calls.
+STEP 2. The token bucket, step by step
+DIAG bars | 10,7,4,5,6,0 | hi=5 | The bucket after each step: requests take tokens out, time puts them back
+- The bucket of each user holds up to 10 tokens. One token comes back per second.
+- A request takes one token. No token: say no.
+- Save only two values: tokens left, and the time of the last request.
+- At the next request, work out how many tokens came back since then. No job has to fill buckets.
+STEP 3. Many servers
+If each server counts alone, a user gets the limit once per server. So the counter is in Redis. Reading, adding and saving must be one step, or two requests both see the last token. A small script inside Redis does that.
+STEP 4. Make it cheaper
+- Each server takes 10 tokens at once and gives them out itself. That is ten times fewer calls.
+- Users who are far over the limit are refused from memory for the next second.
+STEP 5. Redis is down
+Let the requests through, and raise an alarm. A limiter that stops all users is worse than none. For logins, choose the other way: a small limit in the memory of each server.
+REAL Stripe keeps token buckets in Redis and uses four limits. The most important one counts requests per second for each user. Another one counts requests that are open at the same time. Two more drop less important work when servers are busy. If the limiter breaks, requests go through. | Scaling your API with rate limiters (Stripe, 2017) | https://stripe.com/blog/rate-limiters
+QA What changes if the limit protects a login page? | Count wrong tries per account and per address, wait longer after each one, and close the door when Redis is down: a small limit in memory instead of none.
+QA How do you tell a program how fast it may go? | Send the limit, what is left, and the time of the next token in the headers. Then good programs slow down by themselves.
+QA A whole office has one network address. | So do not limit by address alone. Use the account when there is one, and a much higher limit for the address.
+QA Big customers want more. | Save the limit with the plan of the customer, not in the code. Servers load it again every minute.
 SAY I keep a token bucket per user in Redis and take a token with an atomic script. Above the limit the user gets a 429 with a retry time. If Redis is down I let requests through, because a short time without a limit is better than a site that is down.
 WATCH Doing the limit only in the browser. Anyone can skip that.
-NEXT What changes if the limit protects a login page?
 
 ### What is a circuit breaker? | E | Reliability | 10
 ASK Your shop calls a service for product reviews. It becomes very slow. Now the whole shop is slow. Why, and what helps?

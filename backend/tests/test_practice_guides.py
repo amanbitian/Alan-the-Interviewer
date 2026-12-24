@@ -24,7 +24,7 @@ def test_walkthroughs_are_complete_and_current():
     lessons, sql = b.build_extras()  # every lesson and SQL question, or it fails
     assert (len(lessons), sum(map(len, sql.values()))) == (29, 99)
     design, design_lessons = b.build_design()
-    assert (len(design_lessons), sum(len(v) for k, v in design.items() if k != "index")) == (9, 100)
+    assert (len(design_lessons), sum(len(v) for k, v in design.items() if k != "index")) == (14, 157)
     lessons |= design_lessons
     generated = {p: p.read_text(encoding="utf-8") for folder in b.OUT.values() for p in folder.glob("*.json")}
     assert generated == b.render(files, index, lessons, sql, design), "run: python tools/practice_guides/build.py"

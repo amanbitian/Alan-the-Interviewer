@@ -69,6 +69,7 @@ from buddy.services.buddy.brain.brain_errors import BrainUnavailableError, is_in
 from buddy.services.buddy.mock_interview import (
     MOCK_INTERVIEW_TYPE, MockBrain, deadline, earlier_turns, enqueue_feedback, remaining_ms,
 )
+from buddy.services.buddy.speech_to_text_service import speech_for_session
 from buddy.services.buddy.speech_vocabulary import vocabulary_for_session
 from buddy.services.buddy import reconnect
 from buddy.services.buddy.early_transcript import early_transcript_enabled, early_transcripts
@@ -806,17 +807,18 @@ class OrchestratorService:
         # small Whisper model spells them right. None unless
         # BUDDY_WHISPER_VOCABULARY is on; the call below is unchanged then.
         vocabulary = vocabulary_for_session(session.id)
+        stt = speech_for_session(self.stt, session.id)
         try:
             # Local: usually already recognised while the candidate paused.
-            if timing.get("captureId") and early_transcript_enabled(self.stt):
+            if timing.get("captureId") and early_transcript_enabled(stt):
                 server_stt = early_transcripts.finish(
-                    self.stt, session.id, timing.get("captureId"), timing.get("earlySeq"), buffer, vocabulary
+                    stt, session.id, timing.get("captureId"), timing.get("earlySeq"), buffer, vocabulary
                 )
             if server_stt is None:
                 server_stt = (
-                    self.stt.transcribe(buffer, mime_type, hotwords=vocabulary)
+                    stt.transcribe(buffer, mime_type, hotwords=vocabulary)
                     if vocabulary
-                    else self.stt.transcribe(buffer, mime_type)
+                    else stt.transcribe(buffer, mime_type)
                 )
         except Exception as err:  # noqa: BLE001 - STT must never fail the turn
             _log(logging.WARNING, "[BuddyStt] server transcription raised; using the client transcript", {"error": str(err)})

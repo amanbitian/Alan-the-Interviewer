@@ -1,0 +1,438 @@
+TOPIC Search, maps and office apps | #5f3dc4 | Google Docs, Maps, Search, Calendar, Gmail, login and more, with full case studies.
+SHORT These are products you use each day. They look simple, but each hides one hard idea: two people type at once, a map with a billion roads, a mailbox that never forgets.
+LIKE Two people write on the same sheet of paper. You need a rule for the moment when both pens touch the same word.
+== Several people change one thing
+ROWS Way | How it works | Good for
+| Lock | One may write, the others wait | Money, stock
+| Last one wins | The newest value stays | Settings, a colour
+| Join the changes | Both changes are kept | Text in a document
+== Why "join" is hard
+Two people type at the same time. If you simply apply both changes, the second one can land in the wrong place, because the first one has moved the text.
+CODE
+def insert(text, pos, new):
+    return text[:pos] + new + text[pos:]
+
+def shift(pos, other_pos, other_text):
+    """My place, after another change came first."""
+    return pos + len(other_text) if other_pos <= pos else pos
+END
+RUN insert(insert("cat", 0, "a "), 3, "s") == 'a csat'
+RUN insert(insert("cat", 0, "a "), shift(3, 0, "a "), "s") == 'a cats'
+DIAG array | c,a,t | hi=0; Ana=0; Ben=2 | Ana writes in front, Ben at the end. Ben's place must move with the text
+The first line shows the mistake: "a csat". The second one moves Ben's place by two letters, and the word is right.
+== The shortest way on a map
+Think of crossings as points and roads as lines with minutes. Always go on from the point that is the quickest to reach.
+CODE
+import heapq
+
+def fastest(roads, start, goal):
+    heap, done = [(0, start)], set()
+    while heap:
+        minutes, place = heapq.heappop(heap)
+        if place == goal:
+            return minutes
+        if place not in done:
+            done.add(place)
+            for next_place, more in roads.get(place, []):
+                heapq.heappush(heap, (minutes + more, next_place))
+
+roads = {"home": [("park", 4), ("bridge", 2)], "bridge": [("park", 1), ("work", 9)], "park": [("work", 3)]}
+END
+RUN fastest(roads, "home", "work") == 6
+DIAG graph | home>park:4 home>bridge:2 bridge>park:1 bridge>work:9 park>work:3 | pos=home:0:0.7,park:2.2:0,bridge:2.2:1.4,work:4.4:0.7; hi=home,bridge,park,work | Home, bridge, park, work: 2 + 1 + 3 = 6 minutes
+== Find a page by its words
+DIAG flow | pages > cut into words > list of pages for each word > join the lists > sort by quality | | The index at the end of a book, for the whole web
+ROWS Word | Pages
+| tea | 3, 8, 12
+| green | 8, 12, 40
+For "green tea", pages 8 and 12 are in both lists.
+TIP Name the hard idea first: "The interesting part of Docs is two people typing at the same place." Then the interviewer knows that you know.
+
+### Design Google Docs | H | Collaboration,Realtime | 45
+CO Google,Amazon | 6
+ASK Several people write in one document at the same time. Everyone sees the changes at once, and in the end all have the same text. It must also work with a bad network.
+HINT Ana deletes a word while Ben writes inside it. What should both see?
+CLEAR How many people per document? | Up to 100 who write, more who only read
+CLEAR Offline too? | Yes, for short times
+CLEAR Do we need old versions? | Yes, to look at and to go back
+NUM Messages per second for a document with 50 writers, 2 changes each | 50 * 2 * 49 | messages per second
+NUM Changes per second: 10 million open documents, 1 change each 5 seconds | 10_000_000 / 5 | changes per second
+- Do not send the whole text. Send small changes: "put 'a' at place 5".
+- All people of one document are connected to the same server.
+- That server gives each change a number, so there is one clear order.
+- A change that was made on an old version is moved to fit the new one.
+- Your own typing shows at once, without waiting for the server.
+- Save each change in a log, and a full copy of the text now and then.
+DIAG graph | Ana>Doc_server Ben>Doc_server Doc_server>Log:each_change Doc_server>Copy:now_and_then | pos=Ana:0:0,Ben:0:1.2,Doc_server:2:0.6,Log:4.6:0,Copy:4.8:1.2; hi=Doc_server | One server per document decides the order
+STEP 1. Two changes at once
+The text is "cat". Ana puts "a " at place 0. Ben puts "s" at place 3. The server takes Ana first. Then Ben's place 3 is wrong, because the text got longer. The server moves it to 5. Now both see "a cats".
+This is called operational transformation. For every pair of changes (insert and insert, insert and delete, ...) there is a rule how to move the second one.
+STEP 2. OT or CRDT?
+ROWS | OT | CRDT
+| Idea | Move the places | Give each letter its own id, and do not use places
+| Needs a server that orders | Yes | No
+| Memory | Small | More, because ids and deleted letters are kept
+| Known from | Google Docs | Tools that work long offline
+With a server in the middle, OT is fine. Say why you choose, not only what.
+STEP 3. What the browser does
+- It shows your change at once and sends it with "I know version 40".
+- It waits for the answer before it sends the next pack.
+- Changes of others come in. It moves its own unsent changes to fit.
+- After a break it says "I have version 40", and gets all that came later.
+STEP 4. Saving
+DIAG array | copy v100,+1,+2,+3,... v187 | hi=0 | To open: load the last copy and add the changes after it
+The log also gives you the history: who wrote what, and going back to yesterday.
+STEP 5. The server dies
+Another server takes the document, loads copy and log, and the browsers connect again. Two servers must never own the same document, so the owner is written in a safe store such as etcd, with a time limit.
+REAL Figma, a drawing tool, also uses one server process per document. But it chose something simpler than OT: for each property of an object, the last value the server gets wins. Two people rarely change the same colour in the same moment. | How Figma's multiplayer technology works (2019) | https://www.figma.com/blog/how-figmas-multiplayer-technology-works/
+QA How do you show the cursors of others? | Send the place about ten times a second over the same connection, and never save it. If one is lost, the next one comes soon.
+QA A million people read one document. | Readers do not need the document server. Give them a copy that is some seconds old, through a CDN.
+QA What does undo do? | It takes back my own last change, not the last change of anybody. It is a new change that must be moved like all others.
+SAY The browsers send small changes, not the text. One server owns a document and numbers the changes, so all have the same order. A change made on an old version is moved to fit the new one. Your own typing shows at once. I save each change in a log and a full copy now and then.
+WATCH Locking the whole document for one writer. That is safe, but it is no longer Google Docs.
+
+### Design Google Maps | H | Maps,Graphs | 45
+CO Google,Apple,Uber | 5
+ASK Show a map, find the fastest way from A to B, and give the arrival time with the traffic of this moment. 1 billion users.
+HINT A country has 50 million crossings. Do you really have to look at all of them?
+CLEAR Which parts? | Showing the map, the route, and traffic
+CLEAR By car only? | Yes, first
+CLEAR How exact is the time? | Within about 10%
+NUM Map pictures at zoom level 15, a grid of 32,768 by 32,768 | 32_768 * 32_768 | tiles
+NUM Places per second from 50 million drivers, every 15 seconds | 50_000_000 / 15 | updates per second
+- The map is cut into square tiles per zoom level. They come from a CDN.
+- Roads are a graph: crossings are points, roads are lines with minutes.
+- Work out short cuts in advance, so that long routes skip small streets.
+- Phones that drive send their place. From this we get the speed per road.
+- The minutes on a road change with traffic. The road itself hardly ever changes.
+- The arrival time is the sum of the roads, corrected by a model.
+DIAG flow | places of phones > put them on roads > speed per road > minutes on the graph > better routes | | The drivers themselves measure the traffic
+STEP 1. Show the map
+DIAG ntree | world(NW,NE*(1,2,3,4),SW,SE) | | Each tile is cut into four smaller ones when you zoom in
+The phone knows its place and zoom, so it can work out the names of the tiles itself, for example `15/16597/11273`. It loads about 12 tiles for one screen. Today tiles are mostly shapes and not pictures: they are smaller, and the phone draws them.
+STEP 2. The route
+Dijkstra looks in all directions. From Paris to Rome that is far too much. Think like a person: small streets to the motorway, the motorway, small streets again.
+- Cut the map into areas.
+- For each area, work out in advance the best ways between its edges.
+- A long route uses these short cuts and looks at small streets only at both ends.
+Now you visit some thousand points, not 50 million.
+STEP 3. Traffic
+- A phone sends its last places. GPS is not exact, so find the most likely road.
+- Take the middle speed of all phones on a piece of road for the last minutes.
+- No phones there? Use the normal speed for this hour and weekday.
+- Changed minutes are written into the graph, and short cuts of this area are worked out again.
+STEP 4. On the way
+The phone has the whole route, so a tunnel is no problem. The server looks at the route again every few minutes. If another way is clearly faster, it tells the driver. Do not send all drivers to the same small street, or that one is full next.
+REAL Uber keeps a classic route engine and adds a model that only guesses its mistake. The route engine gives 20 minutes, the model says "plus 3". That is easier to update than the engine, and must answer in a few milliseconds. | DeepETA: How Uber Predicts Arrival Times (2022) | https://www.uber.com/blog/deepeta-how-uber-predicts-arrival-times/
+QA How do you avoid showing where one person drives? | Cut off start and end of trips, change the id often, and show the speed only when several phones are on that road.
+QA A new road is opened. | Map data is built anew each day or week. Many phones driving where no road is are a good sign to check.
+QA How do you find "pizza on my way"? | Take map cells along the route, search places in them, and sort by the extra minutes.
+SAY I see three systems. Tiles come from a CDN. The route runs on a road graph with short cuts made in advance, so long routes skip small streets. Phones send their places, and that gives the speed per road. The arrival time is the sum of the roads plus a small correction by a model.
+WATCH Running Dijkstra on the whole world for each request.
+
+### Design a web search engine | H | Search,Ranking | 45
+CO Google,Amazon
+ASK A user types some words and gets the 10 best web pages in under half a second. The index has 100 billion pages.
+HINT What can you prepare before anybody searches?
+CLEAR Do we build the crawler too? | Take the pages as given
+CLEAR How fresh? | News within minutes, the rest within days
+CLEAR Do we rank for each person? | Only by language and country
+NUM Searches per second at 8 billion a day | 8_000_000_000 / 86_400 | searches per second
+NUM Text at 10 KB for each page | 100_000_000_000 * 10_000 | B
+NUM Machines if each has 50 million pages in its index | 100_000_000_000 / 50_000_000 | machines
+- Prepare an index: for each word, a list of the pages that contain it.
+- Split it by page over thousands of machines, and ask all at the same time.
+- Each machine gives its best 100. One step joins them.
+- Rank in stages: quick rules for thousands, a slow model for the last 100.
+- Popular searches come from a cache.
+- A machine that is too slow is left out. Good and fast beats perfect and late.
+DIAG graph | User>Front Front>Cache Front>Part_1 Front>Part_2 Front>Part_2000 Part_1>Rank Part_2>Rank Part_2000>Rank | pos=User:0:1,Front:1.5:1,Cache:1.5:2.2,Part_1:3.4:0,Part_2:3.4:1,Part_2000:3.4:2,Rank:5.6:1; hi=Part_1,Part_2,Part_2000 | All parts work at the same time
+STEP 1. Build the index
+- Take the text out of each page and cut it into words.
+- Note the word, the page, and where in the page it stands (title, text, link).
+- Sort by word. That is a job for many machines (MapReduce).
+- News go into a second small index that is made anew every few minutes.
+STEP 2. One search
+- Correct mistakes: "resturant" becomes "restaurant".
+- Look in the cache. A large part of all searches was asked before.
+- Send the words to all parts. Each one walks through its lists and keeps the pages with all words.
+- Join the results and rank them.
+- Get title and a piece of text only for the 10 pages that are shown.
+STEP 3. What makes a page good?
+ROWS Sign | Question
+| Words | Are the words in the title? Close together?
+| Links | Do other good pages link to it?
+| Age | Is it new, when the topic is new?
+| Users | Do people come back at once from this page?
+The number of links is worked out in advance for each page (PageRank). It does not depend on the search, so it costs nothing at search time.
+STEP 4. 2,000 machines, and one is slow
+If each machine is slow once in 100 times, a search over 2,000 machines always meets a slow one. So send the request to a second copy when the first takes too long, and use the answer that comes first. After a fixed time, go on without the missing part.
+REAL Google described its early search cluster like this: over 15,000 normal PCs instead of a few expensive servers. Different searches run on different machines, and the index is split so that many machines work on one search. | Web Search for a Planet (Google, 2003) | https://research.google/pubs/web-search-for-a-planet-the-google-cluster-architecture/
+QA How do you handle "cheap flights" and "low price flights"? | Add words with a similar meaning, and use embeddings to find pages with the same sense. Join both lists.
+QA How do you stop pages that cheat? | Look for text that nobody can see, link farms and copies. Do not trust one sign alone. Change the rules often.
+QA How do you test a new ranking? | First with a fixed set of searches that people have judged. Then with a small part of the users, and look at clicks and at how often they search again.
+SAY I prepare an inverted index and split it by page over thousands of machines. A search goes to all of them at the same time. Each gives its best 100, and a slower model ranks the final ones. Popular searches come from a cache. If one machine is slow, I ask its copy or go on without it.
+WATCH Ranking all pages that match with the slow model. A common word matches millions of pages.
+
+### Design Google Calendar | M | Time,Reminders | 35
+CO Google,LinkedIn
+ASK Users make events, also "every Monday at 9", invite others and get reminders. They can look for a time when all are free.
+HINT "Every Monday at 9" has no end. How many rows do you store?
+CLEAR Do we need time zones? | Yes, guests live in different countries
+CLEAR Can one date of a series be changed? | Yes, only this one or all after it
+CLEAR How exact is a reminder? | Within a few seconds
+NUM Reminders per second: 500 million users, 2 a day | 500_000_000 * 2 / 86_400 | reminders per second
+NUM Reminders at 09:00 if 10% of a day come in one minute | 500_000_000 * 2 / 10 / 60 | reminders per second
+- Store the rule of a series once, not each date.
+- Work out the dates when a user opens a week.
+- A changed date is stored as an exception to the rule.
+- Save the local time and the name of the zone, such as `Europe/Berlin`.
+- Reminders for the next hour go into a queue sorted by time.
+- "Free or busy" shows only times, never titles.
+DIAG flow | rule: Monday 9:00 > dates of this week > take out the exceptions > show | | One row in the database, dates worked out when needed
+STEP 1. The tables
+ROWS Table | Main columns
+| events | id, owner, title, start, length, zone, rule
+| exceptions | event id, date, new start or "cancelled"
+| guests | event id, user, answer
+A calendar week for one user means: single events in this week, plus all series that touch this week.
+STEP 2. Time zones
+Ana in Berlin plans "every Monday at 9:00". In summer the clocks change. For her it must stay at 9:00, so save "9:00 in Europe/Berlin", not a time in UTC. Work out UTC for each date when needed. For her guest in India, the meeting moves by an hour in summer, and that is right.
+STEP 3. Find a free time
+DIAG intervals | 9-10:Ana 11-12:Ana 9-11:Ben 10-11:Cleo 12-14*:all_free | | Join all busy times. The gaps are free for everybody
+Get the busy times of all guests, sort them by start, join those that touch, and look at the gaps. For ten people and one week that is a few hundred entries, so it is quick.
+STEP 4. Reminders
+- Each hour, a job writes the reminders of the next hour into a sorted queue.
+- Workers take what is due and send it.
+- An event is changed at the last minute? Then change the queue as well, and check the event once more before sending.
+- The id is event, date and user. So nobody gets a reminder twice.
+At 9:00 there are many times more. Prepare them early and start more workers ten minutes before.
+QA How do you change "this and all after it"? | End the old rule the day before, and make a new event with the new rule.
+QA A company meeting with 50,000 guests. | Do not make 50,000 copies. Keep one event and a link to the group. Save answers only for those who answer.
+QA How do my phone and laptop stay the same? | Each change gets a growing number. A device says "I have 812" and gets all later changes.
+SAY A series is one row with a rule, and I work out the dates when a week is opened. Changed dates are exceptions. I save the local time and the zone, so 9 o'clock stays 9 o'clock in summer. Reminders for the next hour sit in a sorted queue, and are checked once more before sending.
+WATCH Saving a row for each Monday of the next 50 years. Then change the title, and count the updates.
+
+### Design an email service like Gmail | H | Storage,Search | 40
+CO Google,Microsoft
+ASK A billion users send and receive mail, look at their inbox, search in it, and have 15 GB each. No mail may be lost.
+HINT Who can see your inbox? Only you. What does that make easier?
+CLEAR Mail from outside too? | Yes, over SMTP
+CLEAR How quickly must new mail show? | Within seconds
+CLEAR What about spam? | Say where the check happens
+NUM Mails per second at 50 a day per user | 1_000_000_000 * 50 / 86_400 | mails per second
+NUM New data per day at 50 KB per mail | 1_000_000_000 * 50 * 50_000 | B
+- Split everything by user. One mailbox is always in one place.
+- Save the mail before you tell the sender "I have it".
+- Text and facts go in a database, attachments in object storage.
+- Each mailbox has its own small search index.
+- Labels are better than folders: a mail can have several.
+- Sending goes through a queue, and is tried again for days.
+DIAG flow | mail comes in > save > spam check > put in the mailbox > search index > tell the phone | | Only after "save" does the sender hear "OK"
+STEP 1. Receive a mail
+The other server connects and gives us the mail. We write it to a safe queue on three machines and then say "OK". From now on it is our job. Workers check for spam and viruses, put it into the mailbox, and update the index.
+If a worker dies, another one does it again. The mail has an id, so it is in the box once.
+STEP 2. The mailbox
+ROWS Table | Key | What
+| mails | user, time, mail id | Sender, title, first words, labels, read or not
+| bodies | mail id | The text
+| attachments | hash of the content | The file, stored once
+The inbox needs only the first table: the newest 50 rows of one user. That is one quick read. The text is loaded when a mail is opened.
+STEP 3. Search
+Each user searches only in their own mails. So make a small index per mailbox, on the same machine as the mailbox. No search has to ask thousands of machines. New mail must be found at once, so update the index when the mail is saved.
+STEP 4. Send a mail
+The mail goes into a queue. A worker finds the other server and gives it the mail. No answer? Try again after 1 minute, 5 minutes, 1 hour, up to some days. Then tell the user. Use one queue per target company, so one broken server does not block the rest.
+STEP 5. A newsletter to 10 million people
+The text and pictures are the same for all. Save them once and count who still has it. Each mailbox gets only its own small row.
+QA How do you find spam? | First quick rules: a known bad sender, a wrong signature. Then a model that reads text and links. "This is spam" clicks of the users teach it.
+QA A user deletes a mail. | Give it the label "bin". After 30 days a job removes the rows, and the file when nobody needs it any more.
+QA How do the phone and the web stay the same? | Each mailbox has a list of changes with numbers. A device asks for all changes after its last number.
+SAY A mailbox belongs to one person, so I split everything by user, with the search index too. A mail is saved on several machines before we say OK. The inbox is a small table with the newest rows, text is loaded when needed, and attachments are stored once. Sending uses a queue and tries for days.
+WATCH One giant search index for all users. Each search would ask all machines, and one mistake shows strangers' mail.
+
+### Design the login for a big website | M | Security,Sessions | 35
+CO Google,Amazon,Apple
+ASK Users sign up, log in, stay logged in on several devices, and can reset their password. Attackers will try stolen passwords.
+HINT Your user table is stolen tonight. What can the thief do with it?
+CLEAR Login with Google too? | Yes, talk about it
+CLEAR How long does a login last? | 30 days, but the user can end it
+CLEAR A second step? | Yes, a code or a passkey
+NUM Logins per second at 100 million a day | 100_000_000 / 86_400 | logins per second
+NUM Processor cores if checking one password takes 0.2 s | 100_000_000 / 86_400 * 0.2 | cores
+- Never save the password. Save a slow hash with its own salt.
+- After login, the browser gets a random session id in a safe cookie.
+- Or: a short token for 15 minutes, plus a long one to get new ones.
+- Limit the tries per account and per network.
+- Always give the same answer: "email or password is wrong".
+- A reset link is random, works once, and ends after 30 minutes.
+DIAG flow | password > slow hash the same? > second step > new session > cookie | | The password is never written down anywhere
+STEP 1. Why a slow hash?
+A thief with the table tries billions of passwords per second when the hash is quick. A slow one, such as Argon2 or bcrypt, takes a fifth of a second. That is nothing for one login, and terrible for the thief. The salt is a random text per user, so equal passwords have different hashes.
+STEP 2. Session or token?
+ROWS | Session in Redis | Signed token (JWT)
+| Check | Ask Redis each time | Check the signature, ask nobody
+| Log out at once | Yes, delete it | No, it is good until it ends
+| Good for | One website | Many services
+A good mix: a signed token for 15 minutes, and a long refresh token that is saved in the database. To end a login, delete the refresh token. After at most 15 minutes, all is over.
+STEP 3. Stolen passwords
+People use one password everywhere. Attackers try lists from other sites. So:
+- Slow down after 5 wrong tries, per account and per network.
+- Compare new passwords with lists of known stolen ones.
+- A new device or country? Ask for the second step.
+Do not lock the account completely. Else anyone can lock out anyone.
+STEP 4. Forgot my password
+- The answer is always "if this email exists, we sent a link".
+- The link has a long random text. Save only its hash.
+- After the change, end all other sessions and send a mail about it.
+STEP 5. Login with Google
+The browser goes to Google, the user agrees, and Google sends back a short code. Your server changes the code for facts about the user. Check who signed it and for whom. You never see the password.
+QA What if the login service is down? | People with a valid token can go on, because services check the signature themselves. New logins wait. So run it in several regions.
+QA Where does the token live in the browser? | In a cookie that scripts cannot read (`HttpOnly`), only over HTTPS, and only for your own site (`SameSite`).
+QA How does a passkey work? | The phone has a secret key, the server only the public one. The phone signs a random number. There is no password to steal.
+SAY I save only a slow, salted hash. After login, the user gets a short signed token, which each service can check alone, and a long refresh token that I can delete. Wrong tries are limited per account and network, and new devices need a second step. A reset link works once and ends all other sessions.
+WATCH Saying "I encrypt the passwords". What you can decrypt, the thief can too. Hash them.
+
+### Design a news site that collects news | M | Crawling,Ranking | 30
+CO Google
+ASK Collect news from 50,000 sources, put reports about the same event together, and show each reader a page with the most important ones.
+HINT 300 papers write about the same storm. How do you notice that it is one story?
+CLEAR How fresh? | A few minutes after it appears
+CLEAR Is the page personal? | A little: country and favourite topics
+CLEAR Do we show the whole text? | No. Title, two lines and a link
+NUM Articles per day at 100 for each source | 50_000 * 100 | articles
+NUM Page views per second at 100 million readers, 5 views | 100_000_000 * 5 / 86_400 | views per second
+- Ask each source regularly, often for the big ones and rarely for the small ones.
+- Save title, link, time and source. The link stops doubles.
+- Turn each article into a list of numbers and group those that are close.
+- Score a group: how many good sources, how new, how fast does it grow?
+- Prepare the page for each country and topic every minute.
+- All readers of a country share the same prepared lists.
+DIAG flow | sources > new articles > group the same story > score > ready pages > CDN | | 5 million articles become a few hundred stories
+STEP 1. Collect
+Each source has a next visit time. A worker takes those that are due, loads the feed, and sends only new links on. Did the source have news? Come back sooner next time. Nothing new three times? Come back later. If a source offers to call us (a webhook), use that.
+STEP 2. One story, many articles
+- Make an embedding from title and first lines.
+- Look for the nearest groups of the last two days.
+- Close enough? Put it in the group. If not, start a new one.
+You compare with groups, not with all articles, so it stays quick. A title such as "Storm hits coast" is close to "Coast damaged by heavy storm", even with other words.
+STEP 3. What is important?
+ROWS Sign | Why
+| Number of different sources | Many papers, big story
+| Trust in the source | A known paper counts more
+| Age | Points get smaller each hour
+| Speed of growth | 30 new articles in 10 minutes is breaking news
+STEP 4. Show it
+Prepared lists per country and topic are in a cache. The page of a reader is a mix of these lists, for example 5 from their country and 3 about sports. Nobody waits for ranking.
+QA How do you keep out false news? | Only checked sources. A story from one unknown source alone is not shown at the top.
+QA How do you stop people seeing only one opinion? | Show articles from different sources in one story, and always keep some top stories that are the same for all.
+QA A source is slow or broken. | Each visit has a time limit, and each source its own small line. The others do not notice.
+SAY Workers visit sources as often as they have news. Each article is turned into an embedding and joins the closest story of the last two days. Stories are scored by number of sources, trust and age. The lists per country and topic are prepared each minute, so readers only read from a cache.
+WATCH Loading the 50,000 sources when a reader opens the page.
+
+### Design a website for coding contests | M | Sandbox,Queues | 35
+CO -
+ASK Users send code. The system runs it against tests and says "right" or "wrong". During a contest, 100,000 people take part, with a live ranking.
+HINT You run code from strangers on your computer. What could they do?
+CLEAR How long may a program run? | 5 seconds and 256 MB
+CLEAR How fast must the answer come? | Within some seconds, also in a contest
+CLEAR Which languages? | About ten
+NUM Runs per second if 100,000 people send 10 times in 90 minutes | 100_000 * 10 / 5_400 | runs per second
+NUM Cores for that at 5 seconds each | 100_000 * 10 / 5_400 * 5 | cores
+- The web server only takes the code and puts it in a queue.
+- Workers run it in a closed box: no network, little memory, short time.
+- Each run gets a new box, and it is thrown away afterwards.
+- Workers hold ready boxes for each language, so nobody waits for the start.
+- Points go to a sorted set for the ranking.
+- Before a contest, add workers. You know the time.
+DIAG flow | send code > queue > worker with a closed box > run the tests > save > show the result | | The page asks every second or gets a message
+STEP 1. A safe box
+ROWS The program tries | What stops it
+| To read other files | It sees only its own small folder
+| To call the internet | The box has no network
+| To run for ever | It is stopped after 5 seconds
+| To take all memory | Fixed limit, then it is stopped
+| To start 10,000 programs | A limit on the number of processes
+A container alone is not a perfect wall. For code from strangers use a stronger one, such as gVisor or a tiny virtual machine. And the worker machines have no passwords and no way to the database.
+STEP 2. Run the tests
+Compile once. Then run test by test and stop at the first wrong one. Compare the output, but ignore spaces at the end. Measure processor time, not the clock, so a busy machine does not hurt anybody.
+STEP 3. The live ranking
+Each right answer adds points to a sorted set in Redis. The top 100 is saved for five seconds, so 100,000 people who press "reload" do no harm. Your own rank is one quick call.
+STEP 4. In the contest
+During the contest, run only a small part of the tests at once, and all of them afterwards. This gives quick answers with fewer machines. Use a separate queue for the contest, so normal users cannot slow it down.
+QA A worker dies during a run. | The message was not confirmed, so another worker gets it. Running the code again does no harm.
+QA How do you find people who copied? | After the contest, compare the shape of the programs, not the names of the variables. A person looks at the cases.
+QA The program gives different results each time. | Fix the start of random numbers when possible, and give the same limits to all. Offer one free second run.
+SAY The web server puts the code in a queue, and workers run it in closed boxes without network, with limits for time and memory. Each run gets a fresh box. In a contest there is a separate queue, more workers, and fewer tests at first. The ranking is a sorted set with a short cache.
+WATCH Running the code on the web server with a time limit only. One bad program reads your passwords.
+
+### Tell me when the price drops | M | Alerts,Streaming | 25
+CO Meta,Bloomberg
+ASK Users say: "tell me when this flight is under 200". There are 100 million such wishes, and prices change all the time.
+HINT When one price changes, do you really have to look at 100 million wishes?
+CLEAR Once or each time? | Once. Then the wish is done
+CLEAR How quickly? | Within a minute
+CLEAR Where do prices come from? | A stream of changes
+NUM Changes per second: 10 million products, 5 changes a day | 10_000_000 * 5 / 86_400 | changes per second
+NUM Wishes per product | 100_000_000 / 10_000_000 | wishes for each product
+- Turn it around: start from the change, not from the wish.
+- Sort the wishes by product and price.
+- For a new price, take only wishes with a limit that is at least this price.
+- Mark a wish as done in one step, so nobody gets two messages.
+- Prices that jump up and down should not send messages all day.
+- Sending the message is a separate queue.
+DIAG flow | price change > wishes for this product > limit reached? > mark as done > send | | 580 small checks per second, not 100 million
+STEP 1. The index does the work
+ROWS product | limit | user | done
+| flight 7 | 250 | ana | no
+| flight 7 | 200 | ben | no
+| flight 7 | 150 | cleo | no
+The new price is 190. Ask: `WHERE product = 7 AND NOT done AND limit >= 190`. With an index on product and limit, the database jumps to the right place and gives Ana and Ben. It never sees Cleo's row.
+STEP 2. Only one message
+`UPDATE wishes SET done = true WHERE id = 5 AND NOT done`. Only the worker that changes the row sends the message. Write the message in the same transaction to an outbox table, so it is not lost if the worker dies.
+STEP 3. A price that jumps
+190, 205, 190, 205. A user with "each time" gets a message each minute. So: after a message, the price must first go 5% above the limit before the next one, and at most one message per day.
+STEP 4. A very popular product
+One new phone has 3 million wishes. Read them in pieces of 1,000 and send them over some minutes. Tell in the message at which time the price was seen, because it may be gone already.
+QA And for shares, with thousands of changes per second? | Keep the limits of one share in memory, sorted. For each new price, look only at the ends of the list. It takes microseconds.
+QA Wishes like "any flight to Rome under 100"? | Give the wish a key such as "to Rome", and look up the change under all its keys: this flight, this route, to Rome.
+QA The price stream stops for an hour. | Then no news looks like "no change". Watch the age of the last change for each source and raise an alarm.
+SAY I start from the price change. Wishes are indexed by product and limit, so a new price finds only the wishes it fulfils. A conditional update marks each as done, so there is exactly one message. Jumping prices need a small distance before the next message.
+WATCH A job that goes through all 100 million wishes each minute.
+
+### How many people may watch at once? | M | Limits,Realtime | 25
+CO -
+ASK A video account may play on 2 screens at the same time. The third one must be refused. Phones lose their network or battery all the time.
+HINT How does the server learn that a phone died in the middle of a film?
+CLEAR What happens to the third screen? | It shows a message and a list of the screens that are playing
+CLEAR How exact must it be? | A minute too long is fine. Never block somebody who may watch
+CLEAR Which regions? | A family can be in two countries
+NUM Signals per second: 50 million people watching, one every 30 seconds | 50_000_000 / 30 | signals per second
+- Nobody says goodbye safely, so use places that end by themselves.
+- To play, take one of the 2 places of your account.
+- The player sends a sign of life every 30 seconds.
+- No sign for 90 seconds: the place is free again.
+- Taking a place is one safe step, so two phones cannot take the last one.
+- If this service is down, let people watch.
+DIAG array | TV 12 s ago,phone 95 s ago | hi=0; alt=1 | The phone was silent for too long. Its place is free
+STEP 1. The data
+In Redis, one sorted set per account: the device and the time of its last sign. The key is the account, so all calls of a family go to the same machine.
+STEP 2. Take a place
+One small script in Redis does all of this in one step:
+- Remove devices that were silent for 90 seconds.
+- Is this device in the list? Renew its time. Good.
+- Fewer than 2 devices? Add this one. Good.
+- Else: say no and return the list.
+If you did this in several calls, two phones could both see "one place free".
+STEP 3. Two countries
+The account has one home region that decides. A phone far away asks it when the film starts, which costs a tenth of a second. Signals of life can go there in the background.
+STEP 4. When it breaks
+ROWS Problem | What the user sees
+| The limit service is down | The film starts. We count later
+| The player cannot send signals | It plays on for a few minutes
+| Redis loses its data | All players send a sign within 30 seconds, so the list is full again
+REAL Discord also chose to send all requests for one channel to the same machine. Then this machine can notice that many people want the same row, and asks the database once. | How Discord Stores Trillions of Messages (2023) | https://discord.com/blog/how-discord-stores-trillions-of-messages
+QA A user wants to stop the other screen from here. | Mark that device as stopped. With its next sign of life it gets "stop playing" as the answer.
+QA Someone changes the app and sends no signals. | The film comes in pieces with keys that end after some minutes. A new key is given only to a device with a place.
+QA How do you test this? | Start three players at the same moment, many times. Never may three of them get a place.
+SAY Each account has a small list of devices with the time of their last sign of life. Players send one every 30 seconds, and after 90 silent seconds the place is free. Checking and taking a place is one step. If the service is down, people can watch, because blocking a paying customer is worse.
+WATCH Waiting for a message "I stopped playing". A phone with an empty battery never sends it.

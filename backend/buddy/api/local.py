@@ -1106,6 +1106,14 @@ def session_technical_problems_view(sessionId: str, user: dict = Depends(require
     return respond_raw(session_problems(sessionId))
 
 
+@router.get("/sessions/{sessionId}/transcript_check")
+def session_transcript_check_view(sessionId: str, user: dict = Depends(require_admin)):
+    """The answers a second listen understood differently. The first call starts it."""
+    from buddy.services.buddy.transcript_check import session_check
+
+    return respond_raw(session_check(sessionId))
+
+
 # ── jobs ─────────────────────────────────────────────────────────────────────
 @router.get("/jobs")
 def local_jobs(user: dict = Depends(require_admin)):

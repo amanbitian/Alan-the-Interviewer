@@ -17,10 +17,12 @@ const ENOUGH = 10;
 type Measure = [label: string, read: (g: FeatureGroupResult) => React.ReactNode];
 const interviews: Measure = ['Interviews', (g) => g.interviews];
 const score: Measure = ['Average score', (g) => (g.averageScore == null ? '—' : `${g.averageScore} (${g.scored} scored)`)];
+const doubtful: Measure = ['Answers marked as doubtful', (g) => (g.answersChecked ? `${g.answersDoubtful} of ${g.answersChecked}` : '—')];
 const MEASURES: Partial<Record<FeatureSwitch['key'], Measure[]>> = {
   answer_guard: [interviews, score],
   prepare_at_invite: [interviews, ['Typical wait for the questions', (g) => (g.medianWaitSeconds == null ? '—' : `${g.medianWaitSeconds} s`)]],
   problem_reports: [interviews, ['With a problem on record', (g) => g.withProblems]],
+  larger_speech_model: [interviews, doubtful],
 };
 
 const Results: React.FC<{ f: FeatureSwitch }> = ({ f }) => {

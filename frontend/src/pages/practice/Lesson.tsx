@@ -6,7 +6,7 @@ import React from 'react';
 import { GuideDiagram, type Diagram } from './GuideDiagram';
 import { Code, Label, LoadState, QueryResult, Rich, Table, useGuideFile, type GuideTable, type SqlResult } from './guideParts';
 
-type Block =
+export type Block =
   | { t: 'h' | 'p' | 'tip' | 'warn' | 'code'; x: string }
   | { t: 'ul' | 'ol'; x: string[] }
   | { t: 'diagram'; d: Diagram }
@@ -22,7 +22,7 @@ interface LessonFile {
 
 const FILES = import.meta.glob<{ default: LessonFile }>('./lessons/*.json');
 
-const BlockView: React.FC<{ b: Block }> = ({ b }) => {
+export const BlockView: React.FC<{ b: Block }> = ({ b }) => {
   switch (b.t) {
     case 'h':
       return null; // drawn by the section

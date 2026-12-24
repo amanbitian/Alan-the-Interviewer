@@ -1,5 +1,5 @@
 /** A practice section's dashboard: progress, topics and the full question explorer. */
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Button, Popconfirm, Skeleton } from 'antd';
 import { FireFilled, ReloadOutlined, RightOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
@@ -24,9 +24,13 @@ export const PracticeDashboard: React.FC<{
   topics: PracticeTopic[] | null;
   /** More buttons in the header. */
   actions?: React.ReactNode;
-}> = ({ title, intro, basePath, metas, topics, actions }) => {
+  /** A button that filters the question list by this tag. */
+  shortcut?: { label: string; tag: string };
+}> = ({ title, intro, basePath, metas, topics, actions, shortcut }) => {
   const navigate = useNavigate();
   const { map, reset } = usePracticeProgress();
+  const list = useRef<HTMLElement>(null);
+  const [picked, setPicked] = useState(0);
 
   const all = useMemo(() => (topics ?? []).flatMap((t) => t.questions), [topics]);
   const labels = useMemo(() => Object.fromEntries(metas.map((t) => [t.id, t.label])), [metas]);
@@ -76,6 +80,19 @@ export const PracticeDashboard: React.FC<{
             >
               {stats.attempted ? 'Continue where you left off' : 'Start practising'} <RightOutlined />
             </Button>
+            {shortcut && (
+              <Button
+                size="large"
+                ghost
+                disabled={!topics}
+                onClick={() => {
+                  setPicked((n) => n + 1);
+                  list.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              >
+                {shortcut.label}
+              </Button>
+            )}
             {actions}
           </div>
         </div>
@@ -141,12 +158,20 @@ export const PracticeDashboard: React.FC<{
         </div>
       </section>
 
-      <section>
+      <section ref={list} style={{ scrollMarginTop: 72 }}>
         <h2 className="pr-h2">
           All questions <small>{all.length} questions</small>
         </h2>
         {topics ? (
-          <QuestionExplorer questions={all} progress={map} topicLabels={labels} from={basePath} basePath={basePath} />
+          <QuestionExplorer
+            key={picked}
+            initialTag={picked ? shortcut?.tag : undefined}
+            questions={all}
+            progress={map}
+            topicLabels={labels}
+            from={basePath}
+            basePath={basePath}
+          />
         ) : (
           <Skeleton active paragraph={{ rows: 8 }} />
         )}

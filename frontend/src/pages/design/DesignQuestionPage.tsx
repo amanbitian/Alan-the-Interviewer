@@ -7,9 +7,10 @@ import { Alert, Button, Checkbox, Drawer, Input, Segmented, Skeleton, Space, Too
 import { BookOutlined, BulbOutlined, EyeOutlined, LeftOutlined, RightOutlined, StarFilled, StarOutlined } from '@ant-design/icons';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CheatsheetView } from '@/pages/practice/CheatsheetView';
-import { DifficultyPill } from '@/pages/practice/components';
+import { CompanyChips, DifficultyPill } from '@/pages/practice/components';
 import { GuideDiagram } from '@/pages/practice/GuideDiagram';
 import { Label, Rich, Table } from '@/pages/practice/guideParts';
+import { BlockView } from '@/pages/practice/Lesson';
 import { fmtClock, useDeferredSave, usePracticeProgress, useQuestionTimer } from '@/pages/practice/progress';
 import type { Status } from '@/pages/practice/types';
 import { BASE, useDesignTopics, type DesignQuestion, type DesignTopic } from './content';
@@ -44,10 +45,47 @@ const ModelAnswer: React.FC<{ q: DesignQuestion }> = ({ q }) => {
       </Checkbox.Group>
       <span className="gd-text gd-muted">You had {had.length} of {q.points.length}</span>
       {q.show.map((s, i) => (s.t === 'diagram' ? <GuideDiagram key={i} d={s.d} /> : <Table key={i} table={s} />))}
+      {q.clear && (
+        <>
+          <Label>1. Ask these questions first</Label>
+          <Table table={{ head: ['You ask', 'A likely answer'], rows: q.clear }} />
+        </>
+      )}
+      {q.nums && (
+        <>
+          <Label>2. Do the numbers</Label>
+          <Table table={{ head: ['What', 'Calculation', 'Result'], rows: q.nums.map((n) => [n.label, n.calc, n.value]) }} />
+        </>
+      )}
+      {q.steps && <Label>3. The design, step by step</Label>}
+      {q.steps?.map((s) => (
+        <section key={s.title} className="gd-section">
+          <h3><Rich text={s.title.replace(/^\d+\. /, '')} /></h3>
+          {s.blocks.map((b, i) => <BlockView key={i} b={b} />)}
+        </section>
+      ))}
+      {q.real && (
+        <div className="gd-like">
+          <b>In real life</b>
+          <span><Rich text={q.real.text} /></span>
+          <a href={q.real.url} target="_blank" rel="noopener noreferrer">{q.real.title}</a>
+        </div>
+      )}
       <Label>Say it in half a minute</Label>
       <p className="gd-text"><Rich text={q.say} /></p>
       <div className="gd-note gd-note-warn"><b>Watch out</b> <Rich text={q.watch} /></div>
-      <div className="gd-note gd-note-tip"><b>They may ask next</b> <Rich text={q.next} /></div>
+      {q.next && <div className="gd-note gd-note-tip"><b>They may ask next</b> <Rich text={q.next} /></div>}
+      {q.qa && (
+        <>
+          <Label>They may ask next: think first, then open the answer</Label>
+          {q.qa.map(([ask, answer]) => (
+            <details key={ask} className="gd-note gd-note-tip">
+              <summary style={{ cursor: 'pointer', fontWeight: 600 }}><Rich text={ask} /></summary>
+              <p className="gd-text" style={{ marginTop: 6 }}><Rich text={answer} /></p>
+            </details>
+          ))}
+        </>
+      )}
     </div>
   );
 };
@@ -101,6 +139,15 @@ const Answer: React.FC<{ topic: DesignTopic; index: number }> = ({ topic, index 
             {q.tags.map((t) => <span key={t} className="pr-tag">{t}</span>)}
             <span className="pr-q-time">About {q.minutes} min</span>
           </div>
+
+          {(q.companies.length > 0 || q.asked) && (
+            <div className="pr-meta-row">
+              <CompanyChips companies={q.companies} max={10} />
+              <Tooltip title="From public question lists and reports by candidates, not from the companies themselves. Nobody outside knows exact numbers.">
+                <span className="pr-q-time">{q.asked ? `In ${q.asked} of 11 public question lists` : 'Reported by candidates'}</span>
+              </Tooltip>
+            </div>
+          )}
 
           <p className="pr-statement">{q.statement}</p>
 

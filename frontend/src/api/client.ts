@@ -381,6 +381,8 @@ export const api = {
     }),
   technicalProblems: (sessionId: string) =>
     request<T.TechnicalProblemsResponse>('GET', `/api/local/sessions/${enc(sessionId)}/technical_problems`),
+  transcriptCheck: (sessionId: string) =>
+    request<T.TranscriptCheckResponse>('GET', `/api/local/sessions/${enc(sessionId)}/transcript_check`),
   audioTiming: (sessionId: string) =>
     request<T.AudioTimingResponse>('GET', `/api/local/sessions/${enc(sessionId)}/audio_timing`),
   turns: (sessionId: string, body: T.SubmitBuddyTurnBody) =>

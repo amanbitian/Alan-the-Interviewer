@@ -16,6 +16,8 @@ export interface PracticeQuestion {
   tags: string[];
   /** Companies that commonly ask it (community-reported, not official). */
   companies: string[];
+  /** In how many of 11 public question lists it is (design questions only). */
+  asked?: number;
   /** Typical time to solve, in minutes. */
   minutes: number;
   statement: string;

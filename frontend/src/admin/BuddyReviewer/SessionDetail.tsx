@@ -52,6 +52,7 @@ import { customInstance } from '@/api/compat';
 import { AudioTimingCard } from './AudioTimingCard';
 import { AssessmentStatus } from './AssessmentStatus';
 import { TechnicalProblems } from './TechnicalProblems';
+import { DoubtfulAnswer, TranscriptCheckNote, useTranscriptCheck } from './TranscriptCheck';
 import PageConstant from '@/lib/pageConstant';
 
 const { Title, Text, Paragraph } = Typography;
@@ -868,6 +869,8 @@ const TranscriptTab: React.FC<{ sessionId: string }> = ({ sessionId }) => {
       .padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
   };
 
+  const check = useTranscriptCheck(sessionId);
+
   if (isLoading) return <Spin />;
   if (!turns.length)
     return <Text type="secondary">No transcript available yet.</Text>;
@@ -966,6 +969,8 @@ const TranscriptTab: React.FC<{ sessionId: string }> = ({ sessionId }) => {
         />
       )}
 
+      <TranscriptCheckNote check={check} />
+
       {/* ── Q&A pairs with video clip links ── */}
       <audio
         ref={audioRef}
@@ -1049,6 +1054,7 @@ const TranscriptTab: React.FC<{ sessionId: string }> = ({ sessionId }) => {
                 description={
                   <Space direction="vertical" size={2}>
                     <Text>{contentText}</Text>
+                    {!isInterviewer && <DoubtfulAnswer check={check} turnId={turn.turnId} />}
                     {turn.audioPlaybackUrl && (
                       <Button
                         type="link"

@@ -13,7 +13,8 @@ export const DesignPracticePage: React.FC = () => {
       {error && <Alert type="error" showIcon message="Could not load the questions" description={error} style={{ marginBottom: 16 }} />}
       <PracticeDashboard
         title="System design & LLM practice"
-        intro={`${count ?? 'Many'} interview questions about building big systems and working with language models. Answer in your own words first, then compare with a model answer. Every topic starts with a lesson for beginners.`}
+        intro={`${count ?? 'Many'} interview questions about building big systems and working with language models. Answer in your own words first, then compare with a model answer. The big design questions are full case studies, with the numbers, every step and the follow-up questions.`}
+        shortcut={{ label: 'Most asked at big tech', tag: 'Most asked' }}
         basePath={BASE}
         metas={METAS}
         topics={topics}

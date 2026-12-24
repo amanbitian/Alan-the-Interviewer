@@ -886,7 +886,7 @@ def early_buddy_transcript(
 ):
     from buddy.container import Container
     from buddy.services.buddy.early_transcript import early_transcript_enabled, early_transcripts
-    from buddy.services.buddy.speech_to_text_service import SpeechToTextService
+    from buddy.services.buddy.speech_to_text_service import SpeechToTextService, speech_for_session
     from buddy.services.buddy.speech_vocabulary import vocabulary_for_session
 
     user_id = require_user_id(user)
@@ -899,7 +899,7 @@ def early_buddy_transcript(
     except (binascii.Error, ValueError) as err:
         raise BadRequestError("audio is not a valid base64 string") from err
     text = early_transcripts.hear(
-        stt, sessionId, body.captureId, body.seq, buffer, vocabulary_for_session(sessionId)
+        speech_for_session(stt, sessionId), sessionId, body.captureId, body.seq, buffer, vocabulary_for_session(sessionId)
     ) if buffer else None
     if text:
         # Judge the answer so far now when it looks finished (off unless

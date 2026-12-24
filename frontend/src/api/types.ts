@@ -263,13 +263,17 @@ export interface AudioTimingStat {
   maxMs: number | null;
 }
 /** Feature switches (Admin → Feature switches). */
-export type FeatureKey = 'answer_guard' | 'prepare_at_invite' | 'problem_reports' | 'prompt_check' | 'design_practice' | 'reviewer_tracking';
+export type FeatureKey = 'answer_guard' | 'prepare_at_invite' | 'problem_reports' | 'prompt_check' | 'design_practice' | 'reviewer_tracking'
+  | 'transcript_check' | 'larger_speech_model';
 export interface FeatureGroupResult {
   interviews: number;
   medianWaitSeconds: number | null;
   scored: number;
   averageScore: number | null;
   withProblems: number;
+  /** By the transcript check. */
+  answersChecked: number;
+  answersDoubtful: number;
 }
 export interface FeatureSwitch {
   key: FeatureKey;
@@ -355,6 +359,17 @@ export interface TechnicalProblem {
 export interface TechnicalProblemsResponse {
   sessionId: string;
   problems: TechnicalProblem[];
+}
+
+/** Answers that a second listen understood differently (services/buddy/transcript_check.py). */
+export interface TranscriptCheckResponse {
+  sessionId: string;
+  state: 'off' | 'not_finished' | 'unavailable' | 'running' | 'done';
+  done: number;
+  total: number;
+  /** Answers whose recording could not be read. */
+  unreadable: number;
+  answers: { turnId: string; differences: { wrote: string; heard: string }[]; more: number }[];
 }
 
 export interface AudioTimingResponse {
