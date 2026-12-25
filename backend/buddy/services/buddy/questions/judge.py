@@ -72,7 +72,7 @@ def judge(stage: dict, answer: str, ask: Callable[..., Any], said_before: str = 
     """`scoring.checked` for one answer. `said_before` = what Buddy had told the person, such as the facts of a case."""
     plan = mini_plan(stage)
     lines = [{"buddy": f"{said_before} {stage['question']}".strip(), "move": ""}, {"answerId": 1, "candidate": answer, "seconds": None}]
-    record = [{"stageId": stage["id"], "lines": lines, "said": [], "hints": 0, "explanations": 0, "code": None}]
+    record = [{"stageId": stage["id"], "lines": lines, "said": [], "asked": [], "hints": 0, "explanations": 0, "code": None}]
     group = scoring.questions(plan, record)[0]
     found = None
     if scoring._state(group) == "answered":

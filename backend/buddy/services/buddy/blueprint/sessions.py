@@ -165,7 +165,7 @@ def record_of(session_id: str) -> tuple[dict, list[dict]]:
         if turn.role == TurnRole.INTERVIEWER.value:
             open_number = _stage_number(turn.prompt_id)
             if open_number:
-                move = next((name for name in ("hint", "teach", "challenge", "follow_up", "listen", "answer")
+                move = next((name for name in ("hint", "teach", "challenge", "follow_up", "listen", "answer", "accept")
                              if (turn.prompt_id or "").endswith(f"_{name}")), "")
                 lines.setdefault(open_number, []).append({"buddy": text, "move": move})
         elif turn.role == TurnRole.CANDIDATE.value and open_number and text and spoken_request(text) is None:
@@ -177,7 +177,8 @@ def record_of(session_id: str) -> tuple[dict, list[dict]]:
         if number not in lines or stage["section"] == "closing":
             continue
         moves = [line.get("move") for line in lines[number]]
-        record.append({"stageId": stage["id"], "lines": lines[number], "said": live.memory_of(state, number - 1)["said"],
+        memory = live.memory_of(state, number - 1)
+        record.append({"stageId": stage["id"], "lines": lines[number], "said": memory["said"], "asked": [*memory["asked"], *memory["said"]],
                        "hints": moves.count("hint"), "explanations": moves.count("teach"),
                        "code": workspace.record(session_id, stage) if stage["section"] == "coding" else None})
     return plan, record

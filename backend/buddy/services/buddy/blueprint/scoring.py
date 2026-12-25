@@ -215,6 +215,7 @@ def questions(blueprint: dict, record: list[dict]) -> list[dict]:
         stage = stages.get(entry["stageId"])
         if stage is None or stage["section"] not in rules.RUBRIC:
             continue
+        stage = rules.fitted(rules.asked_points(stage, entry.get("asked")), any(line.get("move") == "accept" for line in entry["lines"]))
         group = groups.setdefault(stage["group"], {
             "group": stage["group"], "section": stage["section"], "difficulty": stage["difficulty"], "stages": [], "entries": [], "answers": []})
         group["stages"].append(stage)
@@ -388,6 +389,8 @@ def judge_messages(blueprint: dict, record: list[dict], group: str) -> tuple[str
             + (f"\nFacts Buddy could give: {facts}" if facts else "")
             + (f"\nPrivate notes: {stage['notes'][:2500]}" if stage.get("notes") else "")
             + _known(stage.get("payload") or {})
+            + ("\nThe candidate said that this question does not fit their past, and Buddy accepted that. It costs nothing. Judge only what they say "
+               "they did instead." if stage.get("corrected") else "")
             + (f"\nResume line it is about: {stage['source']['ref']}" if (stage.get("source") or {}).get("type") == "resume" else ""))
     skills = "\n".join(f"{i}. {skill}" for i, skill in enumerate(_group_skills(this), 1))
     texts, talk = {answer["answerId"]: answer for answer in this["answers"]}, []

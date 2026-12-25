@@ -17,7 +17,9 @@ def _write(monkeypatch, refused: set[str]):
     """The model writes a good question for every task except the refused ones, where it asks two things."""
     seen: dict[str, int] = {}
 
-    def call(_session, _kind, _shape, _system, user, _tokens):
+    def call(_session, _kind, shape, _system, user, _tokens):
+        if shape is not prepare.Questions:
+            raise RuntimeError("only the writer is here")
         out = []
         for task in re.findall(r"^- id: (\S+)", user, re.M):
             seen[task] = seen.get(task, 0) + 1
@@ -117,7 +119,9 @@ def test_a_habit_is_no_reason_to_ask_a_prepared_line_in_the_end(monkeypatch):
     """Refused twice for its first words, asked the third time: still better than a line that fits anybody."""
     tries = []
 
-    def call(_session, _kind, _shape, _system, user, _tokens):
+    def call(_session, _kind, shape, _system, user, _tokens):
+        if shape is not prepare.Questions:
+            raise RuntimeError("only the writer is here")
         ids = re.findall(r"^- id: (\S+)", user, re.M)
         tries.append(len(ids))
         return prepare.Questions(questions=[prepare.Written(

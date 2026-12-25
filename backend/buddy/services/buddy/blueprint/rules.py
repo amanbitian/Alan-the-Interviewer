@@ -5,7 +5,7 @@ reads a file or calls a model, so a rule can be checked by looking at it.
 """
 from __future__ import annotations
 
-from typing import Iterable, Sequence, TypeVar
+from typing import Iterable, Optional, Sequence, TypeVar
 
 BLUEPRINT_VERSION = 1
 RUBRIC_VERSION = "2"
@@ -329,12 +329,36 @@ ROWS: dict[str, tuple[tuple[str, str, str], ...]] = {
 }
 
 
+# What a question is about when the candidate said that it does not fit their past: what they did instead.
+CORRECTED_POINTS = {
+    "projects": (("Says what they did themselves, in concrete steps", "What did you do there yourself?"),
+                 ("Gives a reason for doing it that way", "Why did you do it that way?")),
+    "skills": (("Gives a real example from their own work, in concrete steps", "Where did you do that yourself?"),
+               ("Gives a reason for doing it that way", "Why did you do it that way?")),
+}
+
+
 # ── helpers ──────────────────────────────────────────────────────────────────
 
 
 def no_help(setup: dict) -> bool:
     """No hints and explanations: a hiring round, or a practice interview in Real mode."""
     return setup.get("mode") == "hiring" or setup.get("interviewMode") == "real"
+
+
+def fitted(stage: dict, corrected: bool) -> dict:
+    """The question with points that still make sense after the candidate corrected it. Nobody loses points for the honest answer that a
+    colleague did it."""
+    points = CORRECTED_POINTS.get(stage["section"]) if corrected else None
+    return {**stage, "points": [{"point": point, "probe": probe} for point, probe in points], "corrected": True} if points else stage
+
+
+def asked_points(stage: dict, asked: Optional[Iterable[int]]) -> dict:
+    """Without the points that neither the question nor Buddy asked for. `asked` = points Buddy asked about or heard, None when not known."""
+    if asked is None or not any(point.get("extra") for point in stage.get("points") or []):
+        return stage
+    numbers = set(asked)
+    return {**stage, "points": [p for n, p in enumerate(stage["points"], 1) if not p.get("extra") or n in numbers]}
 
 
 def is_coding_role(role: str | None) -> bool:

@@ -142,6 +142,97 @@ def test_a_follow_up_that_gives_the_answer_away_is_replaced(world):
     assert asked["contentText"] == "What happens to old data in case 1?"
 
 
+def test_plain_words_of_a_point_give_nothing_away(world):
+    points = [{"point": "Names one specific step they did themselves", "probe": "What came first?"}]
+    room = world.start(blueprint(stage(1, points=points), stage(2)))
+    line = "So the cache was shared. Can you name one specific step?"
+    assert room.say("We used synergy in the cache.", turn("follow_up", line, [], 1))["contentText"] == line
+
+
+def test_a_replaced_follow_up_keeps_the_part_that_shows_buddy_listened(world):
+    room = world.start(blueprint(stage(1), stage(2)))
+    asked = room.say("I use a dictionary for the prices.", turn("follow_up", "So the prices are in a dictionary. Do entries expire?", [], 1))
+    assert asked["contentText"] == "So the prices are in a dictionary. What happens to old data in case 1?"
+    asked = room.say("It stays for some time.", turn("follow_up", "That's a solid approach. Is the entry removed when writes happen?", [], 2))
+    assert asked["contentText"] == "And when somebody saves a change, version 1?"      # no praise before a doubt
+
+
+def test_a_question_without_a_point_number_still_comes_from_the_model(world):
+    room = world.start(blueprint(stage(1), stage(2)))
+    line = "So you had lunch. Back to your cache: what is in it?"
+    assert room.say("I had lunch today.", turn("follow_up", line))["contentText"] == line
+
+
+def test_buddy_accepts_a_correction_once_and_asks_about_the_real_work(world):
+    about = {"background": "Built the cache at Finly (Developer, Finly)"}
+    room = world.start(blueprint(stage(1, "projects", maxFollowups=1, payload=about), stage(2)))
+    line = "Okay, a colleague built it. How did you test it at Finly?"
+    asked = room.say("That was my colleague's part. I only tested it.", turn("accept", line))
+    assert asked["contentText"] == line and asked["promptId"].endswith("_accept")
+    # Now the points are about what they did instead, and the correction took no follow-up away.
+    asked = room.say("I wrote tests for it.", turn("follow_up", "So you wrote tests. Which one mattered most?", [], 1))
+    assert "Says what they did themselves" in world.calls[-1].user and "Which one mattered most?" in asked["contentText"]
+    plan, record = sessions.record_of(room.sid)
+    group = scoring.questions(plan, record)[0]
+    assert group["stages"][0]["points"][0]["point"].startswith("Says what they did themselves")
+    assert "does not fit their past" in scoring.judge_messages(plan, record, group["group"])[1]
+
+
+def test_a_request_is_a_question_too(world):
+    line = "Got it, so the tests were yours. Tell me about the hardest one of them."
+    room = world.start(blueprint(stage(1, "projects"), stage(2)))
+    assert room.say("A colleague built it. I wrote the tests.", turn("accept", line))["contentText"] == line
+    room = world.start(blueprint(stage(1), stage(2)))
+    line = "So the prices are in a dictionary. Tell me about a day when that went wrong."
+    assert room.say("I use a dictionary for prices.", turn("follow_up", line, [], 1))["contentText"] == line
+
+
+def test_one_shared_word_gives_nothing_away_about_their_own_work(world):
+    points = [{"point": "Says how the sprint plan was agreed on", "probe": "Who had a say?"}]
+    line = "So you talk every morning. What happens in the sprint after that?"
+    own = {"type": "resume", "ref": "Ran the morning meeting"}
+    room = world.start(blueprint(stage(1, points=points, source=own), stage(2)))
+    assert room.say("We talk every morning.", turn("follow_up", line, [], 1))["contentText"] == line
+    room = world.start(blueprint(stage(1, points=points), stage(2)))
+    assert room.say("We talk every morning.", turn("follow_up", line, [], 1))["contentText"] == "So you talk every morning. Who had a say?"
+
+
+def test_the_model_must_fill_in_every_field():
+    assert live.Turn.model_json_schema()["required"] == ["said", "move", "about", "mistake", "say"]
+
+
+def test_an_accepted_correction_brings_in_no_new_names(world):
+    room = world.start(blueprint(stage(1, "projects"), stage(2)))
+    asked = room.say("I never did that.", turn("accept", "Sorry! Then what did you build at Globex in 2019?"))
+    assert asked["contentText"] == "Okay, thanks for telling me. What did you do there yourself?"
+
+
+def test_the_model_sees_the_resume_around_the_question_and_the_level(world):
+    room = world.start(blueprint(stage(1, payload={"background": "Built the cache (Developer, Finly)\n- Trained two people"}), stage(2)))
+    room.say("I use a dictionary.", turn("follow_up", "So a dictionary. What is in it?", [], 1))
+    assert "From their resume:\nBuilt the cache (Developer, Finly)\n- Trained two people" in world.calls[-1].user
+    assert "Level: Mid-level" in world.calls[-1].user
+
+
+def test_a_point_the_question_does_not_ask_for_counts_only_after_buddy_asked(world):
+    points = [{"point": "Names the bottleneck", "probe": "Where did it hurt?"}, {"point": "Says how it went afterwards", "probe": "And later?", "extra": True}]
+    shown = lambda room: [p["point"] for p in scoring.questions(*sessions.record_of(room.sid))[0]["stages"][0]["points"]]  # noqa: E731
+    room = world.start(blueprint(stage(1, points=points), stage(2)))
+    room.say("The disk was slow.", turn("next", "Okay.", [1]))
+    assert shown(room) == ["Names the bottleneck"]
+    room = world.start(blueprint(stage(1, points=points), stage(2)))
+    room.say("The disk was slow.", turn("follow_up", "So the disk was slow. And later?", [1], 2))
+    assert len(shown(room)) == 2
+
+
+def test_the_second_reading_marks_points_nobody_asked_for(world):
+    stages = [stage(1), stage(2)]
+    world.replies.append({"not_asked": [{"id": "s1", "number": 2}, {"id": "s2", "number": 1}, {"id": "zz", "number": 9}]})
+    prepare._mark_extra("x", stages)
+    assert [p.get("extra") for s in stages for p in s["points"]] == [None, True, None, None]
+    prepare._mark_extra("x", stages)        # the model is down: nothing changes
+
+
 def test_without_the_main_model_the_prepared_follow_ups_take_over(world):
     room = world.start(blueprint(stage(1), stage(2)))
     asked = room.say("I use a dictionary.", RuntimeError("gone"))

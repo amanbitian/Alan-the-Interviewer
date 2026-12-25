@@ -104,9 +104,15 @@ _SOFT = re.compile(r"(?:(?:strong|good|excellent|effective|verbal|written|and|&|
                    r"customer service|interpersonal|motivat\w+|organi[sz]ation(?:al)?|multi-?tasking|work ethic|decision[- ]making|research|self[- ]learning|presentation)(?:\s+skills?)?", re.I)
 
 
+# "Project Manager" in a list of skills is a job. "Google Tag Manager" is a tool, so a manager needs one of these words.
+_JOB_TITLE = re.compile(
+    r"(?:[\w&/-]+ ){0,2}(?:engineer|analyst|developer|consultant|scientist|director|coordinator|specialist|officer|assistant|intern|product owner|scrum master|"
+    r"team lead(?:er)?|(?:project|product|program(?:me)?|account|sales|team|operations|marketing|office|general|delivery) manager)", re.I)
+
+
 def is_soft(skill: str) -> bool:
-    """"Problem solving" in a list of skills. Nobody asks how to use that; the talk about projects and behaviour shows it."""
-    return bool(_SOFT.fullmatch(skill.strip()))
+    """"Problem solving" in a list of skills. Nobody asks how to use that; the talk about projects and behaviour shows it. The same for a job title."""
+    return bool(_SOFT.fullmatch(skill.strip()) or _JOB_TITLE.fullmatch(skill.strip()))
 
 
 def is_instruction(text: str) -> bool:

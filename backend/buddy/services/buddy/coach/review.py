@@ -250,7 +250,8 @@ def point_behind(line: str, stage: dict) -> str:
 
 
 _WHY = {"follow_up": "Buddy wanted to hear more.", "challenge": "Something you said did not fit, so Buddy checked it.",
-        "hint": "You were stuck, so Buddy gave a hint.", "teach": "You were stuck, so Buddy explained it.", "answer": "You asked Buddy something."}
+        "hint": "You were stuck, so Buddy gave a hint.", "teach": "You were stuck, so Buddy explained it.", "answer": "You asked Buddy something.",
+        "accept": "You said that the question did not fit, so Buddy asked about what you did instead."}
 
 
 def _why(line: dict, stage: dict) -> tuple[str, str]:

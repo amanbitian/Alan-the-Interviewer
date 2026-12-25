@@ -105,6 +105,14 @@ _COMMON = frozenset(
     "will with within without would your yours using used change changes different difference decide decision "
     "explain question result results approach step steps team data".split())
 
+# Words of any interview question. They tell nobody the answer, but a point like "names one specific step" is full of them.
+_PLAIN_STEMS = frozenset(w[:6] for w in (
+    "specific concrete example actual actually clear clearly real really person personally reason reasons work works worked working detail details "
+    "project projects system systems part parts thing done doing help helped name named names show shows describe describes took take taken manage "
+    "managing managed build built building problem problems task tasks role roles context practice choice choose chose chosen important main "
+    "process people person case cases kind kinds point points able know knows knew understand understanding awareness aware experience "
+    "example examples tell time times look looked start started end result own using use").split())
+
 _lock = threading.Lock()
 _memory: dict[str, list[dict[str, str]]] = {}
 _running: set[str] = set()
@@ -145,20 +153,22 @@ def probe_problem(question: str, point: str, probe: str) -> Optional[str]:
         return "reveals"
     # Two of the point's own content words, which the question does not use,
     # is the answer in question form.
-    if len((_stems(point) - _stems(question)) & _stems(probe)) >= 2:
+    if len((_stems(point) - _stems(question) - _PLAIN_STEMS) & _stems(probe)) >= 2:
         return "reveals"
     if question_similarity(probe, question) >= 0.6:
         return "repeats"
     return None
 
 
-def hinted_point(points: list[dict[str, str]], question: str, answer: str, followup: str) -> Optional[dict[str, str]]:
+def hinted_point(points: list[dict[str, str]], question: str, answer: str, followup: str, least: int = 1) -> Optional[dict[str, str]]:
     """The point whose own words a follow-up uses although neither the question
-    nor the candidate did: that follow-up would hint at the answer."""
-    known, used = _stems(question) | _stems(answer), _stems(followup)
-    hints = [(len((_stems(p["point"]) - known) & used), p) for p in points]
+    nor the candidate did: that follow-up would hint at the answer. Plain words, and
+    those of the point's own prepared follow-up, give nothing away. `least` = how many
+    words it takes: one is enough where a point is one fact to know."""
+    known, used = _stems(question) | _stems(answer) | _PLAIN_STEMS, _stems(followup)
+    hints = [(len((_stems(p["point"]) - known - _stems(p.get("probe") or "")) & used), p) for p in points]
     best = max(hints, key=lambda item: item[0], default=(0, None))
-    return best[1] if best[0] else None
+    return best[1] if best[0] >= least else None
 
 
 def _json(text: Any) -> Any:

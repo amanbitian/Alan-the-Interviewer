@@ -91,12 +91,14 @@ Load two models before you start, both in Coding agent mode: Qwen 4 35B on the r
 |---|---|
 | `docs/interview-blueprint-plan.md` | The plan: flow, rules, scoring, edge cases |
 | `docs/scorer-report.md` | How well the scoring model scores |
+| `docs/rubrics-and-harness.md` | The rules for questions, follow-ups and scores, how they are tested, and what to improve next |
 | `docs/interview-models.md` | Which model runs the interview, and why |
 | `docs/interview-simulation.md` | The test interviews on both GPUs, and what they changed |
 | `docs/company-packs.md` | What is known about each company's interview, with sources |
 | `backend/buddy/services/buddy/blueprint/` | The code and the question banks |
 | `tools/blueprint_simulator.py` | Checks the rules on thousands of random setups, without a model |
 | `tools/realism_check.py` | Lets the model write questions for nine made-up candidates, or for real resumes in a CSV file (`--csv`), and checks how realistic they are ([rules](docs/question-writing.md)) |
+| `tools/talk_check.py` | Tests Buddy's follow-up questions and scores with real resumes (`--csv`) and six kinds of answers ([rules and results](docs/rubrics-and-harness.md)) |
 | `backend/scripts/blueprint_gpu_sim.py` | Whole interviews with made-up candidates on the real models |
 
 ## Coaching

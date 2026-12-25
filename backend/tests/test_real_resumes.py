@@ -1,6 +1,8 @@
 """Resumes the way they really arrive: as one block, with odd bullets, without headings or without spaces. The texts are made up."""
 from __future__ import annotations
 
+import pytest
+
 from buddy.services.buddy.blueprint import builder, checks, inputs, prepare
 
 BLOCK = ("Jo Tan Business Analyst PROFILE Motivated analyst seeking a challenging role in a growing company. WORK EXPERIENCE Business Analyst, Harbour Bank, 2021 - 2024 "
@@ -102,3 +104,9 @@ def test_a_list_of_skills_is_no_work():
     stage = {"section": "skills", "payload": {}, "skill": "Tableau", "source": {"type": "resume", "ref": "Python, SQL, Excel, Pandas, Tableau"}}
     assert checks.invented({**stage, "question": "With the Tableau dashboards you've built, how did you check the numbers?"}, resume, resume)
     assert not checks.invented({**stage, "question": "Where have you used Tableau so far?"}, resume, resume)
+
+
+@pytest.mark.parametrize("skill,job", [("Project Manager", True), ("Scrum Master", True), ("Product Owner", True), ("Senior Data Analyst", True),
+                                       ("Google Tag Manager", False), ("Project Management", False), ("SQL", False), ("Data Analysis", False)])
+def test_a_job_title_is_no_skill(skill, job):
+    assert inputs.is_soft(skill) is job

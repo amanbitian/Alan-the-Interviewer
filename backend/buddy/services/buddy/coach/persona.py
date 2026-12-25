@@ -185,7 +185,9 @@ _OPENERS = set((
     "look maybe more most my name next no not nothing now of okay on once one or other our over please real right say she since so some "
     "still such suppose sure take tell thank thanks that that's the their them then there these they they've think this those time to "
     "today together until up was we we'll we're we've welcome well were what what's when where which while who why will with without "
-    "would yes yet you you'll you're you've your"
+    "would yes yet you you'll you're you've your "
+    "got fair fine alright right understood clear noted interesting honest sounds makes back thinking looking building working starting going outside "
+    "inside during between across besides both either whether whatever when while because beyond despite once whose"
 ).split()) | {sentence.split()[0].lower().strip(".,") for phrase in (*HELLOS, *BACK, *HOW, NO_HELP, *CLOSINGS, FEEDBACK_SOON)
               for sentence in re.split(r"(?<=[.!?])\s+", phrase)}
 
@@ -212,6 +214,7 @@ def _names(text: str) -> set[str]:
 def checked_line(text: str, sources: Iterable[str]) -> bool:
     """True when every name, number and date of the line is in one of the sources. "One" is not a number here."""
     known = " ".join(str(source) for source in sources if source)
+    known += " " + known.replace("-", " ")
     words = {w for t in _TOKEN.findall(known) for w in (t.replace("’", "'").lower(), t.replace("’", "'").lower().removesuffix("'s"))}
     dates = {m[0].lower() for m in _WHEN.finditer(known)}
     return (_numbers(text) - {"1"} <= _numbers(known) and _names(text) <= words
