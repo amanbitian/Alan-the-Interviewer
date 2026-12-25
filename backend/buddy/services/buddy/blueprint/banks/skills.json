@@ -20,7 +20,7 @@
   "examples": {
    "weak": "I run it once and see if it works.",
    "good": "I write tests for a normal order, an empty one and a discount, and they run on each change.",
-   "excellent": "First I write a test that shows the present behaviour. Then I test the edges, such as zero, a full discount and rounding. They run on each change before it can go live, and if a bug still slips through, it becomes a new test."
+   "excellent": "I start by writing a test that captures the current behaviour of the pricing function before I touch anything, so I have a baseline. Then I add edge cases: a zero-quantity order, a hundred percent discount, a very large order that might overflow, and rounding at two decimal places. I set up CI so those tests run automatically on every commit before code can merge. I considered just doing manual spot checks on a few prices, but that misses edge cases and does not scale. The limit is that this catches known scenarios only. If a bug slips through in production, I add it as a new test case immediately so it never happens again."
   },
   "notes": ""
  },
@@ -94,8 +94,8 @@
   ],
   "examples": {
    "weak": "I tell the user that it works for me.",
-   "good": "I ask for the steps and the time and look in the logs.",
-   "excellent": "I ask what they did, when, and on which device. With the time I find the request in the logs. Then I copy the difference, their data, their browser or their time zone. If it still does not show, I add more logging at that place and wait for the next case."
+   "good": "I start by collecting facts from the user. I ask them what steps they took, when exactly it happened, and which device or browser they were on. Then I check the logs around that time to see what went wrong. After that I try to reproduce the issue by setting up the same conditions on my end. If I still cannot see it, I ask for more details like their account data or screen settings because something in their environment is probably different from mine.",
+   "excellent": "I start by asking the user for the exact time, the steps they took, and what device and browser they were on. With the timestamp I search the server logs to find that specific request and see what actually happened. If the logs look fine, I try to reproduce the issue by matching their conditions, same input data, same browser version, same time zone. I considered asking them to share their screen, but that slows things down and often the user is already gone. If I still cannot reproduce it, I add targeted logging at the suspicious code path and ask the user to try again so I catch it next time. That approach stops working when the bug is intermittent and rare, so I set a limit, if I cannot narrow it down within two attempts, I escalate with everything I have collected."
   },
   "notes": ""
  },
@@ -120,7 +120,7 @@
   "examples": {
    "weak": "I look if the format is right.",
    "good": "I check if it does what it should and if there are tests. I ask questions and do not give orders.",
-   "excellent": "First I ask what the change is for. Then errors, missing cases, tests and names. Style belongs to a tool. I mark what must change and what is only an idea, and I say why. If we go back and forth three times, I call."
+   "excellent": "First I read the pull request description to understand what the change is for and why. Then I look at correctness, does the logic hold, are edge cases handled, do the tests actually cover the new behaviour. I check names too, because readable names prevent bugs later. Style I leave to the linter. For comments, I try to be kind and specific. Instead of saying 'this is wrong,' I say 'I think this might break when the list is empty, what do you think?' I mark comments that must change versus suggestions, so my colleague knows the priority. If we go back and forth more than three times on a comment, I pick up the phone instead of typing."
   },
   "notes": ""
  },
@@ -148,8 +148,8 @@
   ],
   "examples": {
    "weak": "That is very rare, so I would accept it.",
-   "good": "Both read one item left. I would update the stock only if it is still above zero.",
-   "excellent": "Both requests read a one, and both write a zero. I use one update that lowers the stock only if it is above zero, and look if a row changed. If not, that customer hears at once that it is gone. In a test I start a hundred buyers on one item, and exactly one may win."
+   "good": "So what happens is both requests read the stock count before either one actually writes back, so they both see one item left and both think they can proceed. To prevent that, I make sure the check and the decrement happen in a single database step, so the second request can't succeed if the stock is already zero. Then I tell the slower customer clearly that the item is no longer available, and I test the whole thing by firing many simultaneous requests to make sure only one goes through.",
+   "excellent": "Both requests read the stock count before either one writes back, so they both see one item left and both confirm. That is the race. I prevent it by doing the check and the decrement in a single SQL update that says lower stock by one only where stock is greater than zero, then I check whether a row was actually changed. If zero rows changed, that customer gets a clean message that the item is gone. I considered locking the row first with a select for update, but that holds the lock longer and hurts throughput under load. In testing I fire a hundred concurrent requests at one item and verify exactly one succeeds and the rest get the error. The limit is that this breaks if you split the update and the confirmation into separate services without a saga or compensation step."
   },
   "notes": "A lock on the row or a transaction with the right isolation also works."
  },
@@ -177,7 +177,7 @@
   ],
   "examples": {
    "weak": "A cache is always good, so yes.",
-   "good": "I ask how old the data may be. Prices must be new, texts may be an hour old.",
+   "good": "I'd start by asking how often the product data is actually read and how often it changes, because that tells us if a cache even makes sense. Then I want to know how stale a value is allowed to be before someone notices, and how we would refresh or invalidate it. I also think about what happens if the cache goes down or is empty, we don't want every request hitting the database all at once and making the problem worse.",
    "excellent": "Is the database busy because of these reads, or is one query bad? If it is reads, how old may a value be? For texts an hour, for prices we delete the entry when the price changes. And if the cache is lost, not every request may hit the database at once, so one request fills it and the others wait."
   },
   "notes": ""
@@ -206,7 +206,7 @@
   ],
   "examples": {
    "weak": "Small services are modern, so we should do it.",
-   "good": "It depends on the problem. If teams block each other, I would split off one part first.",
+   "good": "I would first ask what problem the split is meant to solve, because if the issue is messy code, breaking it into more pieces won't help much. I'd also weigh the new costs we take on, like network calls that can fail between services and data living in many places, which makes debugging harder. I'd suggest drawing clean module boundaries inside the app first, then pulling out one service where there's a clear reason, and seeing how that works before going further.",
    "excellent": "What hurts, slow releases, one part that needs more power, or messy code? Messy code stays messy when it is spread out. We would get calls that fail, data in many places and harder debugging. So I would first draw clean borders inside, then take out the one part with a real reason, and see how it goes."
   },
   "notes": ""
@@ -264,7 +264,7 @@
   ],
   "examples": {
    "weak": "I stop the application at night and change it.",
-   "good": "I add two columns, copy the data, and then change the code.",
+   "good": "I would add the new first name and last name columns first and keep the old name field so nothing breaks right away. Then I would update the code to write to both old and new columns, and backfill the existing rows in small batches so we don't lock the table. Once we confirm no service is reading the old column anymore, I would drop it in a later release.",
    "excellent": "In steps, and each one can be undone. Add two empty columns. Release code that writes old and new. Fill old rows a few thousand at a time, so that nothing is blocked. Then switch reading, and wait a week. Only then drop the old column. Names with one or three parts need a rule before that."
   },
   "notes": ""
@@ -297,8 +297,8 @@
   ],
   "examples": {
    "weak": "I put everything in one transaction.",
-   "good": "I save the order first, and each call has a key, so that I can send it again.",
-   "excellent": "The order is saved as open together with a note of the next step. A worker reads the notes and calls the bank with the order number as key, so a second call does not charge twice. The mail comes last and may be late. Each hour I compare our orders with the bank's list. If a step can never succeed, the money goes back."
+   "good": "I would save the order and its current state to the database before calling any external service. Each order gets a fixed idempotency key so every step is safe to retry. I'd use an outbox pattern where the queue message is written in the same transaction as the order state change. Then I run a periodic reconciliation job that compares our records with the bank and triggers a refund if something doesn't match up.",
+   "excellent": "I save the order with its state and the next step in one write before I call anyone. Each order gets a fixed id that I pass to the bank, so if the same call fires twice the bank rejects the duplicate. I chose a transactional outbox over calling the bank directly because a crash between the two would leave us unsure what happened. A worker reads the outbox, calls the bank, and records the result. The email goes last and can be late without harm. Every hour I compare our records against the bank's settlement file. If a charge is stuck and retries are exhausted, I issue a refund. The limit is that the refund itself can fail, so I alert a human after three attempts."
   },
   "notes": "One transaction cannot cover the bank and the mail system."
  },
@@ -363,8 +363,8 @@
   ],
   "examples": {
    "weak": "I would write it again from the start.",
-   "good": "I add tests for the most important ways through the system, and then I build new features in small steps.",
-   "excellent": "I record real inputs and outputs, and these become my first tests. I practise going back to the old version. Then each feature pays for the cleaning of the part that it touches. A full rewrite would take long and bring back old errors. The business gets the first small feature in two weeks, and I say plainly that the first month is slower."
+   "good": "I would start by recording real inputs and outputs from the live system so I can build a safety net of tests around the behaviour I can observe. I also make sure I can roll back a deploy quickly. Then I improve only the parts that the new features actually touch, one step at a time. I would push back on a full rewrite because it takes too long and risks losing hidden logic. I agree openly with the business on what speed and risk trade-offs we are accepting.",
+   "excellent": "I start by recording real production inputs and outputs for the critical paths, then turn those recordings into regression tests. That gives me a safety net without understanding every line. I also set up a quick rollback so we can revert a deploy in under ten minutes if something breaks. I argue against a full rewrite because it could take six months and reintroduce bugs we can't even detect right now. Instead, I sit down with the business and agree that the first month runs slower, maybe thirty percent, while I add tests around the areas each new feature touches. Every feature pays for cleaning its own neighborhood. We ship the first small feature in two weeks. I know this approach stops working if the codebase is so tangled that adding a test around a module costs more than rewriting it, so I reassess after each sprint."
   },
   "notes": ""
  },
@@ -396,7 +396,7 @@
   ],
   "examples": {
    "weak": "I delete it from the code and that is it.",
-   "good": "I change the password, tell my manager and look in the logs.",
+   "good": "First thing I do is change the password right away, because just removing it from the code is not enough since the git history still has it. I check the access logs to see if anyone used it from a strange place. I tell our security team and the people responsible immediately, no hiding it. After that, we move secrets into a proper vault, give each service its own small permissions, and add an automatic scan so this cannot happen again.",
    "excellent": "The history keeps it forever, so deleting is not enough. I create a new one, switch over, and block the old one. I tell security within the hour, because they decide about the next steps. We check a year of access for strange places. After that, secrets go in a store, each service gets its own with few rights, and a scan stops such a change before it is saved."
   },
   "notes": ""
@@ -429,7 +429,7 @@
   ],
   "examples": {
    "weak": "I take my guess and double it.",
-   "good": "I say between two and four months, and I explain what I do not know yet.",
+   "good": "I would break the feature into its parts and identify which pieces have the most unknowns. Then I would ask for a few days to spike on the riskiest part so I can get real data. After that, I would give sales a range with clear conditions attached, not a single date. I would also offer a smaller first version I can commit to for the contract, with the uncertain piece handled as a follow-up phase.",
    "excellent": "I split it into parts. Most of them I know, but the link to the customer's old system could take one week or eight. I ask for three days to try that. Until then sales gets a range of two to four months. For the contract I offer a first version without that link, with a fixed date, and the rest as a second step."
   },
   "notes": ""
@@ -504,8 +504,8 @@
   ],
   "examples": {
    "weak": "A deep neural network, because it is the best.",
-   "good": "A logistic regression, because I can see which inputs matter.",
-   "excellent": "I start with a rule, for example no order for 60 days. Then a logistic regression. If it hardly beats the rule, I need better data and not a bigger model. It also shows which inputs push people towards leaving, so I can discuss that with the sales team."
+   "good": "I would start with a simple rule, like flagging customers who haven't ordered in a set number of days. From there I'd try a logistic regression because it's easy to explain and I can see which factors matter most. If the regression barely beats the simple rule, that tells me I need better data rather than a more complex model. It also gives me something concrete to discuss with the business team about why customers leave.",
+   "excellent": "I'd start with a simple rule, like flagging any customer who hasn't ordered in sixty days. I've done this at a subscription company and that single rule caught about fifty-five percent of the churners we actually lost. Then I'd layer on a logistic regression using a handful of features like recency, frequency, and support tickets. If the regression only lifts accuracy by a few points, I know the bottleneck is data quality, not model complexity, so I'd invest in better inputs instead of a bigger algorithm. I chose against jumping straight to a gradient-boosted model because I couldn't explain it to the sales team, and without their trust the alerts don't get acted on. The approach breaks down when churn is driven by things outside transactional data, like a competitor launching a rival product."
   },
   "notes": ""
  },
@@ -583,7 +583,7 @@
   ],
   "examples": {
    "weak": "If it is ahead, we can stop.",
-   "good": "We should wait until we have the number of visitors that we planned.",
+   "good": "I would say we need to be careful about stopping just because the numbers look good early on. If we end the test at the first positive moment, we are likely to find effects that are not really there. We planned a certain sample size and duration before we started, so I would go back to that. Three days is too short, it might not include a full weekend, and people could just be reacting to something new.",
    "excellent": "If we stop as soon as it looks good, chance will fool us often. We said two weeks before we began, because we need that many visitors. Three days also have no weekend. I would only stop early if it does harm, or if we had planned early looks with a stricter limit."
   },
   "notes": ""
@@ -670,7 +670,7 @@
   ],
   "examples": {
    "weak": "I would be happy too.",
-   "good": "Maybe a column is filled only after the bill was not paid. I look at the most important inputs.",
+   "good": "I suspect one of the inputs already knows the answer. For example, the number of reminders sent might only exist because a customer didn't pay, so it's leaking the outcome. I go through every input and ask whether we actually have that information on the day the bill goes out. I also check if the same customers appear in both training and testing, because that would inflate accuracy. Then I retrain and expect a more realistic result.",
    "excellent": "It smells of a leak. The strongest input might be the number of reminders, and those are sent only after somebody did not pay. For each input I ask if we have it on the day the bill goes out. I also check if one customer sits in training and in testing. Then I test again, and I expect a normal result."
   },
   "notes": ""
@@ -732,7 +732,7 @@
   ],
   "examples": {
    "weak": "3 percent more orders wins.",
-   "good": "I would calculate what the lost customers are worth and compare.",
+   "good": "I'd start by checking whether both effects are real or just noise. The three percent lift might be within range, and the drop in returning visitors could be random. Then I'd put both into money terms, like what the extra orders earn this year versus what lost customers cost over twelve months. I'd also look at the page itself for things like aggressive pop-ups that push orders but annoy people. I'd recommend running a longer test, maybe with a control group, before deciding.",
    "excellent": "First the range of both. The drop in returning people is often noisy. Then money. What do 3 percent more orders bring this year, and what do lost customers cost over a year? I would also read the page. If it pushes people with a countdown, the two effects belong together. My advice is to take out the countdown and run it longer, with a group that keeps the old page for three months."
   },
   "notes": ""
@@ -798,8 +798,8 @@
   ],
   "examples": {
    "weak": "The model does not know the group, so it is fair.",
-   "good": "I check if good payers from this group are refused more often than others.",
-   "excellent": "I look at people who would have paid back. If they are refused more often in this group, the model harms them. The street or the job can stand for the group, so dropping one column does not solve it. We also have no results for people who were refused, so the data itself is one-sided. I show the options and what each costs, and law and business decide with me."
+   "good": "First I would look at whether the gap comes from biased historical data or from the model itself. I'd compare error rates across groups, especially checking how many good payers are wrongly refused in each group. Simply removing the group label isn't enough because other features like zip code can still stand in for it. I'd also bring in legal and business colleagues because this isn't something I should decide on my own. And a key challenge is that refused applicants have no known outcome, so we can't directly measure their true repayment.",
+   "excellent": "I'd first check whether the gap comes from biased training data or from past approval decisions the model learned from. If we historically rejected more applicants from that group, the model just repeats that pattern. Then I'd measure false rejection rates across groups, specifically how many people who would have repaid are being turned away more often. I know removing the group label alone doesn't fix it, because postcode or job type can act as a proxy. A hard limit: rejected applicants have no repayment outcome, so we can't fully verify harm from data alone. I considered reweighting the sample but rejected that because it might hurt overall accuracy without solving the root cause. I'd present each option with its cost to legal and business colleagues and let them decide with me."
   },
   "notes": "People who were refused have no known result. That is a strong point to raise."
  },
@@ -831,8 +831,8 @@
   ],
   "examples": {
    "weak": "80 is too few, so it is not possible.",
-   "good": "I would call a random half for three months and compare the missed visits.",
-   "excellent": "With 40 in each group, only a very big change would show in one month. So I let chance decide who gets a call for four months, and that makes 320 patients. I report a range, for example between 2 and 14 points fewer. A call costs little and harms nobody, so they need not wait for perfect proof. I would say that openly."
+   "good": "With only eighty patients a month, I'd need to collect data over several months to build up enough cases, and even then I'd only be able to detect a fairly large effect. I'd use random assignment to decide who gets the reminder call and who doesn't. After collecting results, I'd report a range of possible effects rather than a simple yes or no. Before starting, I'd weigh the cost of the calls against the cost of missing a real improvement or acting on a false one.",
+   "excellent": "With 80 patients a month and only 40 per group, I'd need about four months to collect 320 patients, because at that size only a very large drop in missed visits would be detectable. Each month I'd use chance to assign who gets a call, not let the front desk pick names. At the end I'd give a range, for example between 2 and 14 fewer missed visits, not just yes or no. I thought about a crossover design where everyone gets both conditions, but carryover effects could muddy results, so I set that aside. A reminder call costs almost nothing and harms nobody, so the cost of being wrong and skipping calls outweighs waiting for perfect certainty. My method stops working if we want to detect a small effect, and I'd say that openly."
   },
   "notes": "80 times 4 is 320. The range is an example."
  },
@@ -864,7 +864,7 @@
   ],
   "examples": {
    "weak": "The better one, because 2 points are 2 points.",
-   "good": "The simple one, because nurses must trust it. 2 points may be gone next year anyway.",
+   "good": "First I would ask what two points actually means for patients. If it translates to a handful of extra people each month getting the right care on time, that matters a lot. I would check whether the gain holds on our most recent data and across different age groups. If the improvement is consistent, I would go with the complex model but show nurses the key reasons behind each call, and keep the simple model nearby as a cross-check.",
    "excellent": "What are 2 points? If they mean five more people a month who get help in time, that is a lot. I test both on the newest months and for old and young patients. If the gain shrinks, the simple one wins, because a nurse can see when it is wrong. If it holds, I take the complex one, show the main reasons for each patient, and keep the simple one next to it as a check."
   },
   "notes": ""
@@ -890,7 +890,7 @@
   "examples": {
    "weak": "Which colours do you like?",
    "good": "What do you want to decide with it, and how often will you look at it?",
-   "excellent": "What did you want to know last week and could not find? Who else will use it, each morning or once a month? If the answer is that you want to see which shop needs help, then we need three numbers for each shop, and not all of them."
+   "excellent": "I'd ask the manager what decision they're trying to make with it. For example, if they want to know which shop needs support, I'd ask what they did last time they spotted an underperforming shop and what data they wished they'd had. Then I'd ask who else will look at it and how often. If it's the shop managers checking every morning, I'd build a simple daily view with three key numbers per shop. If it's the regional director reviewing monthly, I'd skip the daily detail and focus on trends. I decided against building a comprehensive all-in-one dashboard because I've seen those get ignored. But this approach breaks down when the manager genuinely doesn't know what decision they want to make yet. In that case, I'd suggest a short pilot with two weeks of data before committing to a full build."
   },
   "notes": ""
  },
@@ -914,8 +914,8 @@
   ],
   "examples": {
    "weak": "I take the newer one.",
-   "good": "I check how each one defines sales. Maybe one includes returns.",
-   "excellent": "Often both are right but mean something else. One may count the order day and the other the day of payment. I take one day and one shop, and compare order by order until I find the first that is in only one of them. Then I write down one meaning, and we use only that."
+   "good": "I would first check what each report actually includes, because sometimes one counts the order date and the other counts when payment went through, or one includes returns and the other doesn't. Once I understand the definitions, I pick a specific day and a single shop and go through the individual orders one by one until I find the first order that shows up in only one report. That usually tells me exactly where the difference starts.",
+   "excellent": "First thing I do is check whether the two reports even count the same thing. I look at whether one includes tax, whether returns are subtracted, and whether they use the order date or the payment date. Often both numbers are correct but they measure different moments. If the definitions match, I pick one day and one region and pull the individual orders from each source, then compare line by line until I find the first order that appears in only one report. That single mismatch usually reveals the rule that differs. I stop once I can explain the full gap with one cause. Then I write down which definition we use going forward so the same question never comes up again. The limit is that this works when the gap is structural, not when someone simply typed a wrong number."
   },
   "notes": ""
  },
@@ -989,7 +989,7 @@
   ],
   "examples": {
    "weak": "I explain how I did the analysis.",
-   "good": "Product C loses money. I suggest that we raise the price or stop it.",
+   "good": "I would start by saying one of our products is losing us money every month. I'd give the manager the dollar amount right away so they understand the size of the problem. Then I'd offer one clear suggestion, like raising the price or cutting the product. I'd keep the details short and offer to share the full breakdown if they want to look at it later.",
    "excellent": "I would say this. Product C costs us 4,000 dollars a month, because sending it is expensive. I suggest a higher price for sending from May, and if that does not help in two months, we stop it. The details are on page two."
   },
   "notes": ""
@@ -1018,8 +1018,8 @@
   ],
   "examples": {
    "weak": "I ask my boss who is more important.",
-   "good": "I ask both why. Maybe sales can get the data in another way.",
-   "excellent": "Sales wants to know the branch of the customer, and service loses time with each call. I check the present fields, and three are empty in 90 percent of cases. So out with these three, and in with the new one, which only sales fills in. If they do not agree, I show both options with their effect to the person who owns the form."
+   "good": "I would first talk to both teams to understand why they feel so strongly. Sales probably needs that field to close deals faster, and the service team likely struggles with a cluttered form slowing them down. Then I would look at the current fields and check which ones are rarely filled in or used. I could suggest replacing an unused field with the new one so both sides get what they need. If they still disagree, I would bring both options to whoever owns the customer form and let them make the final call.",
+   "excellent": "Sales wants a new field for customer segment, and service says the form is already too long. I start by asking each team what problem the field solves. Sales needs segment to route leads faster. Service loses time because reps read too many fields on every call. I then look at usage data on the current form. Three fields are filled in less than ten percent of cases. So I propose we remove those three and add the new segment field. That keeps the form the same length and serves both goals. I chose not to just escalate immediately because I wanted to bring a solution, not just a conflict. If they disagree, I present both options with the usage data to whoever owns the form. This approach stops working when the trade-off is genuinely zero-sum and no compromise exists."
   },
   "notes": ""
  },
@@ -1047,8 +1047,8 @@
   ],
   "examples": {
    "weak": "It saves a lot of time, so yes.",
-   "good": "10 hours a day times 220 days is 2,200 hours. At 40 dollars that is 88,000, so it is worth it.",
-   "excellent": "20 people times half an hour is 10 hours a day. With 220 days that is 2,200 hours, and at 40 dollars an hour it is 88,000 dollars on paper. But if only half of it is real and used, it is 44,000, still more than 30,000. That is close, so I would let five people try it for a month and measure."
+   "good": "I'd start by turning the saved time into money. Each employee saves about half an hour a day, so across twenty people over roughly two hundred twenty working days, that adds up to a lot of hours. I'd multiply those hours by the average hourly cost of each person to get the total value. But I'd be careful not to assume every saved minute becomes real value, because some time gets lost or redirected. So I'd run a pilot with a small group first to see if the time saving actually shows up before committing to the full cost.",
+   "excellent": "I'd start with the raw math. Twenty employees times half an hour times 220 working days gives 2,200 hours saved. At roughly 40 dollars an hour loaded cost, that's 88,000 dollars on paper, which looks like it beats the 30,000 dollar tool cost easily. But I wouldn't trust that number because not every saved minute turns into productive output. People lose focus, the tool has a learning curve, and some tasks won't actually speed up. So I'd discount the savings by half, bringing it to 44,000, and that's still above 30,000 but the margin is thin. That's why I'd pilot with five people for a month, measure their actual time change, and extrapolate before committing to all twenty. If the real savings come in below 15 dollars an hour equivalent, I'd walk away."
   },
   "notes": "20 times 0.5 times 220 is 2,200 hours. Days and cost of an hour are assumptions."
  },
@@ -1105,7 +1105,7 @@
   ],
   "examples": {
    "weak": "The users did not know what they want.",
-   "good": "The need was not clear. I would show drawings to users before we build.",
+   "good": "I think the requirement described a solution without explaining the real need behind it. The developers followed the text, but nobody connected it to what users actually struggle with. To prevent this, I make sure every requirement includes the reason behind it. I also share early drafts with real users as soon as possible, and I agree on concrete examples that show when something is truly done and useful before we start building.",
    "excellent": "We wrote down what to build and not why. Next time each wish has a reason and an example, such as, Ana gets a return without a receipt and wants to finish in one minute. I show a drawing in the first week, and a half finished version every two weeks. Then a wrong idea costs a day and not a quarter."
   },
   "notes": ""
@@ -1134,8 +1134,8 @@
   ],
   "examples": {
    "weak": "The parcel company got more expensive.",
-   "good": "I split it by weight, country and express. Then I see what changed.",
-   "excellent": "If the number is the same, the price of each parcel went up. That can be the price list, heavier parcels, longer ways or more express. I compare the mix of both periods. Say that express went from 10 to 25 percent. Then I ask who decides that. Maybe the warehouse is late and saves the date with express, so the real problem is there."
+   "good": "I would break the total cost down into parts like the base price per parcel, the average weight, the distance shipped, and the type of sending service used. Then I'd compare each part before and after the increase to see which one actually moved. For instance, maybe the average weight went up or more parcels went express. After that, I'd look at what changed in the business during that period and talk to the operations team to confirm what caused the shift.",
+   "excellent": "Since parcel count stayed the same, each parcel cost more on average. I break the total cost into four parts: base price per parcel, average weight, average distance, and service type like standard versus express. I pull the data for both periods and compare each part side by side. Last time I did this, I found express shipments jumped from 10 to 25 percent of the mix, which explained most of the increase. I then go talk to the warehouse team to confirm why. In that case, they were behind schedule and paid for express to hit deadlines, so the real fix was upstream in planning, not in carrier pricing."
   },
   "notes": "The shares are an example by the candidate."
  },
@@ -1200,8 +1200,8 @@
   ],
   "examples": {
    "weak": "I choose the city with the good data.",
-   "good": "I would call some shop owners there to fill the gaps, and show a best and a worst case.",
-   "excellent": "For each city I work out how many customers a day we need. Rent is known, so the number of people passing by decides it. For the weak city I ask somebody to count for two days and call three shop owners. Then I show both with a low and a high case. If the weak city wins even in the low case, it is clear. If not, I say what one more week would tell us."
+   "good": "I would first figure out what really matters for the shop decision, like foot traffic or rent costs, and see which city that factor is missing for. Then I would make a few quick calls or ask someone to do a short count on the street to fill that key gap. I would present both cities with a best and worst case so the person deciding can see clearly that the city with better data is not automatically the safer choice, and I would be honest about what we still do not know.",
+   "excellent": "I start by asking what the decision actually turns on. For a shop, it is foot traffic and rent, because those two numbers decide how many customers we need daily. Rent is fixed and known for both cities. So foot traffic is the gap. I send someone to count passers-by on a main street for two days, one weekday and one Saturday, and I call three local shop owners to ask about their own numbers. Then I show both cities with a low and a high case. The well-documented city might still lose if its rent is double. I did not choose to wait for better data because Friday is Friday. But if both cities land close in the low case, I say one more week would change the answer."
   },
   "notes": ""
  },
@@ -1233,7 +1233,7 @@
   ],
   "examples": {
    "weak": "I change it, because it is the director's project.",
-   "good": "I check it again, but I only change what I can explain.",
+   "good": "I would go back and check the assumptions honestly, because the director might have a point I missed. I would ask which specific assumption they think is wrong and look at it carefully. If the numbers still do not work, I would show them clearly what would need to be true for the project to break even, so we can discuss whether that is realistic. I would not just change figures without a reason, and I would keep a record of everything in case the pressure continues.",
    "excellent": "I ask which assumption looks wrong, and I check it seriously. If I find an error, I correct it and say so. If not, I turn the question around. The project pays off if we sell 900 a month, and today we expect 500. Do we have a reason to believe in 900? That is a fair talk. All assumptions stay in the file with their source. If I am told to write 900 without a reason, I put the director's name next to it and tell my manager."
   },
   "notes": ""
@@ -1266,7 +1266,7 @@
   ],
   "examples": {
    "weak": "Everyone has to save 10 percent.",
-   "good": "I look for the largest costs and ask the staff what we could leave out.",
+   "good": "I would first look at the biggest costs, because many small savings do not add up to ten percent. Then I would talk with the team openly about the goal and ask which reports or steps nobody needs. For each idea I would check if customers would notice it. At the end I would show a list, sorted by size and by how quickly it works.",
    "excellent": "In week one, the ten largest costs, because small ones do not get us there. In week two I talk to the staff and say openly why I am here. They know which report nobody reads. In week three I check each idea with one question, who feels it? A cheaper supplier with more broken parts is no saving. I show a list with sure, possible and not advised, and if only 7 percent is healthy, I say 7."
   },
   "notes": ""
@@ -1299,7 +1299,7 @@
   ],
   "examples": {
    "weak": "I collect the status of all departments.",
-   "good": "I ask to see what works already, and I talk to each team alone.",
+   "good": "I would start by looking at what the system actually does right now rather than reading status reports. I'd sit down with people from each department one on one and tell them I won't use their names, just ask what they're waiting on from someone else. That usually shows me the two or three handoff points where things stall. Then I'd put together a short summary with a few options for moving forward and what each one would cost in time or effort.",
    "excellent": "I ask to order one item in the new system, live. That shows more than ten reports. Then short talks with one question, what are you waiting for? I draw who waits for whom, and often it is one open decision, for example who owns the price data. My paper has one page. What works, what blocks, and three choices with cost and date. No names."
   },
   "notes": ""
@@ -1324,7 +1324,7 @@
   ],
   "examples": {
    "weak": "The number of clicks on the button.",
-   "good": "How many people save a recipe and open it again later.",
+   "good": "I would look at how many people come back to a saved recipe within a couple of weeks after saving it. That shows the feature has lasting value, not just one-time interest. Counting clicks alone would be misleading because someone might save a recipe out of curiosity and never use it again, so the number of saves would look high but wouldn't reflect real engagement or value for the user.",
    "excellent": "I would count the share of weekly users who open a saved recipe again within two weeks. Saving alone can be curiosity. I also watch if people cook more often in total, because the feature should help with that."
   },
   "notes": ""
@@ -1349,7 +1349,7 @@
   ],
   "examples": {
    "weak": "Only 60 of 1,000 pay, so the payment is bad.",
-   "good": "40 percent look, 25 percent of those add to the cart, and 60 percent pay. The cart step is the weakest.",
+   "good": "I'd work out the share at each step. So out of a thousand visitors, four hundred look at a product, that's forty percent. Of those four hundred, only a hundred add to cart, so that's about a quarter. Then sixty pay, which is most of the hundred. The biggest drop is from viewing to cart, so that's where I'd look first. But I wouldn't assume that's the easiest to fix, because losing interest early might mean the product itself isn't appealing enough to pull people back.",
    "excellent": "The steps are 40, 25 and 60 percent. From product to cart is the lowest, but some loss there is normal, because people compare. 40 people had it in the cart and left, and they wanted to buy. So I compare each step with last month and with phones and computers before I choose."
   },
   "notes": "400 of 1,000, 100 of 400, 60 of 100."
@@ -1374,7 +1374,7 @@
   ],
   "examples": {
    "weak": "It means that 30 percent like the app.",
-   "good": "Of all people who joined on the same day, 30 percent used the app again a month later.",
+   "good": "I take a group of people who signed up around the same time and then track them over the following weeks to see how many are still using the product. If thirty out of a hundred are still active after a month, that is our thirty percent. We look at it because raw sign-up numbers can hide the fact that people leave quickly, and this metric shows whether we actually deliver lasting value.",
    "excellent": "I take everyone who joined in one week and see how many are active in their fifth week. If 30 of 100 are, that is 30 percent. The total can still grow through advertising while everyone leaves again. This number shows it early."
   },
   "notes": ""
@@ -1453,8 +1453,8 @@
   ],
   "examples": {
    "weak": "One week the old page, one week the new one.",
-   "good": "Half of the visitors see the new page. I compare how many finish.",
-   "excellent": "The main number is finished sign-ups for each visitor. Today it is 20 percent, and a change of 2 points would matter to us, so I work out how many visitors that needs. Chance decides once for each person. We run full weeks. And I watch how many are active after a week, because shorter forms can also bring people who do not care."
+   "good": "I'd pick the main number I want to move, like the sign-up completion rate, and decide the sample size and test length before starting. Then I'd split visitors randomly so each person always sees the same version throughout. Alongside that main number, I'd also watch guardrail metrics like fake account rate and retention, so we can make sure the shorter form doesn't bring in lower quality users or hurt long-term engagement.",
+   "excellent": "The main number is completed sign-ups per unique visitor. Right now that sits around 20 percent, and a 2-point lift would matter to us, so I calculate the sample size needed before we start, about 6,500 visitors for each version. I considered a paired design where one person sees both versions, but that leaks the test and changes behaviour, so I dropped it. Instead, chance assigns each visitor once, and a cookie keeps them on the same version. We run two full weeks to avoid mixing the change with day-of-week effects. I also watch seven-day retention and fake-account rate as guardrails, if either drops more than half a point, we stop."
   },
   "notes": "Old page one week and new page the next mixes the change with the week."
  },
@@ -1511,7 +1511,7 @@
   ],
   "examples": {
    "weak": "It is not significant, so it does not work.",
-   "good": "We do not know yet. The effect lies between minus 1 and plus 3 percent.",
+   "good": "I would say the result is not clear enough to be sure. The real effect could be a little worse or a bit better, maybe up to a few percent either way. One percent on its own is too small to trust. So I would look at cost and risk. If the new version is easy to ship and low risk, we can go ahead with it. If it adds complexity, I would hold off.",
    "excellent": "The honest answer is that we cannot tell. The true effect may be anywhere from minus 1 to plus 3 percent. A big win is unlikely, and big harm too. If the new version is cheap and simpler, we can take it. If it makes the code harder, I would drop it. To see 1 percent clearly we would need many times more people."
   },
   "notes": ""
@@ -1569,8 +1569,8 @@
   ],
   "examples": {
    "weak": "The last release was bad.",
-   "good": "I check the tracking, and then I compare people from adverts with the others.",
-   "excellent": "First, is it real? I check if the counting changed. Then the mix. If a campaign brought many curious people, the share falls although the product is the same. Then I look at which start week it began in, and compare it with releases. To the team I say, it is real, it began in week 12, and you hear more on Thursday."
+   "good": "First I'd check whether the counting method changed or if the mix of new users shifted, because that alone can move retention numbers. Then I'd split the data by start week, acquisition source, device type, and app version to see where the drop is concentrated. For the team, I'd share what we know so far, be clear about what we still don't know, and set a time when I'll have the next update, so nobody is left guessing.",
+   "excellent": "First I check if the number is real. Did the tracking change, or did the definition of retention shift? If the count is solid, I look at the mix. A paid campaign might have brought in users who were never going to come back, so the share drops even though the product stayed the same. Then I split by start week, acquisition source, device, and app version to see where the drop concentrates. If it lines up with a release, I compare the two versions directly. I chose not to jump straight into user interviews because the data split usually tells me which segment to interview, and that saves days. For the team, I say what we know, when it started, and when I will have more. I set that next update time and stick to it. The limit is that if the drop is spread evenly across all segments, this method won't isolate a cause and I would need qualitative research."
   },
   "notes": "The week number is an example."
  },
@@ -1602,8 +1602,8 @@
   ],
   "examples": {
    "weak": "The number of downloads.",
-   "good": "People who learn on at least three days a week. That shows a habit.",
-   "excellent": "I propose learners who finish a lesson on three or more days a week. It is about habit and learning, and habit leads to paying. The danger is that teams make lessons shorter to push it. So I put two next to it, how much people still know after a month, and how many turn off our messages. Before we use it, I check in last year's data if it really goes along with staying."
+   "good": "I would propose weekly active learners who complete at least three lessons in a week. It joins real learning progress with business health because people who build a habit are more likely to stay and upgrade. The danger is teams could make lessons shorter or easier just to inflate that number without actual learning happening. So I would track retention of knowledge after a month and notification opt-out rates alongside it, and I would check against last year's data to confirm it actually predicts who stays and pays.",
+   "excellent": "I would propose weekly active learners who complete at least three lessons in a week. It joins real learning value with business health because habit-forming users are far more likely to convert to paid plans. The danger is that teams could shrink lesson length or lower difficulty to inflate the number without actually improving learning. So I pair it with two guard metrics: thirty-day retention of learned vocabulary, which I test through weekly quizzes, and opt-out rate from notifications. Before we commit to it, I would run it against last year's data across roughly eighteen months to confirm that learners hitting three days a week are at least 2.5 times more likely to stay past month six. Where it breaks down is for casual users who learn deeply in fewer sessions, so I would segment by usage pattern rather than treat it as universal."
   },
   "notes": ""
  },
@@ -1635,7 +1635,7 @@
   ],
   "examples": {
    "weak": "We compare the month before with the month after.",
-   "good": "I would compare with a country where the price stayed the same.",
+   "good": "Since there was no test, I would build a counterfactual estimate of what sales would have looked like without the price change. I could use a country or product line that did not get the increase as a comparison, as long as both followed similar trends before the change. I would also flag other events around that time and note that some customers bought early before the new price took effect. Then I would give a rough range of the likely impact and suggest that next time we plan a proper test or phased rollout.",
    "excellent": "Before and after alone mixes the price with the season. If one country kept the old price, I compare how both moved, and I check that they moved together before. Many people bought just before the change, so I leave out those weeks. I would say that sales fell by 4 to 9 percent, most likely. Next time we start in two regions first."
   },
   "notes": "The numbers are an example. The comparison only works if both moved alike before."
@@ -1701,7 +1701,7 @@
   ],
   "examples": {
    "weak": "Double is double. I would be happy.",
-   "good": "I check if the new people stay as long as the earlier ones, and what they cost.",
+   "good": "I'd start by comparing the new sign-up cohorts against older ones, looking at whether they're actually using the product, sticking around after a week or two, and converting to paid plans. Then I'd dig into where the sign-ups are coming from and check for patterns that suggest fake or low-quality accounts. I'd also calculate the acquisition cost against the revenue each new user actually brings in. If the picture looks shaky, I'd bring it to my manager early with the data and suggest we hold off on celebrating until we understand the quality behind the numbers.",
    "excellent": "I put the start groups side by side. If 30 percent stayed before and now it is 12, we bought visitors and not users. I look at the source, at accounts made in the same minute, and at what we pay for each. Then I go to my boss before the next meeting with one page. We doubled sign-ups, active people grew by a tenth, and this is where I would move the money."
   },
   "notes": "The numbers are an example."
@@ -1734,7 +1734,7 @@
   ],
   "examples": {
    "weak": "The teams calculated wrong.",
-   "good": "Maybe they take clicks from each other. I would keep a group that sees no changes.",
+   "good": "I think each team might be stopping their test as soon as it looks good, so they catch a lucky moment and call it a win. Also the changes could work against each other, like one team moving something that another team depends on. I would keep a small group with none of the changes running for a longer time to see the real combined effect. And I would set common rules so all teams use the same main metric and write their plan down before starting.",
    "excellent": "Several things. Each team picks its own number, so one moves clicks from the other and calls it a win. Some stop when it looks good. And the effect of something new fades. I would keep 5 percent of the people without any change for a quarter, and that shows the true sum. All tests share one main number, and the plan is written down before the start."
   },
   "notes": ""
@@ -1759,8 +1759,8 @@
   ],
   "examples": {
    "weak": "I would make it look more modern.",
-   "good": "In my calendar app, parents cannot see the plans of the whole family. I would add a shared view.",
-   "excellent": "I use a map app on my bike. It sends me over roads with heavy traffic. People who ride to work daily feel that each morning, and some stop using it. I would add a calm route, because it affects a habit and not a rare case. I would first ask ten riders how they choose their way now."
+   "good": "I use a messaging app every day to stay in touch with friends and family. One problem I would solve is that the app uses a lot of mobile data when people are on slow connections in smaller towns. A lot of my relatives live in rural areas and they often miss group chats because the app keeps loading. I would fix this because it affects their daily habit of staying connected, not just a one-time inconvenience.",
+   "excellent": "I use a map app on my bike every morning to ride to work. The problem I'd solve is that it routes me through busy roads because it optimizes for time alone. A commuter rider like me rides the same route twice a day, five days a week. If the app sends me into traffic, I feel it every single morning, and I know some riders just stop opening the app altogether. I'd add a calm-route option that trades maybe five minutes for a quieter, safer path. That matters more than adding new features because it protects the daily habit. I'd talk to ten regular bike commuters first to see how they currently avoid busy roads, and I'd cap the detour at ten extra minutes because beyond that people will just go back to the fastest route."
   },
   "notes": ""
  },
@@ -1784,7 +1784,7 @@
   ],
   "examples": {
    "weak": "I take the two that are the loudest.",
-   "good": "I look at how many people need it and how much work it is.",
+   "good": "I start with what our team is focused on right now, like improving retention or reducing support tickets. Then for each wish I think about how many customers it helps, how much it helps them, and how much work it takes. I pick the two that fit our goal best and give the others an honest explanation of why they did not make the cut this time.",
    "excellent": "First our goal for this quarter, for example fewer people who leave. Wishes that do not help there wait. For the rest I guess how many it helps, how much, and the days of work. I check my guess with an engineer. And the eight others get an honest answer, not a maybe."
   },
   "notes": ""
@@ -1917,7 +1917,7 @@
   ],
   "examples": {
    "weak": "Yes, more time means that they like it.",
-   "good": "Not always. Maybe they cannot find what they want. I would look at how often they open a result.",
+   "good": "More time in search is not always a good thing. It could mean people are struggling to find what they need. A better sign would be whether people click on a result and actually use it without searching again right after. I would look at click-through rates and reformulation rates together, and then I would also watch some real user sessions to understand what is happening behind the numbers.",
    "excellent": "A good search is short. More time may be a bad sign. I look at three things. How often somebody opens one of the first results, how often they change the words, and how often they leave with nothing. Then I read 50 real searches. That often shows the reason within an hour."
   },
   "notes": ""
@@ -2004,8 +2004,8 @@
   ],
   "examples": {
    "weak": "We make the most popular feature cost money.",
-   "good": "The basics stay free. Teams pay, because they have a budget.",
-   "excellent": "What brings people in must stay free, for example creating and sharing. I look at people who pay now and ask what made them do it. Often it is the point where a team works together, or many files. So I put the limit there. I test it with new users first. Those who have it today keep it for a year."
+   "good": "I'd keep everything that brings people in and keeps them here free, like signing up, creating projects, and sharing with others. Then I'd look at what the paying users already value most, usually when someone needs advanced features or heavy usage, like lots of storage or team collaboration. I'd test the new paid tiers with a small group first, and I'd make sure current users keep what they already have for a while so they don't feel punished for trusting us.",
+   "excellent": "I start by looking at what my current paying users say made them pay. Usually it's not a single feature but a moment, when a team collaborates, or someone hits a usage wall like storage or number of projects. I keep everything that drives activation and referral free, because that's the growth engine. I considered charging for advanced features too, but that splits the audience and slows adoption. Instead I put the paywall where heavy usage happens. I'd test it with new signups first, measure conversion and drop-off over a month, and grandfather existing users so they keep what they have for at least a year."
   },
   "notes": ""
  },
@@ -2037,7 +2037,7 @@
   ],
   "examples": {
    "weak": "We lower our price too.",
-   "good": "I talk to customers and find out why they stay. Then we get better at exactly that.",
+   "good": "In the first two weeks I would check if customers are actually leaving or just talking. I would call some of them, ask why they still pay us, and listen carefully. I think I would find a group we serve better than the big company, maybe smaller teams with specific needs. Then I would not copy their feature or drop our price. I would pick that one group and focus there, and we would give up chasing the big enterprise deals for now.",
    "excellent": "In the first two weeks, facts. How many left, and what do the last 20 lost offers say? I call ten customers and ask why they still pay. Perhaps small clinics stay because we know their rules. The big company will not build that for them. So in half a year we become the best choice for clinics, and we stop working on features for shops. If in two months clinics leave too, I was wrong, and we talk again."
   },
   "notes": ""
@@ -2070,7 +2070,7 @@
   ],
   "examples": {
    "weak": "5 percent is a lot, so we do it.",
-   "good": "I would not do it. People get angry and tell others. I would ask why they leave.",
+   "good": "I would say clearly that making cancellation harder works against our users. The five percent might look good now, but the hidden cost is real, angry customers, complaints, chargebacks, and in many places it could break consumer law. I would bring an alternative like a cheaper annual plan or a pause option that keeps people subscribed without trapping them. If my boss insists anyway, I would push back firmly and involve legal.",
    "excellent": "The test counts this month. It does not count the bad reviews, the money that people get back through their bank, or the people who never come again. In many places it is also against the law. I bring another idea, a pause for two months and a cheaper plan, on the same page, with cancelling in one click. I would test that against it. If my boss still wants the first one, I say no openly and ask legal to join."
   },
   "notes": ""
@@ -2103,7 +2103,7 @@
   ],
   "examples": {
    "weak": "I introduce goals and everyone follows them.",
-   "good": "I look at the last features with the team and we see which ones are used.",
+   "good": "I would start by understanding why the team works this way and what they are already good at, because speed is a strength I do not want to lose. I would sit with the team and the business to find one shared goal, like improving how many users come back each week. Then I would pick one recent feature and check whether anyone actually uses it. Often the answer surprises people. From there I would add a small step after each launch, just a quick look at whether the feature moved the goal we agreed on.",
    "excellent": "Speed is good, so I would not take it away. I ask the team to guess how many people use the last ten features, and then we look. Mostly three carry the rest. That is a better start than a speech from me. We choose one goal together, more people who finish their first project. From then on, each feature has one sentence, we believe that it does this, and after four weeks we look."
   },
   "notes": ""
@@ -2136,8 +2136,8 @@
   ],
   "examples": {
    "weak": "Half of the time for each of them.",
-   "good": "I check how many customers we lose because of problems. Then I decide.",
-   "excellent": "I count both in customers. Sales thinks we win 200 a month. Support shows that we lose 150 a month, and most of them after the same two problems. So repairing these two is the quickest way to grow. Six weeks for that, then the feature for sales. I speak with both alone first, and ask what would make this fine for them. If one still says no, our boss decides, with my advice on the table."
+   "good": "I'd start by putting both goals into the same numbers, like cost per new customer and churn rate from support issues. Then I'd look at how they connect, for example, if slow support tickets are driving away referrals, fixing that actually helps sales. I'd propose a clear plan with a first priority, not splitting effort evenly. For instance, I might focus on support quality first since it feeds back into growth. I'd sit down with both heads before the big meeting to get alignment, and if we couldn't agree, I'd escalate to one person to decide.",
+   "excellent": "I put both goals into one number: net new customers per month. Sales brings in about 200, but support loses 150, and when I traced the churn, most of those 150 came from the same two recurring bugs. So fixing those bugs isn't slowing growth, it is growth. I proposed six weeks focused on those two issues first, then the sales feature in the back half of the quarter. I considered splitting the team to do both at once, but we'd end up with neither done well. I sat down with each leader one-on-one before the joint meeting and asked what would make the sequence work for them. If we still couldn't agree, I'd bring my recommendation to our VP and let them break the tie. The limit is that this only works when churn traces back to a small set of fixable issues. If the problems were spread across dozens of tickets, the math wouldn't point so clearly, and I'd need a different approach."
   },
   "notes": "The numbers are an example."
  },
@@ -2169,7 +2169,7 @@
   ],
   "examples": {
    "weak": "2,000 loyal users are too good to stop.",
-   "good": "I calculate how many we need to pay the costs. If we cannot reach that, we stop.",
+   "good": "First I'd figure out what would need to change for the product to actually earn money, maybe we need more users, or a different pricing model. Then I'd look at what else the team could build with that same time and effort. I'd also talk to some of the loyal users to understand what they value and whether they'd pay more for a slightly different version. After that, I'd set a clear test with a deadline and a spending limit, and if it still doesn't work by then, I'd recommend shutting it down.",
    "excellent": "We lose 10,000 dollars a month. With 2,000 people, that would be 5 dollars more from each. Would they pay that? I ask them, with a real offer. If half say yes, we have only half of what we need. At the same time I ask what this team could earn elsewhere. I give it eight weeks. If we do not get there, we stop, with half a year of notice, an export of all data and a tip where to go."
   },
   "notes": "10,000 divided by 2,000 is 5. The loss is an example."
@@ -2244,7 +2244,7 @@
   ],
   "examples": {
    "weak": "We forbid long chats.",
-   "good": "I send only the last ten messages and a short summary of the rest.",
+   "good": "The problem is that every new question resends the full conversation, so the cost keeps growing. One simple fix is to only send the last few messages along with a short summary of what was discussed before, so the input stays small. I also check whether a smaller, cheaper model can handle simpler questions well enough, and keep the bigger model for the harder ones.",
    "excellent": "The input grows with each turn, so we pay for the first message again and again. I send the last few turns and a summary. The part that is always the same goes to the front, because many services charge less for it when it repeats. Simple questions go to a smaller model. Then I compare 50 chats before and after."
   },
   "notes": ""
@@ -2294,7 +2294,7 @@
   ],
   "examples": {
    "weak": "The large one, because it makes fewer errors.",
-   "good": "The small one, because it has to be fast. Spelling is an easy task.",
+   "good": "I think about what the user actually experiences. When someone is typing, they need spelling corrections right away, so speed is the first thing I consider. I would start with the small and quick model and test it on real sentences that have errors. If it fixes most of them without changing words that are already correct, I would go with it. If the quality is not there, then I would look at the larger model.",
    "excellent": "While typing, an answer after two seconds is useless. So I start with the small one and take 200 real sentences with errors. If it repairs nearly all and does not touch right words, I am done. If not, I would train the small one on examples, before I think about the large one."
   },
   "notes": ""
@@ -2323,7 +2323,7 @@
   ],
   "examples": {
    "weak": "I would try a better model.",
-   "good": "I look at the wrong answers and see if the right document was found.",
+   "good": "I would split the problem into two parts: whether the system found the right passage, and whether it used that passage correctly. I take a sample of wrong answers and check if the correct text was even in the retrieved results. If it wasn't, I focus on the retrieval side, maybe adjusting how documents are chunked or adding keyword search alongside semantic search. If the passage was there but the answer was still wrong, I look at the prompt or how many passages are sent.",
    "excellent": "I take 50 wrong answers and mark the passage that holds the truth. Was it among the results? If not, it is the search. Then I look at how documents are cut, if tables are torn apart, and I add a word search for names and numbers. If it was found and not used, I work on the prompt or send fewer and better passages. Each repair runs against the same 50 and some that were right."
   },
   "notes": ""
@@ -2472,8 +2472,8 @@
   ],
   "examples": {
    "weak": "We need the next model.",
-   "good": "I read the failed trips and repair the step that fails most.",
-   "excellent": "If each of ten steps is right 95 percent of the time, only about 60 percent of trips are right. So I shorten the chain. I read 30 failed trips and sort them by the first wrong step. Dates, prices and time zones go into code. After each step a check asks if it still fits the budget and the date. If two flights are close, it asks the user. And I test on 100 whole trips, not on single steps."
+   "good": "I'd start by going through the failed runs and tagging which step broke most often, because usually one or two steps cause the majority of problems. Once I see where errors happen, I notice that mistakes compound across steps, so I'd try to make fewer steps and each one firmer. I'd move any deterministic parts into regular code, add checks between steps to catch errors early, and define clear conditions for when the agent should ask the user or stop. Then I'd test on complete trips, not just single steps.",
+   "excellent": "I read through 30 failed trips and tagged each one by the first step that went wrong. Dates, prices, time zone conversions, those are deterministic, so I moved them out of the agent into plain code. That alone cut the chain from ten steps to five. Then I added a validation check after each remaining step: does this still fit the budget, does it still match the travel dates? If a check fails, the agent retries or stops. When two flight options are within fifty dollars, it asks the user instead of guessing. I tested on 100 complete trips end to end, not individual steps, because I'd seen that even 95 percent accuracy per step drops you to 60 percent over ten steps. The limit is that this works when you can name the failure points. If the agent fails in ways that are hard to categorize, I'd need a different approach."
   },
   "notes": "0.95 to the power of ten is about 0.60."
  },
@@ -2505,8 +2505,8 @@
   ],
   "examples": {
    "weak": "I ask the boss each time.",
-   "good": "I show people two texts and ask which one is better.",
-   "excellent": "I sit with the bosses and ten texts and ask for reasons. Often it comes down to four things, true, on brand, one clear message, right length. True and length I can check by code. For the rest, three people see pairs without names. If they agree in only half of the cases, the question is bad, not the model. In daily use I count how much the writers change before they send it."
+   "good": "I sit down with the bosses and a batch of texts and ask them to explain what makes each one better. Usually we narrow it to a few points like clarity, tone, and staying on message. Then I have three people compare pairs of texts side by side without knowing which model wrote each one. If the judges disagree a lot, that tells us the criteria need work. I also track how much editors change a text before sending it, because fewer edits means the model is getting closer.",
+   "excellent": "I sit down with the bosses, show them ten real texts, and ask why each one works or doesn't. Usually it narrows to four things: factual accuracy, brand voice, one clear message, and right length. I check accuracy and length with automated scripts, so I don't waste human attention there. For brand voice and message clarity, I run blind side-by-side comparisons. Three judges see two texts, no labels, and pick the better one. I measure inter-rater agreement with Fleiss kappa. If agreement is below 0.4, the criterion itself is broken, not the model. I rejected a Likert-scale approach because the numbers looked precise but meant nothing across people. This breaks down when the brand itself is ambiguous, which is a business problem, not a measurement one. Then I track how much writers edit before sending. That edit rate is my real proxy for progress."
   },
   "notes": ""
  },
@@ -2538,8 +2538,8 @@
   ],
   "examples": {
    "weak": "Own models are free, so yes.",
-   "good": "I compare cost and quality. An own model needs cards and people around the clock.",
-   "excellent": "Three questions. Is an open model good enough on our 300 test cases? If not, we can stop here. Then cost. Our load has a peak at noon and is quiet at night, so cards would stand idle for much of the day, and somebody has to be on call. Then data. Often a contract with no storage and a fixed region is enough. If only one customer needs more, I run one small model for that and keep the rest outside, behind one interface."
+   "good": "I start by checking quality. I take my own test cases and see if an open model performs well enough on our task. If it does, that might be the end of it. Then I look at the real cost of running my own thing, not just the hardware but the idle GPUs during quiet hours and the people who have to look after them. I also talk to the customers about what they actually need, because often a contract or a fixed region is enough. If I do move forward, I start with one small piece behind the same interface so I can go back easily.",
+   "excellent": "I ask three questions in order. First, quality. I take an open model and run it against our 300 test cases. If it hits within a few points of the outside model, I stop there. No reason to move. If it fails badly, I go to cost. Our traffic peaks at noon and drops to almost nothing overnight, so I'd pay for GPUs sitting idle most of the day, plus someone on call to maintain them. That often kills the case. Then data. I check what customers actually need. Usually a contract clause, no storage, fixed region, solves it without owning hardware. If only one or two customers need more, I run a small self-hosted model just for them, keep everything else outside, and put one interface in front so we can switch back easily."
   },
   "notes": ""
  },
@@ -2571,7 +2571,7 @@
   ],
   "examples": {
    "weak": "Good idea, more training is always better.",
-   "good": "For facts I would use search. Training is good for tone and form.",
+   "good": "I think training is great for teaching the model our tone and style, but not the best way to teach product facts that change often. For things like prices or specs, I would pull from a search so updates happen right away. Also, old chats can have errors, outdated policies, and customer private info, so I would be careful with them. I would start with a small test and a baseline, and only train if that is not enough.",
    "excellent": "Facts first. If the price changes, I do not want to train again, so those come from a search. The chats teach tone and form, and that can be useful. But they hold old rules, tired answers and names of customers. I would pick 500 very good ones, clean them, and first try a good prompt with some of them as examples. If that stays below our goal on the test set, and we know what is missing, then I train."
   },
   "notes": ""
@@ -2604,7 +2604,7 @@
   ],
   "examples": {
    "weak": "New versions are better, so I just switch.",
-   "good": "I test all prompts with the new version and repair those that got worse.",
+   "good": "I would start by building test cases for the most important prompts, especially the ones where errors could cause real harm or financial loss. I'd sort those forty prompts by risk and focus on the critical ones first. Then I'd roll out the new model gradually, keeping the old version available as a fallback while it's still running. After the migration, I'd push for version pinning and cleaner prompts with fewer model-specific hacks so future updates are less painful.",
    "excellent": "First I ask if we can fix the version until a certain date. Then I sort the 40 by risk. Money and health first, nice texts last. For the first ten I collect 50 real cases each and compare old and new. Many prompts have odd tricks for the old model, and I try to take them out. Then 5 percent of the users, then all. In future, no prompt goes live without its test cases."
   },
   "notes": ""
@@ -2630,7 +2630,7 @@
   "examples": {
    "weak": "Nothing, it is the same number.",
    "good": "The live code may count returns in another way. I would use the same code for both.",
-   "excellent": "The table may include orders that came later, and the live code may handle returns or empty customers differently. The model then sees numbers that it never learned. I would work it out once and use it in both places. And I log what the live model sees and compare a sample each day."
+   "excellent": "The table version might include orders placed after the training snapshot, or it might count returns differently than the live code, or treat a customer without orders as empty instead of zero. The model would then see values it never learned during training, and predictions would drift quietly. I considered just retraining more often, but that doesn't fix the root mismatch. Instead I would extract the calculation into one shared function both the batch pipeline and the live service call, so there's a single definition. I'd also log the live values and compare a sample of a thousand customers daily against the table version, flagging any divergence above one percent. This breaks down when the live code must handle edge cases the table simply can't represent, like a customer who just signed up."
   },
   "notes": ""
  },
@@ -2758,7 +2758,7 @@
   ],
   "examples": {
    "weak": "The model is broken.",
-   "good": "The market changed. I would train it with the newest data.",
+   "good": "The houses themselves haven't changed, but the market has moved, so the relationship between features and price shifted. My model learned old price levels and now underestimates. What I do now is retrain on more recent data and give those recent observations more weight. To figure out how often I should retrain, I monitor how quickly performance drops on a validation set and set the schedule based on that degradation rate.",
    "excellent": "The houses are the same, but each is worth more, so the old rule is out of date. I train on the last months, or I predict the price against an index of the market, which moves along by itself. To find the rhythm, I check on old data how fast a model gets worse. If it is bad after three months, I train each month, and only a model that beats the old one goes live."
   },
   "notes": ""
@@ -2787,8 +2787,8 @@
   ],
   "examples": {
    "weak": "I buy faster machines.",
-   "good": "I would prepare results in advance, or use a smaller model.",
-   "excellent": "I measure first. Often 200 of the 300 go into five separate database calls, and those can run together or be prepared. If it is the model, I can train a smaller one from the large one, or use numbers with less precision. Or a quick model picks 100 items and the slow one only sorts those. Then I test if users notice the lost quality."
+   "good": "I would measure first to see where the time actually goes. Often a lot of it is preparing the inputs, like database calls, and those can be parallelized or cached ahead of time. If the model itself is the bottleneck, I could train a smaller version, use a two-stage approach where a fast model narrows things down, or reduce how many items I score at once. Then I would run a test to see if users actually notice any quality drop.",
+   "excellent": "I start by profiling where the 300 milliseconds actually go. In my experience, often 200 of those go into five separate database calls, so I run them in parallel or cache results ahead of time. If the model itself is the bottleneck, I consider three things: distilling the large model into a smaller one, reducing input precision, or using a fast model to shortlist 100 items so the slow model only scores those. I chose against simply truncating the response because users notice incomplete results more than slightly lower scores. Then I run a test with real users that compares quality metrics between the fast and slow paths. The limit is that if accuracy drops more than about 3 percent on my test set, I won't ship it."
   },
   "notes": ""
  },
@@ -2816,7 +2816,7 @@
   ],
   "examples": {
    "weak": "I take the opinion of the majority.",
-   "good": "I write rules with examples, and two people mark each photo.",
+   "good": "I would start by measuring how often the five people actually agree on the same photos, and then look closely at the cases where they disagree. Those disagreements usually show the rules are unclear. So I would write clear guidelines with example photos for each type of damage. For the harder cases, I would have multiple people label them and use a clean, carefully reviewed set for testing.",
    "excellent": "Disagreement tells me that the question is not clear. I look at 50 such photos with all five. Is a scratch on the box a damage? We decide and put it in a short guide with photos. Then two people mark each one, and a third decides if they differ. If people agree in 85 percent of cases, I cannot expect 95 from a model. The test set gets the most care."
   },
   "notes": ""
@@ -2845,7 +2845,7 @@
   ],
   "examples": {
    "weak": "I replace the old one at night.",
-   "good": "First 5 percent of the users get it, and I compare the results.",
+   "good": "I would first run the new model in shadow mode next to the old one so it sees real traffic but nobody gets its answers. That lets me check for errors and compare outputs. Then I would give it to a small share of users and watch the results closely. Before any of that I would write down what would make me roll back, and I would make sure the old model is ready to switch back on right away.",
    "excellent": "First it runs in the shadow. It sees real requests, but nobody sees its answers. That shows speed, errors and where it differs from the old one. I read some of those cases. Then 5 percent of the users, for a week. Before that we write down what stops it, such as more complaints or slow answers. The old one stays ready, one switch away."
   },
   "notes": ""
@@ -2907,8 +2907,8 @@
   ],
   "examples": {
    "weak": "People like these products, so it is fine.",
-   "good": "It only learns from what it shows. I would show some other products by chance.",
-   "excellent": "The model picks what gets clicks, and what is never shown can never get any. After some rounds a few winners are left. I keep one or two of ten places for products that it knows little about. I store the place on the page, because the first place gets clicks for being first. I watch how many different products are seen in a week. This costs some clicks today, and I would test what it brings over three months."
+   "good": "The model only learns from products people actually see, so if it keeps showing the same winners, those get all the clicks and the others never get a chance to prove themselves. It becomes a loop where the model confirms its own early picks. To fix this I show some products randomly or with less confidence so the model keeps learning about them. I also correct for position bias, since the top spot gets more clicks just because it is on top. And I track variety and long-term engagement, not just immediate clicks.",
+   "excellent": "The core issue is that my model only learns from clicks it actually receives. If a product never appears on the page, nobody clicks it, so the model keeps scoring it low, and those few winners keep winning. After a few months everyone sees the same handful. To fix this, I reserve about two out of every ten recommendation slots for products the model has barely seen, so they get real exposure and real click data. I also log the page position for every click, because the top slot gets clicks just for being visible, and I correct for that bias when building training data. Then I track weekly product variety and three-month retention, not just click rate. I considered a pure random shuffle instead of a fixed exploration rate, but that wastes too many slots on products that truly are bad. The limit is that exploration always costs some clicks today, so I would test different exploration rates to find the balance where we learn enough without hurting short-term revenue."
   },
   "notes": ""
  },
@@ -2973,7 +2973,7 @@
   ],
   "examples": {
    "weak": "I build a platform and all must use it.",
-   "good": "I make a list of all models and who looks after them. Then I start with the most important.",
+   "good": "I would start by building a simple inventory of all thirty models, who owns each one, what it's used for, and what happens if it breaks or gives bad output. I'd rank them by risk and focus first on the few that matter most, not try to build a big platform right away. Then I'd offer teams a lightweight standard for monitoring and alerts that actually saves them time, and I'd let older models retire naturally rather than forcing a migration.",
    "excellent": "In the first weeks I write one table. What does it decide, who owns it, what happens if it is wrong? I bet that five of 30 are not used any more, and we switch them off. For the three most risky ones, I add alarms and a way back, together with their teams. From that comes a small kit, going live in a day and alarms for free, and other teams want that. The rule is short. Owner, version, alarm, way back."
   },
   "notes": ""
@@ -3006,7 +3006,7 @@
   ],
   "examples": {
    "weak": "I count how many of the checked claims were fraud.",
-   "good": "I would check some claims at random, so that I see what the model misses.",
+   "good": "The checked claims only tell me if the model flagged real problems. I know nothing about the ones it missed. So I send a small random slice of unchecked claims to be verified anyway, just to see what slips through. While waiting for the truth, I watch early signals like input patterns and flag rates. I also weigh how many extra checks cost against what we learn from them.",
    "excellent": "Checked claims only tell me if the alarms are right. They say nothing about what we miss. So 1 or 2 percent of the others get checked by chance. With that I can estimate the misses, and the model gets fair examples to learn from. For the two months I watch the inputs and the share of alarms. For the team I put a price on it. 20 extra checks a week, and we know how much fraud slips through."
   },
   "notes": ""
@@ -3064,8 +3064,8 @@
   ],
   "examples": {
    "weak": "I show all features of our software.",
-   "good": "I talk with the staff and look for a task that takes a lot of time.",
-   "excellent": "One hour with the boss, to hear what matters. Then I sit next to two people who do the work, and I watch where they copy, wait or complain. In the evening I say back what I saw, and I propose one problem with a number, for example six hours a week on copying lists. We agree on who shows me the data tomorrow."
+   "good": "I start by talking to the manager to understand what matters to them. Then I spend time watching people actually do their work, sitting nearby and asking what takes too long or feels frustrating. I notice where they copy things by hand or wait around. By the end of the day I pick one small problem that seems worth solving and I agree on a next step, like who will share their data with me so I can look closer.",
+   "excellent": "I start with an hour with the decision maker to understand what keeps them up at night. Then I spend most of the day sitting next to two or three people who do the actual work. I watch what they copy between systems, where they wait for information, what they complain about. I chose not to lead with a product demo because I would be solving a problem I invented, not theirs. By evening I tell the boss back what I saw and propose one concrete problem with a number, like six hours a week spent re-typing data between two tools. We agree on a next step, usually who gives me access to see the real data tomorrow. This breaks down when the customer has no clear decision maker present or when the work is too scattered across sites to observe in one day."
   },
   "notes": ""
  },
@@ -3089,7 +3089,7 @@
   ],
   "examples": {
    "weak": "I correct the names by hand.",
-   "good": "I make all names lower case, remove spaces and then compare.",
+   "good": "First I check whether there is a better key in the files, like a company registration number or an email address that appears in all three. If the name is really all we have, I clean up the obvious differences like capital letters, extra spaces, or endings such as Limited. For the ones I am not sure about, I put them aside and ask the customer to confirm, because matching the wrong two companies is worse than leaving a gap.",
    "excellent": "First I look for a tax number or an email in all three. If there is only the name, I clean capital letters, spaces and endings such as Limited. That solves most of it. For the rest I make a list of likely pairs, and somebody at the customer says yes or no, because joining two different firms by mistake is worse than a gap."
   },
   "notes": ""
@@ -3164,7 +3164,7 @@
   ],
   "examples": {
    "weak": "Yes, of course.",
-   "good": "I am not sure. I will test it and tell you by Thursday.",
+   "good": "I would be honest and say I am not sure yet, I have not tested it at that scale. I would ask them to share a sample of their data or describe the record size, then I would run a test with our engineering team right away. I would tell them I will have a clear answer for them by the end of the week, whether the result is good or not.",
    "excellent": "I have not seen it with that many, so I will not say yes now. Give me a copy of your data without names, or tell me how large a record is. I run it tomorrow, and you get the result on Thursday, also if it is bad. May I ask what you do with all of them? Maybe you need only the last year at a time."
   },
   "notes": ""
@@ -3193,7 +3193,7 @@
   ],
   "examples": {
    "weak": "I propose a robot.",
-   "good": "I ask what goes wrong most often and look for data about it.",
+   "good": "I start by asking what went wrong recently and what it cost them. Maybe they had wrong items shipped or delays picking orders. Then I look at what data they already have and what we could deliver quickly. I also stay open to a simpler fix, sometimes a process change or a light system solves the problem better than a model. I pick the option that gives them the most value fastest.",
    "excellent": "I ask what went wrong last week and what it cost. Perhaps wrong items in parcels, 40 a week. Then I look at the data that we have, and what we could show in three weeks. It may turn out that a light on the shelf solves it better than a model. Then I say so. They will trust me when we talk about the next idea."
   },
   "notes": ""
@@ -3251,7 +3251,7 @@
   ],
   "examples": {
    "weak": "I ask them to send the data anyway.",
-   "good": "I ask for the logs and compare their server with ours.",
+   "good": "I would first collect logs and basic facts about their system, like memory, network setup, and data size, making sure nothing private is included. Then I compare those details with my own environment to spot differences. After that, I work with someone on their side to shrink the problem step by step, maybe by reducing the data or changing settings, until I can narrow down where the failure happens.",
    "excellent": "I write down how the two places differ, memory, network, version, size of the data. Stopping after minutes smells of memory or of a time limit in their network. I send a small check that writes only sizes and times, and they read it before they run it. Then we try with half of the data. If that works, I make data of the same size at my office and find it there."
   },
   "notes": ""
@@ -3280,7 +3280,7 @@
   ],
   "examples": {
    "weak": "One day is nothing, so I do it.",
-   "good": "I ask the product team if others need it too. Maybe it can be a setting.",
+   "good": "Before I build something special for one customer, I first check if others have asked for the same thing, because if many need it, it belongs in the product properly. I also think about the care it needs later, because every new version means we have to maintain that custom piece. So I try to find a clean way, like making it a setting or building it as an extra piece outside the product, so it does not create a mess for everyone else down the road.",
    "excellent": "The day is not the problem, the years after it are. I ask our product team if they heard it before. If yes, I build it with them as a setting. If it is truly special, I build it outside, through our interface, and the customer knows that it belongs to them. If it blocks their launch tomorrow, I do it quickly, but we agree on a date when it goes away."
   },
   "notes": ""
@@ -3309,8 +3309,8 @@
   ],
   "examples": {
    "weak": "The boss must tell them to use it.",
-   "good": "I ask the others why they do not use it and repair the biggest problem.",
-   "excellent": "I spend a day with them. Maybe the tool needs a login that takes longer than the old way, or it lacks the one field that they need. I ask the three what they like, and one of them can show it to the others better than I can. Then I repair the one thing that stops most people. In two weeks I count again, and I tell the boss that an order would only give us logins."
+   "good": "I would go and watch how the other people actually work day to day, because maybe the tool does not fit their real process. I would also talk to the three who do use it and ask them what they find useful, because they can show the rest better than I can. Then I would fix the main thing that is blocking people, and measure again after a couple of weeks to see if adoption improved.",
+   "excellent": "I'd spend a full day sitting with five or six of the people who aren't using it, just watching them work and noting exactly where they stop. I'd also talk to the three who do use it and ask what makes it worth their time. I once found that a tool was missing one field the team needed for their reports, and that alone killed adoption. So I'd fix that one blocker, maybe add a missing feature or simplify a login step, then measure again in two weeks. I chose not to just re-train everyone because training doesn't fix a broken product. But if after two rounds of fixes adoption still stays low, I'd tell the boss honestly that the tool may not fit the work, and that forcing it wastes more time than it saves."
   },
   "notes": ""
  },
@@ -3342,7 +3342,7 @@
   ],
   "examples": {
    "weak": "I put the repair in and hope.",
-   "good": "I call the customer and explain it. We could check those orders by hand.",
+   "good": "First I check what the error actually does to those orders. If it is something people can catch, like a wrong label, that is different from losing money silently. I would call the customer tonight, not wait until morning. I would suggest we run the system with the known error but put a manual check in place, maybe a list of affected orders that two people review by hand. I would also prepare the untested repair but not push it live until it is tested, and have a way to roll back if something goes wrong.",
    "excellent": "What happens to that one? If it is a wrong address label, people can catch it. If money is lost, we do not start like this. I call the customer tonight and not tomorrow. My proposal is this. We start with the known error, a list shows each order that is hit, and two people correct them. The repair gets tested in the morning and goes in at noon, with a way back. An untested change at midnight could hit all 100."
   },
   "notes": ""
@@ -3375,7 +3375,7 @@
   ],
   "examples": {
    "weak": "I do what the business head says, because they pay.",
-   "good": "I propose a small start with ten users that is safe enough for IT.",
+   "good": "I would first sit down with each person separately to understand what they really need. The IT head might be worried about security risks, and the business head might have a deadline they promised to leadership. Then I would bring them together with a plan that offers a quick start for a small group of users with non-sensitive data, while keeping the full rollout tied to security sign-off. I would not push one side against the other. I would make sure we write down who decides what and what the agreed path is, so there is no confusion later.",
    "excellent": "The IT head was blamed for a data leak last year. The business head promised a date to the board. Both make sense. I write one page with three ways, what goes live when, and which risk stays. My favourite is ten users in four weeks, with data that is not sensitive, and the rest after the security check. I show it to each alone, so that nobody is surprised. Then we meet for half an hour and write down who decides what."
   },
   "notes": ""
@@ -3408,7 +3408,7 @@
   ],
   "examples": {
    "weak": "We do it and hope that they like it.",
-   "good": "I agree with them on a goal, for example 30 percent less time, and on what happens after.",
+   "good": "I would sit down with the customer before we start and agree on what success looks like, with a specific number they commit to. I would also make sure the person who actually holds the budget is part of those conversations, not just the champion. I keep the pilot small, one team, one real use case, with real data, and short, maybe six weeks. Before we begin, we agree on what happens if we hit the target and also when we stop if we are not close.",
    "excellent": "I ask one question. If this works, what will you do on the day after? If nobody can answer, it is too early. We choose one team, one task and six weeks. Today they need 20 minutes for a case, and success is 12. The person with the budget is there at the start and at the middle. If we reach it, the contract that we prepared begins. If we are not close after four weeks, we stop and say why."
   },
   "notes": ""
@@ -3441,7 +3441,7 @@
   ],
   "examples": {
    "weak": "It is their tool, so it is their decision.",
-   "good": "I tell them that the numbers are not made for that and may be unfair.",
+   "good": "I would first ask the customer what they actually want to understand, because the tool counts output volume and does not capture quality or context. Someone ranked low might be handling the hardest cases. I would show them a better view, maybe by case type or team, so they can see where support is needed. Then I would bring it to my product and legal colleagues, because other customers could do the same thing. I would not help build a ranking list used to fire people.",
    "excellent": "I ask how it came to that. Perhaps they want to know who needs help. Then I show an example. Ana closes few cases because she gets the hard ones, and she would be last on the list. The tool counts cases and not good work. I offer a view by type of case and by team, to see where help is needed. On the same day I tell our product and legal people, because this can happen elsewhere. I would not help to build a list for firing people."
   },
   "notes": ""
@@ -3474,7 +3474,7 @@
   ],
   "examples": {
    "weak": "I write a long manual.",
-   "good": "I train somebody there and write down the most important steps.",
+   "good": "I would start right away by finding someone on their team to take ownership of the system and hand over tasks to them from day one. I would write down everything I do manually that is not documented yet, and try to automate or simplify what I can. Near the end, I would have that person handle a real issue without my help so we both see if it works. I would be honest with their manager about the weak spots and agree on some follow-up support after I leave.",
    "excellent": "From tomorrow, somebody there does each task and I only sit beside them. I list what I did by hand in the last month. Half of it I make automatic, the rest gets one page. In week three I switch something off on purpose, with their boss knowing it, and I do not touch the keyboard. What they could not solve is my list for the last week. The boss gets a page with three weak points, and we agree on two calls a month until summer."
   },
   "notes": ""
@@ -3500,7 +3500,7 @@
   "examples": {
    "weak": "I start at the top of the list.",
    "good": "I look at which task is urgent and which one others are waiting for.",
-   "excellent": "I ask of each one what happens if it is not done today. Two of them block other people, so they go first. One has a date tomorrow. For the other three I write a short message with a new day, so that nobody waits without knowing."
+   "excellent": "I go through my tasks and ask one question for each: what happens if this doesn't get done today? If two of them are blocking someone else's work, those go first because the delay compounds. If one has a hard deadline tomorrow, it goes in the second slot so I'm not scrambling later. I don't pick by what feels comfortable or quick. For the three that can wait, I send each person a short message telling them I'm moving it to a specific day, so nobody sits wondering. I've done this for years and the key limit is that I never silently drop a task. If I can't do it, someone hears from me before the day ends."
   },
   "notes": ""
  },
@@ -3582,7 +3582,7 @@
   ],
   "examples": {
    "weak": "I check everything myself.",
-   "good": "I write the errors down for two weeks and look for the most common one.",
+   "good": "I collect every error that slips through and sort them by type, just noting what happened and where it started. Usually a couple of kinds make up most of them, so I focus on the step where those errors begin rather than just adding another final check. I sit down with the team, no blame, we agree on a change together, and then after a few weeks I count the errors again and share the result with everyone.",
    "excellent": "For two weeks we note each error, what it was and where it began, without names. Usually two kinds make up most of it. If they come from an unclear form, I repair the form and not the people. The team chooses the change. A month later we count again, and I tell everyone the result."
   },
   "notes": ""
@@ -3615,7 +3615,7 @@
   ],
   "examples": {
    "weak": "I wait until my boss is back.",
-   "good": "I ask colleagues what it is about and start with what is clear.",
+   "good": "I would first try to understand what the task is for by talking to colleagues who might know the background or who will use the result. Then I would write down my own understanding and send it to my boss as a short message so they can correct me if needed. I would start with the parts that are clearly needed no matter what, like gathering information or doing research. For bigger decisions I would wait until my boss is back.",
    "excellent": "I ask who will use the result, and I talk to that person. Then I send my boss five lines. This is how I understand it, this is what I will do first, tell me if I am wrong. I begin with what is needed in every case, collecting the facts and talking to people. Anything that costs much money or cannot be undone waits. On the first day back there is one page with two open questions."
   },
   "notes": ""

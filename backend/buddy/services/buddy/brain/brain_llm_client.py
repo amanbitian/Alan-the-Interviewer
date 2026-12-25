@@ -90,8 +90,6 @@ BrainCallType = Literal[
     "m1_domain_compact",
     "m4_domain",
     "m4_correctness_review",
-    # A turn of a spoken system design interview (design_interview.py).
-    "m4_design",
     # A blueprint interview (blueprint/): matching and wording before it, one call per
     # answer (the backup is the small model), scoring and the written feedback after it.
     "m1_blueprint",
@@ -101,9 +99,6 @@ BrainCallType = Literal[
     "m5_blueprint_report",
     "m5_answer_rescore",
     "m5_scorer_domain",
-    # The score of a design interview. Not one of the thinking calls: its plan of
-    # reasons before scores does that work, and thinking used up the whole reply.
-    "m5_design",
     "cx_scorer",
     "evidence_extractor",
     "evidence_consolidator",
@@ -168,7 +163,6 @@ CALL_TIMEOUTS_MS: dict[str, int] = {
     "m1_domain_compact": 120_000,
     "m4_domain": 15_000,
     "m4_correctness_review": 30_000,
-    "m4_design": 15_000,
     "m1_blueprint": 120_000,
     "m4_blueprint": 5_000,  # normally 1 s and at most 2; after this the small model answers
     "m4_blueprint_backup": 6_000,
@@ -176,7 +170,6 @@ CALL_TIMEOUTS_MS: dict[str, int] = {
     "m5_blueprint_report": 120_000,
     "m5_answer_rescore": 60_000,
     "m5_scorer_domain": 90_000,
-    "m5_design": 120_000,
     "cx_scorer": 60_000,
     "evidence_extractor": 60_000,
     "evidence_consolidator": 60_000,
@@ -215,11 +208,9 @@ FAST_TIER_CALL_TYPES = (
 # Background-model calls made from inside a live turn: the candidate is waiting
 # for them, so they get a short total budget (config.correctness_review_budget_s)
 # and neither wait out the live-priority window nor fail over to another model.
-# A design interview's turn is the answer itself, not an extra check, so it has
-# its own budget. It runs here because the fast model was too weak for it: in 14
-# test answers it miscounted the points made and explained one idea wrongly.
-LIVE_PATH_BACKGROUND_CALL_TYPES = ("m4_correctness_review", "m4_design", "m4_blueprint")
-DESIGN_TURN_BUDGET_S = 20.0
+# A practice interview's turn is the answer itself, not an extra check, so it has
+# its own budget. It runs here because the fast model was too weak for it.
+LIVE_PATH_BACKGROUND_CALL_TYPES = ("m4_correctness_review", "m4_blueprint")
 BLUEPRINT_TURN_BUDGET_S = 5.0
 
 # The Tier 4 vision checks (image parts in the user turn).
@@ -639,10 +630,10 @@ class BrainLlmClient:
     def _live_path_budget_s(self, call_type: str) -> float:
         """Total seconds a background call made inside a live turn may take; 0 for
         every other call (and when the budget is switched off)."""
+        if call_type == "m4_blueprint_backup":
+            return BLUEPRINT_TURN_BUDGET_S  # the person has waited for the main model already
         if call_type not in LIVE_PATH_BACKGROUND_CALL_TYPES:
             return 0.0
-        if call_type == "m4_design":
-            return DESIGN_TURN_BUDGET_S
         if call_type == "m4_blueprint":
             return BLUEPRINT_TURN_BUDGET_S
         return max(0.0, float(self._llm().correctness_review_budget_s or 0))

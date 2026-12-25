@@ -23,10 +23,11 @@ ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 TIMES = ROOT / "data" / "test-times.json"
 WORKERS = max(2, min(8, (os.cpu_count() or 4) // 2))
-# The two slowest files run as two processes each: the tests with these words in their name, and the others.
+# The three slowest files run as two processes each: the tests with these words in their name, and the others.
 SPLIT = {
     "tests/test_bank_probes.py": "speculative or picked or pick_started",
     "tests/test_tech_e2e.py": "verbal_technical_screen",
+    "tests/test_prep_plan.py": "5000_random_plans",
 }
 
 

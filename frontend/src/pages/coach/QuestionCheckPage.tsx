@@ -43,6 +43,9 @@ const Coverage: React.FC = () => {
         <Select allowClear placeholder="What is missing for a job?" aria-label="Job" style={{ width: 240 }} value={role} onChange={setRole}
           options={Object.keys(data.gaps ?? {}).map((key) => ({ value: key, label: `${words(key)} (${data.gaps[key].length})` }))} />
       </Space>
+      {(data.newTopics?.length ?? 0) > 0 && (
+        <div>Topics that are not in the map yet: {data.newTopics?.map((t) => <Tag key={t.topic}>{t.topic}: {t.count}</Tag>)}</div>
+      )}
       {role && (missing.length
         ? (
           <Table size="small" rowKey={(g) => `${g.concept}-${g.family}-${g.level}`} dataSource={missing} pagination={{ pageSize: 10, showSizeChanger: false }} columns={[
@@ -105,7 +108,7 @@ const Details: React.FC<{ q: CheckedQuestion; busy: boolean; onReview: (verdict:
   );
 };
 
-const VERDICT: Record<string, string> = { would_ask: 'Would ask', would_not_ask: 'Would not ask', bad: 'Reported as bad' };
+const VERDICT: Record<string, string> = { would_ask: 'Would ask', would_not_ask: 'Would not ask', bad: 'Reported as bad', other_way: 'A good answer left this point out. Is there another right way?' };
 
 const apart = (d?: Distance) => (d?.answers
   ? `${(d.distance ?? 0).toFixed(1)} points apart on average, over ${d.answers} answers` : 'no scores to compare yet');
@@ -265,8 +268,12 @@ export const QuestionCheckPage: React.FC = () => {
               { title: 'Level', dataIndex: 'level', width: 90, render: levelLabel },
               { title: 'Label', dataIndex: 'label', width: 120, render: (v: string) => v && <Tag>{LABELS[v] ?? words(v)}</Tag> },
               {
+                title: 'Answers', width: 110, render: (_, row) => (row.used
+                  ? <Tooltip title={`${row.used.withHint} with a hint`}>{row.used.answers}, average {row.used.average.toFixed(1)}</Tooltip> : '–'),
+              },
+              {
                 title: 'Reviews', width: 90, render: (_, row) => {
-                  const reviews = Array.isArray(row.reviews) ? (row.reviews as Row[]) : [];
+                  const reviews = Array.isArray(row.reviews) ? (row.reviews as Row[]).filter((r) => r.verdict !== 'other_way') : [];
                   const yes = reviews.filter((r) => r.verdict === 'would_ask').length;
                   return reviews.length ? <Tooltip title="Would ask, of all reviews">{yes} of {reviews.length}</Tooltip> : '–';
                 },

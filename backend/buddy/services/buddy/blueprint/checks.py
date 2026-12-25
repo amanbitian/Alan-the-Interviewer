@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable
 
-from buddy.services.buddy.blueprint import rules
+from buddy.services.buddy.blueprint import inputs, rules
 from buddy.services.buddy.brain.conversation_guard import SIMILAR_QUESTION_THRESHOLD, content_words, question_similarity, words
 
 # Words found in nearly every question or job line. Sharing one of these does not show that a question is about its source.
@@ -36,6 +36,9 @@ _UNSAFE = re.compile("|".join((
 # "Why this one, and what would you change". A comma alone is fine: "Before you start, what would you ask me?"
 _SECOND_ASK = re.compile(
     r"(?:;|\band\b|\bor\b)\s+(?:what|how|why|when|which|who|where)\s+(?:did|do|does|was|were|is|are|would|have|has|had|can|could|will|should)\b", re.I)
+# The same at the end of a question that already asked something, so that it can be cut off there.
+SECOND_ASK_ADDED = re.compile(
+    r"(?:\s*[;,–—]|\s-)?\s+and\s+(?:what|how|why|when|which|who|where)\s+(?:did|do|does|was|were|is|are|would|have|has|had|can|could|will|should)\b(?=[^?]*\?$)", re.I)
 _SOURCE_TYPES = ("resume", "jd", "topic", "bank")
 
 
@@ -66,6 +69,20 @@ def is_repeat(question: str, previous: str, skill: str = "") -> bool:
         return False
     a, b = set(content_words(question)), set(content_words(previous))
     return len(a & b) / max(1, len(a | b)) >= 0.6
+
+
+_GROWTH = re.compile(r"\b(?:ten|10|hundred|100|five|5) ?(?:times|x)\b|\b(?:tenfold|grew|grows|doubled|doubles|tripled|triples)\b", re.I)
+
+
+def asks_growth(question: str) -> bool:
+    """"What breaks at ten times the size?" Fine once per interview, a habit after that."""
+    return bool(_GROWTH.search(question))
+
+
+def reads_back(question: str, line: str, run: int = 7) -> bool:
+    """True when the question repeats seven or more words of the resume line in a row. People say it in their own words."""
+    heard, source = words(question), words(line)
+    return any(source[i:i + run] == heard[j:j + run] for i in range(len(source) - run + 1) for j in range(len(heard) - run + 1))
 
 
 def _text_problems(text: str) -> list[str]:
@@ -99,21 +116,72 @@ def _point_problems(stage: dict[str, Any]) -> list[str]:
     return problems
 
 
-def invented(stage: dict[str, Any], known: str) -> str:
+def _from_resume(question: str, resume: str) -> bool:
+    """"You trained new staff at The Copper Pan. How did you find out what they needed?" is fine for a line of the job, too:
+    it uses two telling words of one resume line."""
+    return any(len(rare_words(question) & rare_words(f"{line} {inputs.job_of(resume, line)}")) >= 2 for line in inputs.usable_lines(resume))
+
+
+def _wrong_place(question: str, line: str, resume: str) -> str:
+    """The question moves the work to another employer: "the wallet at Fernway" when it was at Orbita."""
+    own = inputs.job_of(resume, line)
+    names = lambda text: {w for w in re.findall(r"\b[A-Z][\w&'-]{3,}", text)}  # noqa: E731
+    said = names(question)
+    if not own or said & names(own.split(",", 1)[-1]):
+        return ""
+    for heading, _ in inputs.jobs_of(resume):
+        # What stands behind the job title: the employer. "Product Manager" itself is said in many places.
+        employer = names(heading.split(",", 1)[1]) if "," in heading else set()
+        if heading != own and (wrong := (employer & said) - names(line) - names(own)):
+            return f"says this happened at {sorted(wrong)[0]}, and it belongs to: {own}"
+    return ""
+
+
+# "You listed Python": only a resume lists something. Without one, Buddy knows nothing about the person.
+_TOLD = re.compile(r"\b(?:you(?:'ve| have)? (?:also |both )?(?:list(?:ed)?|mention(?:ed)?|describ(?:e|ed)|wrote|noted|said|say|put)|your (?:resume|cv|skill list|skills list|list of skills|background shows))\b", re.I)
+_BUILT = re.compile(r"\b(?:you've|you have|you) (?:built|made|created|developed|designed|wrote|written|led|deployed|shipped|trained|set up)\b", re.I)
+# Everyday names of the trade. They claim nothing about a person.
+_TRADE = frozenset("mvp poc kpi kpis bi ba pm qa ui ux dag dags dax app apps api apis data r&d ml ai etl sla roi okr okrs b2b b2c crm erp".split())
+
+
+def _fair_name(name: str, texts: str) -> bool:
+    """A name the resume has in another form: "P&G" for Procter & Gamble, "Flask" in a PDF that lost its spaces."""
+    low = name.lower()
+    if low in _TRADE or len(low) >= 4 and re.sub(r"\W", "", low) in re.sub(r"\W", "", texts.lower()):
+        return True
+    letters = re.sub(r"\W", "", name)
+    if not 2 <= len(letters) <= 5 or not letters.isupper():
+        return False
+    runs = re.findall(r"[A-Z][a-z]+(?:(?:\s+(?:and|of|for|&)\s+|\s+|-)[A-Z][a-z]+)+", texts)
+    return any(letters in "".join(w[0] for w in re.findall(r"[A-Z][a-z]+", run)) for run in runs)
+
+
+def invented(stage: dict[str, Any], known: str, resume: str = "") -> str:
     """Something the question says about the candidate that nobody told Buddy. `known` = the resume and the job description.
     Only questions about their own resume may speak about their past, and only with names and numbers from it."""
     from buddy.services.buddy.blueprint.report import _unknown_name
     from buddy.services.buddy.questions.quality import invented_past
 
-    if stage["section"] not in ("projects", "skills") or stage["payload"].get("bankId"):
+    if stage["section"] not in ("projects", "skills") or stage["payload"].get("bankId") or stage["source"]["type"] == "bank":
         return ""  # a written question is a situation with its own numbers
     question = str(stage["question"])
-    if stage["source"]["type"] != "resume":
-        return "says the candidate did something nobody mentioned" if invented_past(question) else ""
+    if stage["source"]["type"] != "resume" and invented_past(question) and not _from_resume(question, resume):
+        return "says the candidate did something nobody mentioned"
+    if stage["source"]["type"] != "resume" and not resume:
+        return "speaks about a resume, and there is none" if _TOLD.search(question) else ""
+    # A resume that only lists skills says nothing about work: "the Tableau dashboards you've built" is a guess.
+    if resume and stage["source"]["ref"].count(",") >= 2 and not inputs.usable_lines(resume) and (invented_past(question) or _BUILT.search(question)):
+        return "says the candidate did something, and the resume only lists skills"
+    if wrong := _wrong_place(question, stage["source"]["ref"], resume):
+        return wrong
     texts = f"{known} {stage['source']['ref']} {stage.get('skill') or ''}"
+    first = question.split(" ", 1)[0]
+    if not inputs.skills_in(first):
+        question = first.lower() + question[len(first):]  # "Launching it meant ..." starts with no name
     if set(re.findall(r"\d+", question)) - set(re.findall(r"\d+", texts)):
         return "has a number that is not in the resume"
-    name = _unknown_name(question, texts)
+    while (name := _unknown_name(question, texts)) and _fair_name(name, texts):
+        question = question.replace(name, " ")
     return f"names {name}, which is not in the resume" if name else ""
 
 
@@ -203,10 +271,12 @@ def check_blueprint(bp: dict[str, Any]) -> list[str]:
                 problems.append(f"{where} asks the same thing about the same line as another question")
             seen.add(key)
         # The parts of a design or case question explain a situation, so they may be longer than one spoken question.
-        problems += [f"{where} {p}" for p in _text_problems(question) if not x["part"] or not p.startswith("is longer")]
+        # A question picked on its own page is asked as it stands there, also "Why? How do you fix it?".
+        fine = ("is longer", "asks more than one") if bp["setup"].get("designId") else ("is longer",)
+        problems += [f"{where} {p}" for p in _text_problems(question) if not x["part"] or not p.startswith(fine)]
         problems += [f"{where} {p}" for p in _point_problems(x)]
         count, needed = len(x["points"]), rules.POINTS.get(difficulty, 0)
-        if count and count != needed and section not in ("design", "case_study"):
+        if count and count != needed and not x["part"]:
             problems.append(f"{where} has {count} points of proof and needs {needed}")
         if question and not x["part"]:
             if any(is_repeat(question, text, x["skill"]) and is_repeat(text, question, skill) for text, skill in earlier):

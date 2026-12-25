@@ -45,8 +45,8 @@ def test_questions(name: str) -> list[tuple[str, dict]]:
     return sorted(mine, key=lambda job: _number(job[1]["id"]))[: QUESTIONS[name]]
 
 
-def saved_answers(name: str) -> list[dict]:
-    """Graded answers of the workbook. The locked ones come only from group 4, without questions that other groups share."""
+def saved_answers(name: str, more: int = 0) -> list[dict]:
+    """Graded answers of the workbook. `more` = that many others of the same set, which the usual run never uses. The locked ones come only from group 4, without questions that other groups share."""
     read = lambda file: [json.loads(line) for line in (SAVED / file).read_text(encoding="utf-8").splitlines()]  # noqa: E731
     folds = json.loads((SAVED / "role_folds.json").read_text(encoding="utf-8"))
     group = {role: fold for fold, roles in folds.items() for role in roles}
@@ -66,11 +66,11 @@ def saved_answers(name: str) -> list[dict]:
     for row in sorted(rows, key=lambda r: _number(r["qid"])):
         by_grade[row["score"]].append(row)
     picked: list[dict] = []
-    while len(picked) < min(GRADED[name], len(rows)):
+    while len(picked) < min(GRADED[name] + more, len(rows)):
         for grade in sorted(by_grade):
             if by_grade[grade]:
                 picked.append(by_grade[grade].pop(0))
-    return picked[: GRADED[name]]
+    return picked[GRADED[name]: GRADED[name] + more] if more else picked[: GRADED[name]]
 
 
 def saved_stage(row: dict) -> dict:
@@ -81,14 +81,14 @@ def saved_stage(row: dict) -> dict:
             "source": {"type": "bank", "ref": row["qid"], "note": ""}}
 
 
-def run(name: str, ask, messages=None) -> list[dict]:
+def run(name: str, ask, messages=None, more: int = 0) -> list[dict]:
     extra = {"messages": messages} if messages else {}
     jobs = []
-    for kind, record in test_questions(name):
+    for kind, record in [] if more else test_questions(name):
         stage, before = factory.stage_of(kind, record)
         jobs += [({"set": "tests", "id": record["id"], "test": test}, stage, answer, before) for test, answer in factory.tests_of(kind, record).items()]
     jobs += [({"set": "graded", "id": r["qid"], "grade": r["score"], "role": r["role"], "level": r["level"], "words": len(r["answer"].split())},
-              saved_stage(r), r["answer"], "") for r in saved_answers(name)]
+              saved_stage(r), r["answer"], "") for r in saved_answers(name, more)]
 
     def one(job):
         about, stage, answer, before = job
@@ -112,13 +112,27 @@ def kappa(pairs: list[tuple[float, float]]) -> float:
     return 1 - seen / luck if luck else 1.0
 
 
+def same_ranking(pairs: list[tuple[float, float]]) -> float:
+    """1 = both put the answers in the same order, 0 = no relation. It doesn't matter that one scale is stricter (Spearman)."""
+    def places(values: list[float]) -> list[float]:
+        ordered = sorted(values)
+        return [ordered.index(v) + (ordered.count(v) - 1) / 2 for v in values]
+
+    a, b = places([p[0] for p in pairs]), places([p[1] for p in pairs])
+    middle = (len(pairs) - 1) / 2
+    spread = (sum((x - middle) ** 2 for x in a) * sum((y - middle) ** 2 for y in b)) ** 0.5
+    return sum((x - middle) * (y - middle) for x, y in zip(a, b)) / spread if spread else 1.0
+
+
 def numbers(rows: list[dict]) -> dict[str, Any]:
     out: dict[str, Any] = {"answers": len(rows), "failed": sum(r["score"] is None for r in rows),
                            "secondsPerAnswer": round(sum(r["seconds"] for r in rows) / len(rows), 1)}
     graded = [(r["score"], r["grade"]) for r in rows if r["set"] == "graded" and r["score"] is not None]
     if graded:
         out |= {"distance": round(sum(abs(a - b) for a, b in graded) / len(graded), 2), "tooKind": round(sum(a - b for a, b in graded) / len(graded), 2),
-                "kappa": round(kappa(graded), 2), "same": f"{sum(round(a) == b for a, b in graded)}/{len(graded)}"}
+                "kappa": round(kappa(graded), 2), "sameRanking": round(same_ranking(graded), 2),
+                "tooKindByGrade": {g: round(sum(a - b for a, b in graded if b == g) / n, 1) for g in sorted({b for _, b in graded}) if (n := sum(b == g for _, b in graded))},
+                "same": f"{sum(round(a) == b for a, b in graded)}/{len(graded)}"}
     tests: dict[str, dict] = defaultdict(dict)
     for r in rows:
         if r["set"] == "tests":
@@ -137,9 +151,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("set", choices=SETS)
     parser.add_argument("--thinking", action="store_true")
+    parser.add_argument("--more", type=int, default=0, help="this many other graded answers instead, never used before")
     parser.add_argument("--name", default="now")
     args = parser.parse_args()
-    rows = run(args.set, judge.asker(thinking=args.thinking))
+    rows = run(args.set, judge.asker(thinking=args.thinking), more=args.more)
     factory.FOLDER.mkdir(parents=True, exist_ok=True)
     with open(factory.FOLDER / f"scorer-{args.set}-{args.name}.jsonl", "w", encoding="utf-8") as out:
         out.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)

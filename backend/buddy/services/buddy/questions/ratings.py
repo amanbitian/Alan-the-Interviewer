@@ -11,12 +11,27 @@ from sqlalchemy import select
 
 from buddy.db import db_session
 from buddy.models.buddy.buddy_learner import BuddyQuestionCheck
-from buddy.services.buddy.blueprint import talk_bank
+from buddy.services.buddy.blueprint import rules, talk_bank
 from buddy.services.buddy.questions import factory, scorer_test
 
-# (which bank, which test answer, how many): strong, average, weak, short, own stories, cases
-_WANTED = (("skills", "excellent", 6), ("skills", "half", 8), ("skills", "wrong", 8), ("skills", "short", 6),
-           ("behaviour", "good", 4), ("behaviour", "excellent", 2), ("cases", "right", 3), ("cases", "wrong", 2), ("cases", "jump", 1))
+# (which bank, which test answer, how many): 6 strong (two of them short), 6 average, 6 weak, 4 confident but wrong, 4 with another
+# right way, 4 close to a border, 5 own stories, 5 cases.
+_WANTED = (("skills", "border", 4), ("skills", "other", 4), ("skills", "wrong", 4), ("skills", "excellent", 4), ("skills", "short", 2),
+           ("skills", "good", 6), ("skills", "half", 6),
+           ("behaviour", "good", 2), ("behaviour", "excellent", 2), ("behaviour", "half", 1),
+           ("cases", "right", 3), ("cases", "wrong", 1), ("cases", "jump", 1))
+_NEAR = 0.1          # this close to 3.10 or 3.50 is close to a border
+
+
+def _find(kind: str, record: dict[str, Any], test: str) -> tuple[str, str]:
+    """(name of the test answer, its text), or two empty texts."""
+    answers = factory.tests_of(kind, record)
+    if test != "border":
+        return test, answers.get(test, "")
+    scores = (talk_bank.labels().get(record["id"]) or {}).get("results") or {}
+    marks = (rules.PASS_MARK, rules.BORDERLINE_MARK)
+    return next(((name, answers[name]) for name in ("half", "good", "short") if name in answers and scores.get(name) is not None
+                 and any(abs(scores[name] - mark) <= _NEAR for mark in marks)), ("", ""))
 
 
 def _order(text: str) -> str:
@@ -30,13 +45,13 @@ def items() -> list[dict[str, Any]]:
     for kind, test, count in _WANTED:
         records = [r for r in talk_bank.every_record(kind) if kind == "behaviour" or scorer_test.set_of(kind, r) != "development"]
         for record in sorted(records, key=lambda r: _order(r["id"])):
-            answer = factory.tests_of(kind, record, every=True).get(test)
-            if count and answer and record["id"] not in used:
+            name, answer = _find(kind, record, test) if count and record["id"] not in used else ("", "")
+            if answer:
                 stage, before = factory.stage_of(kind, record)
                 used.add(record["id"])
                 count -= 1
-                out.append({"id": _order(f"{record['id']}|{test}")[:12], "question": f"{before} {stage['question']}".strip(), "answer": answer,
-                            "points": [p["point"] for p in stage["points"]], "kind": kind, "record": record["id"], "test": test})
+                out.append({"id": _order(f"{record['id']}|{name}")[:12], "question": f"{before} {stage['question']}".strip(), "answer": answer,
+                            "points": [p["point"] for p in stage["points"]], "kind": kind, "record": record["id"], "test": name, "why": test})
     return sorted(out, key=lambda item: item["id"])
 
 
@@ -46,6 +61,10 @@ def _given() -> dict[str, dict[str, float]]:
         for row in s.scalars(select(BuddyQuestionCheck).where(BuddyQuestionCheck.kind == "rating").order_by(BuddyQuestionCheck.created_at)):
             out[(row.data or {}).get("rater", "")][row.question] = (row.data or {}).get("score")
     return out
+
+
+def anyone() -> bool:
+    return bool(_given())
 
 
 def save(item_id: str, rater: str, score: float, note: str) -> None:

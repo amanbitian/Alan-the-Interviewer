@@ -1,0 +1,1303 @@
+[
+ {
+  "id": "python-basics-build-medium-1",
+  "concept": "python-basics",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "You get a text file of 30 gigabytes with one order per line, and your computer has 8 gigabytes of memory. You need the sales for each country in Python. How do you build this?",
+  "points": [
+   {
+    "point": "Reads line by line instead of loading the whole file.",
+    "probe": "What is in memory at any moment?",
+    "core": true
+   },
+   {
+    "point": "Adds up in a dictionary with the country as key.",
+    "probe": "Where do you keep the sums while you read?",
+    "core": true
+   },
+   {
+    "point": "Deals with broken lines without stopping or hiding them.",
+    "probe": "What if line nine million has no price?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Reading the whole file with one call is fine, Python manages the memory.",
+    "ask": "What happens at gigabyte nine?"
+   }
+  ],
+  "otherWays": [
+   "Loading the file into a small database and asking with SQL."
+  ],
+  "examples": {
+   "weak": "I read the file and calculate the sums.",
+   "good": "I open the file and go through it with a for loop, so only one line is in memory. For each line, I add the price to a dictionary, where the key is the country. Broken lines go into a counter, and I print how many there were at the end.",
+   "excellent": "A for loop over an open file gives me one line at a time, so memory isn't a problem, whether it's 30 gigabytes or 300. I split with the csv module, not by hand, because a comma can stand inside a name. The sums are in a dictionary, a default dict makes that short, and with 200 countries it stays tiny. A line that can't be read is counted and written to a second file, and if it's more than one in a thousand, the program stops, because then the format is probably different. I'd try it with the first 10,000 lines and compare the sum with another source. If it's too slow, I cut the file into parts and use several processes."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would read the whole file into a list with one line of code, because Python moves things to disk by itself when memory is full. Then I go through the list once for each country and add up the prices. If a line is broken, the program should stop, and I repair it by hand and start again.",
+   "half": "The file is larger than the memory, so I can't load it completely. In Python, I can open it and go through it with a for loop. Then I get one line after the other, and only the present line is in memory. That works for a file of any size.",
+   "short": "Loop over the open file, one line at a time. Add prices in cents to a dictionary by country. Use the csv module, write broken lines to a second file and stop if there are too many. Test with 10,000 lines."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "data_scientist",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Python basics"
+ },
+ {
+  "id": "python-basics-build-hard-1",
+  "concept": "python-basics",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "A Python script must fetch 20,000 pages from an outside service. One after another takes six hours. The service allows 50 calls at the same time, and some fail. How do you build it?",
+  "points": [
+   {
+    "point": "Sees that the program mostly waits, so threads or async fit, and not more processes.",
+    "probe": "What happens during those six hours?",
+    "core": true
+   },
+   {
+    "point": "Limits the number of open calls to 50.",
+    "probe": "How do you keep to what the service allows?",
+    "core": true
+   },
+   {
+    "point": "Saves each result at once and tries failed ones again with a pause.",
+    "probe": "What is left when it stops after four hours?",
+    "core": false
+   },
+   {
+    "point": "Compares threads and async honestly, and says when processes would be right.",
+    "probe": "When would you decide differently?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Threads bring nothing in Python, because only one can run at a time.",
+    "ask": "Does a thread need the processor while it waits?"
+   }
+  ],
+  "otherWays": [
+   "Splitting the list into parts and running several small jobs on different days."
+  ],
+  "examples": {
+   "weak": "I would use threads, then it's faster.",
+   "good": "The script mostly waits for answers, so threads help, even though only one can calculate at a time. I take a pool with 50 workers, so there are never more than 50 calls. Each result is saved right away, and failed pages go on a list that is tried again later.",
+   "excellent": "One page takes about a second, and nearly all of it is waiting. During that, Python is free, so its lock isn't a problem here. With a thread pool of 50, six hours become about eight minutes in theory. I'd take threads, because the code stays simple and 50 is a small number. For 5,000 open calls I'd choose async, where a semaphore keeps the limit, but then every library must support it. If parsing the pages took a lot of computing, I'd give that part to processes. Each page goes to a file named after its id, and at the start, the script skips what's already there, so I can stop at any time. Errors that can pass get three tries with growing pauses."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Because of the lock in Python, only one thread can run at a time, so threads don't help at all. I would start 50 processes, each with its own Python. All results stay in memory and are written into one file at the end. If a page fails, I ignore it, because 20,000 is enough.",
+   "half": "Most of the time, the script only waits for the service to answer. That's why it makes sense to have many calls open at the same time. Threads are fine for this in Python, because a waiting thread doesn't need the processor. So 50 threads can wait together.",
+   "short": "It mostly waits, so a pool of 50 threads fits, which also keeps the limit. Save each page as its own file and skip finished ones after a restart. Retry with pauses. Async for thousands of calls, processes for heavy computing."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "data_scientist",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Python basics"
+ },
+ {
+  "id": "python-basics-build-hard-2",
+  "concept": "python-basics",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "Several teams copy the same Python code for logging, retries and timing into each of their functions. You want one clean solution that they really use. How do you build it?",
+  "points": [
+   {
+    "point": "Moves the common code around a function, for example with a decorator.",
+    "probe": "How can you add something to a function without changing its body?",
+    "core": true
+   },
+   {
+    "point": "Keeps the function's name, its arguments and its errors as they were.",
+    "probe": "What might a caller notice after your change?",
+    "core": true
+   },
+   {
+    "point": "Offers small separate parts instead of one with twenty switches.",
+    "probe": "What if a team wants the timing but no retries?",
+    "core": false
+   },
+   {
+    "point": "Knows the price, since hidden behaviour makes errors harder to find, and says where it doesn't belong.",
+    "probe": "When would you leave the code in the function?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A base class that all functions inherit from solves everything.",
+    "ask": "What does a simple function do with a base class?"
+   }
+  ],
+  "otherWays": [
+   "Using a context manager with the word with, for a part of a function."
+  ],
+  "examples": {
+   "weak": "I would write a helper function.",
+   "good": "I write small decorators, one for timing, one for retries. A team puts a line above its function, and the body stays clean. With functools.wraps, the name and the help text are kept. Errors have to come out as before. Each part works alone, so nobody has to take everything.",
+   "excellent": "I look at five of the copies first, to see what's really the same. Then I write three small decorators, timed, retried and logged. Each does one thing, so they can be combined, and the order is clear when you read them from the inside out. I use functools.wraps so that names stay right in logs, and I pass on all arguments and results. Retries need care, only for named errors, with a limit, and never as a standard, because trying a payment twice is dangerous. Where I stop, no decorator that swallows errors, and no settings for special cases. I give it to two teams first, delete their copies together with them, and only then offer it to the others."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would create one large base class with logging, retries, timing and all settings, and every team must rewrite its functions as classes that inherit from it. Then everything is in one place. If something fails, the class catches all errors and tries again, so that the programs never stop.",
+   "half": "In Python, a decorator can put code around a function. I'd write one for timing and one for retries. The teams only write one line above their function, and the function itself stays short. Then the common code is in one place, and a repair helps everybody at once.",
+   "short": "Small decorators for timing, logging and retries, each usable alone. Use functools.wraps and let errors pass unchanged. Retries only for named errors, never as standard. Odd cases stay inside the function. Start with two teams and delete their copies."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "data_scientist",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Python basics"
+ },
+ {
+  "id": "python-basics-fix-medium-1",
+  "concept": "python-basics",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A Python function collects items in a list and returns it. On the first call the result is right. On the second call, the items of the first are still in it. How do you find and repair the fault?",
+  "points": [
+   {
+    "point": "Suspects a list as default value in the function's first line.",
+    "probe": "Where could a list live longer than one call?",
+    "core": true
+   },
+   {
+    "point": "Explains that the default is made once, when the function is defined.",
+    "probe": "When exactly is that list created?",
+    "core": true
+   },
+   {
+    "point": "Uses None as default and makes a new list inside, and adds a test with two calls.",
+    "probe": "How would you write it instead?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Python doesn't clean the memory fast enough.",
+    "ask": "What would still point to the old list?"
+   }
+  ],
+  "otherWays": [
+   "Letting the caller always hand over the list."
+  ],
+  "examples": {
+   "weak": "I would empty the list at the end.",
+   "good": "I look at the first line of the function. Probably it says items equals an empty list as default. Python makes this list only once, when it reads the function, so all calls share it. I'd write None as default and create a new list inside. Then a test calls it twice.",
+   "excellent": "State that survives between calls has to live outside the call. There are three usual places, a default value, a variable of the module, or an attribute of a class. I check the first line first, because an empty list as default is the classic. Python evaluates that line once, when the function is defined, and every call without an argument gets the same list. To prove it, I print the id of the list in two calls, and it's the same number. The repair is None as default and, if it's None, a new list. The same happens with dictionaries and sets. A test with two calls stays in the project, and a linter rule can find other places like this."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "That's a problem with the memory. Python cleans up only from time to time, and the old list is still there at the second call. I would delete the list with del at the end or start the garbage collector by hand. After that, the memory is empty, and the second call gives the right result.",
+   "half": "I think the list is a default value in the definition of the function. Python creates such a default only once and then uses the same list for every call. So the items from the first call are still there when the function is called for the second time.",
+   "short": "Look for a list as default value. Python creates it once when defining the function, so all calls share it. Use None and make a new list inside. A test calls the function twice to prove it."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "data_scientist",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Python basics"
+ },
+ {
+  "id": "python-basics-fix-medium-2",
+  "concept": "python-basics",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A Python script joins two lists of 200,000 customers each by asking, for every name in the first list, whether it is in the second. It has been running for an hour. How do you find the reason and make it fast?",
+  "points": [
+   {
+    "point": "Sees that asking a list means going through it from the start each time.",
+    "probe": "What does Python do when you ask whether something is in a list?",
+    "core": true
+   },
+   {
+    "point": "Uses a set or a dictionary for the second one.",
+    "probe": "Which kind of container answers that at once?",
+    "core": true
+   },
+   {
+    "point": "Measures with a small part and checks that the result stays the same.",
+    "probe": "How do you know that your guess was right?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Python is slow, so it has to be written in another language.",
+    "ask": "How many comparisons are 200,000 times 200,000?"
+   }
+  ],
+  "otherWays": [
+   "Sorting both lists and walking through them side by side."
+  ],
+  "examples": {
+   "weak": "I would use a faster computer.",
+   "good": "For each of the 200,000 names, Python goes through up to 200,000 others, so that's billions of comparisons. If I turn the second list into a set, each question takes about the same tiny time. That should bring it from an hour to under a second. I try it with 5,000 names first.",
+   "excellent": "I'd time it with 5,000 names and then 10,000. If double the size takes four times as long, it's a loop inside a loop. And it is, because, is it in this list, starts at the beginning each time, on average 100,000 steps, so 20 billion in total. One line helps, turn the second list into a set before the loop. A set calculates from the name where it must be, so it doesn't matter how long it is. Two things to check, the set must be made once and not inside the loop, and the names must be equal in form, so I remove spaces and capital letters first, in the old and new version. The memory for a set is larger, but with 200,000 that's a few megabytes."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Python is simply too slow for this. I would write the script in C or start eight processes, so that it takes only an eighth of the time. The question whether a name is in the list is just one line, so it can't be the reason. Maybe it also helps to sort only the first list.",
+   "half": "When you ask a list whether something is in it, Python looks at one element after another from the beginning. With 200,000 names, and that 200,000 times, it's many billions of steps. That explains why it takes so long, although the code looks short and harmless.",
+   "short": "Asking a list scans it from the start, 200,000 times. Turn the second list into a set once, before the loop, and each check is instant. Clean up names first, and compare results on 5,000 names with the old version."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "data_scientist",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Python basics"
+ },
+ {
+  "id": "python-basics-fix-hard-1",
+  "concept": "python-basics",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A Python service runs well for days, but its memory grows a little each hour, until the system kills it. Restarting helps for a while. You can't reproduce it on your laptop. How do you find the reason and repair it?",
+  "points": [
+   {
+    "point": "Compares what is in memory at two different times.",
+    "probe": "How do you see what is growing?",
+    "core": true
+   },
+   {
+    "point": "Knows that something still points to the objects, such as a cache or a global list.",
+    "probe": "Why doesn't Python free this memory by itself?",
+    "core": true
+   },
+   {
+    "point": "Brings the real load to a test system, or measures carefully in the live one.",
+    "probe": "Why does your laptop not show it?",
+    "core": false
+   },
+   {
+    "point": "Repairs the cause, sets a limit, and uses the restart only as a bridge.",
+    "probe": "What do you do tonight, and what next week?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Python has no memory problems, because it cleans up by itself.",
+    "ask": "What if a dictionary still holds every old request?"
+   }
+  ],
+  "otherWays": [
+   "Letting each worker stop after 1,000 requests and start fresh."
+  ],
+  "examples": {
+   "weak": "I would restart it every night.",
+   "good": "I take two pictures of the memory, for example with tracemalloc, one hour apart, and compare them. What has grown shows the line that created it. Often it's a dictionary used as a cache that never deletes anything. Then I give it a maximum size. Until then, a restart each night is fine.",
+   "excellent": "Python frees an object only when nothing points to it any more, so something is holding on. Tonight, a planned restart at four, so nobody is hurt. Then I measure on one of the live servers, tracemalloc takes a snapshot now and one in two hours, and the difference by line shows what grows. Usual suspects are a dictionary as a cache with the user as key, a list of listeners, or a cache decorator without a limit on a method. My laptop doesn't show it, because I always send the same three requests, while real users bring new keys all the time. The repair is a cache with a maximum. Then I replay a day's traffic, and the line has to stay flat."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Python cleans up its memory by itself, so the service can't have a leak. The system is probably set wrongly and gives it too little. I would double the memory and restart it every night. If it's killed again after some weeks, we add more, because memory is cheap and searching for this would take days.",
+   "half": "I would compare the memory at two times. Python has a tool, tracemalloc, that shows how much memory each line of the code has created. I take one snapshot now and another in an hour. The difference shows me which objects have become more, and that's where I look.",
+   "short": "Take two tracemalloc snapshots on one live server and compare. Something still points to old objects, often a cache without limit that my laptop never fills. Give it a maximum, restart nightly until then, and replay real traffic to check."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "data_scientist",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Python basics"
+ },
+ {
+  "id": "python-basics-fix-hard-2",
+  "concept": "python-basics",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A Python web service uses async functions. With ten users it's fast. With 200, all requests get slow together, although the processor is hardly used at some moments and one core is full at others. How do you find what blocks it?",
+  "points": [
+   {
+    "point": "Knows that one blocking call stops all other requests on the same loop.",
+    "probe": "What happens to the others while one function is busy?",
+    "core": true
+   },
+   {
+    "point": "Looks for normal waiting calls or long calculations inside async functions.",
+    "probe": "What kind of code would you search for?",
+    "core": true
+   },
+   {
+    "point": "Measures it, for example with the debug mode of the loop or a profiler.",
+    "probe": "How do you find the place without reading everything?",
+    "core": false
+   },
+   {
+    "point": "Chooses the right repair for waiting and for calculating, and tests with 200 users.",
+    "probe": "Is the cure the same in both cases?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Async makes everything run at the same time, so the machine is too small.",
+    "ask": "How many functions really run at one moment?"
+   }
+  ],
+  "otherWays": [
+   "Running several worker processes, so that one blocked loop doesn't stop all."
+  ],
+  "examples": {
+   "weak": "I would add more servers.",
+   "good": "In async Python, one loop runs everything, one piece after another. If a function waits with a normal call, for example a database library without async, or calculates for long, all others stand still. I'd turn on the debug mode, which reports slow steps, and look for such calls. Then I use an async library for them.",
+   "excellent": "Slow together is the clue, one loop, one thread, and somebody doesn't give it back. When the processor is idle, a normal blocking call is waiting, for example requests or time.sleep inside an async function. When one core is full, something calculates, like building a large JSON or a password hash. I turn on the debug mode of asyncio, which logs every step above 100 milliseconds, and look with py-spy at what the process is doing at that moment. The repairs are different. For waiting, I take an async library, or a thread if there's none. For calculating, threads don't help much because of the lock, so it goes to a process pool or another service. Then I test with 200 users and watch the slowest five percent."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Async means that all functions run at the same time, so the code can't block. With 200 users, the server is just too small. I would take one with 32 cores, then each request has enough power. I'd also put async in front of all the other functions, because that makes them faster.",
+   "half": "Async functions share one loop, and only one of them runs at a time. They take turns whenever one of them waits with await. If a function waits in the normal way, without await, it doesn't give the loop back. Then all other requests stand still until it's finished.",
+   "short": "One loop serves all, so a single blocking call stops everybody. Asyncio's debug mode and py-spy show the place. Waiting code needs an async library or a thread, heavy calculation needs a process. Test again with 200 users."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "data_scientist",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Python basics"
+ },
+ {
+  "id": "python-basics-explain-easy-1",
+  "concept": "python-basics",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A new colleague changed a list inside a Python function, and now the list outside has changed too. With a number, that didn't happen. How do you explain this?",
+  "points": [
+   {
+    "point": "Says that both names point to the same list, not to a copy.",
+    "probe": "What does the function get when you pass a list?",
+    "core": true
+   },
+   {
+    "point": "Says that a list can be changed, but a number can't, so a new one is made.",
+    "probe": "What is different when you add one to a number?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Python copies everything that goes into a function.",
+    "ask": "Then why did the list outside change?"
+   }
+  ],
+  "otherWays": [
+   "Showing both cases with the id function."
+  ],
+  "examples": {
+   "weak": "Lists are global in Python.",
+   "good": "When you pass a list, the function doesn't get a copy, it gets the same list under another name. So if it adds something, you see it outside too. A number can't be changed. When you write plus one, Python makes a new number, and only the name inside points to it.",
+   "excellent": "A name in Python is like a label on a box. When you pass a list, the function puts a second label on the same box. If it calls append, it puts something into that box, and you see it under both labels. A number is a box that can't be opened. With x plus one, you get a new box, and only the label inside the function moves, so the outside keeps its old one. The same happens if the function writes, items equals a new list, then only the inner label moves. If you don't want the change outside, make a copy at the start with list, or build and return a new one. I'd show it in two lines with id, that's quicker than any theory."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Python makes a copy of everything that goes into a function. But lists are global by nature, so changes are written back at the end of the function. For numbers, that's switched off, because they are small. If you want to stop it, you have to give the list another name inside the function.",
+   "half": "The function doesn't get a copy of the list. It gets the same list, only with a second name. So when the function adds something to it, the list outside has changed as well, because there is only one list in memory.",
+   "short": "Passing a list passes the same list under a second name, so changes show outside. Numbers can't be changed, plus one makes a new number for the inner name only. Copy the list first if you don't want that."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "data_scientist",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Python basics"
+ },
+ {
+  "id": "python-basics-choose-medium-1",
+  "concept": "python-basics",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "You store product data in Python, with name, price and size. You could use a plain dictionary, a dataclass or a pydantic model. How do you choose?",
+  "points": [
+   {
+    "point": "Asks where the data comes from, because outside data must be checked.",
+    "probe": "Can you trust the data when it arrives?",
+    "core": true
+   },
+   {
+    "point": "Says what a class gives over a dictionary, such as fixed fields that the editor knows.",
+    "probe": "What happens if somebody misspells price?",
+    "core": true
+   },
+   {
+    "point": "Weighs the extra time and the extra library.",
+    "probe": "What would speak against pydantic for two million objects?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Dictionaries are the fastest, so they are always right.",
+    "ask": "Who notices a missing field, and when?"
+   }
+  ],
+  "otherWays": [
+   "Using a TypedDict, which stays a dictionary but tells the editor the fields."
+  ],
+  "examples": {
+   "weak": "I always use dictionaries.",
+   "good": "If the data comes from outside, such as an API, I take pydantic, because it checks types and gives a clear error. Inside my own program, a dataclass is enough. It has fixed fields, so a typing mistake is found early. A dictionary is fine for small things that I use only once.",
+   "excellent": "I ask two questions, who gives me the data and how long does it live. At the border of my program, user input, files, an API, I want pydantic, since a price of minus five or a missing name should stop right there with a clear message, not three functions later. Inside, where I made the data myself, a dataclass is lighter. It has no checks at runtime, but the editor and the type checker know the fields, and with frozen nobody changes it by mistake. A dictionary I use when the keys aren't known before, for example counts per word. With two million products, pydantic takes noticeably longer to create, so I'd check once and then use dataclasses with slots, or a table in pandas."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would always take a dictionary, because it's the fastest and everybody knows it. Classes are for large programs in Java. If somebody misspells a key, Python shows an error at once when the dictionary is created. Pydantic and dataclasses are the same thing, only with different names.",
+   "half": "I'd look at where the data comes from. If it comes from outside, for example from a user or an API, I can't trust it. Then I use pydantic, because it checks each field and tells me clearly what's wrong. A dictionary would accept anything.",
+   "short": "Outside data goes through pydantic, which checks it and gives clear errors. Inside, dataclasses are lighter, and the editor knows the fields. Dictionaries only for unknown keys. For millions of objects, check once, then use dataclasses."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "data_scientist",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Python basics"
+ },
+ {
+  "id": "sql-basics-explain-easy-1",
+  "concept": "sql-basics",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A colleague's SQL query should show all customers who are not from Spain. Customers without a country are missing from the result. How do you explain why?",
+  "points": [
+   {
+    "point": "Says that an empty value means unknown, so the comparison is neither true nor false.",
+    "probe": "Is nothing different from Spain, for the database?",
+    "core": true
+   },
+   {
+    "point": "Adds a condition that also lets the empty ones in.",
+    "probe": "What would you add to the query?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Empty is different from Spain, so the database must have lost these rows.",
+    "ask": "What does empty really mean in a table?"
+   }
+  ],
+  "otherWays": [
+   "Filling empty countries with the word unknown when the data is saved."
+  ],
+  "examples": {
+   "weak": "Those rows are broken.",
+   "good": "No country is stored as NULL, and that means unknown. When the database asks, is unknown different from Spain, the answer is also unknown, and only rows with a clear yes are shown. So you add, or country is null, and those customers appear as well.",
+   "excellent": "NULL isn't a value like an empty text, it means, we don't know. If I ask you whether an unknown country is different from Spain, you can't say yes. The database does the same, and a WHERE keeps only the rows with a clear yes. So you need a second condition, or country is null. It has to be, is null, because equals null is never true for the same reason. There's a second trap of this kind, NOT IN with a list that contains a NULL returns nothing at all. Before I change the query, I'd ask what the report is for, since maybe customers without a country should be shown as their own group."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "An empty country is clearly not Spain, so these customers must be in the result. If they are missing, the index of the table is damaged. I would build the index again. Another way is to write not equal twice, because then the database checks the empty rows as well.",
+   "half": "These customers have NULL as their country. That means the country isn't known. The database can't say whether something unknown is different from Spain, so the condition isn't true for these rows, and it leaves them out of the result.",
+   "short": "A missing country is NULL, meaning unknown. Unknown compared with Spain is not a clear yes, so WHERE drops the row. Add, or country is null, and they appear."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist",
+   "business_analyst",
+   "product_analyst",
+   "software_developer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "SQL basics and conditions"
+ },
+ {
+  "id": "sql-basics-fix-medium-1",
+  "concept": "sql-basics",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A page of an online shop shows 20 orders at a time. Users report that some orders appear on two pages, and others never appear. The query sorts by date. How do you find and repair this?",
+  "points": [
+   {
+    "point": "Sees that many orders have the same date, so their order isn't fixed.",
+    "probe": "What does the database do with two orders of the same day?",
+    "core": true
+   },
+   {
+    "point": "Adds a unique column to the sorting, such as the order number.",
+    "probe": "What makes the order clear for every row?",
+    "core": true
+   },
+   {
+    "point": "Thinks about new orders that move everything while somebody turns the page.",
+    "probe": "What happens on page two when five new orders come in?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The database always returns rows in the order they were saved.",
+    "ask": "Who promises that?"
+   }
+  ],
+  "otherWays": [
+   "Going on after the last seen order instead of counting rows to skip."
+  ],
+  "examples": {
+   "weak": "I would load all orders at once.",
+   "good": "Many orders have the same date, and then the database can return them in any order, each time differently. So one can be on page one and again on page two. I sort by date and then by order number, which is unique. Then the order is always the same.",
+   "excellent": "I run the query twice for a day with many orders and compare. If the order changes, that's the reason, because sorting by date says nothing about two orders of the same day. The repair is order by date and then id, so that each row has one fixed place. There's a second cause. The page skips 20, 40, 60 rows, and if five new orders come in at the top while somebody reads, everything moves by five and page two repeats five. For that, I'd remember the last date and id on the page and ask for the next 20 after them. That's also faster on page 500, since the database doesn't have to count through 10,000 rows. A test with 60 orders of the same day proves it."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The database returns rows in the order in which they were saved, so the query is right. The fault must be in the browser, which keeps old pages. I would tell the users to empty their cache. If that doesn't help, I'd remove duplicates with DISTINCT, and then no order can appear twice.",
+   "half": "The query sorts only by date, and many orders have the same date. For those, the order isn't fixed, so the database may return them differently each time. Then an order can be on page one the first time and also on page two when the user turns the page.",
+   "short": "Orders with the same date have no fixed order. Sort by date and then by unique order number. New orders also shift pages, so continue after the last seen order instead of skipping rows. Test with 60 orders on one day."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist",
+   "business_analyst",
+   "product_analyst",
+   "software_developer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "SQL basics and conditions"
+ },
+ {
+  "id": "sql-joins-fix-medium-1",
+  "concept": "sql-joins",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A query joins orders with payments and adds up the order amounts. The total is much higher than in the accounts. Each table alone is right. How do you find the reason and repair it?",
+  "points": [
+   {
+    "point": "Suspects that an order with two payments appears twice.",
+    "probe": "What happens to an order that was paid in two parts?",
+    "core": true
+   },
+   {
+    "point": "Checks it by counting rows before and after the join.",
+    "probe": "How would you prove it in a minute?",
+    "core": true
+   },
+   {
+    "point": "Adds up payments for each order first, and joins after that.",
+    "probe": "How do you write the query so that each order counts once?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "DISTINCT on the amounts repairs it.",
+    "ask": "What about two real orders of 50 dollars?"
+   }
+  ],
+  "otherWays": [
+   "Asking only whether a payment exists, with EXISTS, instead of a join."
+  ],
+  "examples": {
+   "weak": "I would use another kind of join.",
+   "good": "If an order has two payments, the join makes two rows, and its amount is counted twice. I check that by counting the rows before and after. The repair is to add up the payments for each order first, so there's one row for each order, and then join.",
+   "excellent": "Both tables are right alone, so the join multiplies something. I count, 10,000 orders before and 11,800 rows after, so some orders appear more than once. Then I group by order number and look at those with more than one row, and I see orders paid in parts, or with a failed first try. The amount belongs to the order, but now it stands in each payment row. The repair is to bring payments down to one row for each order in a subquery, with the sum, and then join. DISTINCT would be wrong, since two different orders can both cost 50 dollars. I also check whether orders without payment should be in the total, because an inner join drops them without a word."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would write SUM with DISTINCT, so that each amount is counted only once. Then the total is right again. It could also be the wrong join, so I would try LEFT, RIGHT and FULL one after the other, until the number is the same as in the accounts. The accounts are always right.",
+   "half": "An order can be paid in two parts, and then there are two payments for it. The join makes one row for each payment, so the order appears twice, and its amount is also added twice. That's why the total is higher than in the accounts.",
+   "short": "Orders with several payments appear several times, so their amount counts more than once. Compare row counts before and after the join. Sum payments per order first, then join. DISTINCT would drop real orders with equal amounts."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist",
+   "business_analyst",
+   "product_analyst",
+   "software_developer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "SQL joins and sets"
+ },
+ {
+  "id": "sql-joins-choose-hard-1",
+  "concept": "sql-joins",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "A report joins a table of 500 million clicks with 2 million customers and takes 40 minutes. The team suggests an index, a smaller table with daily sums, or splitting the clicks by month. The report runs every morning. How do you decide?",
+  "points": [
+   {
+    "point": "Looks at the query plan to see where the time goes.",
+    "probe": "What do you look at before you choose one of the three?",
+    "core": true
+   },
+   {
+    "point": "Asks how many of the clicks the report really needs.",
+    "probe": "Does the report need all 500 million?",
+    "core": true
+   },
+   {
+    "point": "Compares what each way helps and costs, for example that an index brings little when most rows are read.",
+    "probe": "When would an index not help at all?",
+    "core": false
+   },
+   {
+    "point": "Chooses one, measures it, and thinks of clicks that arrive late.",
+    "probe": "What do you do about clicks from yesterday that come in today?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "An index makes every query fast.",
+    "ask": "What if the report reads half of the table?"
+   }
+  ],
+  "otherWays": [
+   "Letting the report work only with new clicks and keeping yesterday's result."
+  ],
+  "examples": {
+   "weak": "I would add an index, that usually helps.",
+   "good": "First I look at the plan. If the report reads only last month, splitting by month helps, because the database skips the rest. If it needs all clicks but only sums, a table with daily sums is best. An index helps when few rows are needed, and that isn't the case here.",
+   "excellent": "The plan tells me whether the 40 minutes go into reading clicks, into the join or into sorting. Then the question to the users, what do you read in the report? If it's clicks per customer and day, nobody needs the single clicks. Then I build a table with daily sums, maybe 20 million rows instead of 500, and each night only yesterday is added. An index helps when we pick a few rows, but here we read millions, and going through an index for that is slower than reading the table. The daily table costs a new job that can fail, and clicks that arrive late. So each night I calculate the last three days again. For a month I compare the old and the new report."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would put an index on every column that is used, because an index makes every query faster and costs nothing. If that isn't enough, we do all three things together. I don't need the plan for that, since it's clear that a table with 500 million rows must be slow without an index.",
+   "half": "I'd look at the query plan first. It shows where the 40 minutes go, for example whether the database reads all the clicks, or whether the join itself is slow. Without that, I'd only be guessing which of the three ideas helps, and each of them costs work.",
+   "short": "Read the query plan, then ask which rows the report needs. For sums, build a daily table and add only new days, recalculating the last three. An index hardly helps when most rows are read. Splitting helps if only recent months count."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist",
+   "business_analyst",
+   "product_analyst",
+   "software_developer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "SQL joins and sets"
+ },
+ {
+  "id": "sql-groups-fix-medium-1",
+  "concept": "sql-groups",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A manager asks for the average order value for each country. Your query first calculates the average for each customer and then the average of those. The number looks too low. How do you explain and repair it?",
+  "points": [
+   {
+    "point": "Sees that a customer with one small order counts as much as one with 100.",
+    "probe": "Who has how much weight in your number?",
+    "core": true
+   },
+   {
+    "point": "Calculates the total amount divided by the number of orders.",
+    "probe": "How would you calculate it directly?",
+    "core": true
+   },
+   {
+    "point": "Asks which of the two numbers the manager really wants.",
+    "probe": "When would your first number be the right one?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "An average of averages is the same as the average of all.",
+    "ask": "What if one customer has one order and the other has 100?"
+   }
+  ],
+  "otherWays": [
+   "Showing both numbers with a clear name for each."
+  ],
+  "examples": {
+   "weak": "I would round differently.",
+   "good": "In my query, every customer has the same weight, also those with one small order. For the average order, each order must have the same weight. So I divide the sum of all orders in a country by their number. Then large customers count as often as they buy.",
+   "excellent": "Take two customers. One has 100 orders of 80 dollars, the other has one of 10. The average of averages is 45, but the real average order is about 79. My query answered, what does a typical customer spend per order, and the manager asked for the typical order. So I go back to the orders, sum by country and divide by the count, or simply AVG on the orders with GROUP BY country. Then I check that no join doubles orders and what happens with empty amounts, because AVG leaves NULL out, while a sum divided by count of all rows doesn't. Before I send it, I ask what it's used for. If it's about customers, my first number may even be right, but then it needs another name."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "An average of averages is always the same as the average of all values, so the calculation is right. The number is low because of the exchange rate or because of rounding. I would round at the end only, and use MAX instead of AVG for the customers, then the number looks more realistic.",
+   "half": "In my query, each customer counts the same. Somebody with a single small order has the same weight as somebody with 100 large ones. There are many customers with one small order, and they pull the number down. That's why it looks too low.",
+   "short": "Averaging per customer gives one small buyer the same weight as a large one. Divide the total amount by the number of orders per country instead. Then ask the manager whether typical order or typical customer was meant."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist",
+   "business_analyst",
+   "product_analyst",
+   "software_developer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "SQL groups and totals"
+ },
+ {
+  "id": "sql-subqueries-choose-medium-1",
+  "concept": "sql-subqueries",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "You need all customers who never placed an order. You can write it with NOT IN, with NOT EXISTS or with a LEFT JOIN. How do you choose?",
+  "points": [
+   {
+    "point": "Knows that NOT IN returns nothing when the list contains an empty value.",
+    "probe": "What happens if one order has no customer number?",
+    "core": true
+   },
+   {
+    "point": "Prefers a form that is safe and says clearly what is meant.",
+    "probe": "Which one would you like to read in a year?",
+    "core": true
+   },
+   {
+    "point": "Checks speed with the query plan instead of believing a rule.",
+    "probe": "How would you find out which one is faster?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "All three always give the same result.",
+    "ask": "What does a NULL in the list do?"
+   }
+  ],
+  "otherWays": [
+   "Using EXCEPT, which takes one list of numbers away from another."
+  ],
+  "examples": {
+   "weak": "I take NOT IN, because it's short.",
+   "good": "I take NOT EXISTS. It says exactly what I want, customers for whom no order exists. NOT IN is dangerous, because if a single order has no customer number, the result is empty. LEFT JOIN with, is null, works as well, but it's harder to read.",
+   "excellent": "NOT EXISTS is my normal choice. It reads like the sentence, no order exists for this customer, and it doesn't care about empty values. With NOT IN, one order with a NULL as customer number is enough, and the whole result is empty, without any error, because the database can't be sure about the unknown one. A LEFT JOIN where the order is null gives the right result too, and I use it if I need something from the other table anyway. For speed, most databases treat NOT EXISTS and this join nearly the same, so I look at the plan with our real tables and an index on the customer number in orders. To test it, I add one order without a customer and look whether the result stays."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "All three give the same result, so it's only a question of taste. I take NOT IN, because it's the shortest. Subqueries are always slower than joins, so for a large table I'd use the LEFT JOIN without looking at the plan. Empty values aren't a problem, since the database ignores them in a list.",
+   "half": "I'd be careful with NOT IN. If there's an order in the table without a customer number, the list contains a NULL, and then NOT IN returns no rows at all. There's no error message, so you might believe that all customers have ordered something.",
+   "short": "NOT EXISTS, because it says what I mean and ignores empty values. NOT IN returns nothing if one order has no customer number. LEFT JOIN works too but breaks easily. For speed, compare query plans."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist",
+   "business_analyst",
+   "product_analyst",
+   "software_developer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "SQL subqueries and WITH"
+ },
+ {
+  "id": "sql-windows-build-medium-1",
+  "concept": "sql-windows",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "For each customer, you want to show each order next to the one before it, with the number of days in between. How do you build this in SQL?",
+  "points": [
+   {
+    "point": "Uses LAG over the orders of one customer, sorted by date.",
+    "probe": "How does a row get to see the row before it?",
+    "core": true
+   },
+   {
+    "point": "Handles the first order, which has none before it.",
+    "probe": "What stands in the first row of each customer?",
+    "core": true
+   },
+   {
+    "point": "Thinks of two orders on the same day.",
+    "probe": "What if a customer orders twice on one day?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "GROUP BY customer gives me the previous order.",
+    "ask": "How many rows are left after a GROUP BY?"
+   }
+  ],
+  "otherWays": [
+   "Joining the table with itself and searching for the latest earlier order."
+  ],
+  "examples": {
+   "weak": "I would join the table with itself.",
+   "good": "I use LAG on the order date, with PARTITION BY customer and ORDER BY date. Then each row gets the date of the order before it, and I subtract the two. The first order of a customer gets NULL, because there's none before it, and I leave it like that.",
+   "excellent": "A window function keeps all rows and still lets me look at the neighbours. LAG on the date, partition by customer, so nobody gets the order of somebody else, and order by date and then order number. The number is important, because with two orders on one day, the order would otherwise be left to chance, and the difference is simply zero. The first order has NULL, and I don't turn that into zero, since zero days would look like two orders on the same day. If I only want this year's orders, I must filter outside, after the window, or the first order of January loses its real one from December. So I put the window into a WITH part and the filter behind it."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would group by customer and take the maximum date, that's the previous order. Then I subtract it from the date of the present one. Window functions are only for rankings, so they don't help here. For the first order I'd write zero days, because empty values look bad in a report.",
+   "half": "There is a window function for this, it's called LAG. It takes a value from the row before. I tell it to look only at the orders of the same customer and to sort them by date. Then I have the date of the previous order in each row and can subtract.",
+   "short": "LAG on the date, partitioned by customer, ordered by date and order number, so same-day orders have a fixed order. The first row stays NULL, not zero. Apply date filters after the window, or January loses December's order."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist",
+   "business_analyst",
+   "product_analyst",
+   "software_developer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "SQL ranking and running totals"
+ },
+ {
+  "id": "sql-windows-fix-hard-1",
+  "concept": "sql-windows",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A dashboard shows running sales for each shop with a window function. Since the table grew to 80 million rows, it takes six minutes, and on some days the sum jumps by two orders at once. How do you repair both?",
+  "points": [
+   {
+    "point": "Explains the jump, since rows with equal times count together in the standard window.",
+    "probe": "Why would two orders be added in one step?",
+    "core": true
+   },
+   {
+    "point": "Sets a clear order and counts row by row.",
+    "probe": "What do you change in the window itself?",
+    "core": true
+   },
+   {
+    "point": "Reduces the rows first, by filtering or by daily sums.",
+    "probe": "Does the dashboard need each single order?",
+    "core": false
+   },
+   {
+    "point": "Uses a stored sum up to yesterday, or an index that fits the sorting, and weighs the effort.",
+    "probe": "How do you avoid adding up five years each time?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Window functions are always slow, so I calculate it in the browser.",
+    "ask": "What do 80 million rows do in the browser?"
+   }
+  ],
+  "otherWays": [
+   "Letting the dashboard show the sum for each day only, without single orders."
+  ],
+  "examples": {
+   "weak": "I would add more memory.",
+   "good": "Without another setting, the window treats rows with the same time as one group, so two orders jump together. I sort by time and order number and say ROWS. For the speed, I make daily sums first and build the running total on those. That's a few thousand rows and not 80 million.",
+   "excellent": "These are two faults. The jump comes from the standard frame, which is RANGE, so all rows with the same time are added together. I order by time and id and write ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, then it goes up one by one. For the speed, I look at the plan, and probably it sorts 80 million rows by shop and time for each view. So I ask what people look at. If it's the curve of the last 30 days, I store the sum for each shop and day in a small table. That brings it to under a second. The price is a nightly job, and corrected old orders, so changed days are calculated again. Then I compare both for ten shops."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Window functions are slow by nature, and nothing can be done about it. I would send all rows to the browser and add them up there. The jump of two orders is just a drawing problem of the chart. If I round the times to minutes, there are fewer points, and both problems are gone.",
+   "half": "The jump comes from orders with exactly the same time. If I don't say anything else, the window function adds all rows with the same time in one step. I would also sort by order number and use ROWS in the window, then each order is added separately.",
+   "short": "Equal times are summed together by the standard RANGE window, so order by time and id and use ROWS. For speed, run the total over stored daily sums and add only today's orders. Recalculate changed days, and compare ten shops."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist",
+   "business_analyst",
+   "product_analyst",
+   "software_developer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "SQL ranking and running totals"
+ },
+ {
+  "id": "sql-dates-text-fix-medium-1",
+  "concept": "sql-dates-text",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A report counts the orders for each day. The shop is in New York, but the times are stored in UTC. The numbers for evenings look wrong, and each month a few orders are missing. How do you repair this?",
+  "points": [
+   {
+    "point": "Changes the time to the zone of the shop before cutting it to a day.",
+    "probe": "To which day does an order at nine in the evening belong?",
+    "core": true
+   },
+   {
+    "point": "Sees that a filter up to the 31st leaves out the last day after midnight.",
+    "probe": "Which moment does the 31st mean without a time?",
+    "core": true
+   },
+   {
+    "point": "Checks the days when the clocks change.",
+    "probe": "What is special about one night in March and one in autumn?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I subtract five hours from every time.",
+    "ask": "What about July?"
+   }
+  ],
+  "otherWays": [
+   "Storing the local day of the shop next to the time when an order is saved."
+  ],
+  "examples": {
+   "weak": "I would change the clock of the server.",
+   "good": "An order at nine in the evening in New York is already on the next day in UTC. So I change the time to the zone New York first, and then take the day. For the month, I write, from the first and before the first of the next month. Then the last day is complete.",
+   "excellent": "First the day, nine in the evening in New York is one or two in the morning in UTC, so evening orders land on the next day. I convert with the name of the zone, America New York, and cut to a day after that. Minus five hours would be wrong for half the year, because in summer it's four. Second the month, between the first and the 31st means until the 31st at midnight, so the last day is missing. I write, greater or equal the first, and less than the first of the next month, and both limits are in New York time. On the two days when the clocks change, a day has 23 or 25 hours, and I test exactly those."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "New York is five hours behind UTC, so I'd subtract five hours from every time, and that's it. The missing orders come from deleted data, so I can't change that. For the end of the month, I would write between the first and the 31st, because that contains all the days.",
+   "half": "The times are in UTC, so an order from nine in the evening in New York is already saved on the next day. I would first convert the time to New York and then take the day from it. Then the evening orders are counted on the right day.",
+   "short": "Convert to the New York zone first, then cut to the day. Use the zone's name, not minus five hours, because of summer time. For months, use from the first and before the next first, so the last day is complete."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist",
+   "business_analyst",
+   "product_analyst",
+   "software_developer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "SQL dates and text"
+ },
+ {
+  "id": "consistency-explain-medium-1",
+  "concept": "consistency",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "A customer changes their address and still sees the old one for some seconds. The support team thinks that data was lost. How do you explain what happens?",
+  "points": [
+   {
+    "point": "Says that data is stored on several servers and the copies follow a little later.",
+    "probe": "Where is the address kept?",
+    "core": true
+   },
+   {
+    "point": "Says why it's built like that, because reading gets faster and a failure hurts less.",
+    "probe": "Why doesn't one simply use a single server?",
+    "core": true
+   },
+   {
+    "point": "Offers a repair for this case, such as reading one's own changes from the main server.",
+    "probe": "What could you do so that customers aren't confused?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The address was saved wrongly and has to be entered again.",
+    "ask": "What would the customer see a minute later?"
+   }
+  ],
+  "otherWays": [
+   "Showing the new address in the page at once, while the copies still follow."
+  ],
+  "examples": {
+   "weak": "The system is a bit slow.",
+   "good": "The new address is safe on the main server. We have copies of the data, so that many people can read quickly, and a copy sometimes gets the change a few seconds later. The page just read from such a copy. For your own changes, we can read from the main server for a minute.",
+   "excellent": "Think of a notice board with copies in three offices. The original is changed at once, and somebody carries the change to the copies. If you look at a copy in that moment, you see the old text, but nothing is lost. We do it because thousands of people read at the same time, and if one server fails, the others still have the data. But somebody who has just changed something wants to see it. So after a change, we read this person's data from the main server for one minute, or show directly what they typed. If a customer still sees the old address after five minutes, that's not normal, and please send it to us, because then a copy has stopped following."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The address wasn't saved the first time, so the customer has to type it again. That happens when many people are using the system. If they enter it twice, the second time it usually works. The support team should always ask customers to log out and in, because that saves the data.",
+   "half": "Our data isn't stored on one server only. There's a main server and several copies of it. A change goes to the main server first and reaches the copies a moment later. The customer has read from a copy that didn't have the new address yet, but nothing is lost.",
+   "short": "The new address is safe on the main server. Copies, which make reading fast and protect against failures, follow seconds later, and the page read one. After a change, we can read that person's data from the main server for a minute."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Consistency"
+ },
+ {
+  "id": "consistency-choose-hard-1",
+  "concept": "consistency",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "You sell concert tickets on several continents. Each seat may be sold only once, but the page must also be fast when the connection between two data centres breaks. How do you decide what must be exact and what may be a little old?",
+  "points": [
+   {
+    "point": "Separates showing seats from selling them.",
+    "probe": "Which of the two steps must be exact?",
+    "core": true
+   },
+   {
+    "point": "Lets one place decide about each seat, and accepts that a sale may wait or fail.",
+    "probe": "Who decides when two people want the same seat?",
+    "core": true
+   },
+   {
+    "point": "Holds a seat for some minutes while somebody pays.",
+    "probe": "What happens between the click and the payment?",
+    "core": false
+   },
+   {
+    "point": "Says what happens during a break, and what this costs.",
+    "probe": "What does a customer in Asia see when the line to Europe is broken?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "All servers must always have the same data, everywhere.",
+    "ask": "What does everybody do then when a line breaks?"
+   }
+  ],
+  "otherWays": [
+   "Giving each continent its own part of the seats."
+  ],
+  "examples": {
+   "weak": "I would use a strong database.",
+   "good": "The map of seats may be some seconds old, that's not bad. But when somebody clicks buy, one place decides for this concert, so a seat is sold only once. If this place can't be reached, there are no sales for a moment, only the map. That's better than two people on one seat.",
+   "excellent": "Showing may be old, selling mustn't be. The map comes from a copy nearby, and a seat that's just gone leads to, sorry, already taken. The sale of a concert always goes to one home data centre, probably near the concert. There, one step turns the seat from free to held, with a condition, only if it's still free, and holds it for eight minutes. If the line breaks, people in Asia still see the map with a note, but can't buy for this concert. That may cost some sales. Selling twice costs more, somebody stands in front of the hall with a ticket and no seat. The price is seats left over in one region while another is sold out, so shares are balanced again every hour."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "All data centres must have exactly the same data at any moment, also for the map. So each click waits until all continents have confirmed it. If a line breaks, both sides continue to sell, and later we compare the lists. If a seat was sold twice, the second customer gets their money back.",
+   "half": "I would separate two things. The map with free seats may be a few seconds old, nobody is hurt by that. But the sale itself has to be exact. So there's one place for each concert that decides who gets a seat, and all sales go through it.",
+   "short": "The seat map may be seconds old. Each sale goes to one home data centre per concert, which holds a free seat for eight minutes. If the line breaks, far regions see the map but can't buy. Lost sales beat double seats."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Consistency"
+ },
+ {
+  "id": "load-limits-build-medium-1",
+  "concept": "load-limits",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "Your public interface is free for small users. Last week one of them sent 3,000 requests a second, and it became slow for everybody. How do you build a limit that is fair and easy to understand?",
+  "points": [
+   {
+    "point": "Counts requests for each user, with a number that allows short peaks.",
+    "probe": "How much is too much?",
+    "core": true
+   },
+   {
+    "point": "Tells the user clearly that the limit is reached and when to come back.",
+    "probe": "What does somebody get back who is over it?",
+    "core": true
+   },
+   {
+    "point": "Keeps the counters in one fast place, since several servers answer.",
+    "probe": "What if ten machines each see only a part?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I block the address of this user, then the problem is solved.",
+    "ask": "What happens next week with another one?"
+   }
+  ],
+  "otherWays": [
+   "Limiting how many requests run at the same time instead of counting per second."
+  ],
+  "examples": {
+   "weak": "I would allow fewer requests.",
+   "good": "Each user has a key, and I count for each key, for example ten a second, with a peak of 50 for a moment. Above that, they get the code 429 and how many seconds to wait. The counters are in Redis, so that all servers see the same number.",
+   "excellent": "Each key gets a bucket with 50 tokens that fills up with ten a second. A request takes one out. So a normal program may start with a small peak, but 3,000 a second ends after a moment. If the bucket is empty, the answer is 429, with the seconds until the next try, and the remaining number stands in every answer, so good programs slow down by themselves. All servers share the counters in Redis. If Redis fails, I let requests through and set a rough limit on each server, since the limit shouldn't be the reason for an outage. Before I switch it on, I only count for a week and see who would be hit. Whoever needs more can write to us or pay."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would block the internet address of this user, then it's quiet again. If others do the same, I block them as well. A limit for everybody would be unfair to the good users. Blocked users get an empty answer, so they don't notice it and don't try to go around the block.",
+   "half": "I would give each user a key and count how many requests come in with it. For example, everybody may send ten per second, and for a short moment up to 50. One user can then no longer slow down all the others, and normal users don't notice the limit.",
+   "short": "Ten requests a second per key, with peaks of 50, counted in shared Redis. Above that a 429 with seconds to wait. Expensive calls count more. First only count for a week, to see who would be hit."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Load and limits"
+ },
+ {
+  "id": "load-limits-run-hard-1",
+  "concept": "load-limits",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "A TV show mentions your website, and in one minute the visitors grow from 2,000 to 90,000. New servers need five minutes. You hear about it only when it happens. How is the site prepared for such a moment?",
+  "points": [
+   {
+    "point": "Serves as much as possible from a cache close to the visitors.",
+    "probe": "What do 90,000 people want to see in the first minute?",
+    "core": true
+   },
+   {
+    "point": "Protects the database with limits, and lets some people wait in an honest line.",
+    "probe": "What do you do with those you can't serve?",
+    "core": true
+   },
+   {
+    "point": "Switches off expensive extras by a plan.",
+    "probe": "What can the site do without for ten minutes?",
+    "core": false
+   },
+   {
+    "point": "Practises it with artificial load, and weighs the cost of spare capacity.",
+    "probe": "How do you know that it works before the show?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Automatic growth of servers solves this.",
+    "ask": "What happens in the first five minutes?"
+   }
+  ],
+  "otherWays": [
+   "Putting a simple static page in front that can take any load."
+  ],
+  "examples": {
+   "weak": "More servers start automatically.",
+   "good": "Most people look at the same few pages, so those come from a cache or a CDN and never reach our servers. For the rest there's a limit, and above it people see a waiting page with their place. Expensive things such as personal recommendations are switched off until the new servers are there.",
+   "excellent": "New servers come too late, so the first five minutes must work with what's there. Nearly all of the 90,000 want the start page and the one product from the show. Both come from a CDN, also when they're 30 seconds old, so our servers see maybe three percent. For the checkout and the login, I let in as many as the database can take, say 800 at once, and the rest get a waiting page that shows their place. Personal lists, reviews and live stock go off with one switch, automatically above 80 percent load. Twice a year we test with 100,000 artificial visitors in one minute, not slowly growing. I'd rather keep 30 percent spare and rely on the cache."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The cloud adds servers by itself, so we don't need to prepare anything. In the first minutes it's slow, but visitors will try again later. I would let everybody in, because nobody should be sent away. The database can take it, since reading isn't a problem for a database, only writing is.",
+   "half": "Most of the visitors want to see the same page, the start page or the product from the show. I would serve these pages from a cache or a CDN. Then hardly any of the 90,000 reach our own servers, and it doesn't matter that new servers need five minutes.",
+   "short": "Cache the start page and the shown product in a CDN. Limit checkout to what the database can take and show others an honest waiting place. Switch off extras above 80 percent load. Practise with 100,000 sudden artificial visitors."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Load and limits"
+ },
+ {
+  "id": "shards-copies-choose-medium-1",
+  "concept": "shards-copies",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "Your database is getting slow. A colleague wants to split the data over four servers. You look at the numbers, and 95 percent of the requests only read. How do you choose the next step?",
+  "points": [
+   {
+    "point": "Suggests copies for reading, because reading is the problem.",
+    "probe": "What takes the load off when nearly everybody only reads?",
+    "core": true
+   },
+   {
+    "point": "Says what splitting is for, too much writing or too much data.",
+    "probe": "When would your colleague be right?",
+    "core": true
+   },
+   {
+    "point": "Tries simple things first, such as an index or a cache.",
+    "probe": "What would you check before you add any server?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Splitting is always better, because each server has less data.",
+    "ask": "What happens to a query that needs all four parts?"
+   }
+  ],
+  "otherWays": [
+   "Moving old data into an archive, so that the main table stays small."
+  ],
+  "examples": {
+   "weak": "I would split it, then each part is faster.",
+   "good": "With 95 percent reading, copies help more. Two or three servers hold the same data and answer the reads, and writing goes to the main one. Splitting is much more work and only necessary when writing or the size is too much for one server. Before that, I look for slow queries.",
+   "excellent": "In most cases, five queries make most of the load, and an index or a cache for ten seconds solves it for a year. If that isn't enough, 95 percent reading speaks clearly for copies. The main server takes the writing, two copies take the reading, and if the main one fails, a copy can take over. One thing changes, a copy can be a moment behind, so whoever has just saved something reads from the main server. Splitting is the last step. Then every query must know on which server a customer is, joins over all four parts become slow, and moving data later is hard. Your colleague would be right if writing filled one server, or if the data didn't fit any more."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would split it over four servers, because then each has only a quarter of the data and is four times as fast. Copies only cost storage, since the same data lies there several times. The program doesn't have to be changed for that, the database finds the right server by itself.",
+   "half": "Nearly all requests only read, so I'd use copies. The same data is stored on two or three servers, and the reading is spread between them. Writing still goes to the main server, but that's only five percent, so it isn't a problem at the moment.",
+   "short": "Check slow queries, indexes and a short cache first. With 95 percent reads, add copies for reading and keep writing on the main server. Split only when writes or data size no longer fit one server."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Shards and copies"
+ },
+ {
+  "id": "shards-copies-fix-hard-1",
+  "concept": "shards-copies",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "You split a chat system over 16 servers by customer number. One server is at 95 percent load, the others at 30. On it are three very large companies. You can't take the system offline. How do you repair this?",
+  "points": [
+   {
+    "point": "Sees that the split is even by number of customers, not by load.",
+    "probe": "Why did your way of splitting fail here?",
+    "core": true
+   },
+   {
+    "point": "Moves large companies to their own servers, or divides them further.",
+    "probe": "What do you do with a customer who is too large for one server?",
+    "core": true
+   },
+   {
+    "point": "Moves data while the system runs, with copying, comparing and a switch.",
+    "probe": "How do you move a company that is chatting all the time?",
+    "core": false
+   },
+   {
+    "point": "Plans so that it can be moved again, and names what gets harder.",
+    "probe": "What do you change so that this isn't an emergency next time?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We change the formula, then everything is spread evenly.",
+    "ask": "What happens to all the data that already lies there?"
+   }
+  ],
+  "otherWays": [
+   "Giving the full server more power for now, to win some weeks."
+  ],
+  "examples": {
+   "weak": "I would add another server.",
+   "good": "The numbers of customers are even, but not their load. I'd put each of the three large ones on a server of its own. For that, I need a list that says which customer is where, not just a formula. A move goes like this, copy, take over new messages as well, compare, then switch.",
+   "excellent": "Three companies on one server is bad luck that a formula allows, because it counts customers and not messages. Then I change the formula into a table, customer to server, filled with what the formula says now, so at first nothing moves. After that, I can move a single customer. New messages are written to both places, the old ones are copied in the background, then I compare numbers and samples, switch the reading, and after a week I delete the old copy. If one company is too large even for a full server, I split it by chat room, since messages of one room are always read together. From now on, I watch the load of the ten largest customers, and at 60 percent we plan the next move."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The formula is bad, so I'd take another one, for example customer number divided by 17 with one more server. Then all data is spread evenly again. The system moves the data by itself in the night. The large companies don't need special treatment, because that would be unfair to the others.",
+   "half": "The data is divided by customer number, so each server has about the same number of customers. But three very large ones happen to be on the same server, and they make most of the load. The split looks at the number and not at the real load, that's the fault.",
+   "short": "Even customer numbers aren't even load. Replace the formula with a table of customer to server. Move the large ones, write to both, copy, compare, switch. Split a giant by chat room. Watch the ten largest and plan at 60 percent."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Shards and copies"
+ }
+]

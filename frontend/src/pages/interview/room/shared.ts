@@ -78,7 +78,8 @@ export interface RoomProps {
   durationSec?: number;
   /** Interview time already used (returning after a disconnect). */
   elapsedSec?: number;
-  practice?: { topic: string; endsAt: number; durationMinutes: number; kind?: string; designQuestionId?: string | null };
+  practice?: { topic: string; endsAt: number; durationMinutes: number; kind?: string;
+    lessons?: { label: string; path: string }[] };
   proctorNote?: string | null;
   onComplete: () => void;
   onLeave: () => void;

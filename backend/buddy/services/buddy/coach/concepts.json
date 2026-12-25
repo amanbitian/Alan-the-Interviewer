@@ -152,7 +152,7 @@
    "area": "rag",
    "label": "Grounding",
    "needs": ["vector-search", "made-up-answers"],
-   "words": ["ground(?:ing|ed)", "rag\\b", "retrieval.augmented", "citations?"],
+   "words": ["ground(?:ing|ed)", "rag\\b", "retrieval.augmented", "citations?", "answers? from (?:\\w+ )?documents"],
    "lessons": ["llm-rag"]
   },
   {
@@ -248,7 +248,7 @@
    "area": "llm_production",
    "label": "Measuring answers",
    "needs": ["prompt-design"],
-   "words": ["llm evaluation", "evaluat\\w* (?:llm|model|ai|answers)", "golden set", "evals?\\b", "measuring answers"],
+   "words": ["llm evaluation", "evaluat\\w* (?:llm|model|ai|answers)", "golden set", "evals?\\b", "measuring answers", "quality of (?:the )?answers"],
    "lessons": ["llm-production"]
   },
   {
@@ -424,7 +424,7 @@
    "area": "data",
    "label": "Product numbers",
    "needs": [],
-   "words": ["product (?:metrics|numbers|analytics)", "funnel", "conversion", "north star", "choosing metrics"],
+   "words": ["product (?:metrics|numbers|analytics)", "funnel", "conversion", "north star", "choosing metrics", "defin\\w+ (?:the )?metrics", "metrics for"],
    "lessons": ["sql-analytics"]
   },
   {
@@ -448,7 +448,7 @@
    "area": "data",
    "label": "Data cleaning",
    "needs": [],
-   "words": ["data (?:cleaning|quality|wrangling)", "missing values", "pandas", "event tracking"],
+   "words": ["data (?:cleaning|quality|wrangling)", "missing values", "pandas", "event tracking", "clean(?:ing)?(?: and prepar\\w+)? data"],
    "lessons": ["data", "sql-strings"]
   },
   {
@@ -560,7 +560,7 @@
    "area": "backend",
    "label": "Testing",
    "needs": [],
-   "words": ["testing", "unit tests?", "integration tests?", "\\btdd\\b", "code review", "debugging", "quality code"],
+   "words": ["testing", "unit tests?", "integration tests?", "\\btdd\\b", "code review", "debugging", "quality code", "review(?:ing)? code", "automated tests?"],
    "lessons": ["oop"]
   },
   {
@@ -632,7 +632,7 @@
    "area": "coding",
    "label": "Python basics",
    "needs": [],
-   "words": ["python", "loops?\\b", "strings?\\b", "programming", "javascript", "typescript", "java\\b", "golang"],
+   "words": ["python", "loops?\\b", "strings?\\b", "programming"],
    "lessons": ["loops", "strings", "data"]
   },
   {
@@ -744,7 +744,7 @@
    "area": "product",
    "label": "Understanding users",
    "needs": [],
-   "words": ["user (?:research|interviews?)", "understanding users", "usability", "customer discovery"],
+   "words": ["user (?:research|interviews?)", "understanding users", "usability", "customer discovery", "interview(?:ing)? users", "talk(?:ing)? to users"],
    "lessons": []
   },
   {
@@ -752,7 +752,7 @@
    "area": "product",
    "label": "Finding the real need",
    "needs": ["understanding-users"],
-   "words": ["requirements? gathering", "real need", "scoping", "stakeholders?"],
+   "words": ["requirements? gathering", "real need", "scoping", "stakeholders?", "what (?:they|people|customers) really need"],
    "lessons": []
   },
   {
@@ -760,7 +760,7 @@
    "area": "product",
    "label": "Priorities",
    "needs": ["real-need"],
-   "words": ["priorit"],
+   "words": ["priorit", "product management", "what we build first", "backlog"],
    "lessons": []
   },
   {
@@ -800,7 +800,7 @@
    "area": "product",
    "label": "Making a recommendation",
    "needs": ["key-figures"],
-   "words": ["recommendations?", "business advice", "executive summar"],
+   "words": ["business advice", "executive summar", "(?:writ\\w*|mak\\w*|present\\w*|giv\\w*|clear|business) recommendations?"],
    "lessons": []
   },
   {
@@ -856,7 +856,7 @@
    "area": "people",
    "label": "Customers",
    "needs": [],
-   "words": ["customers?\\b", "client(?:s| facing)", "support cases?"],
+   "words": ["client(?:s| facing)", "support cases?", "(?:difficult|angry|unhappy) customers?", "customer (?:support|success|service|care|conversations?|relations?|focus|obsession)", "(?:handl\\w+|work\\w*|dealing|talk\\w*) (?:with |to )?(?:difficult )?customers", "complaints?"],
    "lessons": []
   },
   {
@@ -864,7 +864,7 @@
    "area": "people",
    "label": "Explaining simply",
    "needs": [],
-   "words": ["explaining (?:simply|technical)", "communicat", "presentations?", "documentation"],
+   "words": ["explaining (?:simply|technical)", "communicat", "presentations?", "documentation", "explain(?:ing)? (?:technical|results to|decisions)"],
    "lessons": []
   }
  ],

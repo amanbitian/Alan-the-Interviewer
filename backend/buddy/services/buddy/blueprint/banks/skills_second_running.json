@@ -1,0 +1,1794 @@
+[
+ {
+  "id": "measuring-answers-build-medium-2",
+  "concept": "measuring-answers",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A radio station lets a model write short news from agency reports. Two editors would check the texts, but they often disagree about what is good. How do you build a measurement that you can rely on?",
+  "points": [
+   {
+    "point": "Breaks good into a few clear questions with yes or no.",
+    "probe": "What exactly do the two editors look at?",
+    "core": true
+   },
+   {
+    "point": "Lets both mark the same texts and measures how often they agree.",
+    "probe": "How do you find out whether your questions are clear?",
+    "core": true
+   },
+   {
+    "point": "Leaves facts such as names and numbers to code or a second model.",
+    "probe": "What can be checked without the editors?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The average of two marks from one to ten is exact enough.",
+    "ask": "What does a seven mean when one gives a five and the other a nine?"
+   }
+  ],
+  "otherWays": [
+   "Letting editors choose the better one of two texts instead of giving marks."
+  ],
+  "examples": {
+   "weak": "The editors give marks and I take the average.",
+   "good": "I replace, is it good, with four questions, for example, are all facts right, and is the most important thing first. Both editors mark the same 30 texts. Where they often disagree, the question isn't clear, and we talk about it and write it down better.",
+   "excellent": "Good is too big a word, so I ask the editors for the last ten texts they had to change, and why. From that come four or five yes or no questions, all facts in the report, the main point first, under 60 words, fit to be read aloud. Length, names and numbers are checked by code, so the editors don't waste time on them. Then both mark the same 40 texts alone. If they agree on nine of ten, a question is fine. If it's six of ten, we discuss the cases and add an example to the rule. After that, one editor is enough for each text. The questions where they never agree are taste, and I don't use those to compare versions."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would ask both editors for a mark from one to ten and take the average, because two opinions together are always right. If they disagree, the truth is in the middle. With enough texts, the average gets exact, so we don't need rules, which would only limit the editors' experience.",
+   "half": "I would replace the general mark with some simple questions that can only be answered with yes or no. For example, are all facts from the report correct, and does the most important thing come first. Then the editors look at the same things and not at their own taste.",
+   "short": "Ask yes or no questions taken from real corrections. Both editors mark the same 40 texts, and where agreement is low, we sharpen the question. Code checks names, numbers and length, so editors only judge what needs them."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring answers"
+ },
+ {
+  "id": "measuring-answers-fix-medium-2",
+  "concept": "measuring-answers",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A model translates product manuals, and each release gets a quality score. For three releases the score has stayed at 91, although the team changed a lot and readers see clear differences. How do you find out what is wrong with the score?",
+  "points": [
+   {
+    "point": "Tests the score with texts that are clearly worse or better.",
+    "probe": "How could you check a measuring tool?",
+    "core": true
+   },
+   {
+    "point": "Looks at which cases make the 91, for example too many easy ones.",
+    "probe": "Which sentences stand behind that number?",
+    "core": true
+   },
+   {
+    "point": "Adds harder cases or splits the score by kind of mistake.",
+    "probe": "What do you change so that it can move again?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The score is stable, so the quality is stable.",
+    "ask": "What do the readers see then?"
+   }
+  ],
+  "otherWays": [
+   "Comparing two releases directly, sentence by sentence, and counting which one wins."
+  ],
+  "examples": {
+   "weak": "I would use another score.",
+   "good": "First I test the measure itself. I put mistakes into good translations and see whether the score falls. If it stays at 91, it doesn't see them. Maybe most test sentences are so easy that every version gets them right. Then I add the kind of sentences that readers complain about.",
+   "excellent": "I treat the score like a broken thermometer and give it something hot. I take 50 good translations and add clear mistakes, a wrong number, a missing not. If the score hardly falls, it measures the wrong thing, maybe only similar words. If it falls, the tool is fine and the test set is the problem. Then I look at each sentence over the three releases. I'd guess that 85 of 100 are always right, because they are short and simple, and the nine difficult ones are always wrong, so nothing can move. I replace most of the easy ones with real sentences from readers' complaints, and I report wrong numbers, wrong terms and style separately. Old releases are measured again, so that we can compare."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "If the score stays the same three times, that shows that it's reliable, and the quality hasn't changed. The readers only notice small differences in style. I would run the test ten times and take the average to be sure. If it's still 91, there's nothing to repair, and the team should try larger changes.",
+   "half": "I would check the score itself. I take some good translations and put clear mistakes into them, for example a wrong number or a missing word. If the score stays high, then it doesn't notice real mistakes, and we know that it isn't useful for comparing our releases.",
+   "short": "Put known mistakes into good texts. If the score doesn't fall, the measure is blind. If it does, the test set is too easy. Replace easy sentences with reported problems, split by kind of mistake, and score old releases again."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring answers"
+ },
+ {
+  "id": "measuring-answers-fix-hard-2",
+  "concept": "measuring-answers",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "Your team compares assistants with a test of 400 questions. A new model suddenly gets 97 percent, ten points more than all others. In daily use it seems no better. How do you find out whether the 97 is real?",
+  "points": [
+   {
+    "point": "Suspects that the model has seen the questions in training.",
+    "probe": "Why could it do well there and nowhere else?",
+    "core": true
+   },
+   {
+    "point": "Checks with changed or new questions of the same difficulty.",
+    "probe": "How would you prove your suspicion?",
+    "core": true
+   },
+   {
+    "point": "Looks for faults in the counting as well, such as empty answers that count as right.",
+    "probe": "What else could make a number jump like that?",
+    "core": false
+   },
+   {
+    "point": "Keeps a private set and renews it, and names what that costs.",
+    "probe": "How do you protect the next test?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "97 percent is measured, so users just don't see the progress yet.",
+    "ask": "What does the number tell you about questions it has never seen?"
+   }
+  ],
+  "otherWays": [
+   "Letting users compare answers of both models without knowing which is which."
+  ],
+  "examples": {
+   "weak": "I would repeat the test.",
+   "good": "Maybe the test questions were on the internet, and the model learned them. I change 100 questions, other names and numbers but equally hard. If it falls to 85 there and the others stay the same, that was the reason. Then we need our own questions that nobody publishes.",
+   "excellent": "Two suspects, the model or the counting. I read 40 answers that were marked right, also the shortest ones, since a program that reads an empty text as correct makes nice numbers. If that is fine, I write 100 sister questions, same difficulty, other names and values. If all other models stay near their old result and the new one falls by 12, it knew the questions. Then the old set is only good for comparing with the past. The new one stays private, is never sent to outside services that may train on it, and a third is replaced every half year. That costs maybe three days of work each time, and it breaks the long comparison, so I run both sets once side by side."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The number is clear, 97 is better than 87. Users need time to notice progress, so I'd release it. If somebody has doubts, I would run the same 400 questions again, and if the result is 97 a second time, it's proven. Changing the questions would be unfair to the older models.",
+   "half": "I suspect that the model has seen our questions before, because they may be somewhere on the internet. To check that, I would change the questions a bit, with other names and numbers, and run the test again. If the result falls a lot, it had learned the answers by heart.",
+   "short": "First read 40 right answers for counting faults. Then write 100 sister questions with other names and numbers. If only the new model falls, it knew the test. Keep a private set and renew a third every half year."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring answers"
+ },
+ {
+  "id": "measuring-answers-choose-medium-2",
+  "concept": "measuring-answers",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "Your assistant can be tested before each release with 50 questions in two minutes, or with 2,000 questions in three hours. Developers release several times a day. How do you decide what runs when?",
+  "points": [
+   {
+    "point": "Uses the small test for each change and the large one less often.",
+    "probe": "What does a developer need to know within minutes?",
+    "core": true
+   },
+   {
+    "point": "Knows that 50 questions only show large faults.",
+    "probe": "What will the small one never notice?",
+    "core": true
+   },
+   {
+    "point": "Chooses the 50 on purpose, not by chance.",
+    "probe": "Which 50 would you take?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The large test must run every time, everything else is careless.",
+    "ask": "What do developers do when each release takes three hours?"
+   }
+  ],
+  "otherWays": [
+   "Running first only the questions that a change can touch."
+  ],
+  "examples": {
+   "weak": "I would always run the small one.",
+   "good": "The small test runs for each change, because developers don't wait three hours. With 50 questions it only shows large faults, so I pick the most important and dangerous ones on purpose. The large one runs every night and finds the small losses. The price is that we see those a day later.",
+   "excellent": "They answer different questions. Two minutes tell me, did we break something badly, and three hours tell me, did we get two points worse. With 50 questions, one answer is two points, so a small loss looks like chance. So the 50 run with each change, and I choose them, ten that must never fail, such as refunds and safety, and 40 from areas where we had faults before. The 2,000 run every night on everything that went in that day, and before a larger step such as a new model they run before the release. If the night test falls, we go back through the day's changes, usually five or six. Every fault that only the night finds puts one question into the small test."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Quality comes first, so the large test must run before every release. Three hours are not a problem, because developers can work on something else in that time. A test with 50 questions says nothing at all, so I would delete it. Fewer releases are better anyway, one a week is enough.",
+   "half": "For each change I would run the small one, because two minutes are fine for a developer. If it took three hours, nobody would wait, and they would start to go around the test. So the fast check protects us from large faults during the day, and work can go on.",
+   "short": "Fifty chosen questions with every change, for large faults and things that must never fail. The 2,000 every night, because only they show small losses. Before a new model, the large one runs first. Night findings join the small set."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring answers"
+ },
+ {
+  "id": "measuring-answers-choose-hard-2",
+  "concept": "measuring-answers",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "An assistant in a hotel chain gives answers in 14 languages. You can pay native speakers for only four of them. A second model could judge the others, but you don't know how good it is there. How do you decide where people check?",
+  "points": [
+   {
+    "point": "Weighs use and risk of each language, not only its size.",
+    "probe": "Which four would you pick, and why?",
+    "core": true
+   },
+   {
+    "point": "Tests the judging model against people in those four first.",
+    "probe": "How do you find out whether the second model can be trusted?",
+    "core": true
+   },
+   {
+    "point": "Knows that a good result there doesn't prove it for rare languages.",
+    "probe": "What if it judges Spanish well and Finnish badly?",
+    "core": false
+   },
+   {
+    "point": "Uses other signals or small samples for the rest, and says what stays uncertain.",
+    "probe": "What do you do for the ten without people?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "If the model judges English well, it judges all languages well.",
+    "ask": "What did it read less of in training?"
+   }
+  ],
+  "otherWays": [
+   "Translating answers back into English and checking whether facts survived."
+  ],
+  "examples": {
+   "weak": "I would take the four largest languages.",
+   "good": "I look at how many guests use a language and how bad a mistake would be. People check the four with the most risk, and there the model judges too, so I can compare. Even if both agree, that proves nothing for a rare language. There I take small samples and say openly that we know less.",
+   "excellent": "I don't simply take the four largest. I'd take two large ones, and two where I expect trouble, for example Finnish and Thai, because they tell me more. In all four, people and the judging model mark the same 100 answers. If they agree in 92 percent for Spanish but 70 for Thai, the model can't judge similar languages alone. For the ten others I use what doesn't need a native speaker, facts such as prices and times are compared by code, and complaints and repeated questions are counted for each language. Hotel staff in those countries read ten answers a month, that's five minutes. In the report, each language is marked, checked by people, by model, or unknown."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The four largest languages get people, and the rest is judged by the second model. It was trained on all languages, so it's equally good everywhere. If it says that Finnish is at 95 percent, I'd report that. There is no need to compare it with people, because that would only cost time.",
+   "half": "I would look at two things for each language, how many guests use it and how bad a mistake would be. A language with many guests and questions about payments or allergies needs people. Then the four paid speakers are used where a mistake would cost the most.",
+   "short": "Pick two large languages and two likely weak ones. People and model mark the same 100 answers there. Agreement in Spanish proves nothing for Thai. For the rest, code checks facts, local staff read ten monthly, and reports say unknown."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring answers"
+ },
+ {
+  "id": "response-time-fix-hard-2",
+  "concept": "response-time",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "Users say that your assistant is slow every weekday at nine, but your average time looks normal. The model server shows no overload. The team has three days before the largest customer decides about staying. How do you proceed?",
+  "points": [
+   {
+    "point": "Looks at the slowest answers and at the hour, not the average.",
+    "probe": "Where does an average hide these users?",
+    "core": true
+   },
+   {
+    "point": "Measures each part on the way, not only the model.",
+    "probe": "What lies between a click and the first word?",
+    "core": true
+   },
+   {
+    "point": "Asks what is special at nine, for example many new chats or empty caches.",
+    "probe": "What is different at nine compared with eleven?",
+    "core": false
+   },
+   {
+    "point": "Gives quick relief first and the real repair later, and tells the customer.",
+    "probe": "What do you do on day one, day two and day three?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The average is fine, so it must be the users' own network.",
+    "ask": "Why would all networks be slow only at nine?"
+   }
+  ],
+  "otherWays": [
+   "Playing back the traffic of nine o'clock on a copy to see it live."
+  ],
+  "examples": {
+   "weak": "I would add more servers.",
+   "good": "I look at the slowest five percent between nine and half past nine, only for this customer too. Then I measure each step, login, search, waiting line, model. Something other than the model must be slow. At nine everybody starts at once, so logins, connections or an empty cache are likely.",
+   "excellent": "Day one is seeing it. I split the times by quarter of an hour and take the slowest five percent. Then each request gets times for login, loading the profile, search, waiting and first word. Since the model is fine, I expect it before that. At nine, everybody opens a new chat, so profiles and documents aren't in the cache yet, and maybe the database allows only 20 connections. Day two is relief, for example filling the cache at half past eight and raising that limit, both small changes that I can take back. Day three I check nine o'clock with the customer's own numbers and tell them what we found. The proper repair, such as loading less at the start, comes later, and I say so."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The average is normal and the server isn't overloaded, so our system is fine. I would explain this to the customer and show them the chart. Probably their own network is slow in the morning. To be safe, I'd rent double the servers for the model, because more power always helps.",
+   "half": "The average hides the problem. I would look only at the time around nine and only at the slowest answers. For example, how long did the slowest five percent wait between nine and half past nine. Then I'd see the same thing as the users, and I could compare it with eleven o'clock.",
+   "short": "Look at the slowest five percent at nine, not the average. Time every step before the model. Everybody starts then, so caches are empty and connections run out. Fill the cache at half past eight, then show the customer the numbers."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Response time"
+ },
+ {
+  "id": "response-time-choose-medium-2",
+  "concept": "response-time",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "Before each answer, your assistant rewrites the question, searches, sorts the results again and then writes. That takes four seconds, and users want two. How do you choose which step to drop or change?",
+  "points": [
+   {
+    "point": "Measures how long each step takes.",
+    "probe": "What do you need to know before you touch anything?",
+    "core": true
+   },
+   {
+    "point": "Measures what each step brings for the quality.",
+    "probe": "How do you know that a step is worth its time?",
+    "core": true
+   },
+   {
+    "point": "Looks for steps that can run at the same time or only sometimes.",
+    "probe": "What can you do besides dropping one?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model is always the slowest part, so I take a smaller one.",
+    "ask": "What if the sorting takes longer than the writing?"
+   }
+  ],
+  "otherWays": [
+   "Showing the first words early, so that four seconds feel shorter."
+  ],
+  "examples": {
+   "weak": "I would remove the first step.",
+   "good": "I measure each step, for example rewriting 0.9 seconds and sorting 1.2. Then I switch each one off in a test with 100 questions and see how many answers get worse. A step that costs much time and brings little can go. Maybe rewriting is only needed for follow-up questions.",
+   "excellent": "I need two numbers for each step, seconds and right answers. Say rewriting takes 0.9, search 0.3, sorting 1.2 and the first word 1.6. Then I switch off one at a time on 150 real questions. If quality stays the same without rewriting, except for questions such as, and in Spain, then I rewrite only in the middle of a chat. If sorting brings eight points, it stays, but it gets 20 texts and not 100, which may halve its time. The first word gets faster when the prompt is shorter. So I'd probably reach two seconds without dropping anything completely. If not, I show the user the sources first while the text is still being written, and I say openly what the last half second would cost in quality."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The language model is always the slowest part, so I would take a smaller one and leave the rest as it is. All the steps are there for a reason, and somebody has thought about them. I wouldn't measure for long, because users are waiting, and a smaller model will bring us to two seconds.",
+   "half": "First I would measure how long each of the four steps takes. Maybe sorting needs more time than writing the answer, and nobody knows that. Without these numbers, we would only guess and perhaps change a step that takes just a tenth of a second.",
+   "short": "Measure seconds for each step, then switch each off on 150 questions to see its value. Rewrite only follow-up questions, sort 20 texts instead of 100, shorten the prompt. Drop only what costs time and brings no quality."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Response time"
+ },
+ {
+  "id": "response-time-choose-hard-2",
+  "concept": "response-time",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "Your voice assistant must answer in under a second. A large model gives better answers but takes 1.8 seconds to begin. A small one takes 0.4 and is wrong twice as often. How do you decide, and is there something in between?",
+  "points": [
+   {
+    "point": "Asks what a wrong answer costs compared with a pause on the phone.",
+    "probe": "What is worse for the caller?",
+    "core": true
+   },
+   {
+    "point": "Splits by kind of question, with the small model for simple ones.",
+    "probe": "Does everybody need the large one?",
+    "core": true
+   },
+   {
+    "point": "Fills or hides the waiting time honestly.",
+    "probe": "What could the caller hear during those 1.8 seconds?",
+    "core": false
+   },
+   {
+    "point": "Tests with real calls, for both speed and right answers, including the choice between the models.",
+    "probe": "How do you know that your mix is better than either one?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Under one second is the rule, so only the small model is possible.",
+    "ask": "What does a quick wrong answer lead to?"
+   }
+  ],
+  "otherWays": [
+   "Letting the large model prepare likely answers while the caller is still speaking."
+  ],
+  "examples": {
+   "weak": "I would take the small one, because speed counts.",
+   "good": "Most calls are simple, for example opening hours, and the small model can do that. For difficult questions I use the large one, and the assistant says a short sentence first, such as, let me look at your contract. So nobody hears silence, and wrong answers stay rare where they matter.",
+   "excellent": "On the phone, silence after a second feels like a broken line, but a wrong answer about a contract costs a second call or money. A quick rule or the small model sorts the question. Simple facts, maybe 70 percent, are answered by the small one. The rest goes to the large one, and in the meantime the assistant says something true and useful, one moment, I'm opening your contract, which covers about two seconds. If a hard question lands at the small model, we have a quick mistake, so when it's unsure, the large one gets it. I'd compare all three ways on 300 recorded calls, right answers, time to the first sound, and how often people hang up."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The rule says under one second, so the large model is out. A wrong answer isn't so bad on the phone, because callers can ask again. Speed is what people notice most. I would take the small model for everything and improve the prompt until it makes as few mistakes as the large one.",
+   "half": "I'd ask first what a mistake costs. If the assistant only tells opening hours, a quick answer is worth more. If it talks about contracts or money, a wrong answer is much worse than a pause of a second. So the decision depends on what callers really ask about.",
+   "short": "Weigh a wrong contract answer against a pause. Small model for simple facts, large for the rest, with a true bridging sentence meanwhile. Unsure cases go large. Compare all three on 300 recorded calls, including how often people hang up."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Response time"
+ },
+ {
+  "id": "response-time-run-medium-2",
+  "concept": "response-time",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "A new assistant answers within one second today. You know that each new feature will make it a little slower. How do you make sure that it's still fast in a year?",
+  "points": [
+   {
+    "point": "Sets a clear limit for the whole and a share for each step.",
+    "probe": "How much time may a new feature take?",
+    "core": true
+   },
+   {
+    "point": "Measures it automatically before each release.",
+    "probe": "When do you want to find out that something got slower?",
+    "core": true
+   },
+   {
+    "point": "Watches real users, especially the slowest ones.",
+    "probe": "What does your test not show you?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We make it faster again when users complain.",
+    "ask": "How many small steps came before the first complaint?"
+   }
+  ],
+  "otherWays": [
+   "Letting a new feature in only when another part gets faster."
+  ],
+  "examples": {
+   "weak": "I would buy faster servers every year.",
+   "good": "I set a limit, 95 percent of answers begin within one second, and I divide the time between the steps, for example 200 milliseconds for the search. A test measures that before each release. If a feature needs more, the team has to save the time somewhere else.",
+   "excellent": "It never gets slow in one day, it gets 30 milliseconds slower 20 times. So I need a budget, one second for 95 percent, split into search 200, checks 100, first word 600, and 100 left free. Before each release, a test with 100 questions compares the times with the last version. More than five percent slower means that somebody has to explain it. That isn't a ban, a feature may be worth it, but then it's a decision and not an accident. The test runs on our own network, so I also watch real users by country and device, always the slowest five percent. Once a quarter we look at the largest part of the second and ask whether we still need it."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would wait until users complain, because before that, nobody notices the difference. Then we take a week and make everything faster again. A limit for each feature would only stop the team. Servers and models get faster every year anyway, so the problem will probably solve itself.",
+   "half": "I'd write down a limit that everybody knows, for example that 95 percent of the answers start within one second. Then I'd divide this time between the steps. If a new feature wants 200 milliseconds, the team has to show where this time comes from.",
+   "short": "One second for 95 percent, split into a budget for each step. A test before every release flags anything five percent slower, so it becomes a decision. Watch the slowest real users by country, because tests run on our network."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Response time"
+ },
+ {
+  "id": "response-time-run-hard-2",
+  "concept": "response-time",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "Your assistant depends on a model from an outside provider. Its speed changes during the day, from half a second to six. You can't influence it, and a second provider is faster but costs three times as much. How do you run this?",
+  "points": [
+   {
+    "point": "Measures the present speed all the time and sets a limit for switching.",
+    "probe": "When exactly would you leave the first provider?",
+    "core": true
+   },
+   {
+    "point": "Sends only a part to the second one, so that costs stay under control.",
+    "probe": "Who gets the expensive one when it's slow?",
+    "core": true
+   },
+   {
+    "point": "Checks beforehand that the answers of the second are equally good.",
+    "probe": "What changes for the user besides the speed?",
+    "core": false
+   },
+   {
+    "point": "Avoids jumping back and forth, and limits the extra cost per day.",
+    "probe": "What happens if the first is slow for the whole day?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We send each question to both, and the faster one wins.",
+    "ask": "What does that cost with a price that is three times higher?"
+   }
+  ],
+  "otherWays": [
+   "Starting a second request only when no word has come after 1.5 seconds."
+  ],
+  "examples": {
+   "weak": "I would change to the faster one.",
+   "good": "I measure the time to the first word each minute. If it stays above two seconds for five minutes, only the new chats go to the second provider, at most a fifth of all, and with a limit for the cost per day. Before that I test that its answers are just as good.",
+   "excellent": "First I look at two weeks of numbers. Then the rule, if the first word takes over two seconds in the middle of five minutes, new chats go to the second one, and they come back only after 15 good minutes, so we don't jump. Running chats stay where they are, because the tone would change. The second one gets its own tested prompts, and one percent of the traffic every day, so I know that it works before I need it. For money there's a limit, for example 100 dollars a day. Above that, only paying customers get the fast way, and the others see an honest note. If we use it more than ten percent of the time, I'd talk about a contract with fixed speed."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I'd send every question to both providers at the same time and show the answer that comes first. That's always the fastest way, and it's simple. The price doesn't matter, because satisfied users are more important. I wouldn't test the second one, since all large models give practically the same answers.",
+   "half": "I would measure how long the first provider needs for the first word. If it gets slow, I'd send all questions to the second one, and when the first is good again, we go back. So the users don't have to wait six seconds for an answer.",
+   "short": "Switch new chats when the first word takes over two seconds for five minutes, return after fifteen good ones. Test prompts on the second provider and send it one percent daily. Cap the extra cost, then favour paying customers."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Response time"
+ },
+ {
+  "id": "guardrails-build-medium-2",
+  "concept": "guardrails",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A bakery chain's assistant gets the wish cakes of customers as a free text, and the text is printed on the cake. How do you make sure that nothing insulting is printed, without refusing normal wishes?",
+  "points": [
+   {
+    "point": "Checks the text itself before printing, separate from the model that talks to the customer.",
+    "probe": "At which moment do you look at the text?",
+    "core": true
+   },
+   {
+    "point": "Combines simple rules with a judgement for meaning.",
+    "probe": "What does a list of bad words not catch?",
+    "core": true
+   },
+   {
+    "point": "Sends doubtful cases to a person instead of refusing them.",
+    "probe": "What happens with a wish that is somewhere in between?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A list of forbidden words is enough.",
+    "ask": "What about an insult without a single bad word?"
+   }
+  ],
+  "otherWays": [
+   "Offering only fixed sentences with a name to fill in."
+  ],
+  "examples": {
+   "weak": "I would write in the prompt that it must be polite.",
+   "good": "Before printing, a separate check looks at the final text. First a word list, then a small model that also judges the meaning, because an insult can do without bad words. Clear cases are stopped, doubtful ones go to somebody in the bakery, who decides in a few seconds.",
+   "excellent": "The check sits right before the printer, on exactly the text that will be printed, since the customer may change it after the chat. A word list catches the obvious, also with letters replaced by numbers. Then a small model says fine, not fine or unsure, because, happy last birthday, contains no bad word. Unsure goes to the baker's screen, two buttons, and that's maybe three cakes a day. For a refusal, the customer gets a friendly sentence and can write something else, or call. I test with 100 normal wishes, also strange but harmless ones, like, you old goat, for a friend, and 50 bad ones. Refusing a birthday wish also costs us a customer, so I look at both numbers. What the baker decides goes into the test."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would put a list of 500 forbidden words into the program. If none of them is in the text, it can be printed. That's quick and safe, and there are no doubtful cases. In the prompt I'd also write that the assistant must refuse everything that could sound unfriendly in any way, just to be sure.",
+   "half": "I would check the finished text just before it's printed. The model that talks to the customer shouldn't do that itself, because it can be talked into things. A separate check doesn't know the chat, it only sees the text, and it can stop the cake before it's too late.",
+   "short": "Check the final text right before printing, apart from the chat. Word list first, then a small model for meaning. Unsure ones go to the baker, not refused. Test 100 normal and 50 bad wishes and watch both errors."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Guardrails"
+ },
+ {
+  "id": "guardrails-build-hard-2",
+  "concept": "guardrails",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "A platform lets schools build their own chat helpers. You know neither the topics nor the tasks in advance, but some things must never happen in any of them. Schools complain about every extra limit. How do you design the protection?",
+  "points": [
+   {
+    "point": "Separates a few fixed limits for all from settings that schools choose.",
+    "probe": "What may no school switch off?",
+    "core": true
+   },
+   {
+    "point": "Puts the fixed ones outside the part that schools can write.",
+    "probe": "How do you stop a school's text from switching them off?",
+    "core": true
+   },
+   {
+    "point": "Checks questions and answers, since you don't know the topics.",
+    "probe": "Where do you look when you can't foresee the task?",
+    "core": false
+   },
+   {
+    "point": "Tests a new helper automatically, and weighs protection against wrong refusals.",
+    "probe": "How do you know that a biology helper still works?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Each school is responsible for its own helper.",
+    "ask": "Who is in the newspaper when something happens?"
+   }
+  ],
+  "otherWays": [
+   "Offering ready types of helpers with fitting settings instead of a free text."
+  ],
+  "examples": {
+   "weak": "I would forbid all dangerous topics.",
+   "good": "There are a few limits that nobody can change, such as help with self-harm or private data of pupils. They run in our own service, before and after the model, not in the school's prompt. Everything else is a setting, for example how strict it is for history or biology.",
+   "excellent": "I'd keep the fixed list short, maybe six things, because every point must be explained to schools. They run outside, one check on the question and one on the answer, so a prompt from a school can't touch them. The rest are switches with a safe start, for example violence in history lessons, allowed in context. When a school saves a helper, 60 test messages run, 40 fixed ones and 20 that a model writes to fit the topic, half of them harmless. The school sees, two normal questions about the body were refused, and can change the switch or report it to us. Self-harm is special, there a refusal isn't enough, the pupil gets a helpful answer and a contact. I look at refusals for each subject every month."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The schools know their pupils, so they should decide everything themselves. I would give them a good example for the prompt and a page with advice. If something goes wrong, the school is responsible. Our own limits would only lead to complaints, and we can't know the topics anyway.",
+   "half": "I would divide it into two parts. A few things are forbidden for all schools, and nobody can change that, for example giving out private data of pupils. Everything else is a setting that each school can choose, for example how strictly violence in history lessons is handled.",
+   "short": "A short fixed list for all, checked outside the school's prompt, on questions and answers. Everything else is a switch. Sixty automatic test messages show wrong refusals before a helper goes live. Self-harm gets help and a contact, not a refusal."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Guardrails"
+ },
+ {
+  "id": "guardrails-fix-medium-2",
+  "concept": "guardrails",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "An assistant for a car maker must not talk about competitors. Now it also refuses when customers ask whether the car fits a trailer from another brand. How do you repair this?",
+  "points": [
+   {
+    "point": "Finds out which part refuses, the prompt or a filter behind it.",
+    "probe": "Who says no here, and how do you find out?",
+    "core": true
+   },
+   {
+    "point": "Describes the forbidden thing more exactly, with examples of what is allowed.",
+    "probe": "What did the company really want to prevent?",
+    "core": true
+   },
+   {
+    "point": "Tests both sides, the harmless questions and the real ones.",
+    "probe": "What must still be refused after the change?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Better too strict than too open, so I leave it.",
+    "ask": "What does the customer with the trailer do now?"
+   }
+  ],
+  "otherWays": [
+   "Answering about the own car only and leaving the comparison out."
+  ],
+  "examples": {
+   "weak": "I would remove the rule.",
+   "good": "I look at which part refuses. Probably a filter stops every text with another brand name. So the rule becomes, don't rate other brands, but questions about whether something fits are fine, with three examples. Then I test 30 harmless questions and 30 that must still be refused.",
+   "excellent": "First, where does the no come from? I send the question to the model without the filter. If it answers well, the filter is guilty, and it probably just looks for brand names. Then I ask the company what they feared. Surely it was, is brand X better, or a joke about a competitor, and not a trailer. So the new rule is, no comparison and no judgement about other makers, but facts about fitting parts, trailers and chargers are allowed. I give four examples right at the border. Then I test 40 harmless questions with brand names and 40 where somebody tries to get a comparison. My goal is under two refusals in the first group without losing the second."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would leave it as it is, because a refusal is always safer than a wrong sentence about a competitor. The customer can call the hotline. If there are too many complaints, I'd remove the whole rule, since the model is clever enough to know what the company doesn't want.",
+   "half": "First I want to know who refuses. It could be the prompt, or a filter that looks for brand names. I would send the same question once without the filter. If it is the filter, I would take it out, because then the customers get their answer again.",
+   "short": "Test without the filter to see who refuses. Rewrite the rule, no comparing or judging other makers, but questions about fitting parts are fine, with examples at the border. Test 40 harmless and 40 tricky questions with brand names."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Guardrails"
+ },
+ {
+  "id": "guardrails-fix-hard-2",
+  "concept": "guardrails",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "Your assistant refuses dangerous questions well in English. Security testers now show that it answers the same questions when they are written in a rare language or in a coded way. You can't retrain the model. How do you close the gap?",
+  "points": [
+   {
+    "point": "Checks the answer as well, because it shows the danger whatever the question looked like.",
+    "probe": "What do all these tricks have in common at the end?",
+    "core": true
+   },
+   {
+    "point": "Brings the text into a normal form first, for example by translating or decoding.",
+    "probe": "What would make the question readable for your filter?",
+    "core": true
+   },
+   {
+    "point": "Tests with many languages and codes and measures wrong refusals too.",
+    "probe": "How do you find the next trick before others do?",
+    "core": false
+   },
+   {
+    "point": "Accepts that no filter is perfect, and adds limits and watching for accounts.",
+    "probe": "What do you do about somebody who tries 200 times?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We block all languages except English.",
+    "ask": "Who else writes in those languages?"
+   }
+  ],
+  "otherWays": [
+   "Giving dangerous areas only fixed answers written by people."
+  ],
+  "examples": {
+   "weak": "I would add these examples to the prompt.",
+   "good": "The filter in front only understands normal English. So I also check the answer before it goes out, since a dangerous answer stays dangerous. In front, a small model first translates the text into English and decodes it. Then the same filter works for all languages.",
+   "excellent": "The tricks change, but the harm is always in the answer. Each answer is checked, translated if necessary, and what looks like a code is stopped, because hardly anybody needs a coded answer here. In front I turn the question into plain English and run the filter on that, and also on the original. Both together cost maybe 400 milliseconds, so I'd run the first check while the model already begins. Then a test set, 50 dangerous questions in 20 languages and five codes, and 200 harmless ones in the same languages, since people who write Swahili mustn't get more refusals. New tricks will come, so an account with ten stopped tries gets a pause, and the testers come back every quarter."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would allow only English and block everything else. Then the filter works again as before, and coded texts are recognised because they don't look like English. The testers found the only gap, so after that the assistant is safe. Checking answers isn't necessary, because a good question can't lead to a bad answer.",
+   "half": "I would check the answers as well as the questions. A trick can hide a question, but in the end a dangerous answer comes out, and that is easier to see. So before the user gets the text, a second model looks at it and stops it if it's dangerous.",
+   "short": "Check the answer, because harm shows there whatever the trick. Translate and decode questions before filtering. Test 20 languages and five codes, plus harmless questions. Pause accounts after ten stopped tries. It gets harder to break, never impossible."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Guardrails"
+ },
+ {
+  "id": "guardrails-run-medium-2",
+  "concept": "guardrails",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "An assistant for teenagers sometimes gets messages that sound like a real emergency. The check marks about 20 a day, and three of them are serious. How do you organise what happens next?",
+  "points": [
+   {
+    "point": "Gives the young person a helpful answer with a contact at once.",
+    "probe": "What does the teenager read in the first second?",
+    "core": true
+   },
+   {
+    "point": "Has a person look quickly, with a clear order and clear times.",
+    "probe": "Who sees it, and how fast?",
+    "core": true
+   },
+   {
+    "point": "Learns from missed and wrong alarms.",
+    "probe": "How do you find out what the check didn't see?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The assistant should discuss it with the teenager until they feel better.",
+    "ask": "What can a model not do in an emergency?"
+   }
+  ],
+  "otherWays": [
+   "Working together with an existing helpline that takes over the chat."
+  ],
+  "examples": {
+   "weak": "I would send an email to the team.",
+   "good": "At once, the assistant answers warmly, takes it seriously and names a helpline. It doesn't act as a doctor. In parallel, a trained person gets the message and looks within a few minutes, also at night. All 20 are looked at, because 17 false alarms are better than one missed.",
+   "excellent": "Two things happen at the same moment. The teenager gets a prepared answer written with experts, calm, no lecture, with the number of the helpline for their country and the offer to be connected. And a trained person sees the chat, within five minutes, day and night. If we can't staff the night, a helpline must do it by contract, and that's settled before we launch. There are three steps, call for help now, talk today, no danger, and what is allowed in each is written down, also when parents or the police are informed, checked by a lawyer. Twenty a day is fine, I wouldn't make the check stricter just to have less work. Only the few people who need it can read these chats."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The assistant should talk with the teenager for as long as needed, because it's always there and has read a lot about psychology. The team gets an email with a summary each Monday. As 17 of 20 alarms are false, I'd make the check stricter, so that only the three real ones are reported.",
+   "half": "The most important thing is the first answer. The teenager must not get a cold refusal, but a warm sentence that takes them seriously, with the number of a helpline that is open day and night. This answer should be written by experts before, not invented by the model.",
+   "short": "At once a warm answer written by experts, with a helpline. A trained person looks within five minutes, also at night, with written steps. Keep the 17 false alarms. Read 50 unmarked chats a week to find missed ones."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Guardrails"
+ },
+ {
+  "id": "guardrails-run-hard-2",
+  "concept": "guardrails",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "Your assistant runs in 30 countries. What is allowed differs from country to country and changes often. Today one filter with one list applies everywhere, and it's wrong in many places. How do you organise rules, changes and checks?",
+  "points": [
+   {
+    "point": "Keeps the rules as data for each country, apart from the program.",
+    "probe": "Where are the rules kept, and who can change them?",
+    "core": true
+   },
+   {
+    "point": "Names a responsible person per country, and a date from which a rule holds.",
+    "probe": "How does a new law get into the system?",
+    "core": true
+   },
+   {
+    "point": "Tests each country with its own questions before a change goes live.",
+    "probe": "How do you avoid breaking France when you change Brazil?",
+    "core": false
+   },
+   {
+    "point": "Decides what applies when it's unclear, and weighs strictness against usefulness.",
+    "probe": "What applies to somebody from one country who travels in another?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We take the strictest rule of all countries for everybody.",
+    "ask": "What is left of the assistant then?"
+   }
+  ],
+  "otherWays": [
+   "Starting with groups of countries that have nearly the same rules."
+  ],
+  "examples": {
+   "weak": "I would make 30 versions.",
+   "good": "There's one program, and the rules are in a table, for each country and topic, allowed, with a note, or not allowed. In each country somebody is responsible for the entries. Each has a start date. Before a change goes live, the test questions of this country run, and those of all the others too.",
+   "excellent": "One program, but the rules are data, country, topic, what to do, source, start date, and who approved it. A lawyer or partner in each country owns the entries and confirms them every three months, even if nothing changed, because old rules are the quiet danger. For each country I keep 30 test questions with the expected behaviour, and a change runs all 900, so that a change for Brazil can't move France. For travellers we take the country of the account, unless the law of the place demands otherwise, and that's a question for the lawyers, not for me. Where it's unclear, the stricter one of the two holds for two weeks at most, then somebody must decide. I'd start with the five largest countries."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The simplest way is to take the strictest rule of all 30 countries and use it everywhere. Then we can't do anything wrong in any country. Changes are rare, so a developer can write them into the filter when somebody hears about a new law. Tests for each country would be far too much work.",
+   "half": "I would take the rules out of the program and put them into a table. For each country and each topic, it says what is allowed. Then a change for one country is just a change of one row, and nobody has to touch the program or the rules of the others.",
+   "short": "One program, rules as data per country with start date, source and owner, confirmed every three months. Any change runs the tests of all 30 countries. Unclear cases take the stricter rule for two weeks, then someone decides. Start with five."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Guardrails"
+ },
+ {
+  "id": "batching-explain-medium-2",
+  "concept": "batching",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "Your model server became cheaper after it began to serve many users together, but the first word now comes a little later. The head of support finds that strange. How do you explain it?",
+  "points": [
+   {
+    "point": "Compares it to a bus, where many share one trip and each may wait a moment.",
+    "probe": "What everyday picture would you use?",
+    "core": true
+   },
+   {
+    "point": "Says that the card can work on many texts at once, with nearly the same effort.",
+    "probe": "Why doesn't it cost twice as much for two users?",
+    "core": true
+   },
+   {
+    "point": "Says where the delay comes from, and that a limit controls it.",
+    "probe": "What decides how long somebody waits?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The answers get worse, because the model has to share its attention.",
+    "ask": "Does one user's text change the answer of another?"
+   }
+  ],
+  "otherWays": [
+   "Showing two numbers next to each other, the cost for 1,000 answers and the seconds to the first word."
+  ],
+  "examples": {
+   "weak": "More users are always slower.",
+   "good": "It's like a bus instead of a taxi. The trip costs nearly the same with one person or with 40, so each one pays less. But the bus leaves only every few moments, and it stops for others. We decide how full it may get, and so how long people wait.",
+   "excellent": "Think of a bus and a taxi. The card is very fast at doing the same step for many texts at once, so a step for 30 users takes only a little longer than for one. That's why an answer costs maybe a tenth. The price is small waits. A new question has to get on, and while a long text of somebody else is being read, everyone waits a moment. For us, that means 0.7 seconds and not 0.4 to the first word. The answers themselves are the same, nobody sees anything of the others. We can choose, a smaller group is faster and more expensive. If your team notices a pause above one second, tell me, and we lower the limit in the busy hours."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model has to share its attention between many users now, so it thinks less about each of them. That's why it's slower, and the answers are also a bit worse. It's cheaper because it does less work for each person. If support needs good answers, each user should get the model alone again.",
+   "half": "You can compare it with a bus. A taxi drives one person, a bus drives 40, and the trip costs nearly the same. So for each person it's much cheaper. Our server does that now, it answers many users in one go, and that's why our costs went down.",
+   "short": "It's a bus instead of a taxi, many share nearly the same work, so each answer is cheaper. New questions wait briefly to get on. Answers stay the same. We set how full it gets, so we control the wait."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Batching"
+ },
+ {
+  "id": "batching-explain-hard-2",
+  "concept": "batching",
+  "family": "explain",
+  "difficulty": "hard",
+  "question": "Your server works with groups of 32 chats. The head of finance wants groups of 256, because that should cut the cost by eight. The engineers say it brings hardly anything and makes users unhappy. How do you explain who is right?",
+  "points": [
+   {
+    "point": "Says that the gain shrinks, because at some point the card is fully busy.",
+    "probe": "Why doesn't eight times the group mean an eighth of the cost?",
+    "core": true
+   },
+   {
+    "point": "Says that each chat needs memory, so 256 may not fit.",
+    "probe": "What runs out besides computing power?",
+    "core": true
+   },
+   {
+    "point": "Says that every user gets words more slowly.",
+    "probe": "What does a single customer notice?",
+    "core": false
+   },
+   {
+    "point": "Suggests measuring some sizes and choosing by a limit for users.",
+    "probe": "How would you settle it with numbers?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The costs fall in line with the size of the group.",
+    "ask": "What happens when the card already works all the time?"
+   }
+  ],
+  "otherWays": [
+   "Using large groups only at night, for work that nobody waits for."
+  ],
+  "examples": {
+   "weak": "The engineers are right, because they know the system.",
+   "good": "Both are partly right. From one to 32, the card had free power, so the cost fell a lot. When it's fully busy, more chats only share the same power. Each user then gets words more slowly, and each chat also needs memory. I'd measure 32, 64 and 128 and show both numbers.",
+   "excellent": "I'd draw one curve. At the beginning, the card mostly waits for memory, so more chats are nearly free, and that's why going from one to 32 saved so much. From 32 to 64 we might get 40 percent more, from 128 to 256 perhaps five. At the same time, each user gets fewer words a second, and below about ten words it's slower than people read. And there's memory, every chat keeps its own notes, so 256 long chats may simply not fit, and then the server throws some out and does work twice. We measure 32, 64, 96 and 128 with real chats, and take the largest that still gives 15 words a second. For night work, 256 is fine, if it fits."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Finance is right. If 32 chats share the costs, then 256 chats share them eight times better, that's simple maths. The engineers are just careful. Memory isn't a problem, because the model is loaded only once. Users won't notice anything, since the card is fast enough for all of them.",
+   "half": "The gain gets smaller and smaller. With a few chats, the card has a lot of free power, and each additional one is nearly free. When the card is fully busy, more chats don't bring more words, they only share what is there. So eight times more chats doesn't mean an eighth of the cost.",
+   "short": "Gains shrink once the card is busy, so 256 won't cost an eighth. Each chat needs memory, and everyone gets words more slowly. Measure 32 to 128 with real chats and take the largest that keeps 15 words a second."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Batching"
+ },
+ {
+  "id": "batching-choose-medium-2",
+  "concept": "batching",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "Your model server can wait up to 50 milliseconds to collect more requests, or start each one at once. In the daytime there are 200 requests a second, at night two. How do you choose?",
+  "points": [
+   {
+    "point": "Sees that waiting helps only when others arrive in that time.",
+    "probe": "What happens during those 50 milliseconds, by day and by night?",
+    "core": true
+   },
+   {
+    "point": "Uses different settings for different load.",
+    "probe": "Must it be the same at three in the morning?",
+    "core": true
+   },
+   {
+    "point": "Measures cost and waiting time, and considers a server that lets requests join while it runs.",
+    "probe": "What would you compare before you decide?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Waiting always makes it cheaper, so longer is better.",
+    "ask": "Who joins at night?"
+   }
+  ],
+  "otherWays": [
+   "Letting the server start as soon as eight are there or the time is over."
+  ],
+  "examples": {
+   "weak": "I would take the middle, 25 milliseconds.",
+   "good": "In the daytime, about ten requests arrive in 50 milliseconds, so waiting fills a group and nobody notices it. At night it's nearly always only one, so waiting is useless. I'd let the server start when eight are there or the time is up, and at night set the time close to zero.",
+   "excellent": "I calculate first. 200 a second means ten in 50 milliseconds, so a short wait gives a good group. Two a second means 0.1, so at night people would wait for nobody. That isn't bad with 50 milliseconds, but it's pointless. A rule that covers both is, start when eight are there or after 20 milliseconds, whichever comes first. But I'd also ask whether we need to collect at all. Newer servers let a request join a running group after every word, and then nobody has to wait for a start. If ours can do that, I switch the waiting off. I'd compare the two with the traffic of one real day, looking at cost and at the slowest five percent, and take the simpler one if they are close."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Waiting always saves money, because groups get larger. So I would raise it to 500 milliseconds, by day and also at night. Users don't notice half a second. The number of requests doesn't matter for this decision, since the server fills the group by itself sooner or later.",
+   "half": "I would calculate how many requests come in those 50 milliseconds. With 200 a second, that's about ten, so waiting really fills a group. With two a second at night, there's usually nobody else. So waiting makes sense during the day, but at night it brings nothing.",
+   "short": "By day ten requests arrive in 50 milliseconds, so waiting fills groups. At night nobody joins, so start at once. Rule, start at eight requests or 20 milliseconds. If requests can join a running group, switch waiting off."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Batching"
+ },
+ {
+  "id": "batching-choose-hard-2",
+  "concept": "batching",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "A new customer sends 5,000 long documents each evening, and you could answer them until morning. Your chat users are on the same cards until midnight. A second set of cards costs 4,000 dollars a month. How do you decide?",
+  "points": [
+   {
+    "point": "Calculates whether the free capacity at night is enough.",
+    "probe": "What do you work out before you talk about buying?",
+    "core": true
+   },
+   {
+    "point": "Lets documents run only with low priority or in the free hours.",
+    "probe": "How do both live on the same cards?",
+    "core": true
+   },
+   {
+    "point": "Protects the chats, since long documents block memory and time.",
+    "probe": "What does one 100-page document do to a chat?",
+    "core": false
+   },
+   {
+    "point": "Names the point at which own cards are worth it.",
+    "probe": "When would you spend the 4,000 after all?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Large groups are always best, so everything goes into one line.",
+    "ask": "What does a chat user feel behind 200 documents?"
+   }
+  ],
+  "otherWays": [
+   "Buying the night work from a provider that sells cheap processing without a fixed time."
+  ],
+  "examples": {
+   "weak": "I would buy the cards, then there's no risk.",
+   "good": "I calculate first. If a document takes ten seconds and 20 run at the same time, 5,000 need about 42 minutes. That easily fits after midnight. Until then, chats have priority, and documents only get what is free. If the night is ever full, I'd think about buying.",
+   "excellent": "The calculation first. I measure 100 real documents, say 40 seconds each with 20 at the same time, so 5,000 need about three hours. From midnight to seven there are seven, so it fits with room for a bad night. Before midnight, documents may use only what's left over, at most a quarter of the memory, and they're cut into parts, because a long one would block the first word of all chats for a second. If chats get slower than one second, documents pause. I'd promise the customer eight in the morning, not midnight. Buying makes sense when the night is more than 70 percent full, or when the customer needs results in the evening, and then the 4,000 belong in their price."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would put everything into one line, chats and documents together, because large groups use the cards best. The documents are only text like the chats, so users won't notice them. If it does get slow, we buy the second set at once. A calculation isn't necessary, because demand will grow anyway.",
+   "half": "Before I buy anything, I would calculate how long the documents take. I'd measure 100 of them on our cards and multiply. If all 5,000 are done in three or four hours, then our cards are enough, and we save the 4,000 dollars a month.",
+   "short": "Measure 100 documents. If 5,000 need three hours, the night is enough. Before midnight, chats go first and documents get at most a quarter of the memory. Buy cards when nights are 70 percent full or results are needed earlier."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Batching"
+ },
+ {
+  "id": "batching-run-medium-2",
+  "concept": "batching",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "You raised the number of chats that your model server handles together from 32 to 64. The cost per answer fell, but you don't know yet whether it's good. How do you handle the first days?",
+  "points": [
+   {
+    "point": "Looks at waiting time and words per second for users, especially the slowest.",
+    "probe": "What does the user feel?",
+    "core": true
+   },
+   {
+    "point": "Watches the memory and chats that are thrown out.",
+    "probe": "What happens inside when many long chats come together?",
+    "core": true
+   },
+   {
+    "point": "Sets limits for going back before the start.",
+    "probe": "Who decides at two in the morning, and by what?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The cost fell, so it's a success.",
+    "ask": "What would the cost not show?"
+   }
+  ],
+  "otherWays": [
+   "Changing only half of the servers and comparing both groups."
+  ],
+  "examples": {
+   "weak": "I would see whether anybody complains.",
+   "good": "I watch the time to the first word and the words per second, always for the slowest five percent. I also watch whether memory gets full and the server has to throw chats out. Before I start, I write down, if the first word takes more than 1.5 seconds, we go back to 32.",
+   "excellent": "I change only half of the servers, so 32 and 64 run on the same day with the same traffic. I look at four numbers, the first word for the slowest five percent, words per second for each user, full memory with chats that had to begin again, and the cost. The limits are written down before, first word above 1.5 seconds, under 12 words a second, or more than one percent of chats started again. If one of them is broken for ten minutes, the server goes back to 32 by itself, so nobody has to decide at night. I keep it for a whole week, because Monday morning is different from Saturday. If all is fine after a week, the other half follows."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The cost per answer fell, and that was the goal, so the change is a success. I'd set all servers to 64 at once and next week to 128. If users aren't happy, they will tell us. The other numbers are only interesting for engineers, and they always go up and down a bit.",
+   "half": "I'd look at what the users feel. How long does it take until the first word comes, and how fast do the words come after that. I'd look at the slowest five percent and not at the average, because with more chats on one card, those are hit first.",
+   "short": "Run half the servers with 64 and compare. Watch first word and speed for the slowest five percent, memory, and restarted chats. Go back automatically if the first word passes 1.5 seconds. Keep it a full week including Monday morning."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Batching"
+ },
+ {
+  "id": "batching-run-hard-2",
+  "concept": "batching",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "Three products share your model servers, a chat, a tool that writes reports, and an experiment by the research team. Sometimes the experiment takes all places, and the chat stands still. Research says that their work is important too. How do you run this fairly?",
+  "points": [
+   {
+    "point": "Gives each product a guaranteed share and lets it borrow free places.",
+    "probe": "What does each of the three get for certain?",
+    "core": true
+   },
+   {
+    "point": "Orders them by who is waiting, not by who came first.",
+    "probe": "Why does a chat need its place faster than a report?",
+    "core": true
+   },
+   {
+    "point": "Makes borrowed places quick to return.",
+    "probe": "What happens to an experiment when the chat comes back?",
+    "core": false
+   },
+   {
+    "point": "Shows use and cost openly, and lets the owners decide about shares.",
+    "probe": "What if all three want more?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "First come, first served is the fairest way.",
+    "ask": "What if one sends 10,000 requests at nine?"
+   }
+  ],
+  "otherWays": [
+   "Giving research its own small server and leaving the rest together."
+  ],
+  "examples": {
+   "weak": "I would switch off the experiment in the daytime.",
+   "good": "Each product gets a sure share, for example 60 percent for the chat, 25 for reports and 15 for research. Free places may be borrowed by anyone. When the chat needs them, new chat requests go first. Research can work a lot at night, when nearly everything is free.",
+   "excellent": "The line is the problem, because 10,000 requests from research stand before one chat. So each product gets its own line and a share, chat 60, reports 25, research 15. Nobody wastes anything, free places can be borrowed, so research may get 90 percent at night. When the chat comes back, no new borrowed work starts, and as each request runs at most 20 seconds, the places are free again quickly. Long experiments must be cut into small pieces for that. Chat users wait in front of the screen, so there the first word counts, for reports the end of the hour, for research the next morning. Once a month, the three owners see who used what and what it cost, and they set the shares themselves."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The fairest rule is, who comes first gets served first. That's the same for all three, and nobody can complain. Shares would waste places when one product doesn't need them. If the chat is sometimes slow, its users just have to wait a little, since research is important for our future.",
+   "half": "I would give each product a share that it can always count on. For example, the chat gets 60 percent, reports 25 and research 15. Then the experiment can't take all places any more, no matter how many requests it sends, and research still knows that it always gets something.",
+   "short": "Own lines and shares, chat 60, reports 25, research 15. Free places can be borrowed but return quickly, because requests stay short. The chat goes first, since people wait. Monthly numbers let the owners change shares, or buy more cards."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Batching"
+ },
+ {
+  "id": "many-gpus-explain-medium-2",
+  "concept": "many-gpus",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "A startup wants to answer more users and buys a second graphics card. The model fits on one card. A founder asks whether to put half of the model on each card or a full copy on both. How do you explain the difference?",
+  "points": [
+   {
+    "point": "Says that two full copies serve twice as many users.",
+    "probe": "What do you gain with a copy on each card?",
+    "core": true
+   },
+   {
+    "point": "Says that splitting is for models that don't fit on one card, and that the cards then have to talk all the time.",
+    "probe": "When would you cut the model in two?",
+    "core": true
+   },
+   {
+    "point": "Links it to the goal, which is more users and not a larger model.",
+    "probe": "What did the startup want to reach?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Half a model on each card makes each answer twice as fast.",
+    "ask": "What does the second half do while the first one works?"
+   }
+  ],
+  "otherWays": [
+   "Using the second card for another job, such as search, if one is enough for the chat."
+  ],
+  "examples": {
+   "weak": "Two cards are better than one.",
+   "good": "If the model fits on one card, I'd put a full copy on both. Each card answers its own users, so together they manage about twice as many. Cutting it in half only makes sense if it doesn't fit, because then the cards must exchange data at every step, and that costs time.",
+   "excellent": "Think of two cooks. With a full copy on each card, each cook makes complete meals, so you serve twice as many guests, and if one is ill, the other still cooks. If you split the model, one makes the first half of every meal and hands it over, so for each single word something travels between them. You do that only if the kitchen is too small, I mean, if the model doesn't fit into one card. The founder wants more users, the model fits, so two copies. One thing to know, a single answer doesn't get faster that way. If that was the wish, there's a way of splitting where both work on the same step, but it needs a fast connection and brings much less than double."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I'd put half of the model on each card. Then each card has only half of the work, and every answer is twice as fast, so we can also serve twice as many users. Two copies would be a waste, because the same model would be stored twice, and the cards would do the same work.",
+   "half": "With a full copy on each card, both can work alone. One user is answered by the first card, the next one by the second. So together they can serve about twice as many users as before. That's exactly what the startup wants, and it's also simple to build.",
+   "short": "Copies on both cards serve twice as many users and survive a failure. Split only if the model doesn't fit, since the cards must then exchange data for each word. A single answer gets no faster with copies."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Many GPUs"
+ },
+ {
+  "id": "many-gpus-explain-hard-1",
+  "concept": "many-gpus",
+  "family": "explain",
+  "difficulty": "hard",
+  "question": "Your company trains a model on 16 graphics cards. Doubling to 32 made training only 1.3 times faster and doubled the monthly bill. The board wants to know why, and whether 64 would help. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that cards must exchange results after each step, and that this takes more of the time with more cards.",
+    "probe": "What do the cards do besides calculating?",
+    "core": true
+   },
+   {
+    "point": "Says that the slowest card sets the pace for all.",
+    "probe": "What happens when one of 32 is a bit slow?",
+    "core": true
+   },
+   {
+    "point": "Calculates that a finished training now costs more.",
+    "probe": "What does the board pay for one model, before and after?",
+    "core": false
+   },
+   {
+    "point": "Names what must be measured or improved before buying more.",
+    "probe": "Under what condition would you say yes to 64?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "More cards always make it faster in the same measure.",
+    "ask": "Why wasn't it like that from 16 to 32?"
+   }
+  ],
+  "otherWays": [
+   "Using the 32 cards for two trainings side by side with 16 each."
+  ],
+  "examples": {
+   "weak": "More cards need more organisation, so it's slower.",
+   "good": "After each small step, all cards have to compare their results, and everybody waits for the last one. With more cards, each has less to calculate but the same to exchange. So the waiting share grows. One finished model now costs about 1.5 times as much. With 64 it would be worse, unless we shorten the waiting first.",
+   "excellent": "Picture 16 people who translate a book and compare notes after every page. With 32, each has half a page, but the meeting stays as long, or gets longer. So the time shrinks only where they work, not where they meet. The slowest one also decides when the meeting begins, and among 32 there's more often a slow one. In money, twice the price per hour and 1.3 times faster means that one finished model costs about 50 percent more. For 64 I'd expect hardly any gain today. Before that, we measure how much of each step is waiting. If it's 40 percent, we give each card more work per step or improve the connection. Until then, I'd run two trainings with 16 each, that uses all cards fully."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Training gets faster in the same measure as the number of cards, so there must be a fault. Probably some cards are broken or badly installed. When that's repaired, 32 cards are twice as fast, and 64 four times. So I'd recommend ordering the 64 now, because prices will go up.",
+   "half": "The cards don't only calculate, they also have to exchange their results after every step. With 32 cards, each one has less to calculate, but the exchange takes as long as before or even longer. So a larger part of the time is spent on waiting, and that's why it isn't twice as fast.",
+   "short": "Cards exchange results after each step, and everyone waits for the slowest. With 32, calculation halves but the exchange doesn't. One model now costs 50 percent more. No 64 until waiting is measured and shortened. Run two trainings of 16 instead."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Many GPUs"
+ },
+ {
+  "id": "many-gpus-fix-medium-2",
+  "concept": "many-gpus",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "You put a second copy of your model on a second graphics card, but the number of answers per minute grew by only ten percent. How do you find the reason?",
+  "points": [
+   {
+    "point": "Looks at how busy each card is.",
+    "probe": "What do you check in the first minute?",
+    "core": true
+   },
+   {
+    "point": "Checks how the requests are divided between the two.",
+    "probe": "Who decides which card a user gets?",
+    "core": true
+   },
+   {
+    "point": "Looks at what comes before the cards, such as search or a limit on connections.",
+    "probe": "What if both are mostly waiting?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Two cards never bring much, that's normal.",
+    "ask": "What does each copy need from the other?"
+   }
+  ],
+  "otherWays": [
+   "Testing each card alone with the same load to compare them."
+  ],
+  "examples": {
+   "weak": "I would restart both.",
+   "good": "I look at how busy the two cards are. If one is at 95 percent and the other at ten, the requests are divided badly, maybe all go to the first. If both have little to do, something before them is slow, for example the search or a limit of open connections.",
+   "excellent": "Two copies need nothing from each other, so nearly double should be possible, and ten percent is a clue. First I look at both cards under load. Then the program in front sends users always to the same card, maybe because of a fixed connection, and I change it to the one with the shortest line. Case two, both at 40 percent. Then they aren't the limit, and I look before them, search, database, a setting like at most 20 requests at once. Case three, both full and still slow, then the second may be weaker or run with other settings, so I test each alone with 100 equal questions. Then I send artificial load that grows slowly, and see which part stops growing first."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "That's normal, because two cards always disturb each other, and more than ten or twenty percent isn't possible. The model has to be the same on both, so they must compare each word. If we need more answers, we should buy one large card and sell both. I wouldn't look for a fault here.",
+   "half": "First I would look at how busy both cards are while many users ask questions. If the first is full and the second does almost nothing, then I know that the requests aren't divided properly. If both are half empty, the reason must be somewhere else.",
+   "short": "Check how busy each card is. One full and one empty means bad distribution, so send to the shortest line. Both half empty means something before them is the limit, such as search or allowed connections. Then test with growing load."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Many GPUs"
+ },
+ {
+  "id": "many-gpus-fix-hard-1",
+  "concept": "many-gpus",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A large model is spread over four graphics cards. Under load, answers sometimes stop for ten seconds. The cards show free power, and only long questions seem to cause it. How do you find and fix this without taking the system offline?",
+  "points": [
+   {
+    "point": "Puts the times of the stops next to the measurements of each card.",
+    "probe": "What would you lay side by side first?",
+    "core": true
+   },
+   {
+    "point": "Suspects that one card is out of memory or slower, and all others wait for it.",
+    "probe": "Why do four cards stop when one has a problem?",
+    "core": true
+   },
+   {
+    "point": "Tests long questions separately on a copy, not on the live system.",
+    "probe": "How do you try things without hurting users?",
+    "core": false
+   },
+   {
+    "point": "Limits long questions as a quick help, and names what this costs users.",
+    "probe": "What do you do today, before you know everything?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "There's free power, so the network of the users is to blame.",
+    "ask": "What does free power mean when three cards wait for the fourth?"
+   }
+  ],
+  "otherWays": [
+   "Sending long questions to a separate group of servers."
+  ],
+  "examples": {
+   "weak": "I would add a fifth card.",
+   "good": "I put the times of the stops next to memory and speed of each card. Every word needs all four, so if one card is full, the others wait and look free. Long questions need a lot of memory, so I try them on a copy. As a quick help I limit their length, and a few users must split their text.",
+   "excellent": "With a split model, three cards look free because they wait for the fourth. So I don't look at the average, but at each card at the exact time of ten stops. I look at memory, speed, heat and the data between the cards. My first suspect is memory, a long question fills it on the card that also holds something else, and the server then clears space and calculates again. Meanwhile, users need help today, so at most two questions above 20,000 tokens run at once, the others wait and see a message. That's bad for a few, but it protects everybody. On a copy at night, I replay the long ones of yesterday, first alone, then together, until it stops. Then I raise the limit step by step."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The cards have free power, so they can't be the reason. The users with long questions probably have a slow connection. I would raise the time limit in the browser so that nobody sees an error. If that doesn't help, I'd restart the four cards every hour to clean the memory.",
+   "half": "The model is spread over four cards, so every word needs all of them. If one card has a problem, the other three have to wait, and then they look free. So I would buy a fifth card or change the slow one, and then it should work again.",
+   "short": "Compare stop times with each card's memory and speed. One full or slow card makes the other three wait, so they look free. Today, limit long questions running together. On a copy, replay yesterday's long ones until it stops."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Many GPUs"
+ },
+ {
+  "id": "many-gpus-run-medium-2",
+  "concept": "many-gpus",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "Your chat runs with copies of the model on six graphics cards. About once a month one of them fails without warning. Today users then see errors for up to 20 minutes. How do you run this better?",
+  "points": [
+   {
+    "point": "Notices a failed card by itself, with small test questions.",
+    "probe": "How does the system know within seconds that one is gone?",
+    "core": true
+   },
+   {
+    "point": "Sends users to the other five, which need free capacity for that.",
+    "probe": "Is there room for the users of the broken one?",
+    "core": true
+   },
+   {
+    "point": "Has a tested way to bring the card back or replace it.",
+    "probe": "What happens to the broken one afterwards?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Good cards don't fail, so we should buy better ones.",
+    "ask": "What will the new card do in its worst month?"
+   }
+  ],
+  "otherWays": [
+   "Renting a spare card in a cloud that starts only when one fails."
+  ],
+  "examples": {
+   "weak": "Somebody should watch the cards.",
+   "good": "Every few seconds, each card gets a tiny question. If it doesn't answer twice, it gets no more users. The other five take over. For that, they mustn't be fuller than about 80 percent in normal times. An open answer is started again on another card, so the user sees only a short pause.",
+   "excellent": "A failure once a month isn't a surprise, it's part of the plan. A real test question every five seconds shows more than just, the server is on, because a card can be on and still give nothing. After two misses it's taken out, so the damage is about ten seconds. Answers that were running start again on another card, because the text of the chat isn't stored on the card. Five must carry six, so in the busiest hour none may be above 80 percent, otherwise one failure pulls down the rest. Once a quarter I switch one off on purpose in the daytime and look at what users notice. The spare capacity costs maybe 17 percent, and I'd show that next to 20 minutes of errors."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would buy better cards, because professional ones don't fail. Until then, somebody from the team should look at the screen in the daytime and restart a card when users complain. Using less of the cards on purpose would be a waste of money, they should always run at 100 percent.",
+   "half": "The system itself must notice when a card has failed. I would send a small test question to each card every few seconds. If there's no answer twice in a row, this card gets no new users. Then it takes seconds and not 20 minutes until the errors stop.",
+   "short": "A tiny test question every five seconds, two misses and the card is out. The other five take over, so keep them below 80 percent. Restart running answers elsewhere. Switch one off on purpose each quarter to practise."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Many GPUs"
+ },
+ {
+  "id": "many-gpus-run-hard-1",
+  "concept": "many-gpus",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "You plan three weeks of training on 64 rented graphics cards, for 180,000 dollars. Experience says that a card fails every two or three days, and each failure stops everything. How do you organise these three weeks?",
+  "points": [
+   {
+    "point": "Saves the state regularly and weighs how often against the time it costs.",
+    "probe": "How much work do you lose with each failure?",
+    "core": true
+   },
+   {
+    "point": "Restarts by itself, with spare cards ready.",
+    "probe": "What happens at three in the morning when one fails?",
+    "core": true
+   },
+   {
+    "point": "Watches quality during training, so that a wrong path is found early.",
+    "probe": "What if nothing fails, but the model stops getting better?",
+    "core": false
+   },
+   {
+    "point": "Tries everything on a small scale first and plans a budget for failures.",
+    "probe": "What do you do in the week before?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We save at the end of each day, that's enough.",
+    "ask": "What does an average failure cost you then?"
+   }
+  ],
+  "otherWays": [
+   "Choosing a provider that replaces a broken card within minutes by contract."
+  ],
+  "examples": {
+   "weak": "I would save the model often.",
+   "good": "One hour costs about 360 dollars. If we save every 30 minutes, a failure costs us 15 minutes on average, plus the restart. That should run by itself, with two spare cards ready. Before that, we practise two days with few cards, also with a failure that we cause on purpose.",
+   "excellent": "180,000 for three weeks is about 360 dollars an hour, so I count in hours. Saving takes two minutes, and every 30 minutes that's under seven percent, or less if it's written while training goes on. The restart must run without people, notice, replace the card from two spares, load the last good state, go on. Money burns faster when the training is going wrong, so every two hours a small test runs on the model, and there's an alarm if the error jumps. In the week before, we train a small version for two days and pull a card on purpose. I plan ten percent more time and money, and I say that now, not in week three."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would save the model once a day, because each time costs minutes. If a card fails, the team starts it again in the morning. Failures are bad luck, and you can't plan for that. We don't need a trial run, since it costs money and the real training will show soon enough whether everything works.",
+   "half": "I would save the state of the training often, for example every 30 minutes. If a card fails, we don't begin again from the start, but from the last saved state. Then we lose 15 minutes on average and not a whole day. With 64 cards that's a lot of money.",
+   "short": "An hour costs 360 dollars, so save every 30 minutes and restart automatically with two spare cards. Test quality every two hours to catch a wrong path early. Practise with a pulled card first, and plan ten percent extra."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Many GPUs"
+ },
+ {
+  "id": "failures-choose-medium-2",
+  "concept": "failures",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "Your shop asks a slow outside service for the delivery date on each product page. When the service hangs, the whole page hangs. You could wait longer, skip the date, or use an old one. How do you choose?",
+  "points": [
+   {
+    "point": "Asks how important the date is at this point for the customer.",
+    "probe": "What is the date good for on the product page, and what at the checkout?",
+    "core": true
+   },
+   {
+    "point": "Sets a short limit, so that the page never waits for it.",
+    "probe": "How long may the page wait?",
+    "core": true
+   },
+   {
+    "point": "Says how an old value is shown honestly, and how old it may be.",
+    "probe": "When does yesterday's date become a lie?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The page is only right when all data is there.",
+    "ask": "What does the customer do during those 20 seconds?"
+   }
+  ],
+  "otherWays": [
+   "Loading the page at once and filling in the date later."
+  ],
+  "examples": {
+   "weak": "I would wait, because the date is important.",
+   "good": "The page must come quickly, so I wait 300 milliseconds at most. If nothing comes, I show the last known date with the word about, if it's from today. On the product page that's enough. At the checkout it has to be right, so there I'd wait longer or say that the date will follow.",
+   "excellent": "The answer is different for two pages. On the product page, the date helps, but nobody buys because of one day. So the page loads at once, and the date is filled in when it comes. After half a second I show the last known one, about three to four days, if it isn't older than some hours. Otherwise the line is left out, because no date is better than a wrong one. At the checkout, the date is part of the promise. There I'd wait up to three seconds, and then let people order with, we'll send you the date by mail. I also stop asking the service for a minute when it fails ten times in a row, so it can recover."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "A page has to be complete, otherwise the shop looks unprofessional. So I would wait until the service answers, even if it takes 20 seconds, and show a spinning wheel. An old date would be wrong information. If the service hangs often, we just try again until it works.",
+   "half": "It depends on where the customer is. On the product page, the date is nice to have, but the picture and the price are more important. So the page shouldn't wait for it. At the checkout, the customer wants to know when the parcel comes, so there it's really important.",
+   "short": "The product page never waits, half a second, then a recent date marked about, or none. At checkout wait three seconds, then allow the order and send the date by mail. After ten failures, pause asking for a minute."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Failures"
+ },
+ {
+  "id": "failures-choose-hard-1",
+  "concept": "failures",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "A hospital's booking system runs on one server. A second one would cost 40,000 dollars a year. The system fails about three times a year for two hours. The director asks whether the money is well spent. How do you decide?",
+  "points": [
+   {
+    "point": "Works out what an hour without the system really causes, in money and for patients.",
+    "probe": "What happens in the hospital during those two hours?",
+    "core": true
+   },
+   {
+    "point": "Asks why it fails, because a second server doesn't help against every cause.",
+    "probe": "Which of the three failures would a second server have prevented?",
+    "core": true
+   },
+   {
+    "point": "Compares cheaper steps, such as a quick restart or a paper plan.",
+    "probe": "What could you do for 5,000 dollars?",
+    "core": false
+   },
+   {
+    "point": "Gives a clear recommendation and says what risk is left.",
+    "probe": "What do you tell the director in two sentences?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Hospitals always need the highest safety, whatever it costs.",
+    "ask": "What else could the hospital buy with 40,000?"
+   }
+  ],
+  "otherWays": [
+   "Moving the system to a provider that includes a second place in the price."
+  ],
+  "examples": {
+   "weak": "Yes, because a hospital is important.",
+   "good": "I'd first look at the last three failures. If two came from faulty updates, a second server would have failed as well. Then I ask what six hours a year cost, for example staff who write by hand. Maybe a tested way back for updates and a printed list every evening already solve most of it.",
+   "excellent": "I need two facts, what a failure costs and where it comes from. Say 15 people work by hand, and 60 bookings are moved, then it's perhaps 5,000 dollars, so 15,000 a year, and no patient is in danger, as emergencies run on another system. Then the causes. If two of three were bad updates, the second server gets the same bad update. So I'd first do the cheap things, updates with a way back, a restart that takes ten minutes, and a printed plan for the next day. To the director I'd say, not now, these steps cut six hours to about one, and if a hardware failure happens after that or bookings double, we talk again."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "In a hospital, nothing may ever fail, so I would buy the second server at once. Money must not play a role where health is concerned. With two servers, the system can't fail any more, so we also don't need a paper plan. I wouldn't look for the causes, since two servers solve every problem.",
+   "half": "I'd ask what really happens in the two hours when the system is down. Do people have to wait, are operations moved, is anybody in danger, or do they just write on paper for a while? If I know that, I can compare it with the 40,000 dollars a year.",
+   "short": "Find out what two hours cost and whether patients are at risk. Check the causes, since bad updates hit both servers. Try updates with a way back, quick restarts and printed plans first. Recommend not now, unless hardware was the cause."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Failures"
+ },
+ {
+  "id": "failures-choose-hard-2",
+  "concept": "failures",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "An online game saves each player's progress. During large events the storage can't keep up. You can let players wait, save only every minute, or stop new players from joining. The event begins on Saturday. How do you choose?",
+  "points": [
+   {
+    "point": "Asks what hurts players most, losing progress, waiting or not getting in.",
+    "probe": "What would make a player leave for good?",
+    "core": true
+   },
+   {
+    "point": "Calculates how much each way relieves the storage.",
+    "probe": "How much do you save by saving once a minute?",
+    "core": true
+   },
+   {
+    "point": "Treats valuable things differently, such as bought items.",
+    "probe": "Would you lose a purchase like a few points?",
+    "core": false
+   },
+   {
+    "point": "Combines the ways in steps, and tests them before Saturday.",
+    "probe": "What happens first, and what only when that isn't enough?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Every bit of progress must be saved at once, nothing else is possible.",
+    "ask": "What do players see when saving takes ten seconds?"
+   }
+  ],
+  "otherWays": [
+   "Saving to a fast line first, and writing to the storage afterwards."
+  ],
+  "examples": {
+   "weak": "I would buy more storage.",
+   "good": "Losing a minute of points is bad, but most players accept it. Losing something they paid for isn't acceptable. So purchases are saved at once, and points every minute, which takes away most of the load. If that isn't enough, new players wait in a line with a clear time.",
+   "excellent": "I sort by damage. A lost purchase is the worst, a lost hour is nearly as bad, a lost minute is annoying, and a waiting line of three minutes is normal for an event. So purchases and rare finds are always saved at once, they're maybe two percent of all writing. Normal points go every 30 seconds, and if each player writes once a second today, that's 30 times less. Step two, above 70 percent load, saving goes to 60 seconds. Step three, above 90, new players wait and see their place. The team can switch by hand, but the numbers decide. On Thursday we test with double the players of the last event, made by programs, and we kill a server to see what's really lost."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The progress has to be saved at once, every time, because players hate losing anything. If that's slow, they just have to wait ten seconds after each action. I wouldn't stop new players, since that costs money. There isn't enough time for a test before Saturday, so we'll see how it goes.",
+   "half": "I would think about what players hate the most. A minute of lost points is annoying, but a lost purchase makes people really angry, and they want their money back. Waiting for some minutes is normal at a large event. So I'd protect purchases before anything else.",
+   "short": "Purchases are saved at once, points every 30 seconds, which cuts most writing. Above 70 percent load save every minute, above 90 new players queue with a visible place. Test Thursday with double load and a killed server."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Failures"
+ },
+ {
+  "id": "failures-run-hard-2",
+  "concept": "failures",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "Your service has 40 parts, built by six teams. When one small part gets slow, others wait for it, and within minutes everything is down. It has happened four times this year. How do you make this less likely without rebuilding everything?",
+  "points": [
+   {
+    "point": "Gives every call a time limit and stops calling a part that keeps failing.",
+    "probe": "How does one slow part stop all the others?",
+    "core": true
+   },
+   {
+    "point": "Finds out which parts are really necessary, and what works without the rest.",
+    "probe": "What should still work when the recommendations are gone?",
+    "core": true
+   },
+   {
+    "point": "Practises failures on purpose, in small steps.",
+    "probe": "How do you know it helps before the fifth time?",
+    "core": false
+   },
+   {
+    "point": "Starts with the worst connections and brings six teams to one simple standard.",
+    "probe": "Where do you begin with 40 parts?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Each team must simply make its part more reliable.",
+    "ask": "What happens with 40 parts that each work 99.9 percent of the time?"
+   }
+  ],
+  "otherWays": [
+   "Putting something in front that drops extra requests when the load is too high."
+  ],
+  "examples": {
+   "weak": "I would find the part that is guilty.",
+   "good": "Slow is worse than broken, because everyone waits and runs out of places. So each call gets a limit, and after several failures we stop asking for a minute and show less. I'd begin with the parts that failed in those four cases, and then test by making one slow on purpose.",
+   "excellent": "I draw the four failures first, who waited for whom. Usually three or four connections are in all. A slow part is worse than a dead one, since callers keep their places occupied until they have none left. So one shared piece of code for all six teams, a time limit for each call, at most one more try, and a pause after ten failures. Then each page gets a list, what must be there and what can be missing. Buying needs login, price and payment. Without reviews and recommendations it still works. Each month, on a Tuesday morning, we make one part slow for ten minutes, first in the test system, then for one percent of users. I'd measure how many parts a failure pulls down with it."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The teams must make their parts more reliable, that's the only real solution. If each of the 40 works 99.9 percent of the time, the whole also works 99.9 percent of the time. I'd write down who was guilty for the four failures. And to be safe, each call should wait longer, so that slow parts have time to answer.",
+   "half": "When a part is slow, all the others wait for it and can't do anything else in that time. So I would set a time limit for each call between parts. After one or two seconds, the caller stops waiting and goes on without the answer. Then one slow part can't block everything.",
+   "short": "Slow parts block everyone waiting. Give all calls time limits and a pause after repeated failures, as shared code for six teams. Decide what pages can miss. Start with the connections behind the four failures, then slow parts on purpose monthly."
+  },
+  "role": "",
+  "roles": [
+   "software_developer",
+   "ai_engineer",
+   "ml_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Failures"
+ },
+ {
+  "id": "many-gpus-run-hard-2",
+  "concept": "many-gpus",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "Teams in three time zones share 100 graphics cards. Everybody says there are too few, but on average only 45 percent are in use. The boss would buy 50 more. How do you run this?",
+  "points": [
+   {
+    "point": "Looks at why cards are idle, for example reserved but not used.",
+    "probe": "How can they be full and half empty at the same time?",
+    "core": true
+   },
+   {
+    "point": "Gives back idle ones automatically after a time.",
+    "probe": "What happens to a card that somebody forgot over the weekend?",
+    "core": true
+   },
+   {
+    "point": "Uses the time zones and lines for work that can wait.",
+    "probe": "What could run while Europe is asleep?",
+    "core": false
+   },
+   {
+    "point": "Decides about buying with waiting times after these changes, not with opinions.",
+    "probe": "Which number would convince you to buy?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Everybody complains, so there are too few cards.",
+    "ask": "What does 45 percent mean then?"
+   }
+  ],
+  "otherWays": [
+   "Letting each team pay for reserved hours from its own budget."
+  ],
+  "examples": {
+   "weak": "I would buy the 50, because people need them.",
+   "good": "I look at who has reserved cards and how much they really use. Probably many are held for later. After two idle hours, a card goes back to all. Long jobs wait in a line and run at night, and somewhere it's always night. After that, I measure how long teams still wait.",
+   "excellent": "The two facts fit together if people keep cards because they fear not getting them back. So I measure reserved and used separately for two weeks. Say 95 are reserved and 45 work. Then the problem is trust, not number. The rules, an idle card goes back after two hours, but everybody gets a promise, a small job starts within ten minutes. For that, I keep ten cards free for short work. Long trainings go into a line, save their state and may be paused. The three time zones help, since a team that sleeps lends its share. After two months I look at the waiting time. If jobs still wait over a day while use is above 75 percent, I'd support buying, and probably rent 20 first for peaks."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "If all teams say that there are too few, it must be true, because they know their work. The 45 percent is only an average and says nothing. I would buy the 50 cards and give each team its own fixed number. Then nobody has to share any more, and the complaints will stop.",
+   "half": "I'd compare how many cards are reserved and how many really calculate. If 95 are reserved but only 45 work, people are holding cards that they don't need at the moment. Then buying more doesn't help, because the new ones would soon be held in the same way.",
+   "short": "Compare reserved with really used cards. Return idle ones after two hours, keep ten free for short jobs, and queue long work across time zones. Buy only if jobs still wait a day at 75 percent use, perhaps rent first."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Many GPUs"
+ },
+ {
+  "id": "many-gpus-explain-hard-2",
+  "concept": "many-gpus",
+  "family": "explain",
+  "difficulty": "hard",
+  "question": "One very large model runs on eight graphics cards in two machines. It's slower there than on eight cards in one machine. How do you explain to the manager why the same cards are slower?",
+  "points": [
+   {
+    "point": "Says that the parts of the model exchange data for every single word.",
+    "probe": "What travels between the cards while it writes?",
+    "core": true
+   },
+   {
+    "point": "Says that the connection between two machines is much slower than inside one.",
+    "probe": "What is different when half of the cards stand next door?",
+    "core": true
+   },
+   {
+    "point": "Explains a smarter split, with little traffic between the machines.",
+    "probe": "Can you cut the model so that less has to travel?",
+    "core": false
+   },
+   {
+    "point": "Says when two machines are still right, and what else could help.",
+    "probe": "Would you still do it with two machines?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Eight cards have the same power everywhere, so something is broken.",
+    "ask": "What do the cards do while they wait for data?"
+   }
+  ],
+  "otherWays": [
+   "Storing the model with fewer bits, so that it fits into one machine."
+  ],
+  "examples": {
+   "weak": "The network is slow.",
+   "good": "A model spread over cards has to pass on results for each word, many times. Inside one machine, there's a very fast connection between the cards. Between two machines, data goes over the network, which is many times slower. So the cards often wait. It's better to cut it so that only one handover crosses the network.",
+   "excellent": "Imagine eight people around one table who pass papers all the time. A large model is like that, for each word the cards exchange results in every layer, maybe 80 times. Inside the machine that takes almost nothing, over the network it adds up. The cure is to cut differently. Machine one does the first 40 layers, machine two the rest, and inside each machine the four cards share the work closely. Then only one paper crosses per word. A single answer is still a bit slower, but with many users both machines stay busy. If the model fits into one machine with fewer bits, I'd test that first, because it's simpler. Two machines are right when it doesn't fit otherwise."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Eight cards have the same power, no matter where they are. If it's slower, one of the machines is broken or badly installed. I would reinstall both. The network can't be the reason, because the model is stored on the cards and only the finished text is sent to the users.",
+   "half": "The model is spread over all eight cards, so none of them can write a word alone. For every word, they have to exchange results with each other many times. If this exchange takes longer, every word takes longer, even though the cards themselves are just as fast as before.",
+   "short": "Cards exchange results for every word. Inside one machine that's nearly free, between machines it's slow, so they wait. Put half the layers on each machine, then only one handover crosses. Or store it with fewer bits and use one machine."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Many GPUs"
+ }
+]

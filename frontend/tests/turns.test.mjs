@@ -37,11 +37,9 @@ test('Buddy cuts in after two and a half minutes, at a breath, once', () => {
 });
 
 test('only in talk sections', () => {
-  for (const section of ['projects', 'skills', 'behaviour']) assert.ok(isTalkSection({ kind: 'blueprint', section, coding: false }), section);
+  for (const section of ['projects', 'skills', 'behaviour']) assert.ok(isTalkSection({ section, coding: false }), section);
   for (const section of ['coding', 'design', 'case_study', 'closing', null, undefined]) {
-    assert.ok(!isTalkSection({ kind: 'blueprint', section, coding: false }), String(section));
+    assert.ok(!isTalkSection({ section, coding: false }), String(section));
   }
-  assert.ok(isTalkSection({ coding: false }));                                    // a mock interview about one topic
-  assert.ok(!isTalkSection({ coding: false, design: true }));
-  assert.ok(!isTalkSection({ kind: 'blueprint', section: 'skills', coding: true }));
+  assert.ok(!isTalkSection({ section: 'skills', coding: true }));
 });

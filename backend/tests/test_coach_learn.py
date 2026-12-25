@@ -123,3 +123,12 @@ def test_an_idea_explained_back_counts_when_buddy_goes_on_to_the_next_point():
     assert after(own, 2) == [1] == after(own, 2, [1])
     assert after("Yes, the whole prompt. Got it.", 2) == []      # repeats words only
     assert after(own, 1) == []                                   # Buddy still asks about the same idea
+
+
+def test_the_lesson_pages_can_be_opened_next_to_the_room(world):  # noqa: F811
+    room = world.start(lesson_plan())
+    links = sessions.lessons_of(room.sid, {"interviewMode": "learn"})
+    assert links and all(link["path"].startswith("/") and link["label"] for link in links)
+    assert "/design-practice/design-data" not in [link["path"] for link in links]      # the KV cache has nothing to do with databases
+    # The room of this test was set up as an ordinary practice interview: there the pages would give the answers away.
+    assert world.ok(world.client.get(f"/api/buddy/mock-interviews/{room.sid}", headers=world.me))["lessons"] == []

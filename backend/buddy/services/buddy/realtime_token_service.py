@@ -294,9 +294,7 @@ class RealtimeTokenService:
                 if clips:
                     minted["thinkingFiller"]["clips"] = clips
                 minted["endpointing"] = _endpointing(early_transcript_enabled(stt))
-                if design_interview.is_design_session(session_id):
-                    minted["endpointing"] = design_interview.patient_endpointing(minted["endpointing"])
-                elif blueprint_live.needs_patience(session_id):
+                if blueprint_live.needs_patience(session_id):
                     minted["endpointing"] = design_interview.patient_endpointing(minted["endpointing"])
             return minted
         except Exception as err:  # noqa: BLE001 - reported, then re-raised unchanged

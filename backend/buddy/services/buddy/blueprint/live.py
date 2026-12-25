@@ -299,7 +299,8 @@ def _alone(state: Any, without: bool) -> str:
     if note:
         seen["told"] = True
     state.followup_per_stage = {**(state.followup_per_stage or {}), "without_model": seen}
-    return "I'm a bit slow on my side today, so my follow-ups will be simpler. It does not change your score. " if note else ""
+    return ("I'm a bit slow on my side today, so my follow-ups will be simpler. It does not change your score. "
+            "If you would rather stop here, say: finish the interview. What you answered still counts. ") if note else ""
 
 
 def _shorter(user: str) -> str:

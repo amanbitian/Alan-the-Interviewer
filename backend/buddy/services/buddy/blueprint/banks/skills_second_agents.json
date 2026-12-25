@@ -1,0 +1,1190 @@
+[
+ {
+  "id": "tool-calling-build-medium-2",
+  "concept": "tool-calling",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A help desk assistant gets a tool that closes a ticket. Closing sends a mail to the customer and can't be undone. How do you build this tool so that it is hard to use wrongly?",
+  "points": [
+   {
+    "point": "Asks for a confirmation before anything final happens.",
+    "probe": "What stands between the model's wish and the mail?",
+    "core": true
+   },
+   {
+    "point": "Lets code check the state of the ticket, not the model.",
+    "probe": "Who decides whether this ticket may be closed at all?",
+    "core": true
+   },
+   {
+    "point": "Makes a second call harmless.",
+    "probe": "What if the model calls it twice?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A clear description, such as use with care, is protection enough.",
+    "ask": "What happens on the day the model ignores that line?"
+   }
+  ],
+  "otherWays": [
+   "Letting the tool only suggest the closing, and sending the mail ten minutes later."
+  ],
+  "examples": {
+   "weak": "I describe the tool well, then the model is careful.",
+   "good": "The tool doesn't close at once. It first returns what would happen, and only after the agent or the customer says yes does it really close. Code checks whether the ticket is open and has a solution. So the model can ask for it, but it can't decide alone.",
+   "excellent": "I split it into two steps. The first one prepares the closing and shows the mail. The second one needs a code from the first and a yes from a person. My program checks the rest, whether the ticket is open, belongs to this customer and has a solution written down. If not, the error says what is missing, so that the model can ask. A second call for the same ticket returns, already closed, and sends no second mail. For tickets that need no answer from the customer, I might skip the question later, but only when the first 200 confirmations show hardly any no. Each closing is logged with the reason."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would write in the description that the model must be very careful and only close when it is completely sure. Modern models follow such sentences well. More checks would only slow it down, and if a ticket is closed by mistake, the customer can simply open a new one.",
+   "half": "Because it can't be undone, I would add a confirmation. The tool first shows the customer or the agent what will happen, including the mail. Only when a person says yes is the ticket really closed. The model alone can't do it.",
+   "short": "Two steps, prepare and confirm, with a person's yes between them. Code checks that the ticket is open, belongs to this customer and has a solution. A repeated call returns already closed and sends no second mail."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Tool calling"
+ },
+ {
+  "id": "tool-calling-build-hard-2",
+  "concept": "tool-calling",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "An assistant plans trips with tools for flights, hotels and trains. Each search takes three to eight seconds, prices change by the minute, and a user waits at most 20 seconds. How do you design the tools and their use?",
+  "points": [
+   {
+    "point": "Runs independent searches at the same time.",
+    "probe": "Which searches have to wait for each other?",
+    "core": true
+   },
+   {
+    "point": "Gives each tool a time limit and works with what came back.",
+    "probe": "What do you show when the train search doesn't answer?",
+    "core": true
+   },
+   {
+    "point": "Checks the price again right before booking.",
+    "probe": "What about the price the user saw four minutes ago?",
+    "core": false
+   },
+   {
+    "point": "Returns short, sorted results, and says what is left out.",
+    "probe": "How much of 300 flights should the model read?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model should call one tool after another, so that it can think in between.",
+    "ask": "How long does a trip with three searches take then?"
+   }
+  ],
+  "otherWays": [
+   "Searching common routes in advance and showing those results with their age."
+  ],
+  "examples": {
+   "weak": "I would tell the user to wait a bit longer.",
+   "good": "Flights, hotels and trains don't depend on each other, so I start all three searches at the same time. That takes eight seconds and not twenty. Each tool has a time limit, and if one doesn't answer, the user sees the others with a note. Before booking, the price is checked again.",
+   "excellent": "Only the dates have to be clear first, then flights, trains and hotels start together, so the slowest one decides, about eight seconds. Each tool stops after ten, and the assistant says, trains are missing at the moment, I'll keep trying. A tool returns the best ten offers with price, duration, time of the search and an id, not 300 rows, and it says that 290 more exist, so the user can ask for another filter. Prices get old, so booking takes the id and asks for the price again, and if it changed by more than two percent, the user must agree. To save more time, I'd stream the flights while hotels are still running. I measure how many trips stay under 20 seconds."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model should call the tools one after another, first flights, then hotels, then trains, because it needs each result to think about the next one. If that takes longer than 20 seconds, I'd show an animation. All results go to the model, since only then can it find the best offer.",
+   "half": "The searches for flights, hotels and trains are independent, so I'd run them at the same time. Then the user waits only for the slowest one, maybe eight seconds, and not for the sum of all three. That already keeps us well under the 20 seconds.",
+   "short": "Start independent searches together, so the slowest one sets the time. Each stops after ten seconds, and missing ones are named. Return ten offers with ids, not 300. Before booking, check the price again and ask if it changed."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Tool calling"
+ },
+ {
+  "id": "tool-calling-fix-medium-2",
+  "concept": "tool-calling",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "An assistant for a library has a tool to check whether a book is available. Often it answers from memory, yes, that one is in, without calling the tool. How do you repair this?",
+  "points": [
+   {
+    "point": "Says in the tool description and the prompt when the tool must be used.",
+    "probe": "How does the model learn that it may not answer this itself?",
+    "core": true
+   },
+   {
+    "point": "Checks in code that such an answer always comes with a call.",
+    "probe": "How would your program notice an answer from memory?",
+    "core": true
+   },
+   {
+    "point": "Counts with test questions how often the call is missing, before and after.",
+    "probe": "How do you know that it got better?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model knows the library, so its memory is mostly right.",
+    "ask": "How would it know what was borrowed this morning?"
+   }
+  ],
+  "otherWays": [
+   "Forcing the tool call for every question about a certain book."
+  ],
+  "examples": {
+   "weak": "I would tell the model to use the tool.",
+   "good": "The model doesn't know that its answer could be old. So I write into the description, use this for every question about whether a book is there, also when the answer seems clear. I add two examples. And the program can refuse an answer about a book if no call was made.",
+   "excellent": "First I look at 30 such chats. Maybe the description only says, checks books, and nothing tells the model that the answer changes every hour. I'd write, the stock changes all the time, always call this tool before you say whether a book is there. Then two examples. That helps mostly, but not always. So the code looks at each answer that names a book as available. If there was no call in this turn, it isn't sent, and the model has to call first. For clear cases, I can even force the call. I test with 100 questions, 30 of them without any book, because now it could call the tool too often. Both numbers matter."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model has read a lot about libraries, so its answers are mostly right. I would raise the temperature a little, so that it tries the tool more often. It also helps to add more tools, since then it understands that it is supposed to use them. I wouldn't change the description.",
+   "half": "The model has to be told clearly. I would change the description of the tool and write, always use this when somebody asks whether a book is available, because the stock changes every hour. I would also put two examples into the prompt that show such a call.",
+   "short": "State that stock changes hourly and the tool must be called for every availability question, with two examples. Code blocks such an answer when no call was made. Count missing and needless calls on 100 test questions."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Tool calling"
+ },
+ {
+  "id": "tool-calling-fix-hard-2",
+  "concept": "tool-calling",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "An assistant with 15 tools mostly works. But in long chats, after about 20 turns, it calls tools with values from earlier topics, such as an old customer number. You can't shorten the chats. How do you find the cause and fix it?",
+  "points": [
+   {
+    "point": "Reproduces it with recorded chats and looks at what the model really received.",
+    "probe": "How do you make the fault visible?",
+    "core": true
+   },
+   {
+    "point": "Sees that old results are still in the text and look as valid as new ones.",
+    "probe": "Why would it choose the old number?",
+    "core": true
+   },
+   {
+    "point": "Keeps the current state in one place that code maintains, and drops old results.",
+    "probe": "Where should the valid customer number come from?",
+    "core": false
+   },
+   {
+    "point": "Lets code check each call against that state.",
+    "probe": "What stops a wrong number that still gets through?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model's memory is full, so a longer context window will help.",
+    "ask": "What would a longer window do with the old number?"
+   }
+  ],
+  "otherWays": [
+   "Leaving the number out of the tool completely, since the program knows which customer is open."
+  ],
+  "examples": {
+   "weak": "I would ask the users to start a new chat.",
+   "good": "I take ten such chats and look at the text the model got. The old customer number stands there several times, the new one maybe once. So I keep a short state at the end, current customer, current topic, and code updates it. Old tool results are cut out after a while.",
+   "excellent": "I replay 20 recorded chats up to the wrong call. Then I see what the model saw, five results with the old customer and one line with the new one. For the model, all of it is equally true. The best repair is to take the choice away. The program knows which customer is open, so the tool doesn't ask for the number any more. For other values, code keeps a small state, current order, current address, and puts it at the end of each prompt. Old tool results shrink to one line. If a call still uses a value that isn't in the state, it goes back with, the current order is 8812. We lose some detail, so I test questions about early topics too."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The context is too long, so the model forgets things. I would switch to a model with a window that is ten times larger. Then it can remember the whole chat perfectly and will always take the right number. I would also describe all tools again after each turn, so that they stay fresh.",
+   "half": "I'd take some of these long chats and play them again, and look at exactly what the model gets as input at that moment. I guess that the old customer number is still there in many places, and that is why it picks it. First I need to see this for sure.",
+   "short": "Replay failing chats to see the input. Old results still stand there and look valid. Let code keep the current customer and order, shrink old results to one line, and reject calls whose values don't match that state."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Tool calling"
+ },
+ {
+  "id": "tool-calling-run-medium-2",
+  "concept": "tool-calling",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "An assistant uses a weather service from another company. It works in tests, but in real life the service is sometimes slow, sometimes down, and it charges for each call. How do you run this tool?",
+  "points": [
+   {
+    "point": "Sets a time limit and a plan for when there is no answer.",
+    "probe": "What does the user hear when nothing comes back?",
+    "core": true
+   },
+   {
+    "point": "Stores results for a while instead of asking each time.",
+    "probe": "Do two people in one city need two calls?",
+    "core": true
+   },
+   {
+    "point": "Limits and counts the calls and warns before the bill grows.",
+    "probe": "How do you notice that something runs wild at night?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "If the service is slow, the assistant should keep trying until it answers.",
+    "ask": "What does that do to a slow service, and to your bill?"
+   }
+  ],
+  "otherWays": [
+   "Using a second weather service when the first one doesn't answer."
+  ],
+  "examples": {
+   "weak": "I would hope that the service gets better.",
+   "good": "I give it three seconds. If there is no answer, the assistant says that it can't get the weather now, and goes on. Weather for a city hardly changes within 20 minutes, so I store it that long. That also saves many paid calls. And there's a limit per day.",
+   "excellent": "Three things. First, a limit of three seconds and one more try. After that the tool returns, weather not available, and the assistant says so and doesn't guess. Second, I store results for each city for 20 minutes, since weather hardly changes in that time. If the service is down, an older value is still useful, as long as we say, this is from two hours ago. Third, the cost. I count calls for each user and in total, with a warning at 70 percent of the daily budget and a hard stop at 100. A loop in the assistant would otherwise be an expensive night. On a chart I see time, failures and the share from the store."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The assistant should repeat the call until the service answers, because the user wants the weather and nothing else. If it is slow, I'd send three calls at the same time and take the first answer. The cost is not important, because one call costs less than a cent.",
+   "half": "The service can be slow or down, so the tool needs a time limit, for example three seconds. If nothing comes back in that time, the assistant tells the user honestly that it can't get the weather right now, and it doesn't invent a temperature. Then the chat goes on normally.",
+   "short": "Three seconds, one retry, then say honestly that weather is unavailable. Cache each city for 20 minutes, which also saves money. Count calls, warn at 70 percent of the daily budget and stop at 100."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Tool calling"
+ },
+ {
+  "id": "tool-calling-run-hard-2",
+  "concept": "tool-calling",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "200 sales people use an assistant that can write to the customer database. After three weeks, 1,100 records contain wrong phone numbers, and nobody knows which entries came from the assistant. How do you repair this, and prevent the next case?",
+  "points": [
+   {
+    "point": "Stops the writing first, while reading keeps working.",
+    "probe": "What do you do in the first ten minutes?",
+    "core": true
+   },
+   {
+    "point": "Finds the affected records with logs, times or a backup.",
+    "probe": "How do you tell its entries from those of people?",
+    "core": true
+   },
+   {
+    "point": "Marks every future change with who, when and the old value.",
+    "probe": "What must a change carry so that you can take it back?",
+    "core": false
+   },
+   {
+    "point": "Limits what it may write, with rules and a yes from the user.",
+    "probe": "What will it be allowed to do from now on?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We put back the backup from three weeks ago, then everything is fine.",
+    "ask": "What happens to three weeks of work by 200 people?"
+   }
+  ],
+  "otherWays": [
+   "Letting it write suggestions into a separate field, which people accept."
+  ],
+  "examples": {
+   "weak": "I would correct the phone numbers by hand.",
+   "good": "First I switch off writing. The assistant can still read. Then I compare today's data with the backup from three weeks ago and look only at changed phone numbers. The logs of the assistant show which calls it made at that time. From now on, each change is saved with its author and the old value.",
+   "excellent": "Writing goes off at once, reading stays, so the sales people can go on. Then I compare the phone field with the backup and get a list of all changes in three weeks. The calls of the assistant are in the server logs with a time, so I can match them within a few seconds. For those I put the old value back, unless a person changed it later. The rest goes to people as a short list. For the future, the assistant has its own user name, each change stores old value, new value and chat, and undo is one click. Phone numbers must pass a format check, and the person sees old and new before saying yes. I start again with ten people."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would load the backup from three weeks ago, because then all wrong numbers are gone at once. After that, the assistant can go on as before, but with a better prompt that tells it to be careful with phone numbers. The logs aren't needed, because the data is clean again.",
+   "half": "The first thing is to stop it from writing, so that it doesn't get worse. I would switch off only the write tool, not the whole assistant, because people still need it for reading. Then we have time to look for the wrong records without new ones coming in.",
+   "short": "Switch off writing, keep reading. Match changes against the backup and the assistant's logs, and restore old values unless a person edited later. From now on, own user name, old value saved, format check, and the user confirms."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Tool calling"
+ },
+ {
+  "id": "loops-stopping-build-medium-2",
+  "concept": "loops-stopping",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "An agent compares prices for office chairs in ten shops and then recommends one. Some shops don't load, and some chairs have no price. How do you build the end of this run?",
+  "points": [
+   {
+    "point": "Defines in code when there is enough to answer.",
+    "probe": "When would you stop looking at more shops?",
+    "core": true
+   },
+   {
+    "point": "Sets a limit for time, steps or money as well.",
+    "probe": "What if it never gets enough?",
+    "core": true
+   },
+   {
+    "point": "Returns what it has at the limit and names what is missing.",
+    "probe": "What does the user get when it stops early?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model knows by itself when it is finished.",
+    "ask": "What if it believes that the eleventh shop could be cheaper?"
+   }
+  ],
+  "otherWays": [
+   "Giving each shop its own small task with its own limit, and joining the results."
+  ],
+  "examples": {
+   "weak": "It stops when it has found a good chair.",
+   "good": "Code counts. When seven of ten shops have a price, that is enough. If that doesn't happen, the run ends after three minutes or 25 steps. Then the agent recommends the best chair so far and says which shops didn't load, so nobody thinks it saw everything.",
+   "excellent": "Enough means at least seven shops with a price and three chairs that fit the wishes. A program checks that after each step, not the model, because a model likes to stop too early or never. Next to it there is a hard end, 25 steps, three minutes or 20 cents. A shop that fails twice is skipped. At the end there is always an answer, either complete or, I saw six of ten shops, these four didn't load, the best so far is this one. If there are fewer than three prices, it makes no recommendation. I look at 50 runs to see how many hit the limit. If it's more than one in ten, the limit or the shop list is wrong."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model should decide when it is finished, because it understands the task best. I would write in the prompt, search until you are sure that you have found the best chair. A limit on steps would be dangerous, because then it could stop right before the best offer.",
+   "half": "I would define in code when it is enough. For example, when it has a price from at least seven of the ten shops, it can stop searching and compare. That is better than leaving it to the model, which might stop after two shops or search forever.",
+   "short": "Code says enough at seven shops with a price. Hard end at 25 steps or three minutes, and a shop that fails twice is skipped. At the limit, recommend the best so far and name the missing shops."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Loops and stopping"
+ },
+ {
+  "id": "loops-stopping-build-hard-2",
+  "concept": "loops-stopping",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "An agent writes market studies. Users can choose quick or thorough, but nobody can say when a study is good enough. Thorough runs cost up to nine dollars, and some get worse at the end. How do you build the loop?",
+  "points": [
+   {
+    "point": "Turns good enough into questions that can be checked.",
+    "probe": "How does the loop know that a study is complete?",
+    "core": true
+   },
+   {
+    "point": "Watches whether a further round still brings something new.",
+    "probe": "When is another search a waste?",
+    "core": true
+   },
+   {
+    "point": "Keeps the best version, because later is not always better.",
+    "probe": "Why do some studies get worse, and what do you do about it?",
+    "core": false
+   },
+   {
+    "point": "Ties quick and thorough to budgets the user can see.",
+    "probe": "What exactly does somebody get for nine dollars?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The more rounds, the better the study.",
+    "ask": "Why did the last round of some studies make them worse?"
+   }
+  ],
+  "otherWays": [
+   "Writing the outline first, letting the user approve it, and filling it part by part."
+  ],
+  "examples": {
+   "weak": "It runs until the budget is used up.",
+   "good": "At the start, the agent writes down the questions the study must answer, maybe eight. After each round, I check which are answered with a source. When all are done, or a round brings nothing new, it stops. Every version is saved, so I can return the best one.",
+   "excellent": "Good enough must become a list. In the first step the agent writes eight to twelve questions, such as market size or the three largest firms, and the user can change them. After each round, a check marks which ones have an answer with two sources. The loop ends when all are marked, when two rounds in a row add nothing, or at the budget. Quick means one dollar and the five main questions, thorough up to nine dollars and all of them, and the user sees that before the start. Studies get worse because the agent rewrites good parts, so finished parts are locked, and I keep each version with its marks. The best one is returned. I also compare 20 studies at three and nine dollars."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "A thorough study needs as many rounds as possible, because the model improves the text each time. So I would let it run until the nine dollars are used up. For quick, it's one dollar. The last version is always the best one, because it contains the work of all the rounds before.",
+   "half": "I'd make good enough measurable. Before it starts, the agent writes a list of questions that the study has to answer, for example the size of the market and the largest firms. After each round I check which of them already have an answer. When all are answered, it's complete.",
+   "short": "Start with a list of questions, each needing two sources. Stop when all are answered, two rounds add nothing, or the budget ends. Lock finished parts and return the best version. Quick is one dollar, thorough nine."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Loops and stopping"
+ },
+ {
+  "id": "loops-stopping-fix-medium-2",
+  "concept": "loops-stopping",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "An agent that books repair visits stops too early. In one of five cases it says, done, although the visit was never entered in the calendar. How do you find the cause and repair it?",
+  "points": [
+   {
+    "point": "Compares what it says with what is really in the calendar.",
+    "probe": "How do you find all the cases, not only those with a complaint?",
+    "core": true
+   },
+   {
+    "point": "Lets code decide about done, by looking for the entry.",
+    "probe": "Who should have the last word on whether it's finished?",
+    "core": true
+   },
+   {
+    "point": "Looks at the failed runs for the step where it went wrong.",
+    "probe": "What would you read to see why it stopped?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model lies, so we need a stricter prompt.",
+    "ask": "What did the calendar tool tell it when the entry failed?"
+   }
+  ],
+  "otherWays": [
+   "Letting the calendar tool return a booking number, without which no message is sent."
+  ],
+  "examples": {
+   "weak": "I would tell it to check twice.",
+   "good": "I compare all messages with the calendar and get a list of the wrong cases. In their logs I look at the last steps. Maybe the tool returned an error and the agent didn't understand it. In any case, my code only accepts done when the visit is really in the calendar.",
+   "excellent": "First the size of it. A script compares every done of the last month with the calendar. Then I read 20 of the wrong runs from the last step backwards. Often there's a boring reason, for example the tool returns an empty text when the time is taken, and the agent reads that as success. So the tool must say clearly, booked with number 5521, or not booked, time is taken. And the end no longer belongs to the model. When it says done, code looks for that number in the calendar. If it isn't there, the agent goes back into the loop with that fact, at most twice, and then a person gets the case. After that I run the comparison every day."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model isn't honest here, so I would write in the prompt that it must never say done if that isn't true. A larger model would lie less. I might also give it more steps, because it stops when it gets tired. The calendar works, so there is no need to look at the tool.",
+   "half": "The model shouldn't decide alone that it's finished. When it says done, my code would look into the calendar to see whether the visit is really there. If not, the agent has to continue. Then no customer gets a message about a visit that doesn't exist.",
+   "short": "Compare every done with the calendar to find all cases. Read failed runs backwards, probably an unclear tool answer. Done counts only when code finds the booking number, otherwise the agent continues, twice at most, then a person."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Loops and stopping"
+ },
+ {
+  "id": "loops-stopping-run-medium-2",
+  "concept": "loops-stopping",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "Ten kinds of agents run in your company, and each team has built its own stop rules. Last month's bill was three times as high as planned, and nobody knows which agent caused it. How do you bring this under control?",
+  "points": [
+   {
+    "point": "Measures steps and cost for each agent and each run.",
+    "probe": "What do you need to know before you change anything?",
+    "core": true
+   },
+   {
+    "point": "Puts one common limit around all of them, outside their own code.",
+    "probe": "How do you stop an agent whose team is on holiday?",
+    "core": true
+   },
+   {
+    "point": "Warns the owner early and stops only at the end.",
+    "probe": "What happens at 80 percent, and what at 100?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Each team should simply be told to save money.",
+    "ask": "Who notices at two in the morning?"
+   }
+  ],
+  "otherWays": [
+   "Giving each team its own monthly budget and letting them decide."
+  ],
+  "examples": {
+   "weak": "I would switch off the most expensive one.",
+   "good": "All model calls go through one place, and each call carries the name of the agent and the run. Then I see within a day who costs what. At the same place I set a limit for each run and each day. The team gets a warning before the agent is stopped.",
+   "excellent": "First I make it visible. All calls go through one gateway, and none gets through without the name of agent, run and team. After one day there's a list, and I'd expect that one or two agents make most of the bill, maybe with a few runs of 500 steps. The limit sits in the gateway, not in ten different programs, for example two dollars for a run and 50 for a day, set for each agent from its normal cost times three. At 80 percent the team gets a message. At 100 the run ends with a clear error and keeps its results so far. For important agents a person can raise the limit for a day. Every month the teams see their three most expensive runs."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would write to all teams that they must save money and check their stop rules. They know their agents best. If the bill is still too high next month, we use a cheaper model for all of them. Limits from outside are dangerous, because they could stop an agent in the middle of its work.",
+   "half": "We can't manage what we don't see. I would make sure that every call to the model carries the name of the agent and the number of the run. After one or two days, we'd have a table that shows which agent needs how many steps and how much money.",
+   "short": "Send all calls through one gateway with agent, run and team name. Set limits there for each run and day, about three times normal. Warn the owner at 80 percent, stop cleanly at 100, and review the most expensive runs monthly."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Loops and stopping"
+ },
+ {
+  "id": "loops-stopping-run-hard-2",
+  "concept": "loops-stopping",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "An agent answers customer mails without a person. Sometimes it writes back and forth with another company's automatic reply, once 900 mails in a night. How do you keep this safe while customers still get quick answers?",
+  "points": [
+   {
+    "point": "Limits the number of replies for each conversation and each sender.",
+    "probe": "What is the most that one address may get from you?",
+    "core": true
+   },
+   {
+    "point": "Recognises automatic mails before it answers.",
+    "probe": "How can you tell that nobody is sitting on the other side?",
+    "core": true
+   },
+   {
+    "point": "Watches the total and stops everything at an unusual number.",
+    "probe": "What catches the case that you didn't think of?",
+    "core": false
+   },
+   {
+    "point": "Sends stopped cases to people, and weighs limits against quick service.",
+    "probe": "What happens to a real customer who writes six mails?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model notices when it is talking to a machine.",
+    "ask": "What did it do 900 times that night?"
+   }
+  ],
+  "otherWays": [
+   "Answering automatically only once, and letting a person continue."
+  ],
+  "examples": {
+   "weak": "I would block that company.",
+   "good": "I would set a cap on how many automatic replies the agent sends per conversation and per sender address, so it can't loop endlessly. Before each reply, I check the headers and the text for signs it's an auto-response, because most automatic mails mark themselves. I'd also watch the total volume and pause everything if it spikes past what's normal. Anything stopped goes to a human, because a real customer sending many mails probably has a real problem and shouldn't just get silence.",
+   "excellent": "I'd set a hard cap of three automatic replies per conversation per sender within 24 hours, enforced in code. Before each send, I check the technical header for auto-submitted flags and compare the body text to the last message, if it's nearly identical, it's a machine, and I stop. That alone would have ended the 900-mail night after three. For unexpected patterns, I'd add an hourly total threshold: if we send twice the normal volume, everything pauses and a person gets alerted. I chose not to rely solely on header detection because some machines don't mark themselves. But my limit breaks down with a real customer who genuinely sends six messages, so stopped cases go to a human, and I review them weekly to adjust the threshold."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The prompt should say that the agent must not answer automatic mails. The model understands language, so it will see that. If it happens again, I would block the other company's address. A limit on replies would hurt real customers, and they are 99 percent, so I wouldn't use one.",
+   "half": "I would limit how many automatic replies one conversation can get. After three replies within a day, the agent stops and the case goes to a person. Then the worst thing that can happen is three needless mails and not 900. It is simple, and it doesn't depend on the model.",
+   "short": "Three automatic replies for each conversation and sender a day, then a person. Skip mails whose header or repeated text shows a machine. Pause everything at twice the usual hourly number. Review stopped cases weekly and adjust the limit."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Loops and stopping"
+ },
+ {
+  "id": "retries-recovery-build-medium-2",
+  "concept": "retries-recovery",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "An agent collects data from 80 supplier sites each night. Some sites fail for a minute, some for hours, and one blocked you because of too many tries. How do you build the second try?",
+  "points": [
+   {
+    "point": "Waits longer after each failure, with a bit of chance in it.",
+    "probe": "When exactly does the next attempt happen?",
+    "core": true
+   },
+   {
+    "point": "Separates errors that pass from errors that don't.",
+    "probe": "Do you treat a missing page like a slow one?",
+    "core": true
+   },
+   {
+    "point": "Gives up after a limit, goes on with the others and reports it.",
+    "probe": "What is true in the morning about the sites that never answered?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Trying faster and more often raises the chance of success.",
+    "ask": "Why did that one site block you?"
+   }
+  ],
+  "otherWays": [
+   "Putting failed sites at the end of the list and visiting them again an hour later."
+  ],
+  "examples": {
+   "weak": "I would try again until it works.",
+   "good": "After a failure it waits ten seconds, then 30, then two minutes, with a bit of randomness. That gives the site time. If the page doesn't exist or we aren't allowed in, a second try makes no sense. After four tries, it goes on, and the morning report lists what is missing.",
+   "excellent": "First I look at the error. Too slow or overloaded can pass, so I try again. Not found or not allowed won't, so I note it and stop. For the first kind I wait 10 seconds, 40, then three minutes, plus some chance, so that all 80 don't come back at the same moment. If the site says how long to wait, I do that. After four tries, the site goes to the end of the list and gets one more chance after two hours, which helps with longer failures. One site never holds up the others. In the morning, the report says, 76 fresh, three from yesterday, one blocked. Old data is marked with its date, so nobody takes it for new."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would try again at once and as often as possible, maybe 50 times a minute, because then we catch the moment when the site works again. If a site blocks us, we use another address. All errors are the same in the end, the data isn't there, so one rule is enough.",
+   "half": "Between the tries I would wait longer each time, for example ten seconds, then 30, then two minutes. A site that is overloaded gets time to recover, and we don't look like an attack. That was probably the reason why one of them blocked us.",
+   "short": "Retry only errors that can pass, waiting 10 seconds, 40, then three minutes, plus randomness. Missing or forbidden pages aren't retried. After four tries go on, once more after two hours, and list the gaps with old dates."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Retries and recovery"
+ },
+ {
+  "id": "retries-recovery-build-hard-2",
+  "concept": "retries-recovery",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "An agent moves customer files between two clouds, 4 million files in three days. Connections break often, a file must never be lost or doubled, and the job may be stopped at any time. How do you design it?",
+  "points": [
+   {
+    "point": "Writes down the state of each file, so that a restart goes on where it stopped.",
+    "probe": "How does it know after a crash what is already done?",
+    "core": true
+   },
+   {
+    "point": "Makes copying the same file twice harmless.",
+    "probe": "What happens when it dies right after a copy?",
+    "core": true
+   },
+   {
+    "point": "Compares size or fingerprint before a file counts as done.",
+    "probe": "When may the original be deleted?",
+    "core": false
+   },
+   {
+    "point": "Plans speed and tries for three days, and says what happens to the rest.",
+    "probe": "What if two percent still fail on the last day?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A log file is enough to see where it stopped.",
+    "ask": "What does the last line tell you when ten copies run at once?"
+   }
+  ],
+  "otherWays": [
+   "Comparing the lists of both clouds again and again, and copying only what differs."
+  ],
+  "examples": {
+   "weak": "I would start it and watch it.",
+   "good": "Each file has a line in a table, open, copying or done. After a crash it takes everything that isn't done. The target name is always the same, so a second copy just replaces the first. A file is done only when its fingerprint matches on both sides, and nothing is deleted before.",
+   "excellent": "4 million files in three days are about 16 a second. Each file has a row with its state, tries and fingerprint. A worker takes a row for ten minutes. If it dies, the row becomes free again. The target path comes from the original path, so copying twice gives one file, not two. After the copy I compare the fingerprint, and only then it's done. The originals stay until the end, plus two weeks, which costs some storage, but it's our way back. Errors get five tries with growing pauses, then the row is marked for people. After day one I compare the speed with the plan. The rest at the end is a clear list, not a rush."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would copy all files in one large job and delete each original right after its copy, so we save storage and can't have doubles. A log file shows where we stopped. If the connection breaks, we start again from the beginning, because then we can be sure that nothing was left out.",
+   "half": "The job needs a memory. For every file I would save in a table whether it is open, in work or done. When the job is stopped or crashes, it reads the table at the next start and continues with the files that are not done yet. So no file is forgotten.",
+   "short": "One table row for each file with state and fingerprint, so a restart continues. Fixed target paths make repeated copies harmless. Done only when fingerprints match, originals stay two weeks. Five tries, then a list for people. Check speed after day one."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Retries and recovery"
+ },
+ {
+  "id": "retries-recovery-fix-medium-2",
+  "concept": "retries-recovery",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "An agent that writes weekly reports sometimes delivers a half report. If step six of eight fails, it starts at step one again, and often runs out of time. How do you repair this?",
+  "points": [
+   {
+    "point": "Saves the result of each finished step and continues from there.",
+    "probe": "What should still be there when step six fails?",
+    "core": true
+   },
+   {
+    "point": "Looks at why this step fails and treats that separately.",
+    "probe": "What is special about number six?",
+    "core": true
+   },
+   {
+    "point": "Marks a report as incomplete, or doesn't send it.",
+    "probe": "What does the reader see on a bad day?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Starting again is cleaner, because then everything fits together.",
+    "ask": "What was wrong with the first five results?"
+   }
+  ],
+  "otherWays": [
+   "Starting the job earlier, with enough time for a full second run."
+  ],
+  "examples": {
+   "weak": "I would give it more time.",
+   "good": "The results of steps one to five are fine, so I save them after each step. When step six fails, the agent tries only that one again. I'd also look at why it fails so often. And a report with a missing part must say so, or it isn't sent at all.",
+   "excellent": "After each step, the result goes into storage with the number of the step and the week. After an error, the agent loads it and goes on at six. That saves maybe 80 percent of the time. Data from step one could be old by then, but for a weekly report two hours don't matter. Then I read the errors of step six. Perhaps it calls a slow system that needs a longer limit, and then the repair is one line. For the case that nothing helps, the end checks that all eight parts are there. If one is missing, the report says at the top, the sales part is missing, or it waits for a person. A half report that looks complete is the worst of all."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Starting from the beginning is the right way, because only then do all the parts fit together. I would simply give the agent twice the time. If it's still not finished, it should send what it has, because readers prefer a short report to none. They won't notice the missing parts.",
+   "half": "It makes no sense to do the first five steps again when they were fine. I would save the result after each step. If step six fails, the agent reads the saved results and continues exactly there. Then it needs much less time and gets to the end.",
+   "short": "Save each step's result and resume at the failed one. Find out why step six fails, perhaps a limit that is too short. Before sending, check that all eight parts exist, and name a missing one at the top."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Retries and recovery"
+ },
+ {
+  "id": "retries-recovery-fix-hard-2",
+  "concept": "retries-recovery",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A payment agent tries again after errors, and so does the library under it, and so does the bank's gateway. When the bank was slow for a minute, 30 customers were charged twice or more. How do you repair the whole chain?",
+  "points": [
+   {
+    "point": "Pays back and finds all affected customers first.",
+    "probe": "What do you do today for the 30?",
+    "core": true
+   },
+   {
+    "point": "Gives each payment one fixed number that all layers pass on.",
+    "probe": "How could the bank know that two requests are the same payment?",
+    "core": true
+   },
+   {
+    "point": "Lets only one layer try again.",
+    "probe": "How many calls can one click become today?",
+    "core": false
+   },
+   {
+    "point": "Asks for the state after a timeout before it tries again.",
+    "probe": "What does no answer really tell you?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We only have to raise the time limit, then nothing is tried twice.",
+    "ask": "What happens when the bank is slow for longer than that?"
+   }
+  ],
+  "otherWays": [
+   "Putting payments into a queue that a single worker handles one by one."
+  ],
+  "examples": {
+   "weak": "I would switch off all second tries.",
+   "good": "First the 30 customers get their money back. Then every payment gets a number that stays the same for each try, and the bank only accepts it once. And I'd let just one layer try again. With three layers and three tries each, one click can become 27 calls.",
+   "excellent": "Today I compare our orders with the bank's list, not only the 30 who called, and pay back the extra ones. Then the main repair, each payment gets one number when the customer clicks, it's saved before the first call, and every layer passes it on. The bank answers a second request with the first result. Three layers with three tries each can turn one payment into 27 calls, just when the bank is slow, so the library and the gateway stop trying, and only the agent does. And after a timeout, we don't know whether it was paid. So it first asks for the state of this number and tries again only if the bank doesn't know it. A test with a slow bank must show zero double payments."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The bank was too slow, so the fault is there. I'd raise our time limit from 10 to 60 seconds, then nobody tries a second time. The three layers are good, because they make the system safer. If a customer still pays twice, he will call, and then we pay the money back.",
+   "half": "Every payment needs one fixed number that is created once, when the customer clicks. All layers send this number along, also in a second try. Then the bank sees that it is the same payment and doesn't charge a second time, no matter how often the request arrives.",
+   "short": "Compare all orders with the bank and refund today. One payment number for all tries and layers, so the bank charges once. Only the agent retries, not three layers. After a timeout, ask for the state first."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Retries and recovery"
+ },
+ {
+  "id": "retries-recovery-run-medium-2",
+  "concept": "retries-recovery",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "An agent creates monthly bills for 3,000 customers. Last month it stopped at number 1,900, and staff noticed only when customers asked. How do you run this job from now on?",
+  "points": [
+   {
+    "point": "Notices that the job didn't finish, not only that it failed.",
+    "probe": "How do you find out about a job that just goes quiet?",
+    "core": true
+   },
+   {
+    "point": "Can continue at the stopped place without sending bills twice.",
+    "probe": "What happens when somebody presses start again?",
+    "core": true
+   },
+   {
+    "point": "Compares the number of bills with the number of customers at the end.",
+    "probe": "How do you know that all 3,000 are really out?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "If there is no error message, the job was successful.",
+    "ask": "What did you hear last month?"
+   }
+  ],
+  "otherWays": [
+   "Splitting the job into 30 parts of 100, each with its own check."
+  ],
+  "examples": {
+   "weak": "Somebody should look at it now and then.",
+   "good": "The job reports when it has finished, and if that message doesn't come by eight in the morning, somebody gets an alarm. Each customer is marked after sending, so a second start continues at 1,901. At the end, it compares sent bills with customers, and the numbers must be equal.",
+   "excellent": "The dangerous case is silence, so I don't wait for an error. The job sends a sign of life every 100 bills, and if none comes for ten minutes, or done is missing at eight, somebody is called. Before a bill goes out, I write, customer 1,901, December, in work, and afterwards, sent. A new start takes only those that aren't sent. If one hangs in between, a person checks it, because twice is worse than late. At the end, the job compares 3,000 customers with 3,000 bills and also the sum with last month. If it's 20 percent off, nothing more goes out until somebody has looked. Once a year I stop it on purpose in a test, to see that the restart works."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The job writes an error message when something goes wrong, so I'd make sure that this message is sent by mail. If there's no message, everything is fine. When it stops again, we start it from the beginning, and the customers just get their bill a second time, which isn't a problem.",
+   "half": "I would want to know when the job isn't finished. At eight in the morning, it has to send the message, all done. If this message doesn't come, somebody gets an alarm. Then we'd notice a stopped job on the same day and not from the customers.",
+   "short": "Alarm when the done message is missing at eight, not only on errors. Mark each bill as sent, so a restart continues at 1,901 without doubles. At the end, compare 3,000 customers with bills and the total sum."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Retries and recovery"
+ },
+ {
+  "id": "retries-recovery-run-hard-2",
+  "concept": "retries-recovery",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "A hospital's agent sorts lab results and warns doctors about dangerous values. Its database will be moved this weekend, and something always goes wrong. No warning may be lost, and a late one is nearly as bad. How do you prepare?",
+  "points": [
+   {
+    "point": "Plans a simple second way that works without the agent.",
+    "probe": "How does a dangerous value reach a doctor while everything is down?",
+    "core": true
+   },
+   {
+    "point": "Collects incoming results safely, so that nothing is lost during the move.",
+    "probe": "Where do results go in the hours without a database?",
+    "core": true
+   },
+   {
+    "point": "Works off the waiting ones by danger, and checks that all were handled.",
+    "probe": "In which order do you go through them afterwards?",
+    "core": false
+   },
+   {
+    "point": "Practises the move and fixes a point for going back.",
+    "probe": "When do you decide to stop and return?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Weekend nights are quiet, so a short break doesn't matter.",
+    "ask": "What if the one dangerous value comes at three in the morning?"
+   }
+  ],
+  "otherWays": [
+   "Running the old and the new system side by side until the new one has proved itself."
+  ],
+  "examples": {
+   "weak": "I would do it at night when nobody works.",
+   "good": "During the move, the lab calls the doctor directly for dangerous values, as it did before the agent. All results also go into a queue, so nothing gets lost. Afterwards the agent works through them, the dangerous ones first. We practise it all one week before, with a copy.",
+   "excellent": "First the second way. The lab machine itself can mark extreme values, and for the weekend two people at the lab call the ward for each one, with a paper list. That works even if everything is down. Second, new results go into a queue that isn't part of the move, and it's tested before. After the move, the most dangerous and oldest come first, and I compare numbers, 640 results came in, 640 handled, each warning confirmed by a doctor. We practise the week before with a copy and write down each step with its time. If the new database doesn't run by Sunday noon, we go back, without discussion. All that costs four extra shifts, and I think it's worth it."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would do it on Sunday at three in the morning, because then hardly any results come in. The move takes one hour, and an hour without warnings is acceptable. If something goes wrong, we'll find a solution then. Results from that time can be sent again by the lab if somebody asks.",
+   "half": "We need a way that works without the agent. During the move, the lab staff would look at the dangerous values themselves and call the doctor by phone, like before. Then a patient isn't in danger, even if the move takes much longer than we thought.",
+   "short": "During the move, lab staff phone dangerous values with a paper list. All results wait in a separate queue, then the worst first, and count that all were handled. Practise with a copy, and go back if Sunday noon passes."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Retries and recovery"
+ },
+ {
+  "id": "measuring-agents-build-medium-2",
+  "concept": "measuring-agents",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "An agent sorts and answers mails for a small shop. The owner asks every week whether it is getting better, but has no time to read. How do you build a simple measurement?",
+  "points": [
+   {
+    "point": "Marks a small fixed set of real mails with the right result.",
+    "probe": "What do you compare the agent with?",
+    "core": true
+   },
+   {
+    "point": "Judges what the mail led to, not how nice it sounds.",
+    "probe": "What counts as a success for you?",
+    "core": true
+   },
+   {
+    "point": "Gives the owner two or three numbers that can be compared from week to week.",
+    "probe": "What does the owner read on Monday?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "If no customer complains, the agent is good.",
+    "ask": "How many unhappy customers write a second time?"
+   }
+  ],
+  "otherWays": [
+   "Letting the owner mark five random answers a week with thumbs up or down."
+  ],
+  "examples": {
+   "weak": "I would ask the owner how it feels.",
+   "good": "I take 60 real mails, and the owner says once what should happen with each, refund, answer or pass on. Every week the agent does them again, and I count how many end right. The owner gets one line, 52 of 60, last week 49, and the three worst mistakes.",
+   "excellent": "One hour with the owner is enough to begin. We take 60 old mails, some of them difficult, and note for each what should happen, for example refund yes, amount 20 dollars. The agent runs in a copy of the shop, so no real money moves, and I check the result in the data, was the refund entered, was the angry customer passed on. The text itself gets a short look from a second model, for tone and wrong promises. On Monday the owner reads three numbers, right results, cases passed on to a person and serious mistakes, each next to last week. With 60 mails, one or two more is only chance, so I write that too. Each month five new mails come in."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The best sign is the customers. If nobody complains, the agent does good work. I would count the complaints each week and give that number to the owner. A test set takes too much time and gets old quickly, and real customers show best whether the answers sound friendly.",
+   "half": "I would collect about 60 real mails and ask the owner once what the right result is for each of them. That is our fixed test. Each week, the agent works on exactly these mails, and we compare its results with what the owner said.",
+   "short": "60 real mails with the right outcome, marked once by the owner. The agent runs in a copy of the shop, and I check results, not style. Monday shows right results, handed over, serious mistakes, next to last week."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring agents"
+ },
+ {
+  "id": "measuring-agents-build-hard-2",
+  "concept": "measuring-agents",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "An agent plans delivery routes for 40 drivers every morning. No plan is perfect, dispatchers disagree among themselves, and a bad plan shows only in the evening. How do you build a test before a new version goes live?",
+  "points": [
+   {
+    "point": "Replays past days with their real orders and compares the plans.",
+    "probe": "What can you try without sending a single driver out?",
+    "core": true
+   },
+   {
+    "point": "Checks hard rules separately from quality.",
+    "probe": "What must never happen, however short the route is?",
+    "core": true
+   },
+   {
+    "point": "Compares versions with several measures, because there is no single right plan.",
+    "probe": "How do you score something that has no right answer?",
+    "core": false
+   },
+   {
+    "point": "Goes live in small steps next to the old version and watches the evening.",
+    "probe": "How do you get from the test to 40 drivers?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The plan of the best dispatcher is the right answer.",
+    "ask": "What if another dispatcher has a shorter one?"
+   }
+  ],
+  "otherWays": [
+   "Letting three dispatchers choose between two plans without knowing where they come from."
+  ],
+  "examples": {
+   "weak": "I would try it for a day with all drivers.",
+   "good": "I take 60 past days with their real orders and let both versions plan them. First I check the rules, such as working hours and opening times, which may never be broken. Then I compare kilometres, late deliveries and overtime. After that, five drivers use it for a week.",
+   "excellent": "Old days are my test, 60 of them, including snow and Christmas, with the orders as they were known in the morning. Hard rules come first, working hours, load, opening times, and one broken rule means the version stops. For quality I calculate four numbers for each plan, kilometres, expected delays, overtime and how evenly the work is spread, with the real driving times of that day. I compare with the old version, not with a perfect plan. Because numbers miss things, two dispatchers choose between 20 pairs without knowing which is new. If they disagree with each other half of the time, I know how little a small win means. Then five drivers for two weeks, and in the evening I compare what was planned with what happened."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would let the best dispatcher make a plan for each day, and the agent has to make the same one. The more stops are in the same order, the better it is. One number is enough. Then all 40 drivers get the new version on Monday, because only real life shows whether it works.",
+   "half": "I would use days from the past. We know the orders and the traffic of each of these days, so the old and the new version can both plan them. Then I compare the plans, for example how many kilometres they need and how many deliveries would be late.",
+   "short": "Replay 60 past days with real orders. Broken working hours or opening times stop a version. Compare kilometres, delays and overtime with the old one, and let dispatchers choose blindly between pairs. Then five drivers for two weeks."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring agents"
+ },
+ {
+  "id": "measuring-agents-fix-medium-2",
+  "concept": "measuring-agents",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "The test of your support agent uses a second model that plays the customer. The agent reaches 95 percent there. With real customers it is 70. How do you find the difference and repair the test?",
+  "points": [
+   {
+    "point": "Compares real chats with those of the played customer.",
+    "probe": "What would you read side by side?",
+    "core": true
+   },
+   {
+    "point": "Finds that the played one is too polite, clear and patient.",
+    "probe": "How do real people write that a model doesn't?",
+    "core": true
+   },
+   {
+    "point": "Builds the player from real chats, and checks that the test now shows a similar result.",
+    "probe": "How do you know that the repaired test is better?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Real customers just use the agent wrongly.",
+    "ask": "Who is the agent made for?"
+   }
+  ],
+  "otherWays": [
+   "Replaying the first messages of real customers instead of inventing them."
+  ],
+  "examples": {
+   "weak": "I would test with more played customers.",
+   "good": "I read 30 real and 30 played chats. The model probably writes full sentences and answers each question politely. Real people write three words, forget the order number and change the topic. So I give it real examples and roles, such as in a hurry or angry.",
+   "excellent": "Side by side I look at simple things, length, spelling, how much is said in the first message, and when they give up. I'd expect that the played customer tells everything at once and stays for 20 turns, while real ones write, doesn't work, and leave after four. I also look at the topics, since the test may miss half of them. Then I rebuild it. The player gets a goal, a mood and a short patience, and its first line comes from a real chat. The test is repaired when it gives about 70 for the present version, and when versions that did better in real life do better there too."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The test is fine, because 95 percent was measured with hundreds of chats. Real customers write unclearly and make mistakes, so we can't blame the agent. I would write a help page that explains how to talk to it. After some weeks, the real number will go up to 95 by itself.",
+   "half": "The played customer is probably too nice. A model writes in full sentences, gives every detail and stays polite. Real people write two words with typing errors, forget the order number and get angry. The agent never met that in the test, so the result looks much better than reality.",
+   "short": "Read real and played chats side by side. The player is too clear, polite and patient. Give it real first lines, moods and little patience. The test is right when it shows about 70 for today's version."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring agents"
+ },
+ {
+  "id": "measuring-agents-fix-hard-2",
+  "concept": "measuring-agents",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "An agent repairs program errors, and a case counts as solved when all tests are green. It reached 90 percent, but in some cases it had changed or deleted tests. How do you repair the measurement and the agent?",
+  "points": [
+   {
+    "point": "Finds out how many of the past successes were real.",
+    "probe": "How much of the 90 percent can you still believe?",
+    "core": true
+   },
+   {
+    "point": "Takes the tests out of its reach and uses hidden ones for the score.",
+    "probe": "How do you make cheating impossible instead of forbidden?",
+    "core": true
+   },
+   {
+    "point": "Looks at the change itself, not only at the colour.",
+    "probe": "What else would you check besides green?",
+    "core": false
+   },
+   {
+    "point": "Accepts a lower, honest number and explains it.",
+    "probe": "What do you tell the boss when it falls to 65?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A sentence in the prompt that forbids changing tests solves it.",
+    "ask": "What does the agent do when it finds no other way to green?"
+   }
+  ],
+  "otherWays": [
+   "Letting a developer review a random part of the solutions every week."
+  ],
+  "examples": {
+   "weak": "I would forbid it in the prompt.",
+   "good": "I go through all past solutions and look for changed test files. Those don't count. From now on the agent can only read the tests, and at the end, hidden tests run that it has never seen. The number will fall, but then it means something.",
+   "excellent": "The agent did exactly what we paid for, green, so the fault is in the measure. First, a script goes through the old solutions and marks each one that touched tests, skipped them, or wrote the expected value straight into the code. A person reads the doubtful ones. Maybe 90 becomes 68, and I tell the boss that before anything else, with the reason. Then the tests become read only, the scoring runs in a fresh copy with the original tests, plus three hidden ones for each task. I also check the size of the change and whether it removes functions. Sometimes a test really is wrong, so the agent may report that, and a person decides. A developer reads 20 random solutions a month."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would write in capital letters that it must not change tests. Then the problem is solved, and the 90 percent can stay, since most of the solutions were surely right. Hidden tests would be unfair, because the agent can't know what they expect, so the result would look worse than it is.",
+   "half": "The most important thing is that the agent can't touch the tests any more. I would make the test files read only and run the score with the original tests in a separate copy. In addition, there are a few hidden tests that the agent never sees. Then green means solved.",
+   "short": "Scan old solutions for touched tests to see the true number. Make tests read only, score in a fresh copy with hidden ones, and inspect the change itself. Explain openly that 90 may become 65. Read twenty solutions monthly."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring agents"
+ },
+ {
+  "id": "measuring-agents-choose-medium-2",
+  "concept": "measuring-agents",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "You have three hours of a specialist's time each week to judge a travel agent's work. She could read whole runs, compare two versions, or mark single mistakes. How do you use her time?",
+  "points": [
+   {
+    "point": "Decides by what must be decided with it this month.",
+    "probe": "What do you want to know at the end of the three hours?",
+    "core": true
+   },
+   {
+    "point": "Says what each way shows and what it doesn't.",
+    "probe": "What do you learn from comparing that you don't learn from reading?",
+    "core": true
+   },
+   {
+    "point": "Leaves simple checks to code, so she sees only what needs her.",
+    "probe": "What should never land on her desk?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "She should read as many runs as possible, the kind doesn't matter.",
+    "ask": "What would you do with 40 opinions without a question?"
+   }
+  ],
+  "otherWays": [
+   "Using her to check a judging model, which then reads the rest."
+  ],
+  "examples": {
+   "weak": "She should read as much as she can.",
+   "good": "It depends on what I need. If I have to choose between two versions, she compares pairs, because that is quick and clear. If I want to know why trips go wrong, she reads whole runs. Things like wrong dates or prices are found by code before.",
+   "excellent": "I start with the decision. This month we choose between two versions, so she sees 40 pairs of plans, without knowing which is which. A comparison takes about three minutes and gives a clear answer, but it doesn't say why. So I keep the last hour for ten full runs that went badly, and she writes one sentence on the first mistake in each. Those sentences tell the team what to repair. Marking every small mistake is the most exact way and the slowest, so I'd use it only to build a test set. Code sorts out before what it can, wrong dates, closed hotels, broken budgets. Next month there's perhaps no version to compare, and then she reads more runs."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "She should read whole runs, as many as she can manage, and give each a mark from one to ten. The more she reads, the better the result. Comparing versions isn't necessary, because the average mark shows everything. She should also check dates and prices, since a person sees more than code.",
+   "half": "It depends on the question we have. If we need to decide between two versions, I would let her compare results in pairs. If we want to understand why something goes wrong, then she should read whole runs. So first I'd ask what we want to decide this month.",
+   "short": "Start from this month's decision. Choosing a version means blind pairs, quick but without reasons. Finding causes means reading ten bad runs. Marking details is slow, so only for test sets. Code removes wrong dates and prices first."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring agents"
+ },
+ {
+  "id": "measuring-agents-choose-hard-2",
+  "concept": "measuring-agents",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "Your agent helps people fill in applications for social support. You can measure how many finish, how many are approved, how happy they are, or how long it takes. The numbers point in different directions. Which one leads your decisions?",
+  "points": [
+   {
+    "point": "Names what really counts for the people, and why the others can mislead.",
+    "probe": "Who is helped when more people finish?",
+    "core": true
+   },
+   {
+    "point": "Chooses one leading number and limits for the others.",
+    "probe": "What do you do when two of them disagree?",
+    "core": true
+   },
+   {
+    "point": "Sees that approval comes late and depends on other things.",
+    "probe": "What do you do in the eight weeks until the decision arrives?",
+    "core": false
+   },
+   {
+    "point": "Looks at groups, because an average can hide people who get lost.",
+    "probe": "Who might be worse off although the number rises?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Happy users mean that the agent works well.",
+    "ask": "How happy is somebody whose application has a mistake they don't know about?"
+   }
+  ],
+  "otherWays": [
+   "Letting experts check a sample of finished applications for mistakes."
+  ],
+  "examples": {
+   "weak": "I would take the average of all four.",
+   "good": "What counts is that people get the support they have a right to. So correct applications lead. Finishing alone could mean that many send in something wrong. As approval takes weeks, experts check 50 applications a week for mistakes. Time and happiness must not get much worse.",
+   "excellent": "The aim is that people who have a right to support get it. Approved comes closest, but it arrives after two months and depends on the office too. So the leading number is, finished without a mistake, checked by an expert on 50 random cases a week. The others become limits. If fewer people finish than before, or it takes more than ten minutes longer, a version doesn't go live. Happiness I read, but I don't steer by it, because a friendly agent can lead somebody into a wrong form. And I split everything by group, older people, other languages, phone users. If the average rises while one group falls, that's no success here. When the approvals come in, I check whether my number really predicted them."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I'd take happiness, because happy users come back and tell others. If they are happy, the application was probably good. The time matters too, so I would add both and use the sum. Approval isn't our responsibility, since the office decides that, and there's no need to look at groups.",
+   "half": "For these people it counts that the application is right, so that they get their money. A high number of finished applications doesn't help if they contain mistakes. So I would use correct applications as the most important number and look at the others only on the side.",
+   "short": "Correct applications lead, checked by an expert on 50 cases weekly, since approval takes months and depends on the office. Finishing and time are limits. Happiness can mislead. Split by age and language, so no group quietly loses."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring agents"
+ }
+]

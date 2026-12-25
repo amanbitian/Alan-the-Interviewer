@@ -366,9 +366,9 @@ def test_two_questions_on_a_skill_are_averaged_and_one_story_counts_once():
     stages = [stage(1), stage(2)]
     bp = blueprint(("skills", 20), stages=stages, musts=["kafka"], mode="hiring")
     names = {s["question"]: s for s in stages}
-    replies = dict(zip(names, [judgement("the nightly batch lost data", 4, items=4), judgement("I made it safe to run the same event twice", 2, items=4)]))
+    replies = dict(zip(names, [judgement("the nightly batch lost data", 4, items=4), judgement("I made it safe to run the same event twice", 1, items=4)]))
     report = scoring.score(bp, [entry(1, KAFKA), entry(2, OWN, first=2)], Fake(replies))
-    assert report["skills"][0]["score"] == 3.0 and report["skills"][0]["mustHave"]
+    assert report["skills"][0]["score"] == 2.5 and report["skills"][0]["mustHave"]
     assert report["result"]["performance"] is not None
 
     replies[stages[1]["question"]] = judgement("the nightly batch lost data", 2, items=4)

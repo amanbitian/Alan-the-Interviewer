@@ -82,7 +82,7 @@
   ],
   "examples": {
    "weak": "Long chats are slow because there is more text.",
-   "good": "The cache means that we don't compute the old tokens again. But the new token still has to look at all of them, so with 100,000 tokens there is much more to read at each step.",
+   "good": "The cache only saves us from computing the old tokens again. But each new token still looks at every stored entry, so with 100,000 tokens there is much more to look at than with 1,000. The limit is how fast the card can read its memory. At each step it reads the whole model and the whole cache, and in a long chat the cache gets as big as the model.",
    "excellent": "The lead is half right. Without the cache we would process the whole chat again for each token, and that is gone. But the new token compares itself with every stored key and reads the values, so this part grows in a straight line with the length. In a model that stores 128 kilobytes per token, 100,000 tokens are about 13 gigabytes to read for each single token. Memory speed is the limit there, not arithmetic. Those 13 gigabytes also push out other chats, so the batch gets smaller. I'd measure time per token at different lengths with one user first. Then I'd look at models with fewer key and value heads."
   },
   "notes": "Models with sliding window or linear attention are exceptions. Praise anyone who names them.",
@@ -175,7 +175,7 @@
   ],
   "examples": {
    "weak": "I would buy a second GPU, that solves it.",
-   "good": "First I calculate how much one chat needs. Then I try lower precision, because it can halve the space. If many chats are idle, I move them to normal memory. A length limit is my last step.",
+   "good": "First I calculate the space for one chat, from the layers, the heads, the number of tokens and the bytes per number. Idle chats go to normal memory first, since people read for minutes, and bringing them back is quicker than reading the contract again. Then I try half the precision, which halves the space, but I test it on long contracts. A length limit is my last step.",
    "excellent": "I start with the sum. A model that needs 128 kilobytes per token takes about 4 gigabytes for a contract of 30,000 tokens. Then I look at who is active. People read for minutes between questions, so I'd move idle chats out first. Bringing 4 gigabytes back takes a fraction of a second, while processing the contract again takes several seconds. Next I'd store the cache with 8 bits instead of 16. That halves it, but I'd compare answers on long contracts, because small errors may show up there. A length limit comes last. If only 2 percent of contracts are above 60,000 tokens, a limit there is fair, with a clear message to the user."
   },
   "notes": "",
@@ -268,7 +268,7 @@
   ],
   "examples": {
    "weak": "I would give the servers more memory for the cache.",
-   "good": "The requests go to random servers, and each server has its own cache. I would always send one company to the same server. Then its prompt start is already there, and the first word comes much faster.",
+   "good": "Each server has its own cache, and the requests are spread by chance. So with eight servers, a company finds its prompt only one time in eight. I would send each company always to the same server, because its beginning is already stored there. If that server gets too full, some of its companies move to another one, otherwise they would wait longer than they save.",
    "excellent": "One in eight fits eight servers with random distribution. The start is stored, but on another machine. I'd choose the server from the company name and the start of the prompt, so that a company lands on the same one or two servers. If that server has a long queue, the next one takes over, because waiting costs more than processing 5,000 tokens again. For separation I put a company key into the cache lookup. Otherwise a client could test prompts and see from a fast reply that someone else sent the same text. Then I watch hit rate, first word time and thrown out entries. If 200 prompts don't fit into memory, routing alone won't help."
   },
   "notes": "",
@@ -635,7 +635,7 @@
   ],
   "examples": {
    "weak": "I would train a model, because that is the best quality.",
-   "good": "I start with one prompt and look at the errors. If certain steps fail, I use a chain, as long as it stays under three seconds. With 200,000 letters a day, a small trained model could be cheaper later.",
+   "good": "I begin with one prompt and look at what kind of errors it makes. If one step fails, a chain helps, because I can check each part. But three calls take longer, and a mistake in the first goes on to the others. With 200,000 letters a day, a small trained model gets cheap. It needs good examples, though, and new training when the letters change.",
    "excellent": "I start with the one prompt on 300 checked letters, because it takes a day and shows where errors come from. If the model mixes up facts, I'd split off a step that pulls out the facts, and check them in code. Three steps in a row can break the three seconds, and if each is right 97 percent of the time, all three together are right only about 91 percent. At 200,000 a day, a small trained model gets attractive, since saving a tenth of a cent per letter is 200 dollars a day. But then the letters must be stable. I decide by cost per correct letter, reviews included."
   },
   "notes": "",
@@ -679,7 +679,7 @@
   ],
   "examples": {
    "weak": "It works better because the model tries harder.",
-   "good": "The model writes word by word. Without steps it has to guess the total at once. With steps it can use its own notes, like we do on paper. It takes a bit longer, so I use it only where we calculate.",
+   "good": "The model writes one word after another. If it has to say the total at once, it has nothing to build on. When it writes the steps, it can use its own notes, like we do on paper. But nice steps are no proof, they can look good and still be wrong. So for prices I would let code do the final sum.",
    "excellent": "Imagine I ask you for a price with four surcharges, and you must say the total at once. You would guess. With paper, you write down each part and then add. The model is the same. It produces one piece of text after another, and what it has written becomes input for the next piece. So the steps are its paper. There's a price. The answer gets maybe five times longer, so slower and more expensive, and for a question like opening hours it brings nothing. And nice steps can still hold a wrong sum. For real prices I'd let the model find the surcharges and let a small program add them."
   },
   "notes": "",
@@ -816,7 +816,7 @@
   ],
   "examples": {
    "weak": "I use a bigger model that can write longer answers.",
-   "good": "I split the invoice into parts of about 40 lines and read each part on its own. Then I join them and check that the sum fits the total on the invoice. If not, a person looks at it.",
+   "good": "I cut the invoice into parts of about 40 lines, so that no answer comes near the length limit. At a border a line can get lost or come twice, so I give the lines numbers and count them after joining. Then code adds up the amounts and compares them with the printed total and the tax. If it doesn't fit, a person looks at it.",
    "excellent": "I cut the invoice into blocks of about 40 lines, always between two lines, and repeat the table header in each block. For each line the model returns number, article, quantity, unit price and amount, plus the page and row where it stands. After joining, code does the control. Are the line numbers complete, does quantity times price give the amount, and does the sum fit the net total and the tax? Two errors can cancel each other out, so I need the check per line and the sum. If a block fails, only that block runs again, once. After that a person sees the row beside the picture. Invoices above 5,000 dollars still get a human look."
   },
   "notes": "",
@@ -909,7 +909,7 @@
   ],
   "examples": {
    "weak": "I would switch the forced format off again.",
-   "good": "I would compare old and new answers on the same reports. Maybe the model must choose the category first, before it has thought about it. I'd put the reason first and add a field value for unclear cases.",
+   "good": "The forced format only promises that the form is right, not the decision. So I compare old and new answers on the same reports. Perhaps the decision is now the first field, and the model has to choose before it has thought. I would put the reason first. I'd also look for reports where no category fits, because there it must now pick a wrong one.",
    "excellent": "I run 300 marked reports through both versions and read the ones that were right before and are wrong now. I have two suspects. First, the order. If the field with the decision comes before the reason, the model commits itself and then explains its guess. So I put the short reasoning first. Second, the choices. If a report about a lost key only finds scratch, dent and glass, it must take a wrong one, so I add other and unclear. If both don't help, I let it answer freely and turn the text into data in a second call. That costs perhaps 300 milliseconds more, so I only do it if it wins back several points."
   },
   "notes": "",
@@ -953,7 +953,7 @@
   ],
   "examples": {
    "weak": "I send an email and change it on Friday.",
-   "good": "I would keep the old format for some time and offer the new one next to it. Each team can move when it is ready. When nobody reads the old one, I switch it off.",
+   "good": "I give the format a version number. For some weeks I deliver the old and the new version side by side, so that each team can move when it's ready. Before a record goes out, a program checks it against its version, because a field with the wrong name would break their work at night. When nobody reads the old one any more, I switch it off.",
    "excellent": "A new optional field is harmless, but a new name breaks every reader. So this is version two. The model produces only version two, and a small piece of code builds version one from it, so we don't pay for two calls. Both go out for six weeks. Before anything leaves, the record is checked against its version, and bad ones go to a side list. A changed prompt can also change the old fields. So I run 200 known ads through old and new and compare them. After the switch I watch the share of empty fields. If salary is suddenly empty in 40 percent instead of 25, I stop."
   },
   "notes": "",
@@ -1002,7 +1002,7 @@
   ],
   "examples": {
    "weak": "I would try each listing again until it works.",
-   "good": "I would allow at most two tries per listing. If too many fail, the pipeline stops and sends an alarm. The failed ones wait in a list. I would also use a fixed model version, so that it can't change at night.",
+   "good": "Each listing gets at most two more tries, and the model is told what was wrong, because the same question brings the same mistake. If the share of failures jumps, the whole line stops by itself and calls somebody. The listings wait in a queue. And I use a fixed model version. A new one has to pass our known examples first.",
    "excellent": "A repeat helps against bad luck, not against a cause that hits everybody. So I allow one repeat, with the error message in it, and then the item goes to a waiting list with the reason. For the whole line I set a switch. Normally 1 percent fails. If it is above 10 percent for five minutes, the line pauses, sends only a few test items, and wakes someone up. Shops can live with listings that are two hours old, so a pause is cheaper than wrong data. Against the surprise, I use a fixed model version and run 300 known listings before moving. They also compare values, because an update can produce valid but wrong prices."
   },
   "notes": "",
@@ -1183,7 +1183,7 @@
   ],
   "examples": {
    "weak": "Yes, zero is good, then it is not creative.",
-   "good": "Zero only means that the bot nearly always gives the same answer. If the answer is wrong, it is wrong each time. I would rather give it the real contract text and let it say that it doesn't know.",
+   "good": "Zero only makes the bot take the most likely word each time. So it gives the same answer every time, but not a truer one. If it doesn't know our contract, the most likely answer is still a guess. I'd rather give it the real contract text and allow it to say, I don't know. Then we measure two things, wrong answers and refusals that weren't needed.",
    "excellent": "I'd say, we can do that, but it solves another problem. At zero the bot always takes the most likely word. That is nice for testing. But if it has never seen our contract, the most likely answer is still a guess, only now it's the same guess for every customer. Models are also trained and tested in ways that often reward a guess more than a gap, so they rarely pass on their own. What helps is the real contract text in the prompt and the clear permission to say, this isn't in your contract. On 200 questions, 50 without an answer, I count false answers and needless refusals, because a bot that refuses everything is also useless."
   },
   "notes": "",
@@ -1276,7 +1276,7 @@
   ],
   "examples": {
    "weak": "I tell the model to write only true things.",
-   "good": "I would look at the wrong summaries first. Then each agreement needs a quote from the meeting with the time. If there is no quote, it is not shown as agreed, but as an open point to confirm.",
+   "good": "I would first sort the wrong agreements by cause. Maybe the transcript has wrong words, or someone only had an idea, or the speakers got mixed up. Then each agreement needs the exact quote with the minute, and code checks that this quote is in the transcript. A second step asks if it was really a decision. What isn't clear appears as an open point, so nothing gets lost.",
    "excellent": "I read about 50 false agreements next to the recording. I expect three groups. The transcript heard the wrong word, somebody only had an idea, or an old decision was mentioned. The first group needs better transcripts. For the others, each agreement must carry the exact quote, the speaker and the minute, and code looks for this quote in the transcript. A quote alone isn't enough, because, we could take blue, is real but no decision. So a second small call answers only, does this quote show an agreement? Everything doubtful goes under, please confirm, instead of being deleted, so real ones aren't lost. I measure both numbers, invented and missed."
   },
   "notes": "",
@@ -1320,7 +1320,7 @@
   ],
   "examples": {
    "weak": "I ask the customers if the answer was good.",
-   "good": "Every day I would take a random sample and compare the answers with our documents. A second model can do most of it, and people check a part of its work. Then I can report a share per week.",
+   "good": "Every day I take a random sample of about 200 answers, and some more from risky topics such as fees and loans, because errors there cost the most. Each statement is compared with our documents. It isn't enough that it sounds good. A second model does most of this, and people check a part of its work, so I know how far I can trust the number.",
    "excellent": "Each day I take 200 random answers and another 100 about fees, loans and blocked cards, because errors there cost money. Each answer is split into single statements, and for each one the question is, does our source text say this? A second model does the first round. Every week two people from the bank check 50 of its verdicts without seeing them first. If they agree in less than 90 percent, I repair the judge before I trust the number. With 200 a day the daily value jumps around, so I report the week, about 1,400 answers, with a range. The risk topics get their own line, otherwise they would push up the average."
   },
   "notes": "",
@@ -1369,7 +1369,7 @@
   ],
   "examples": {
    "weak": "I fix the prompt and hope it works.",
-   "good": "First I take the topic away from the bot, so these questions go to people. Then I search the old chats for more affected customers. Next week I look for the cause, test the repair and open the topic again.",
+   "good": "Tonight I take only this topic away from the bot and send it to people, because the other answers are fine. Then I search all chats for more affected customers, and the insurer decides how to tell them. By Wednesday I want to know the cause. Either the right clause was missing, or the search didn't find it, or the model ignored it. Each needs another repair.",
    "excellent": "Tonight I don't repair, I contain. Questions about cancelled flights get a fixed text and a way to a person. The rest stays on, if a quick look shows that other cover questions are fine. On Saturday I search the chats back to the first false one, by meaning and by words, because it may be 300 people and not 30. The list goes to the insurer's legal team, since what those customers get isn't my decision. Then I replay some chats. Was the clause missing, not found, or ignored? By Wednesday I want about 100 test questions on cover, with zero false promises. For yes or no on cover, I'd use approved sentences, even if they sound stiff."
   },
   "notes": "",
@@ -1413,7 +1413,7 @@
   ],
   "examples": {
    "weak": "I write in the prompt, don't invent anything.",
-   "good": "Before it answers, the assistant checks if the found sheet really contains the answer. If not, it says so and names the safety officer. I test it with questions where I know that there is no answer.",
+   "good": "Before it writes, the assistant checks if the found sheet really answers the question. If not, it says so and names the safety officer. But a tool that refuses too often isn't used any more. So I test with questions that have an answer and with some that don't. Then I count both, the wrong answers and the refusals that weren't needed.",
    "excellent": "I separate two steps. First a small check, does this text answer this question, with yes, partly or no. Only then does the assistant write. With no, it says, I found no sheet about mixing these two, here is the closest one, and here is the number of the safety officer. That way a no still helps. For the test I need both kinds, say 100 questions with an answer and 50 without. If it only learns to refuse, the false answers fall, but workers stop using it and ask a co-worker instead. In a chemical plant I'd accept 10 percent needless refusals before one wrong mixing rule. For questions about opening hours I'd be less strict."
   },
   "notes": "",
@@ -1917,7 +1917,7 @@
   ],
   "examples": {
    "weak": "I use a vector database, they are fast.",
-   "good": "Each ticket gets a client number, and the server always filters by it. For the small clients the filter must work during the search. I would also calculate the memory and test how exact the fast index is.",
+   "good": "The client number comes from the login and is added on the server, so nobody can ask for the tickets of others. The filter must work during the search. If I filter afterwards, a small client gets nearly nothing back. Fifty million vectors need a lot of memory, so I calculate that first and store them compressed if they don't fit.",
    "excellent": "First the sum. Fifty million vectors with 1,024 numbers of four bytes are about 200 gigabytes, before the index itself. With one byte per number it is 50, and I check the best hits again with the full vectors from disk. The client number comes from the login and is added on the server, never by the browser or a model. I'd split the data by client. The giants get their own index, and for a client with 3,000 tickets I compare all of them exactly. Filtering after the search would leave nothing for small clients. Then I compare 500 real requests with the exact result. I want at least 95 percent of its top ten within 200 milliseconds."
   },
   "notes": "",
@@ -2103,7 +2103,7 @@
   ],
   "examples": {
    "weak": "I would ask for a bigger server with more memory.",
-   "good": "I would compress the vectors, so that they fit into 200 gigabytes. The search takes a few hundred candidates with the small ones, and then compares the full vectors from disk. I test how many good hits get lost.",
+   "good": "I would compress the vectors so that they fit into memory, and check the best few hundred again with the full ones from disk, because compressing costs some accuracy. For the index I would compare two kinds, a graph on a fast disk and groups of which a search reads only a few. Our own questions decide, by how many true hits each finds and how long it takes.",
    "excellent": "The raw vectors are about 1.2 terabytes. One byte per number is still 300 gigabytes. With 128 bytes per vector it is about 40, which leaves room for the index. Then I take the best 500 and sort them again with the full vectors from a fast disk. For the order I'd compare two ways. With groups, a search only reads a few of them, and the index is small. A graph on disk often finds more at the same speed, but daily changes are harder for it. I test both with 1,000 of our questions against the exact result. New topics make the groups fit less well, so I rebuild when the hit share falls by two points."
   },
   "notes": "One byte per number is about 300 gigabytes, so it doesn't fit. A strong person notices this.",
@@ -2235,7 +2235,7 @@
   ],
   "examples": {
    "weak": "I let the model write the sources at the end.",
-   "good": "Each found paragraph gets a number, and the answer must show the number behind every sentence. With a click, the staff see the original text. If nothing fits, the assistant says that it found no rule.",
+   "good": "Each found paragraph gets a number in the prompt, and the model writes the number behind every sentence. A program checks that this number exists and was really in the prompt, because the model can invent a source too. With one click, the staff see the original text. If nothing fits, the assistant says that it found no rule.",
    "excellent": "I give the model maybe six paragraphs, each with a number, the title and the date of the rule. It must put the number behind every statement. My code then checks two simple things. Is every number one of the six, and does every sentence have one? If not, the answer is not shown. A click on the number opens the paragraph with the used line marked, so checking takes seconds. If the paragraphs don't answer the question, it says so and shows the nearest rule. A number alone doesn't prove that the sentence is right, so I'd compare 100 answers by hand before the start. For fines above a certain sum, I'd show the original text only."
   },
   "notes": "",
@@ -2291,7 +2291,7 @@
   "tests": {
    "wrong": "I would send the question to the search once and take the 50 best passages, because more text always gives a better answer. The model compares the firms and calculates the growth itself, which modern models do without mistakes. If two reports show different profits, it takes the average, so the error is as small as possible. The sources come as a list at the end.",
    "half": "I would search for each firm and year on its own, so that no firm is forgotten. The model then takes the profits from the reports and writes the comparison with a source for each figure. The analysts can click on it and check the numbers themselves.",
-   "short": "Ten look-ups, firm by start and end year. The model quotes the profit with unit and page, code calculates. Corrections win, both values are shown. Code checks every figure in the text against its passage. A missing year is named, not guessed."
+   "short": "One search for each firm and year. If two reports disagree, the corrected, newer one wins, and the user sees both. The model only quotes the profit, code does the maths. Code also checks every figure against its passage and names missing years."
   }
  },
  {
@@ -2377,7 +2377,7 @@
   ],
   "examples": {
    "weak": "I tell the model to cite more carefully.",
-   "good": "First I look at what kinds of mistakes there are. Then the model should choose the quotes first and write from them. A second check compares each sentence with its source, and what doesn't fit is changed or removed.",
+   "good": "First I sort the bad cases. Sometimes it's the wrong passage, sometimes the source supports only half of the sentence, or the model added something. Then I change the order. The model picks the quotes first and writes only from those. A second model checks each sentence against its source, and I compare its judgement with people on a hundred cases, so I know it's right.",
    "excellent": "I read 80 bad pairs and sort them. I expect three groups. A wrong number, a passage that supports only half of the sentence, or a detail added from memory. Often the model writes a sentence and then looks for a fitting number. So it now first copies the lines it wants to use, and then writes from them. For the rest, a small judge gets each sentence with its passage and says, supported, partly or no. I trust it only after it agrees with people on 200 pairs. A weak sentence is rewritten once or dropped. That adds a second. And I count the key facts that remain, because the easiest way to zero errors is to say nothing."
   },
   "notes": "",
@@ -2602,7 +2602,7 @@
   ],
   "examples": {
    "weak": "I ask the lawyer if the results are good.",
-   "good": "I take about 60 real questions from the logs. For each one the lawyer marks which passages are right. Then a small program counts how often a right passage is in the top five. That is my first number.",
+   "good": "I take about 60 real questions from the logs, common ones and rare ones. For each I collect the results of two or three different searches, because with only one search the lawyer would never see what it misses. The lawyer marks the right passages. Then a program counts for how many questions a right one is in the top five, since people don't read further.",
    "excellent": "I pick 80 questions from the logs, half common and half strange, with their typing errors. For each I run three searches, by words, by meaning, and the current one, and put the top ten together in random order. So the lawyer doesn't only judge what the old search already finds. With three minutes per question, 80 fit into four hours. Then I count in how many cases a right passage is in the top five, because that is what people read. Say it is 61 percent. With 80 questions, a change of three points may be chance, so I only trust big steps. After that every new version runs against the same list."
   },
   "notes": "",
@@ -2651,7 +2651,7 @@
   ],
   "examples": {
    "weak": "I write new test questions every month.",
-   "good": "I save the document and the exact sentence that answers each question. Then the test still works when we cut the texts differently. I show the result for each language separately and check each month which questions are out of date.",
+   "good": "I save the document and the exact sentence that answers a question, not the number of a piece. So the test still works when we cut the texts in another way. Each language and each group of users gets its own result, because a good average can hide a bad one. Some questions have no answer at all. Every month I replace those that are out of date.",
    "excellent": "The mark must survive my own changes. So for each question I store the document, its version and the sentence with the answer. A piece counts as right if it contains that sentence, however I cut. Five languages times three user kinds are 15 groups, and with 40 questions each that is 600. So a model proposes questions from the logs, and experts check them. If Polish mechanics are at 60 percent, a good average won't hide it. About one in ten questions has no answer in our documents. When a document changes, its questions are flagged and checked again. With 40 questions, one case is already 2.5 points, so I don't celebrate small gains."
   },
   "notes": "",
@@ -2837,7 +2837,7 @@
   ],
   "examples": {
    "weak": "I trust the clicks, because they come from real users.",
-   "good": "I start with the test set, because it is fast. For the live trial, 500 searches a day are few, so only a big difference will show. Clicks alone I don't trust. Before that, I agree on how much better it must be.",
+   "good": "I start with the marked test set and compare both models question by question. For the live trial, three weeks give only about 10,000 searches, so only a big difference will show. I don't trust clicks alone, because people click what stands at the top.",
    "excellent": "Before anything else I agree on the price. If double cost means 1,500 dollars more a month, we want at least four more good answers in 100 searches. Then I run both on 300 marked questions and compare each one. If 40 get better and 12 worse, that is a clear sign. If it's 21 against 19, I stop and save the money. The live trial has about 10,500 searches, so 5,250 per side. With that I can see a jump from 60 to 63 percent, but not half a point. Clicks also favour the top place, and happy readers of the preview don't click. So the test decides, and live only has to show no harm."
   },
   "notes": "",
@@ -2881,7 +2881,7 @@
   ],
   "examples": {
    "weak": "A better model gives better answers, so buy it.",
-   "good": "If the passage isn't found, the model can't know the answer. So with 70 percent we can't get to 90, whatever model we buy. First we must improve the search, and then look at the model.",
+   "good": "If the search doesn't find the passage, the model can't know the answer. So 70 percent is a ceiling, and no better model gets us to 90. I would measure two numbers. How often is the passage found, and how often is the answer right when it was found? If the second one is already high, the money belongs into the search.",
    "excellent": "The search brings the passage in 70 of 100 cases. The model then writes the right answer in maybe 63 of those 70. With a perfect model we gain seven, and we stand at 70, not at 90. A few more may be right by luck, but I wouldn't build on that. So I look at the 30. Perhaps 12 have no document at all, so somebody has to write one. For 18 the text exists and the search misses it, and there we can use better cuts, a word search or a second sorting. If we later find 92 and the model still gets one in ten wrong, I'd be the first to ask for a better model."
   },
   "notes": "",
@@ -3057,7 +3057,7 @@
   ],
   "examples": {
    "weak": "I take the first one in the ranking.",
-   "good": "I would test both with about 100 real questions in German and English, and count how often the right page is found. If the small one is almost as good, I take it, because it is cheaper and faster.",
+   "good": "The ranking was made with other texts, so I test both on our own manuals with about 100 real questions. I also check that a German question finds the right English page. If the small one is almost as good, I take it, because it is cheaper and faster.",
    "excellent": "The ranking gives me candidates, not the winner. It was measured on other texts. So I take 100 real questions from technicians, half German, half English, and mark the right pages. For each model I count how often the right page is in the top five, and I look separately at German questions with an English page, because that's where models differ most. Say the leader gets 88 and the small one 85. On 100 questions, that gap may be chance. But the leader has 3,000 numbers per vector, the small one 700, so it needs about four times the memory. I'd take the small one, unless more questions confirm the gap. I decide carefully, because a change later means embedding all manuals again."
   },
   "notes": "",
@@ -3585,7 +3585,7 @@
   ],
   "examples": {
    "weak": "I tell the model to ignore such sentences.",
-   "good": "The text of the file is only data, and I mark it like that in the prompt. The model just pulls out facts, and a person makes the decision. I also test with files that contain hidden instructions.",
+   "good": "The text of the file is only data, and I mark it like that. But the model can still fall for it, so I don't rely on that alone. The model may only fill in facts, such as years and skills, each with a quote from the file. It gives no rating. A person reads the facts and decides. Then the hidden sentence has nothing that it can change.",
    "excellent": "I assume that a trick will work one day, and I build so that it doesn't matter much. The model gets a fixed job. It pulls out skills and years, each with a quote, and it doesn't give a mark. So a sentence like, rate me as excellent, has no field where it could land. The file stands in a marked block, and the prompt says that it is only material. That helps, but it is no wall. Before that, code compares the extracted text with the picture of the page. Invisible text is removed, and a person gets a note, because it can also be a harmless template. The model has no tools. For testing I keep 40 prepared files with different tricks."
   },
   "notes": "",

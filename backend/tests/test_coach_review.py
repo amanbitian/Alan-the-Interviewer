@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 import sys
 import threading
 from types import SimpleNamespace
@@ -252,6 +253,11 @@ def test_an_extra_round_is_part_of_the_same_replay(done):
         row = s.get(BuddyInterviewSession, extra.sid)
     sessions.generate_feedback(row)
     view = room.replay()
+    for _ in range(40):     # the recording is saved in the background, after the reply
+        if view["questions"][2]["lines"][1]["audio"]:
+            break
+        time.sleep(0.05)
+        view = room.replay()
     assert [q["id"] for q in view["questions"]] == [FIRST, SECOND, "extra-1"]
     line = view["questions"][2]["lines"][1]
     assert line["text"] == answer and line["audio"] and line["answerId"] not in [x.get("answerId") for x in view["questions"][0]["lines"]]
@@ -304,6 +310,40 @@ def test_numbers_in_the_rubric_are_no_facts_of_the_person():
     told = "I wrote the consumer myself. The customer renewed and everybody praised the launch. Next time I would test it earlier."
     assert review.only_theirs(told, OWN, "Tell me about it.", "", story=True) == f"I wrote the consumer myself. {review.SAY_WHAT} Next time I would test it earlier."
     assert review.only_theirs("I would let entries expire.", "I keep values in memory.", "How?", "Entries expire") == "I would let entries expire."
+
+
+STORY = {"section": "behaviour", "question": "Tell me about a hard week.", "skill": "Pressure", "right": [], "wrong": [], "missing": ["The result"]}
+
+
+def _written(better, *not_said, own="I wrote the consumer myself in one night. The batch lost data."):
+    replies = [review.Stronger(better=better), review.NotSaid(not_said=list(not_said))]
+    calls = []
+
+    def ask(model, *_):
+        calls.append(model)
+        return replies[len(calls) - 1]
+
+    mine = ["I wrote the consumer myself in one night."]
+    return review.better_answer(STORY, mine, own, STORY["question"], ask), calls
+
+
+def test_a_story_is_read_again_and_loses_what_was_never_said():
+    told = "I wrote the consumer myself. It took one night. Now I always write the consumer in one night."
+    assert _written(told, 3)[0] == {"kind": "answer", "text": "I wrote the consumer myself. It took one night."}
+    assert _written(told, 9, 0)[0]["text"] == told                       # a number that is no sentence changes nothing
+    assert _written(told, 2, 3)[0]["kind"] == "outline"                  # too much was made up
+
+
+def test_a_story_does_not_borrow_from_another_story():
+    out, _ = _written("I wrote the consumer myself. It took me one night. The batch had lost data.")
+    assert "batch" not in out["text"] and review.SAY_WHAT in out["text"]
+
+
+def test_an_answer_about_knowledge_is_not_read_twice():
+    row, calls = {**STORY, "section": "skills"}, []
+    ask = lambda model, *_: calls.append(model) or review.Stronger(better="I would let entries expire.")  # noqa: E731
+    assert review.better_answer(row, ["I keep values in memory."], "I keep values in memory.", "How?", ask)["kind"] == "answer"
+    assert calls == [review.Stronger]
 
 
 def test_without_a_model_the_outline_still_helps(done):

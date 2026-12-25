@@ -85,12 +85,11 @@ from buddy.api.schemas.buddy_sessions import (
 from buddy.db import db_session
 from buddy.errors import BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError
 from buddy.services.buddy import reconnect
-from buddy.services.buddy import design_interview
 from buddy.services.buddy.blueprint import builder, design_bank
 from buddy.services.buddy.blueprint import live as blueprint_live
 from buddy.services.buddy.blueprint import sessions as blueprint_sessions
 from buddy.services.buddy.mock_interview import (
-    MOCK_INTERVIEW_TYPE, MockSetup, create_mock, remaining_ms, retry_mock_feedback, retry_mock_plan, retry_pending,
+    MOCK_INTERVIEW_TYPE, create_mock, remaining_ms, retry_mock_feedback, retry_mock_plan, retry_pending,
 )
 
 logger = logging.getLogger("buddy.api.buddy_sessions")
@@ -190,21 +189,7 @@ def buddy_self_check(request: Request, user: dict = Depends(require_admin)):
     return respond(BuddySelfCheckResponse, {"ok": ok, "probes": probes}, request=request)
 
 
-# ── topic-based mock interviews ─────────────────────────────────────────────
-class CreateMockInterviewBody(MockSetup):
-    launchId: UUID
-    consentSigned: bool
-
-
-@router.post("/buddy/mock-interviews")
-def create_mock_interview(body: CreateMockInterviewBody, user: dict = Depends(get_current_user)):
-    if not body.consentSigned:
-        raise BadRequestError("Consent is required to start the mock interview.")
-    setup = MockSetup.model_validate({**body.model_dump(), "designQuestionId": None})
-    session = create_mock(require_user_id(user), str(body.launchId), setup)
-    return respond_raw({"sessionId": session.id})
-
-
+# ── practice interviews (set up in api/blueprint.py) ─────────────────────────────────────────────
 class CreateDesignInterviewBody(BaseModel):
     launchId: UUID
     consentSigned: bool
@@ -213,16 +198,12 @@ class CreateDesignInterviewBody(BaseModel):
 
 @router.post("/buddy/design-interviews")
 def create_design_interview(body: CreateDesignInterviewBody, user: dict = Depends(get_current_user)):
-    """An interview about one question of Design practice. Questions with a full solution use the full interview. The short
-    ones keep the small talk of design_interview.py, because a design round needs at least 30 minutes."""
+    """An interview about one question of Design practice: 45 minutes with a full solution, 15 or 30 for a short question."""
     if not body.consentSigned:
         raise BadRequestError("Consent is required to start the interview.")
-    design_interview.load_question(body.questionId)     # 404 for an unknown one
-    if full := design_bank.setup_for(body.questionId):
-        saved = blueprint_sessions.mock_setup(full, builder.title_of(full), None)
-        return respond_raw({"sessionId": create_mock(require_user_id(user), str(body.launchId), saved).id})
-    setup = MockSetup.model_validate(design_interview.setup_for(body.questionId))
-    return respond_raw({"sessionId": create_mock(require_user_id(user), str(body.launchId), setup).id})
+    setup = design_bank.setup_for(body.questionId)      # 404 for an unknown one
+    saved = blueprint_sessions.mock_setup(setup, builder.title_of(setup), None)
+    return respond_raw({"sessionId": create_mock(require_user_id(user), str(body.launchId), saved).id})
 
 
 @router.get("/buddy/mock-interviews/{sessionId}")
@@ -244,6 +225,7 @@ def get_mock_interview(sessionId: SessionId, user: dict = Depends(get_current_us
             "openAt": blueprint_sessions.utc_text(planned and planned - blueprint_sessions.OPENS_BEFORE),
             "bookingState": blueprint_sessions.schedule_state(setup),
             "notes": blueprint_sessions.notes_of(session.id),
+            "lessons": blueprint_sessions.lessons_of(session.id, setup["setup"]),
         }
     return respond_raw({
         **sessions.status_view(session),

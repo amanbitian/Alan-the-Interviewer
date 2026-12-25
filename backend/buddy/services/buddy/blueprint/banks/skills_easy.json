@@ -28,7 +28,7 @@
   ],
   "examples": {
    "weak": "They should just read our answer more carefully.",
-   "good": "I would send the code for not found when the order does not exist. Then the other program knows at once that something is wrong, and it doesn't have to search in the text of the answer.",
+   "good": "A program looks at the code first. If it says success, the program believes that the order exists and works with an error text as if it were data. So I would send different codes. One says that the order was not found, so the caller has to check the number. Another one says that our server has a problem, so trying again later makes sense.",
    "excellent": "The other program looks at the code first. If it says success, the program goes on and tries to show an order that isn't there. So the code must tell the truth. I would use 404 when the order doesn't exist and 400 when the order number has the wrong form. Those are things the caller can correct. If our database is down, that's 500 or 503, and then it makes sense to try again later. A short text with the reason comes with it, for the person who looks for the error. Since other teams already use the API, I tell them before I change it, because their code may count on the old way."
   },
   "notes": "",
@@ -67,7 +67,7 @@
   ],
   "examples": {
    "weak": "I save it and correct it later.",
-   "good": "I would check the data on the server. The mail address must be there, and the phone number may only have digits. If something is wrong, I don't save it and send back an error.",
+   "good": "I check every field on the server before I save anything. The form may check too, but somebody can go around it. If something is wrong, the answer names the field and says what we expect, for example, the phone number may only have digits. Then the customer can correct it and doesn't have to guess.",
    "excellent": "I check on the server, because anybody can call the API without our form. For each field, there's a simple rule. The mail address must be there and look like one, and the phone number may contain digits, spaces and a plus sign. If a rule is broken, nothing is saved. The answer has the code 400 and says which field is wrong and why, for example, phone, only digits are allowed. If two fields are wrong, I name both at once, so the person doesn't have to try twice. I would keep the rules mild, though. If I'm too strict with names or foreign phone numbers, I lose real customers."
   },
   "notes": "",
@@ -145,7 +145,7 @@
   ],
   "examples": {
    "weak": "One table with all the information in it.",
-   "good": "I would make three tables, members, books and loans. Each member and each book has a number. In the loans table I save the number of the member, the number of the book and the date.",
+   "good": "I would make three tables, one for members, one for books and one for loans. A loan only holds the number of the member, the number of the book and the date. The name of a member stands in just one place. If somebody moves or marries, I change one row, and all the loans are still right.",
    "excellent": "I see two things and one event. The things are members and books, and each gets a table with its own number. The event is a loan, and that's the third table. It holds the member's number, the book's number, the date it was taken and the date it came back. The name of the member isn't in there again. So if somebody gets a new phone number, I change one row, and all old loans still fit. If the return date is empty, the book is still out, and that gives the librarian a list of open loans easily. If they own several copies of a title, each copy needs its own number."
   },
   "notes": "",
@@ -224,7 +224,7 @@
   "examples": {
    "weak": "I make the database server bigger.",
    "good": "I would save the list in the cache after the first query. The next visitors get it from there, and that takes only a few milliseconds. After some hours it's deleted, and then the query runs again.",
-   "excellent": "When the page opens, my code asks the cache for the entry best sellers. If it's there, I use it, and that takes about a millisecond. If not, I run the query, save the ten books in the cache and show them. So only the first visitor waits two seconds. Then I decide how long it may live. The list changes once a day, so one hour is a good time. An old list for an hour hurts nobody. If the cache is down, the page simply asks the database, slower, but it works. I wouldn't do this for the number of copies in stock."
+   "excellent": "When the page opens, my code asks the cache for the entry best sellers. If it's there, I use it, and that takes about a millisecond. If not, I run the query, save the ten books in the cache and show them. So only the first visitor waits two seconds. Then I decide how long it may live. The list changes once a day, so one hour is a good time. An old list for an hour hurts nobody. If the cache is down, the page simply asks the database, slower, but it works. I'd check it by counting how often the cache has the list. I wouldn't do this for the number of copies in stock."
   },
   "notes": "",
   "tests": {
@@ -262,7 +262,7 @@
   ],
   "examples": {
    "weak": "Automatic tests are more modern.",
-   "good": "Automatic tests are much faster. A computer can check the same things in a few minutes, and it never gets tired. So we can test after each change and not only before a release. Then errors are found earlier.",
+   "good": "Automatic tests check the same things in a few minutes, so we can run them after each change. Then we find an error while we still remember what we changed, and not weeks later. The two people are still important. They try the new parts and notice if something is confusing. A test can't feel that.",
    "excellent": "Today, somebody changes a line on Monday, and we hear on Friday that log in is broken. By then, twenty other changes are in, and we have to search. Automatic tests run after each change, in maybe five minutes. The person who broke it hears it at once and still knows what they did. With two releases a month, clicking also costs 48 days a year. They aren't out of work then. A test only checks what somebody thought of before. That a new page is confusing, only a person notices. So people look at new things, and the computer repeats the old ones. Writing the tests costs time first, so I'd start with log in and payment."
   },
   "notes": "",
@@ -301,7 +301,7 @@
   ],
   "examples": {
    "weak": "I try it once with 100 dollars.",
-   "good": "I would test with a small amount, like 20 dollars, and a large one, like 80. Then I test exactly 50, because that is the point where mistakes happen. It must be free there.",
+   "good": "Mistakes usually happen at the limit. So I test 49.99, which must pay, exactly 50, which must be free, and 50.01, which is free too. Then I try unusual input, an empty order with zero dollars and a negative amount, because the function should give a clear result there and not free delivery by accident.",
    "excellent": "The rule changes at one place, so I look there first. I test 49 dollars 99, which pays, 50, which is free, and 50 dollars 1 cent, which is free too. If somebody wrote greater than and not greater or equal, only the test with exactly 50 notices it. Next, input that is strange. An empty order with zero dollars should not get free delivery by accident, and a negative amount, for example after a return, should give a clear error. Then I ask one question. Does the limit count before or after a discount? I write a test for the answer, so the next person sees the rule. That's six short tests, and 51 adds nothing."
   },
   "notes": "",
@@ -340,7 +340,7 @@
   ],
   "examples": {
    "weak": "A queue makes the computer faster.",
-   "good": "With a queue, the app saves the photo and puts a small note in the line. The user gets an answer right away. Another program takes the note and makes the small versions a bit later.",
+   "good": "The app saves the photo, puts a note into the queue and answers at once. Another program, the worker, takes the note and makes the five versions a bit later. The notes wait safely in line. If a thousand people upload at the same time or the worker stops for a while, nothing is lost, it only takes longer.",
    "excellent": "Think of a restaurant. The waiter hangs up the order and goes to the next table. In our app, the photo is saved, a note goes into the queue, and the person sees after one second, your photo is there. A worker takes the note and makes the five versions. The work still takes ten seconds, but nobody waits for it. On Sunday evening, when a thousand photos come, the line just gets longer, and nothing is lost. If a worker stops in the middle, the note goes back, and another one takes it. The price is that the small versions come a little late, so the page needs a picture for the time in between."
   },
   "notes": "",
@@ -418,7 +418,7 @@
   ],
   "examples": {
    "weak": "It makes the transfer safe and fast.",
-   "good": "A transaction puts the two steps in one package. Both must work, or nothing is changed. So it can't happen that the money is gone from the first account but doesn't arrive at the second.",
+   "good": "A transaction makes one package out of the two steps. Either both count or none of them. If the computer crashes after the money has left the first account, the database sees at the next start that the package wasn't finished. Then it takes the first step back by itself. So the 100 dollars can't disappear.",
    "excellent": "I'd compare it with a handover. Either I give you the money and you have it, or nothing has happened. There's no moment when it's on the floor. The program says begin, takes 100 from the first account, adds 100 to the second and says commit. Only with the commit do both changes count, together. If the power fails after the first step, there was no commit. When the database starts again, it sees that and undoes the first step. So the 100 dollars are back, and I can simply try again. It only covers what's in this database, though. A mail that was sent in between can't be called back."
   },
   "notes": "",
@@ -457,7 +457,7 @@
   ],
   "examples": {
    "weak": "That's a rounding error.",
-   "good": "Both parts use the counter at the same time. One reads 5 and the other one also reads 5. Both write 6, and so one step is lost. This happens again and again, so the result is too small.",
+   "good": "Adding one is really three steps, read the number, add one and write it back. If both parts read 5 at the same time, both write 6, and one step is lost. To repair it, I would use a lock, so that only one part can do the three steps at a time. Or I take a ready counter that does them all at once.",
    "excellent": "Adding one looks like a single step, but it's three. Read the number, add one, write it back. Say the counter is at 5. The first part reads 5, and before it writes, the second part reads 5 too. Both write 6. Two additions, but the counter went up only once. That happened 130 times here, and next time it will be another number, so it's hard to find in a test. The repair is that nobody may come in between. With a lock, one part does all three steps while the other one waits. Many languages also have a counter that does it in one go, and I'd use that here."
   },
   "notes": "",
@@ -496,7 +496,7 @@
   ],
   "examples": {
    "weak": "Two are always better than one.",
-   "good": "If one server breaks, the shop still works with the other. The load balancer sends the visitors to the server that is healthy. It also helps on busy days, because the visitors are divided between two.",
+   "good": "It isn't about speed. If the only server breaks, the shop is closed. With two, the load balancer sends everybody to the healthy one, and I can also update one after the other. But each click may land on another server. So the carts and the log-ins have to be saved in a shared place, or people would lose their cart.",
    "excellent": "Speed isn't the reason, safety is. Today, if the server stops on a Saturday, the shop is closed until somebody repairs it. With two, the load balancer checks every few seconds if both answer. If one doesn't, everybody goes to the other. I can also update them one after the other, without closing the shop. One thing has to change first. If the cart is stored on server one, and the next click goes to server two, the cart is empty. So carts and log-ins go into the database, which both can read. It costs perhaps 60 dollars more a month. If an hour of closed shop costs less than that, one server is enough."
   },
   "notes": "",
@@ -535,7 +535,7 @@
   ],
   "examples": {
    "weak": "I ask it to make a good list.",
-   "good": "I would describe the form clearly. Each line has the task, the person and the date. I would also add one example, so that the model sees how it should look. Then the lists are always similar.",
+   "good": "I would describe the form of each line exactly, first the task, then the person, then the date, and add one short example, because the model copies an example better than a rule. I also say what to do when something is missing. If no name was said, it writes not clear. Without that sentence it fills the gap with a guess.",
    "excellent": "The model can't guess what I mean by a list, so I show it. The prompt says, write one line for each task, with the task, the person and the date, and nothing else. Then comes one short example from an old meeting. Next, the gaps. If the notes don't say who does it, write open. Never choose a name yourself. Without that rule, the model fills the hole with a likely name, because it always tries to give a complete answer. I test this with ten old notes, and three of them have missing names on purpose. If open appears where it should, I'm happy. Somebody from the meeting reads the list before it goes out."
   },
   "notes": "",
@@ -574,7 +574,7 @@
   ],
   "examples": {
    "weak": "It needs tools for all three.",
-   "good": "The exchange rate changes every day, so the model can't know it. It needs a tool that asks for the current number. The menu it can translate alone, because it has learned languages very well.",
+   "good": "For the exchange rate it needs a tool, because the model only knows old texts and not today's number. For the bill I would also use one. A model guesses the digits, and with forty numbers that goes wrong, but code adds them up exactly. The menu it can do alone, because translating is what language models do well.",
    "excellent": "I ask two things. Does the model know it, and can it do it safely? Today's exchange rate came into the world after its training. Without a tool, it would name an old number. So it needs a tool that asks a bank service. Adding up forty items is different. It knows how adding works, but it writes the result digit by digit and can be wrong by a few dollars. A small calculator in code is always right and costs nearly nothing. Translating a menu is exactly what it learned, so a tool would only make it slower. I wouldn't build tools just in case, because each one is one more thing that it can choose wrongly."
   },
   "notes": "",
@@ -613,7 +613,7 @@
   ],
   "examples": {
    "weak": "I write rules for the pupils.",
-   "good": "I would check every question first. If there are insults or dangerous topics, it doesn't go to the model. I would also check the answer, because the model can say something wrong too. Only then the pupil sees it.",
+   "good": "I would check twice, the question before the model sees it, and the answer before the pupil sees it, because even a harmless question can lead to a bad answer. If something is stopped, the pupil gets a short, friendly sentence and a way on, for example, let's go back to your homework, or please talk to your teacher about this.",
    "excellent": "There are two doors, and I put a check at each. The question goes through a small filter that knows insults, violence and other topics that aren't for children. If it's stopped there, the model never sees it. But a harmless question can also get a bad answer, so the answer goes through the same filter before it's shown. Then I think about the text. I'd write, I can't help with that, but we can go on with your homework. If it sounds as if a child is in trouble, it names the teacher or a phone number for help. I'd test it with 100 typical sentences, also harmless ones, since a history question about war must still work."
   },
   "notes": "",
@@ -691,7 +691,7 @@
   ],
   "examples": {
    "weak": "I copy the rules into a chat.",
-   "good": "I would cut the rules into parts and make them searchable. For each question, I take the best parts and send them to the model with the question. Then it writes an answer from them.",
+   "good": "I cut the rules into parts and make them searchable. For each question, I take the best three parts and give them to the model with the question. I tell it to answer only from these parts and to name the page, so that people can check it. If nothing fits, it says so and doesn't guess, because a wrong rule costs somebody money.",
    "excellent": "It has two steps, find and answer. For finding, I cut the 40 pages at their headings, so that each part holds one rule, and save them in a search. When somebody asks how many days they can carry over, I take the three best parts. For answering, the model gets those parts and the question, with a clear order. Use only this text, name the page, and if the answer isn't there, say so and name the staff office. I try it with 30 real questions, and five of them have no answer in the rules. By the way, 40 pages would even fit into one prompt, so for few users I might start without a search."
   },
   "notes": "",
@@ -769,7 +769,7 @@
   ],
   "examples": {
    "weak": "The computer understands the language.",
-   "good": "A model turns every text into numbers. Texts that mean something similar get similar numbers. So cheap holiday and low-cost trip are close to each other, although the words are different. The search takes the offers that are the closest.",
+   "good": "A model turns every text into a list of numbers. Texts with a similar meaning get similar numbers, so cheap holiday and low-cost trip lie close together, although no word is the same. The search takes the closest ones. It's weak with exact things, such as a booking code or a name, because those have no meaning. There a normal word search is better.",
    "excellent": "I'd draw a map. Every text gets a place on it, and a model decides where. It has read so much that it puts texts with a similar meaning close together. Cheap holiday and low-cost trip are neighbours, and tax form is far away. The place is written as a list of numbers, just like on a real map, only with hundreds of them and not two. When somebody types something, it gets a place too, and the search takes the nearest offers. It's not good at everything. For the booking number A 4471, it finds other numbers that look similar, and that's useless. There I want the exact match, so a normal word search is better."
   },
   "notes": "",
@@ -808,7 +808,7 @@
   ],
   "examples": {
    "weak": "I try a few questions on the last day.",
-   "good": "I would collect about fifty questions that people really ask, for example from mails or from a small group of testers. Easy and difficult ones should be in it. Then I let the assistant answer them and look at the results.",
+   "good": "I would collect about fifty questions that people really ask, easy ones and difficult ones. Some are questions it must refuse, for example a recipe with a poisonous mushroom. Before I look at any answer, I write down what a right one must contain. Otherwise I read a nice answer and think it's good, although something important is missing.",
    "excellent": "I'd like about fifty questions, and I don't invent them all myself, because I'd only think of nice ones. I ask ten people to write what they'd type while cooking. So I get spelling mistakes, half sentences and things like, can I use oil. Then I add difficult ones, a nut allergy, twelve guests, and five that it should refuse, for example a diet against an illness. For each question I write down in one or two lines what must be in the answer. I do this before I see any answer, or I'd find everything quite good. Then two of us judge, and we run the same list after each change."
   },
   "notes": "",
@@ -847,7 +847,7 @@
   ],
   "examples": {
    "weak": "I type in a few words and look.",
-   "good": "I would write thirty questions that customers ask, and find the right page for each. Then I run the search and count how often the right page is at the top. That gives me a number.",
+   "good": "I would write thirty questions that customers really ask and note the right page for each. Then I run the search and count how often this page is in the first three results, because nobody looks further down. The misses I read one by one. They show me why it fails, for example because customers use other words than our pages.",
    "excellent": "First I need the truth. I take thirty questions from support mails, in the words of the customers, and look up the right page for each by hand. That takes about two hours. Then a small script asks the search all thirty and checks if that page is among the first five results. Say it is in 24 of 30, so 80 percent. The six misses are the interesting part. Perhaps customers write broken glass, while our page says display damage. Then I know what to repair, and I run the same thirty again after the change. Thirty is a small number, so I wouldn't argue about one question more or less. But it's much better than a feeling."
   },
   "notes": "",
@@ -886,7 +886,7 @@
   ],
   "examples": {
    "weak": "Then the assistant is eight times faster.",
-   "good": "The answer doesn't really get faster. But the user sees the first words after about one second and can begin to read. That feels much better than looking at an empty page for eight seconds. I would do it.",
+   "good": "The whole answer takes just as long as before. But the first words appear after about a second, and people can start to read, so it feels much quicker. There is a price. We can't check the whole text before somebody sees it. For a normal chat that's fine, but not where one wrong sentence can do harm.",
    "excellent": "The model writes word by word anyway. At the moment, we collect everything and show it at the end. If we pass each word on, the first one is there after maybe one second, and the last one still after eight. People read about as quickly as it writes, so for them it feels nearly immediate. They can also stop it early if it goes in the wrong direction. The price is control. If we check the whole answer for forbidden content, half of it is already on the screen when we find something. So I'd check sentence by sentence and then show it. If another program reads the answer, and not a person, it brings nothing."
   },
   "notes": "",
@@ -925,7 +925,7 @@
   ],
   "examples": {
    "weak": "Being careful is always better.",
-   "good": "The tests were made with old mails. In real life, there may be mails that we didn't think of. If we start with five percent of the customers, a mistake only hurts a few, and we can still repair it.",
+   "good": "Tests use old mails, and real life always brings something new. If five percent of the customers get the new version first, a mistake hurts only those few. And both versions run at the same time, so we can compare them on the same day. If the new one blocks good mails, we send everybody back to the old one in a minute.",
    "excellent": "The tests contain mails from last year. Today's mails are different, and perhaps the new version throws away invoices from one bank. For all customers, that's a disaster. So I give it to five percent for three days. The old version works for all the others, so I can compare. How many mails go to spam, how many do people take out again? If the new one is as good or better, I go to 25 percent and then to everyone. If not, I send the five percent back to the old one, and that takes a minute. Rare mistakes may stay hidden in a small group, so I keep looking."
   },
   "notes": "",

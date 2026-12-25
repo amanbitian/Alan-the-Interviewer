@@ -33,7 +33,7 @@
   ],
   "examples": {
    "weak": "I put an index on the table, then it's fast.",
-   "good": "I would make one index over the doctor and the start time. The front desk always asks for one doctor and one day, so the database finds the right rows directly and doesn't read the whole table.",
+   "good": "I would make one combined index, first the doctor and then the start time. The doctor is an exact match, so the database jumps to one small part. Inside that part the rows are already in order of time, so a day is one short piece and nothing has to be sorted. The other way round, it would read all doctors of that day.",
    "excellent": "The question is always the same, one doctor, one day, in order. So I build one index on doctor and start time. The doctor is an exact match and comes first, and inside that the times are already in order. The database jumps to one place and reads perhaps 30 entries, with no sorting. If the time came first, it would walk through all doctors of that day. I check the plan with real data, before and after. I would not add an index for each column, because every new appointment has to update all of them. If somebody later searches by patient, that is a second index with a reason of its own."
   },
   "notes": "",
@@ -77,7 +77,7 @@
   ],
   "examples": {
    "weak": "The database is overloaded, I would restart it.",
-   "good": "I would look at the execution plan. If the database reads the whole table and not the index, I know why it's slow. After a large import that can happen, and I would refresh the statistics of the table.",
+   "good": "I would look at the execution plan of the slow search first. If it reads the whole table, the database doesn't use the index any more. The usual reason after a large import is old statistics. It still believes the table is small, so it chooses the wrong way. I would renew the statistics and look at the plan again.",
    "excellent": "The code and the index are the same, so I think the database chose another way. I run the search with its execution plan and compare the guessed row count with the real one. If it expects 100 rows and gets two million, the statistics are from before the import. Then I refresh them, which takes minutes and changes no data. Before that I look for the simple things. Is the import still running and holding a lock, or is the disk busy? If the numbers are right and it still reads everything, maybe the old invoices have the same status as the ones I search, and then I need a narrower index."
   },
   "notes": "",
@@ -121,7 +121,7 @@
   ],
   "examples": {
    "weak": "I take a document store, because it's modern and flexible.",
-   "good": "The goods are very different, so fixed columns alone would be mostly empty. I would keep name, price and stock as columns and put the special fields into a JSON field. Then we can add new kinds without changing the table.",
+   "good": "I start with what we ask the data. People filter by price and brand, and orders point to a product, so those fields should be normal columns. The size of a shoe and the wattage of a lamp differ for each kind, so they go into one flexible field. Then a new kind of goods needs no change of the table, and reports still work.",
    "excellent": "First I ask what we do with the data. If orders, stock and reports hang on the products, I want normal tables, because they join well and protect the numbers. Then I split it. Name, price and stock are the same for everything, so those are columns. Size and wattage go into one JSON field in the same table, and most databases can index such a field too. So a new kind needs no change. The price is that the database won't notice if someone writes the wattage as text. So I check that in the code, with a small list of allowed fields per kind. A pure document store I'd take if products are mostly read whole and hardly joined."
   },
   "notes": "",
@@ -219,13 +219,13 @@
   ],
   "examples": {
    "weak": "I would buy a bigger database server.",
-   "good": "I would remove the index first, because the checkout is more important. Then I would let the report run on a copy of the database, so the two don't disturb each other any more.",
+   "good": "The checkout earns the money, so I take the index away first and see if the timeouts stop. It happened at the same time, but that is no proof, so I compare the write times with and without the index on a test copy. The report then runs on a copy of the database, where its index doesn't slow down any order.",
    "excellent": "Checkout earns the money, so I drop the index now, and the report is slow again for a day. Then I want proof. I look at the write times from yesterday, today and after the removal, and at the lock waits. If the noon peak is still there, it was something else, maybe a sale. If it was the index, I check which others are on this table. Often two or three have not been used for months, and each of them costs a bit at every one of the 3,000 writes. The report itself goes to a read copy, a few seconds behind, which is fine for a report. If it must be exact, I prepare totals every ten minutes."
   },
   "notes": "",
   "tests": {
    "wrong": "The index can't be the problem, because an index only affects reading and never writing. So I would leave it where it is, since the report is fast now and everyone is happy. The timeouts come from the many customers at noon. I would raise the time limit of the checkout from five to 30 seconds, and add another index for the checkout to speed up the writes.",
-   "half": "The checkout is the most important thing in a shop, so I would take the index away again right now. Then the timeouts should stop. The report could run on a copy of the database instead. There it can have its own index, and it doesn't disturb the customers at noon.",
+   "half": "The checkout is the most important thing in a shop, so I would take the index away again right now. Then the timeouts should stop, and the customers can pay at noon. The report gets slow again, but it only has to wait, and nobody loses money because of that.",
    "short": "I drop the index now, because checkout comes first. Then I compare write times with and without it, for proof. Unused indexes go too, since each one costs at 3,000 writes a second. The report moves to a read copy."
   }
  },
@@ -263,7 +263,7 @@
   ],
   "examples": {
    "weak": "The partner sends a page number and gets that page.",
-   "good": "I wouldn't use page numbers, because everything moves when new orders arrive. The answer contains a marker for the last order, and the partner sends this marker to get the next hundred.",
+   "good": "Page numbers move when new orders come in, so people see one twice or miss one. I would give back a cursor instead, a marker for the last order they have read. The next call asks for the hundred after it. For that the order must be fixed, so I sort by time and id, because two orders can have the same time.",
    "excellent": "With page numbers, 50 new orders at the top push everything down, so the partner sees 50 again. That explains the doubles. I give back a cursor with each page, which means go on after this order. For that I need a fixed order, so I sort by creation time and id, because the time alone is not unique. The database can use an index for it, so page 20,000 is as fast as page one. The cursor is a text that partners just send back, so I can change it later. At most 500 per call, whatever they ask. One trap is left. An order that is saved late can slip in behind the cursor, so I leave out the last few seconds."
   },
   "notes": "",
@@ -307,7 +307,7 @@
   ],
   "examples": {
    "weak": "We should be more careful and tell the customers.",
-   "good": "I would make a rule that we don't remove or rename fields. We only add new ones, because most apps ignore those. If we really need a big change, we make a new version and keep the old one for a while.",
+   "good": "The rule is that we only add fields and never remove or rename one, because old apps ignore new fields but break without the old ones. People forget rules, so a test runs before every release and compares the answers with the form we have promised. If a field is missing, the release stops.",
    "excellent": "First I look at the four cases. I bet it was a renamed field, a new required input, or a value that suddenly could be empty. So the rule is, inside a version we only add, and everything new is optional. A rule on paper is forgotten, so the form of the API is a file, and the build turns red when somebody takes away or changes a field. For real breaks there is a second version. The old one gets an end date, say six months, and I look in the logs who still uses it and write to exactly those. The price is that we run two versions for a time. So I would do that once a year at most."
   },
   "notes": "",
@@ -398,7 +398,7 @@
   ],
   "examples": {
    "weak": "Each company gets a password and can use the API.",
-   "good": "Every company gets its own key, and from that key I know which orders it may see. I would also set a limit, for example 100 calls a minute, so one company can't slow down all the others.",
+   "good": "The company comes from the login key, never from the request, and every query is filtered by it. So nobody can ask for the orders of others. Each company has a limit, and when it's reached, the answer says when to try again. Every write needs a unique key. If the same call comes twice after an error, the second one changes nothing.",
    "excellent": "The key tells me who is calling, and every query is filtered by that company. I never trust a company number in the request. An automatic test tries to read a foreign order, and it must get not found. Then the limit, say 100 calls a minute per company. Whoever is over it gets a clear answer with the seconds to wait, and the other 499 notice nothing. When an order is created, they send a key of their own. If the call comes again, I return the first result and no second order exists. All errors look the same, with a fixed code, a sentence, and whether a retry helps. A wrong address never gets better by trying, but an overload does."
   },
   "notes": "",
@@ -447,7 +447,7 @@
   ],
   "examples": {
    "weak": "GraphQL, because everyone uses it now.",
-   "good": "I think six calls over a bad network are the problem. Both ideas make one call out of them. For one app and one screen I would take the special endpoint, because it's done in a few days.",
+   "good": "I would measure first. I expect that the six trips over the weak network take most of the four seconds, not the services. Both ideas turn six trips into one. The special endpoint is done in a few days, and it is easy to cache. But with each new screen it grows or we need another one. For one app with a few screens I'd still take it.",
    "excellent": "Both ideas solve the same thing, six trips over a bad line become one. So first I measure. If one service alone needs three seconds, neither will help. Then I ask how many different screens and apps we'll have. With one app and three screens, I take the special endpoint. It asks the six inside our own network at the same time, and the answer can be cached for a minute. But each new screen needs work. GraphQL pays off with many clients that all want something else. But then I must limit costly queries, check rights per field, and caching gets harder. In both cases each part gets 300 milliseconds. If the reviews don't come, the screen appears without them."
   },
   "notes": "",
@@ -491,7 +491,7 @@
   ],
   "examples": {
    "weak": "I put a cache in front, then it's fast.",
-   "good": "I would store the finished page in a delivery network for 60 seconds. Then most readers get the copy, and our server makes the page only about once a minute. A correction is visible after one minute at the latest.",
+   "good": "The finished page lies in a delivery network near the readers and lives for 60 seconds. So our server makes it about once a minute and not 200,000 times. When an editor saves, the system throws the old copy away at once. If that message gets lost, the 60 seconds still make sure that the correction appears.",
    "excellent": "All readers see the same article, so I store the finished page in a delivery network. With a life of 60 seconds, my server builds it perhaps once a minute per location and not 200,000 times. In addition, saving in the editor's tool deletes this one page from the network, so most corrections are out in seconds. If that signal gets lost, the 60 seconds still help. I have to think of the start page and the lists too, because the headline is also there. The greeting and the subscription status come in a second small call. If they were in the stored page, everybody would be greeted as Anna. I'd check it by saving a test article each hour and measuring the delay."
   },
   "notes": "",
@@ -628,7 +628,7 @@
   ],
   "examples": {
    "weak": "I use a queue, so the mail is faster.",
-   "good": "The checkout should only save the order and put a message into the queue. Then the buyer gets the answer at once. A worker reads the queue and sends the mail. If that fails, the worker tries it again later.",
+   "good": "The checkout saves the order, puts a message into the queue and answers the buyer at once, because nobody has to wait for a mail. A worker takes the message and sends it. If the mail service is down, the worker tries again after ten seconds, then after a minute, then later, so it doesn't make a slow service even slower.",
    "excellent": "The checkout saves the order, puts a message with the order number into the queue and answers, in maybe 200 milliseconds. A worker picks it up and sends the mail. If the mail service is down, it waits 10 seconds, then a minute, then ten, and the queue holds the rest. After eight tries the message goes to a side queue and someone gets a notice, because one broken address mustn't block the others. There are two traps. The server can die between saving and queueing, so I write the message into the same transaction as a row first, and a small job passes it on. And a mail can go out twice, which is annoying, but better than none."
   },
   "notes": "",
@@ -716,7 +716,7 @@
   ],
   "examples": {
    "weak": "I take Kafka, because big companies use it.",
-   "good": "Three teams need the same orders. In a simple queue the message is gone when one of them has read it. With a log every team reads at its own speed, so I would take the log here.",
+   "good": "In a work queue, one worker takes the message and then it's gone. But here two teams need each order, and soon three. In a log the messages stay, and each team reads at its own speed. The fraud check profits too. It can start next month and still read the old orders to learn from them. So I would take the log.",
    "excellent": "The question is what happens after reading. In a work queue, a message is a task. One worker takes it, does it, and it's gone. An order here is news for several teams, and each of them needs every one. In a log it stays, for example for 30 days, and each reader remembers its own position. So the fraud check can start in May and read all of April first, and if accounting has an error, it can go back and read again. The price is more work to run it. If I had only the warehouse, I would take the simple queue. And if nobody needs old orders, a queue per team with a copy for each would do as well."
   },
   "notes": "",
@@ -809,7 +809,7 @@
   ],
   "examples": {
    "weak": "I check if I had it already.",
-   "good": "Every report has a number. I would save this number in a table, and it may be there only once. If the same number comes again, I know that I already handled it, and I do nothing.",
+   "good": "Every event from the provider has a number. I save it in a table where each number may exist only once, so the database itself refuses the second one. I write the number and the change to the order in the same transaction. Otherwise the program could crash between the two, and then the order would be wrong for ever.",
    "excellent": "I check the signature, then I use the number that the provider gives to each event. In one transaction I insert that number into a table with a unique rule and set the order to paid. If the number is there already, the insert fails and nothing else happens. That also works when two arrive in the same millisecond, where a simple look before would fail. If my server dies in the middle, both are undone, and the next report does it properly. For a repeat I answer with success, or the provider keeps calling. Mails and shipping start after that from a queue, because the provider only waits some seconds for my answer."
   },
   "notes": "",
@@ -853,7 +853,7 @@
   ],
   "examples": {
    "weak": "I switch the second server off again.",
-   "good": "Both servers run the same job and don't know about each other. I would write into the shared database who already got a reminder today. Before a server sends one, it looks there, so the other one doesn't send it again.",
+   "good": "Both servers start at the same time and know nothing of each other. So before sending, a server writes the customer and the day into a shared table where this pair may exist only once. Only one of them succeeds, and that one sends. Just looking first isn't enough, because both could look at the same moment and see nothing.",
    "excellent": "Two servers, one clock, so at midnight both read the same list and both send. I keep the two, but each reminder must be claimed first. A server writes a row with customer and date into a shared table, and the pair must be unique. If the row is there, the insert fails and it goes on to the next person. A look first and a write later isn't enough, since both can look in the same moment. Then the hard question. If a server claims Mrs Rossi and dies, was the mail sent? For a reminder I'd rather send none than two, so I leave it and list such cases in the morning. For a medicine warning I'd send again."
   },
   "notes": "",
@@ -897,7 +897,7 @@
   ],
   "examples": {
    "weak": "I just start the job again.",
-   "good": "I wouldn't start it again right away, because some sellers would be paid twice. First I ask the bank which payments arrived. Then I pay only those sellers who are missing on that list.",
+   "good": "I don't start anything before I know what the bank really received. I compare its list with our 8,000 sellers and pay only the missing ones. From now on each payout has a fixed number made from the seller and the date. If we send the same one again by mistake, the bank sees the number and refuses it.",
    "excellent": "About 3,000 is the dangerous word. I leave the job off and get the bank's list for last night. Then I have three groups. Paid at the bank, not paid, and a few that are unclear, for example sent without an answer. Those I leave for a person to look at. The others I can pay now. For the future every payout gets a fixed number made from the seller and the date. The bank refuses a number it already has, so even a stupid second start does no harm. In our table each seller goes from open to sent to confirmed, one at a time, and the job simply takes all that aren't confirmed."
   },
   "notes": "",
@@ -1171,7 +1171,7 @@
   ],
   "examples": {
    "weak": "Async is modern and threads are old.",
-   "good": "The program mostly waits for answers. With threads, 200 of them stand around and wait. With async, one thread starts all calls and takes care of each answer when it arrives. That needs less memory.",
+   "good": "The program mostly waits for other systems. With 200 threads, 200 of them stand around and each needs memory. With async, one thread starts all the calls and takes care of each answer when it comes. But there is one danger. If one part computes for a long time, this single thread is busy and everything else stops.",
    "excellent": "With 200 threads you hire one waiter per table, and most stand still. Async is one waiter who takes an order, goes on, and comes back when the food is ready. As these calls are nearly all waiting, one is enough. But if that waiter starts to cook, all tables wait. So two seconds of calculation on each answer would stop everything, and I would move that into other processes. If our libraries have no async version, I take a pool of 20 threads and I'm done today. In both cases I limit it to about 20 at once, because 200 at the same moment could knock over a small system on the other side."
   },
   "notes": "",
@@ -1215,7 +1215,7 @@
   ],
   "examples": {
    "weak": "The customer should log in again.",
-   "good": "I think the name is stored in a global variable that all requests use. When two come at the same time, one overwrites the other. I would search the code for such variables and keep the user inside the request.",
+   "good": "It happens only with many users, so I suspect that the name lies in a place that all requests share, such as a global variable. The second request overwrites it before the first has finished. To see it, I send many requests of different users at the same time on a test machine. Then I move the name into the request itself.",
    "excellent": "This is not a cosmetic error. If the name is wrong, the address may be wrong too, so I tell the person responsible for privacy today, and I switch off the suspicious part if I can. Then I search for a place that several requests share. A global variable, an object that is created once and used for everyone, or a cache whose key has no user in it. On my computer I'm alone, so nobody overwrites anything. So I write a small test with 100 users who call the page at the same time, and each checks that the own name comes back. When it turns red, I have the fault in my hands. I pass the user along with the request."
   },
   "notes": "",
@@ -1264,7 +1264,7 @@
   ],
   "examples": {
    "weak": "I restart it every hour with a timer.",
-   "good": "Nobody works, so they are all waiting for something. I think the 50 connections are used up. Maybe some code doesn't close them after an error. I would look for these places in the code and close them properly.",
+   "good": "Nothing is busy, so all requests are waiting, and I think it's for one of the 50 connections. Before the next restart I save what every thread is doing, because the restart destroys the evidence. If they wait for a connection, I look for code that keeps one during a slow call to the outside, or doesn't give it back after an error.",
    "excellent": "Low load and everything hangs, that means waiting, not work. With a pool of 50, my first idea is that all are taken. A restart destroys the evidence, so next time I first save a picture of all threads and the list of open connections. If 50 threads stand in the same outside call and each holds a connection, I've found it. Or there are 50 connections that did nothing for minutes, then someone doesn't return them after an error. I repair the place, so nothing slow happens while one is held. And whoever waits longer than two seconds for one gets an error and we get an alarm. With 500 it would only take ten hours, and the database suffers."
   },
   "notes": "",
@@ -1308,7 +1308,7 @@
   ],
   "examples": {
    "weak": "I pay with my own card and look if it works.",
-   "good": "I would write a small fake provider that answers like the real one. My tests run against it, so they are fast and cost nothing. Now and then I would also test with the real test system.",
+   "good": "I would write a small stand-in that answers like the provider. The tests are quick, they cost nothing, and they run even when the test system is down. The stand-in also plays the bad cases, a refused card, no answer for 30 seconds and the same answer twice, because in the checkout most errors happen there.",
    "excellent": "I put the provider behind one small interface of our own. In nearly all tests a stand-in answers there, so 200 tests run in seconds, also when the provider is down. The good part is that a stand-in can do bad things on command. Card refused, no answer for 30 seconds, answer comes twice, paid but the reply got lost. Those are the cases that cost money. The danger is that my copy is wrong. So once a night ten tests run against the provider's test system and compare the form of the answers. If it's down, that gives a yellow note and doesn't stop anybody's work. After a release, one real payment of a dollar is made and paid back."
   },
   "notes": "",
@@ -1352,7 +1352,7 @@
   ],
   "examples": {
    "weak": "I press start again too, that works.",
-   "good": "I would write down which tests fail and how often. The unreliable ones go into a separate list, so they don't stop the others. Then we repair them one after the other, starting with the worst.",
+   "good": "I would run all tests 50 times over night without changing the code. Tests that sometimes fail are the unreliable ones. They leave the main run, so that red means something again. Then I repair them. Usually it's a fixed pause that is sometimes too short, data that two tests share, or a test that only works after another one.",
    "excellent": "If one of five runs is red for no reason, people learn to ignore red, and one day it's a real error. So I treat it as a fault, not as weather. I let the same code run 50 times at night and count. The bad ones move to a second run that doesn't stop anybody, with a name and a date on each, because otherwise that place becomes a graveyard. Then I look for patterns. A pause of one second in place of waiting for the event. Two tests that use the same customer. A test that only works after another one. Some of them show a real timing problem in the product, so I don't just delete them."
   },
   "notes": "",
@@ -1401,7 +1401,7 @@
   ],
   "examples": {
    "weak": "We need 100 percent coverage.",
-   "good": "I would look at the three errors and ask why no test noticed them. Maybe the tests only run the code but don't check the results. Then I would write tests for exactly these cases, so they don't come back.",
+   "good": "I would take the three errors and ask for each one which test should have caught it. 90 percent coverage only means that the lines ran, not that a test looked at the result. So I expect tests that call the code and check almost nothing. I would add real checks there, and then change the code on purpose to see if a test turns red.",
    "excellent": "I start with the three errors, because they are the truth. For each one I ask, was there a test, did it run this line, and what did it compare? I expect that the lines were covered. But coverage only counts what ran, and a test without a comparison counts as well. Then I take the payment code and change it on purpose, a plus into a minus, and see if a test turns red. If only half of my 40 changes are noticed, I know where the tests are blind. New ones go first to the five paths that earn the money, from start to end. They're slow, so I run them side by side and remove tests that never check anything."
   },
   "notes": "",
@@ -1538,7 +1538,7 @@
   ],
   "examples": {
    "weak": "I send a text message to everybody.",
-   "good": "Two million in five minutes is almost 7,000 a second. A normal message service can't do that at once. So I would combine an app message with text messages, and ask the phone companies what they can deliver.",
+   "good": "Two million in five minutes is almost 7,000 messages a second. First I would ask what warned means, sent or read, and if 90 percent in five minutes is enough, because the last few percent cost the most. The narrow place is the mobile network and not our server. So I use several ways at once, a broadcast to all phones, an app and sirens.",
    "excellent": "First the sum. Two million in 300 seconds is about 6,700 a second. Then I ask what warned means. Sent, delivered or read, and is 90 percent enough? All two million is impossible, because some phones are off. My servers can do it, but text messages may stay in the networks for half an hour. So I'd first ask if the networks offer cell broadcast. That sends one message to all phones in an area, and the number of people hardly matters. The app and the sirens come in addition, for people without a signal. As it rests for months, there's a small test every month and a big one each year, announced before."
   },
   "notes": "",
@@ -1998,7 +1998,7 @@
   ],
   "examples": {
    "weak": "I delete the logs after one day.",
-   "good": "I would check which services write the most logs. Often debug messages are still switched on somewhere. Errors I would keep completely, but from normal requests only every tenth. That should be enough to reach half the price.",
+   "good": "First I measure which services write the most. Often a few noisy lines make more than half of it, and those can go. Errors and slow requests stay complete, from the normal ones I keep one of ten. For the night team I take the last ten incidents and check if we could still solve them with what is left. If not, that line comes back.",
    "excellent": "First I see who writes. Often a handful of lines make the largest part, for example a health check that logs OK every second, or debug output that somebody forgot. Then I separate. Errors and requests over one second are kept completely, and of the good ones one in twenty, always whole requests, so that a trace isn't torn apart. Many lines are never read, only counted, and for that a number is enough. After seven days the rest goes to cheap storage. Before I switch it on, I sit down with the night team and take the last ten incidents. Which lines did they need, and would they still be there? Audit logs I don't touch, because the law may ask for them."
   },
   "notes": "",
@@ -2086,7 +2086,7 @@
   ],
   "examples": {
    "weak": "The colleague must be more careful next year.",
-   "good": "I would set up a program that renews the certificate by itself. In addition there should be a warning 30 days before the end that goes to the whole team. Then it doesn't depend on one colleague any more.",
+   "good": "A program should renew the certificate by itself, and the whole team gets a warning 30 days before the end, in case the program fails. But this certificate isn't the only thing with an end date. I would make a list of all the others too, such as keys, domains and contracts, because the next one will surprise us in the same way.",
    "excellent": "The certificate is only one of a family. So I list everything that ends, certificates, access keys, domains, licences, the card that pays our cloud. I bet we find two that end this quarter. What can renew itself does so, a month before the end and not on the last day, so there's time if it fails. And the watcher is separate from the renewer. It opens the real address from outside, reads the date and warns the whole team at 21 days, because a renewed file that nobody loaded helps nothing. Then we talk about Sunday without looking for a guilty person. The colleague did it right for years, and we never noticed that it was only in one head."
   },
   "notes": "",
@@ -2130,7 +2130,7 @@
   ],
   "examples": {
    "weak": "The backup runs, so we're safe.",
-   "good": "A backup that nobody has tried is only a hope. I would restore it on a test machine once a month and check if all tables are there. I would also measure the time, because the boss should know how long we'd be offline.",
+   "good": "I would restore one backup each month on another machine and check what is in it, for example the number of orders and the newest entry. A success message only says that a file was written. I also measure how long it takes and how much data is missing since the night. Then the business decides if four hours offline and one lost day are acceptable.",
    "excellent": "I'd try it this week. Last night's backup goes to an empty machine, following only our written guide, and someone does it who has never done it. Then I check the content, the newest order, the number of customers, a login. I measure two times. Restoring may take five hours, and if the crash comes at six in the evening, all orders since the night are gone. I put both numbers in front of the business. If that's too much, we also save the change log every few minutes, and then we lose five minutes. One copy lies in another account and can't be changed for 30 days, not even by an admin, because attackers delete backups first."
   },
   "notes": "",
@@ -2179,7 +2179,7 @@
   ],
   "examples": {
    "weak": "If one fails, we switch to the other.",
-   "good": "The data must be in both centres before we say that a payment is done. Then nothing is lost when one fails. We should also practise the switch, for example twice a year at night, because otherwise it won't work in an emergency.",
+   "good": "A payment is written in both centres before it is confirmed. That makes each one a little slower, but nothing gets lost. A third small place votes on who may work, because otherwise both could take payments when only the line between them is broken. And we switch over on purpose a few times a year and measure the time, because an untested switch usually fails.",
    "excellent": "No lost payment means that both centres have it before the customer sees a green tick. That costs a few milliseconds for each payment. Then the hard case. Both are alive, but the line between them is cut. If each thinks the other is dead, both take payments and the balances drift apart. So a small third place votes, and only the side with two votes goes on. The other one stops, even if it's healthy. Neither may be more than about 45 percent busy, or the survivor falls over at once. And we practise. First on a Sunday night, later on a normal working day, with a goal of two minutes, and we stay on the other side for a week."
   },
   "notes": "",

@@ -119,6 +119,11 @@ export interface QualityNumbers {
   secondLook: { answers: number | null; share: number | null; differed: number | null; differedShare: number | null };
   transcript: { doubt: number | null; interviews: number; listenedAgain: number | null; differed: number | null; differedShare: number | null };
   backup: { turns: number | null; allTurns: number | null; share: number | null; smallModel: number | null };
+  /** Points Buddy noticed while talking, against those the scorer found afterwards. */
+  live: { points: number | null; share: number | null };
+  repeated: { interviews: number | null; share: number | null };
+  /** How far Buddy is from people, in points; empty until two people have scored the 40 answers. */
+  people: { buddy: number | null; eachOther: number | null };
   silence: {
     replies: number | null;
     typicalMs: number | null;

@@ -22,9 +22,10 @@ from sqlalchemy.exc import IntegrityError
 from buddy.db import db_session
 from buddy.errors import NotFoundError, UnprocessableEntityError
 from buddy.models.buddy import BuddyInterviewSession, BuddyProfileSnapshot
-from buddy.models.buddy.buddy_learner import BuddyCandidateFact, BuddyLearnerEvent, BuddyLearnerNote, BuddyPrepPlan, BuddyProfile
+from buddy.models.buddy.buddy_learner import BuddyCandidateFact, BuddyLearnerEvent, BuddyLearnerNote, BuddyPrepPlan, BuddyProfile, BuddyQuestionCheck
 from buddy.models.platform import UserListV4
 from buddy.services.buddy import feature_switches
+from buddy.services.buddy.blueprint import inputs
 from buddy.services.buddy.coach import concepts
 from buddy.services.buddy.coach import facts as fact_list
 from buddy.services.buddy.types.enums import SessionStatus
@@ -201,8 +202,11 @@ def _record(session_id: str, happened: Optional[tuple[dict, list[dict]]]) -> int
         if one["source"] == "resume" and setup.get("projectName"):
             one["source"] = "project"       # notes about one project are not a new resume
 
+    for_review = _for_review(report)
     with db_session() as s:
         added = _add_answers(s, user_id, session_id, when, answers)
+        s.execute(delete(BuddyQuestionCheck).where(BuddyQuestionCheck.session_id == session_id, BuddyQuestionCheck.kind.in_(("new_topic", "other_way"))))
+        s.add_all(BuddyQuestionCheck(question=ref[:190], kind=kind, verdict=kind, note=note, user_id=user_id, session_id=session_id) for kind, ref, note in for_review)
         s.execute(delete(BuddyCandidateFact).where(BuddyCandidateFact.session_id == session_id))
         _add_facts(s, user_id, found, session_id, when)
         for line in denied:
@@ -212,6 +216,20 @@ def _record(session_id: str, happened: Optional[tuple[dict, list[dict]]]) -> int
         if s.scalar(select(BuddyInterviewSession.user_id).where(BuddyInterviewSession.id == session_id)) != user_id:
             raise _Changed
     return added
+
+
+def _for_review(report: dict) -> list[tuple[str, str, str]]:
+    """(kind, question, note) for the page "Question check". new_topic = Buddy's map has no place for it. other_way = a good
+    answer that left out a main point, so the question may not know every right way."""
+    out = []
+    for row in report.get("questions") or []:
+        if row.get("score") is None or row.get("repeats") is not None or row.get("section") != "skills":
+            continue
+        if not row.get("concept"):
+            out.append(("new_topic", (row.get("skill") or "").strip(), row.get("question") or ""))
+        elif row.get("ref") and row["score"] >= fact_list.GOOD and row.get("missingCore"):
+            out.append(("other_way", row["ref"], row["missingCore"][0]))
+    return [item for item in out if item[1]]
 
 
 _FROM_ANSWER = ("concept", "family", "level", "score", "hints", "explained", "question", "mode", "quote", "missed", "wrong_core")
@@ -418,6 +436,37 @@ def _add_facts(s: Any, user_id: int, found: Iterable[dict], session_id: Optional
                                      status=one["status"], concept=one.get("concept") or "", session_id=session_id, created_at=at))
             added += 1
     return added
+
+
+def without_lines(resume: str, lines: Iterable[str]) -> str:
+    resume = inputs.clean_text(resume)
+    for line in lines:
+        # A line of the file may be broken in the middle, so any white space fits between two words.
+        resume = re.sub(r"(?:- )?" + r"\s+".join(map(re.escape, line.split())), "", resume)
+    return resume
+
+
+def lines_to_avoid(user_id: int, resume: str) -> tuple[str, list[str]]:
+    """(the resume without what this person denied or deleted and with what they corrected, its lines that did not fit with an
+    answer). The facts are gone then, but the file still says it, and the next interview reads the file."""
+    F = BuddyCandidateFact
+    with db_session() as s:
+        rows = s.execute(select(F.text, F.source_line, F.status, F.source, F.kind)
+                         .where(F.user_id == user_id, F.status.in_(("deleted", "disputed", "corrected")))).all()
+    gone = {row.text for row in rows if row.status == "deleted"}
+    lines, listed = inputs.usable_lines(resume), inputs.resume_skills(resume)
+    drop = {line for line in {*lines, *(x["line"] for x in listed)} if gone & {_print("line", line), _print("text", line)}}
+    skills = [re.compile(rf"(?<!\w){re.escape(x['skill'])}(?!\w),?", re.I) for x in listed if _print("text", x["skill"]) in gone]
+    # "Built it with and PostgreSQL" can't be read out, so a line about real work goes as a whole.
+    drop |= {line for line in lines if any(skill.search(line) for skill in skills)}
+    if drop or skills:
+        resume = without_lines(resume, drop)
+        for skill in skills:
+            resume = skill.sub("", resume)
+    if fixed := [row.text for row in rows if row.status == "corrected" and row.kind == "project" and row.text not in resume]:
+        resume = "\n".join([resume.rstrip(), "Projects", *(f"- {text}" for text in fixed)])
+    doubt = {row.source_line for row in rows if row.status == "disputed" and row.source in ("resume", "project")}
+    return resume, [line for line in lines if line[:600] in doubt and line not in drop]
 
 
 def add_facts(user_id: int, found: Iterable[dict], session_id: Optional[str] = None, at: Optional[datetime] = None) -> int:

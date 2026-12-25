@@ -95,8 +95,7 @@ export function useListening(room: Room) {
         window.clearInterval(timer);
         return;
       }
-      const talk = isTalkSection({ kind: practice.kind, section: sectionRef.current,
-        design: Boolean(practice.designQuestionId), coding: Boolean(techRef.current || workspaceRef.current) });
+      const talk = isTalkSection({ section: sectionRef.current, coding: Boolean(techRef.current || workspaceRef.current) });
       const { ms, quietMs } = cap.talking;
       if (!shouldCutIn({ talk, alreadyDone: cutInDone.current, talkedMs: ms, quietMs })) return;
       cutInDone.current = true;

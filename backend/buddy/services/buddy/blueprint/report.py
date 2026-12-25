@@ -219,7 +219,7 @@ def study_links(stages: list[dict]) -> list[dict]:
     if stage["section"] == "coding":
         return _coding_links(stage)
     ref = (stage.get("source") or {}).get("ref") or ""
-    if stage["section"] == "design":
+    if stage["section"] == "design" or ref.startswith("design:"):
         match = re.fullmatch(r"design:(.+)-(\d+)", ref)
         known = _site()["design"].get(match[1]) if match else None
         if known and 1 <= int(match[2]) <= known[1]:
@@ -451,8 +451,10 @@ def bank_ref(stage: dict) -> str:
 def lesson_links(item: dict) -> list[dict]:
     """Pages to read about one question: those of the report, then those of its concept."""
     links, (concept, _) = study_links(item["stages"]), concept_of(item)
-    known = _site()["design"]
-    for lesson in concepts.lessons(concept) if concept else []:
+    known, lessons = _site()["design"], concepts.lessons(concept) if concept else []
+    if item["section"] == "skills" and lessons and not {link["path"] for link in links} & {lesson["path"] for lesson in lessons}:
+        links = []      # found by a word in the name only: "KV cache" is not about databases
+    for lesson in lessons:
         if lesson["path"] not in [link["path"] for link in links]:
             page = lesson["page"]
             links.append({"label": known[page][0] if page in known else page.replace("-", " ").capitalize(), "path": lesson["path"]})
@@ -476,7 +478,8 @@ def question_row(item: dict) -> dict:
         "state": item["state"], "score": item["score"], "hints": item["hints"], "explanations": item["explanations"], "repeats": item["repeats"],
         "items": [{key: mark[key] for key in ("label", "score", "quote", "reason", "asked")} for mark in item["items"]],
         "right": [{"point": p["point"], "quote": p["quote"], "answerId": p["answerId"], "core": core} for p, core in points if p["proved"]],
-        "missing": [p["point"] for p, _ in points if not p["proved"]], "wrong": item.get("wrong") or [], "unclear": item["unclear"],
+        "missing": [p["point"] for p, _ in points if not p["proved"]],
+        "missingCore": [p["point"] for p, core in points if core and not p["proved"]], "wrong": item.get("wrong") or [], "unclear": item["unclear"],
         "lessons": lesson_links(item),
     }
 

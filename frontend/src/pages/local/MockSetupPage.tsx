@@ -4,7 +4,6 @@ import { AudioOutlined } from '@ant-design/icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { blueprintApi, type BlueprintSetup, type Difficulty, type Level } from '@/api/blueprint';
 import { ApiError, errorMessage, getAuth, setAuth } from '@/api/client';
-import type { MockSetup } from '@/api/types';
 import { DEFAULT_SETUP, DIFFICULTIES, isFullSetup, rememberSession } from '@/pages/blueprint/setup';
 import { StartForm } from '@/pages/blueprint/StartForm';
 import { Upcoming } from '@/pages/blueprint/Upcoming';
@@ -22,14 +21,12 @@ interface Quick {
 // Topic and focus are sent as one text of at most 200 characters.
 const MAX_TOPIC = 200;
 const MAX_PART = 99;
-/** "Practice again" after an older quick practice still brings the old words. */
-const OLD_DIFFICULTY: Record<string, Difficulty> = { beginner: 'easy', intermediate: 'medium', advanced: 'hard' };
 const LEVEL_OF: Record<Difficulty, Level> = { easy: 'junior', medium: 'mid', hard: 'senior' };
 
-const startValues = (old?: Partial<MockSetup>): Quick => ({
+const startValues = (old?: Partial<Quick>): Quick => ({
   topic: old?.topic ?? '',
   focus: old?.focus ?? '',
-  difficulty: OLD_DIFFICULTY[old?.difficulty ?? ''] ?? DIFFICULTIES.find((d) => d.value === old?.difficulty as string)?.value ?? 'medium',
+  difficulty: DIFFICULTIES.find((d) => d.value === old?.difficulty)?.value ?? 'medium',
   durationMinutes: (old?.durationMinutes ?? 0) >= 20 ? 30 : 15,
 });
 

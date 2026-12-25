@@ -454,6 +454,22 @@ def _asks_for_trade_offs(group: dict) -> bool:
     return any((stage.get("payload") or {}).get("family") == "choose" for stage in group["stages"]) or any(_ASKS_TRADE_OFFS.search(x) for x in said + wanted)
 
 
+def least_score(section: str, points: list[dict], wrong: list[dict]) -> float:
+    """The words of the scale, applied by code: every point proved = "right and complete" (4), every main point = "the main idea
+    is right" (3), however short the answer was. The model tends to take points off for details nobody asked for."""
+    if section not in rules.TALK_SECTIONS or len(points) < 2 or any(claim["core"] for claim in wrong):
+        return 1.0
+    if all(point["proved"] for point in points):
+        return 4.0
+    main = [point for point in points if point.get("core", True)]
+    return 3.0 if main and all(point["proved"] for point in main) else 1.0
+
+
+def _raised(key: str, score: Optional[float], least: float) -> Optional[float]:
+    """One step up at most. A 1 or 2 next to proved points doesn't fit together, so the second look reads those again (`_doubtful`)."""
+    return score if key == "communication" or score is None or score < 2 else max(score, min(least, score + 1))
+
+
 def checked(blueprint: dict, group: dict, judgement: Optional[Judgement], pool: list[dict]) -> dict:
     """One question with only what holds up. `pool` = every answer of the interview (for contradictions)."""
     state, code = _state(group), _code_of(group)
@@ -503,13 +519,9 @@ def checked(blueprint: dict, group: dict, judgement: Optional[Judgement], pool: 
             found = find_quote(claim.quote, evidence)
             if found:
                 wrong.append({"quote": found["quote"], "why": _public(claim.why), "core": claim.core, "answerId": found["answerId"]})
-        # Everything a good answer needs was proved, and nothing about the main idea is wrong: that is "right and complete" (4),
-        # however short it was. The model tends to take points off for details nobody asked for. A score of 1 or 2 next to proved
-        # points doesn't fit together, so that is left for the second look.
-        if group["section"] in rules.TALK_SECTIONS and len(points) > 1 and all(p["proved"] for p in points) and not any(c["core"] for c in wrong):
-            for item in items:
-                if item["key"] != "communication" and item["score"] == 3:
-                    item["score"] = 4.0
+        least = least_score(group["section"], points, wrong)
+        for item in items:
+            item["score"] = _raised(item["key"], item["score"], least)
         limited = next((item for item in items if item["key"] == _LIMITED_BY_WRONG.get(group["section"])), None)
         core = next((claim for claim in wrong if claim["core"]), None)
         # When every point is proved, the wrong sentence was a slip, or the model is mistaken: a second look decides.
@@ -805,7 +817,7 @@ def _doubtful(item: dict) -> bool:
     if item["state"] != "answered" or item["score"] is None:
         return False
     proved = bool(item["points"]) and all(point["proved"] for point in item["points"])
-    return (proved and item["score"] < 3) or any(claim["core"] for claim in item["wrong"])
+    return (proved and item["score"] < 3.5) or any(claim["core"] for claim in item["wrong"])
 
 
 def _said_twice(claim: dict, others: list[dict]) -> bool:

@@ -1,7 +1,8 @@
 """Scores a written answer to one question with the interview's own scorer, outside an interview.
 
-The question checks and the scorer test use this. It talks to the model server directly and sends two answers at once:
-on the r9700 that is nearly twice as fast as one after the other, and more than two brings nothing.
+The question checks and the scorer test use this. It talks to the model server directly and sends several answers at once,
+as many as BUDDY_CHECK_AT_ONCE says (2 when it isn't set). More only helps when the server was started with that many slots
+(`--parallel`). Measured on the r9700 with Qwen 4: 4.0 seconds per answer with two slots, 2.9 with four, 2.3 with eight.
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from pydantic import BaseModel
 from buddy.services.buddy.blueprint import rules, scoring
 
 URL = os.environ.get("BUDDY_CHECK_URL", "http://127.0.0.1:8081/v1/chat/completions")
-AT_ONCE = 2
+AT_ONCE = int(os.environ.get("BUDDY_CHECK_AT_ONCE", "2"))
 THINKING_TOKENS = 6000
 _client = httpx.Client(timeout=300)
 _last_look = [0.0]

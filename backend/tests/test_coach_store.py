@@ -11,10 +11,10 @@ from sqlalchemy.orm import sessionmaker
 
 from buddy import db, privacy
 from buddy.models.buddy import BuddyInterviewPlan, BuddyInterviewSession, BuddyInterviewState, BuddyInterviewTurn, BuddyProfileSnapshot
-from buddy.models.buddy.buddy_learner import BuddyCandidateFact, BuddyLearnerEvent, BuddyLearnerNote, BuddyPrepPlan, BuddyProfile
+from buddy.models.buddy.buddy_learner import BuddyCandidateFact, BuddyLearnerEvent, BuddyLearnerNote, BuddyPrepPlan, BuddyProfile, BuddyQuestionCheck
 from buddy.models.platform import UserListV4
 from buddy.services.buddy import feature_switches
-from buddy.services.buddy.blueprint import rules, sessions, talk_bank
+from buddy.services.buddy.blueprint import builder, inputs, prepare, rules, sessions, talk_bank
 from buddy.services.buddy.coach import facts as fact_list
 from buddy.services.buddy.coach import profiles, skills, store
 from buddy.timeutil import utc_now
@@ -429,3 +429,61 @@ def test_the_map_counts_the_days_of_this_computer(world):
                     question="skill:late", at=stored)
     found = store.states(9001, "ai_engineer", "mid", stored)["caching"]
     assert found["missed"].isoformat() == "2026-12-25"
+
+
+# ── what the next interview may use of the resume ────────────────────────────
+def _next(world, asked=(), **setup):
+    return prepare.without_denied(world.me, {"resumeText": RESUME, **setup}, list(asked))
+
+
+def test_a_denied_line_is_not_in_the_next_interview(world):
+    stage = question(1, "queues", "build", "projects", source={"type": "resume", "ref": LINE})
+    answer = "Sorry, I never did that. It was another team."
+    store.record_interview(interview(world.me, [stage], [answer], [judgement(1, answer, proved=(), section="projects")], texts={"resumeText": RESUME}))
+    setup, doubtful = _next(world)
+    assert "Finly" not in setup["resumeText"] and "Moved the billing API" in setup["resumeText"] and doubtful == []
+    broken = RESUME.replace("Finly with", "Finly\nwith")              # a PDF cuts lines anywhere
+    assert "Finly" not in _next(world, resumeText=broken)[0]["resumeText"]
+    assert "Finly" in _next(world, noMemory=True)[0]["resumeText"]
+    plan = builder.build({"inputCase": "resume", "role": "software_developer", "level": "mid", "durationMinutes": 30, "mode": "practice", **setup}, seed=1)
+    assert "Finly" not in str(plan)
+
+
+def test_a_deleted_skill_and_a_corrected_line_are_used_as_the_person_said(world):
+    store.record_interview(interview(world.me, [question()], [GOOD], [judgement(4)], texts={"resumeText": RESUME}))
+    by_text = {f["text"]: f["id"] for f in store.facts(world.me)}
+    store.delete_fact(world.me, by_text["Docker"])
+    store.correct_fact(world.me, by_text[LINE], "Built the payment retry service at Finly with RabbitMQ.")
+    resume = _next(world)[0]["resumeText"]
+    assert "Docker" not in resume and LINE not in resume and "PostgreSQL" in resume
+    assert "Built the payment retry service at Finly with RabbitMQ." in inputs.usable_lines(resume)
+
+
+def test_a_line_that_did_not_fit_is_asked_once_without_blame(world):
+    with db.db_session() as s:
+        s.add(BuddyCandidateFact(id=str(uuid.uuid4()), user_id=world.me, kind="project", text=LINE, source="resume", source_line=LINE, status="disputed"))
+    setup, doubtful = _next(world)
+    assert doubtful == [LINE] and LINE in setup["resumeText"]
+    stage = {**question(section="projects", source={"type": "resume", "ref": LINE}, payload={"kind": "project", "angle": "why"}), "question": ""}
+    builder.ask_neutrally(stage, {"setup": {}, "stages": [stage], "reserve": []}, __import__("random").Random(1))
+    assert "Finly" in stage["question"] and stage["question"].endswith(builder.NOT_CLEAR) and stage["points"]
+    setup, doubtful = _next(world, asked=[stage["question"]])
+    assert doubtful == [] and LINE not in setup["resumeText"]
+
+
+def test_new_topics_and_other_right_ways_are_kept_for_the_admin_page(world):
+    known, new = question(1), question(2, concept=None, skill="Quantum networks", source={"type": "topic", "ref": "Quantum networks"})
+    sid = interview(world.me, [known, new], [GOOD, GOOD], [judgement(5, proved=(1,)), judgement(4)])
+    row = {"section": "skills", "score": 4.0, "repeats": None}
+    with db.db_session() as s:
+        saved = s.get(BuddyInterviewSession, sid)
+        saved.mock_feedback = {**saved.mock_feedback, "questions": [
+            {**row, "id": "g1", "concept": "caching", "ref": "skill:cache-1", "missingCore": [POINTS[1]["point"]]},
+            {**row, "id": "g2", "concept": None, "ref": "", "skill": "Quantum networks", "question": new["question"], "missingCore": []}]}
+    store.record_interview(sid)
+    store.record_interview(sid)                                        # a second time changes nothing
+    with db.db_session() as s:
+        found = {(row.kind, row.question, row.note) for row in s.scalars(select(BuddyQuestionCheck))}
+        assert len(s.scalars(select(BuddyQuestionCheck)).all()) == len(found)
+    assert ("new_topic", "Quantum networks", new["question"]) in found
+    assert ("other_way", "skill:cache-1", "A write clears the entry.") in found

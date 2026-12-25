@@ -63,7 +63,16 @@ _NEGATED = re.compile(
 
 # ── lines ────────────────────────────────────────────────────────────────────
 
-_BULLET = re.compile(r"^\s*(?:[-–—*•●▪◦‣∙·o➢✓]|\(?\d{1,2}[.)])\s+")
+_SIGNS = "•∗●○▪◦‣∙·■□►▶➢➤✓✔❖◆♦\uf0b7\uf0a7\uf0d8"  # the last three are bullets of Word that a PDF turns into private signs
+_BULLET = re.compile(rf"^\s*(?:[-–—*o§]\s+|\(?\d{{1,2}}[.)]\s+|[{_SIGNS}]\s*)")
+_INSIDE = re.compile(rf"\s*[{_SIGNS}]\s*")
+# "... of the team. WORK EXPERIENCE Business Analyst": a resume that came as one block still has its headings.
+_HEADING_INSIDE = re.compile(
+    r"\s+(?=(?:(?:WORK|PROFESSIONAL|EMPLOYMENT|RELEVANT) (?:EXPERIENCE|HISTORY)|EXPERIENCE|EDUCATION|(?:TECHNICAL |KEY |CORE )?SKILLS|PROJECTS|CERTIFICATIONS?|LANGUAGES|SUMMARY|"
+    r"(?:Work|Professional|Employment|Relevant) (?:Experience|History)|(?:Technical|Key|Core) Skills|(?:Personal|Academic|Key) Projects)\b)")
+_HEADING_START = re.compile(
+    r"^((?:WORK |PROFESSIONAL |EMPLOYMENT |RELEVANT )?(?:EXPERIENCE|HISTORY)|EDUCATION|(?:TECHNICAL |KEY |CORE )?SKILLS|PROJECTS|CERTIFICATIONS?|LANGUAGES|SUMMARY|"
+    r"(?:Work|Professional|Employment|Relevant) (?:Experience|History)|(?:Technical|Key|Core) Skills|(?:Personal|Academic|Key) Projects)\b[\s:|-]+(?=\S)")
 # The end of a sentence, but not "approx. 40" or "e.g. Kafka".
 _SENTENCE = re.compile(r"(?<=[\w)%][.!?])(?<!e\.g\.)(?<!i\.e\.)(?<!\b[DMS][rst]\.)(?<!\bvs\.)(?<!\b[A-Z]\.)\s+(?=[^\Wa-z\d_])|(?<=।)\s+")
 # Text that talks to Buddy instead of describing the person or the job.
@@ -87,7 +96,17 @@ _CONTACT = re.compile(r"\S+@\S+\.\S+|https?://|www\.|linkedin\.com|github\.com/\
 
 def is_tool(skill: str) -> bool:
     """A known tool or technique, such as Kafka. False for a kind of work, such as onboarding."""
-    return skill not in _KINDS_OF_WORK and bool(skills_in(skill))
+    return skill.strip().lower() not in {kind.lower() for kind in _KINDS_OF_WORK} and bool(skills_in(skill))
+
+
+_SOFT = re.compile(r"(?:(?:strong|good|excellent|effective|verbal|written|and|&|analytical|creative|critical|team)\s+)*(?:problem[- ]solving|communicati\w+|team[- ]?(?:work|player|building|collaboration)|"
+                   r"collaboration|leadership|time management|critical thinking|creativity|attention to detail|fast learner|quick learner|adaptab\w+|flexib\w+|"
+                   r"customer service|interpersonal|motivat\w+|organi[sz]ation(?:al)?|multi-?tasking|work ethic|decision[- ]making|research|self[- ]learning|presentation)(?:\s+skills?)?", re.I)
+
+
+def is_soft(skill: str) -> bool:
+    """"Problem solving" in a list of skills. Nobody asks how to use that; the talk about projects and behaviour shows it."""
+    return bool(_SOFT.fullmatch(skill.strip()))
 
 
 def is_instruction(text: str) -> bool:
@@ -98,11 +117,30 @@ def _letters(text: str) -> int:
     return sum(unicodedata.category(c)[0] in "LM" for c in text)
 
 
+def _unblocked(text: str) -> list[str]:
+    """The lines of a text. A very long line with headings and bullets inside is cut there."""
+    out: list[str] = []
+    for raw in text.replace("\r", "\n").split("\n"):
+        if len(raw.split()) < 60:
+            out.append(raw)
+            continue
+        for part in _HEADING_INSIDE.split(raw):
+            if heading := _HEADING_START.match(part):
+                out.append(heading[1])
+                part = part[heading.end():]
+            pieces = _INSIDE.split(part)
+            if len(pieces) < 3:
+                pieces = re.split(r"\s+[-–]\s+(?=[A-Z])", part) if len(re.findall(r"\s[-–]\s+[A-Z]", part)) >= 5 else [part]
+            out.append(pieces[0])
+            out += [f"• {piece}" for piece in pieces[1:]]
+    return out
+
+
 def _pieces(text: str) -> list[tuple[str, bool]]:
     """(line without its bullet, had a bullet). A long paragraph is cut into sentences, so one bad sentence
     does not take the good ones with it."""
     result = []
-    for raw in (text or "").replace("\r", "\n").split("\n"):
+    for raw in _unblocked(text or ""):
         bullet = bool(_BULLET.match(raw))
         line = re.sub(r"\s+", " ", _BULLET.sub("", raw)).strip()
         if not line:
@@ -156,11 +194,39 @@ _RESUME_HEADINGS = (
 _RESUME_HEADING_RES = [(kind, re.compile(rf"^(?:{p})\s*:?$", re.I)) for kind, p in _RESUME_HEADINGS]
 _IRREGULAR = frozenset(
     "built led wrote ran drove made taught grew cut won sold set began took kept held shipped brought spoke chose found gave "
-    "oversaw rebuilt rewrote responsible currently working design build lead manage develop own".split())
+    "oversaw rebuilt rewrote responsible currently working design build lead manage develop own "
+    # What people do today: "Translate rules into requirements".
+    "translate produce coordinate collaborate create analyse analyze prepare maintain support implement perform conduct define write test "
+    "deliver monitor improve optimise optimize automate integrate ensure provide identify gather collect review train deploy work use run drive "
+    "plan partner present report research evaluate extract transform clean document facilitate oversee execute".split())
 _NUMBER_CLAIM = re.compile(
     r"\d[\d,.]*\s*(?:%|percent|x\b|k\b|m\b|bn?\b|million|billion|thousand|lakh|crore|ms\b|seconds?|minutes?|hours?|days?|weeks?|users?|customers?|"
     r"requests?|orders?|people|engineers?|teams?|stores?|records?|rows|events)|[$€£₹]\s*\d", re.I)
 _YEAR_RANGE = re.compile(r"\b((?:19|20)\d\d)\s*(?:-|–|—|to)\s*(?:[a-z]{3,9}\.? )?((?:19|20)\d\d|present|now|current|today)\b", re.I)
+
+
+# How people praise themselves at the top. Nothing happened there that Buddy could ask about.
+_PRAISE = re.compile(
+    r"^(?:an? |i am |i'm )?(?:\w+[, ]+(?:and )?){0,3}?(?:motivated|passionate|enthusiastic|dynamic|dedicated(?= (?:and|to|[a-z-]+ (?:professional|engineer|analyst|manager|scientist|developer|graduate|student))\b)|hard-?working|detail[- ]oriented|results?[- ](?:oriented|driven)|skilled in|"
+    r"proficient in|highly competent|adept|proven (?:ability|track)|seeking|looking for|eager to|committed to|good knowledge|strong (?:knowledge|understanding|background|communication)|"
+    r"fast learner|able to|ability to|willing(?:ness)? to|interested in|bring(?:ing)? (?:strong|my))\b|\b(?:seeking|looking for) (?:an?|new|to)\b.{0,60}\b(?:role|position|opportunit|job|career|challenge)|"
+    r"\b[ABC][12]\b.*\b[ABC][12]\b|^(?:over |more than )?\d+\+? years", re.I)
+# A PDF that lost its spaces: "Developedalocality-leveltracker". Nobody can read that out loud. The model still can (`prepare.checked_match`).
+# "... and automated processes to move data between": the line goes on after the break, whatever comes next.
+_OPEN_END = re.compile(r"(?:,|&|\b(?:and|or|the|an?|of|to|for|with|in|on|by|from|using|between|across|into|as|at|through|including|such))$", re.I)
+_LIST = re.compile(r"^(?:technolog(?:y|ies)|tools?|tech(?:nical)? stack|courses?(?:work)?|certificat\w+|environment|software|frameworks?|languages?|libraries|keywords|training|prof\.?)\b[^:]{0,25}(?::|\")|"
+                   r"\b(?:certification|certificate|coursera|udemy|bootcamp)\b", re.I)
+_GLUED = re.compile(r"[A-Za-z]{26,}")
+_SCHOOL = re.compile(r"\b(?:bachelor|master|b\.?sc|m\.?sc|b\.?tech|m\.?tech|mba|ph\.?d|diploma|degree|university|college|school|institute|course|certificat\w+|gpa|cgpa)\b", re.I)
+
+
+_JOB = re.compile(r"\b(?:officer|manager|engineer|analyst|assistant|director|consultant|specialist|intern|coordinator|associate|lead|developer|scientist)\b", re.I)
+
+
+def _is_title(line: str) -> bool:
+    """A job title, a course or the name of a project: "Tracking Officer, Harbour Cement Plc"."""
+    long = [w for w in re.findall(r"[^\W\d_]{4,}", line)]
+    return len(long) >= 2 and sum(w[0].isupper() for w in long) / len(long) >= 0.8
 
 
 @lru_cache(maxsize=512)
@@ -170,7 +236,7 @@ def _resume(text: str) -> tuple[tuple[str, ...], tuple[tuple[str, str], ...]]:
     # A PDF often breaks one bullet over two lines: put them together again.
     joined: list[tuple[str, bool]] = []
     for line, bullet in _pieces(text):
-        if joined and not bullet and line[:1].islower() and joined[-1][0][-1:] not in ".:!?" and len(joined[-1][0].split()) > 4:
+        if joined and not bullet and joined[-1][0][-1:] not in ".:!?" and len(joined[-1][0].split()) > 4 and (line[:1].islower() or _OPEN_END.search(joined[-1][0])):
             joined[-1] = (f"{joined[-1][0]} {line}", joined[-1][1])
         else:
             joined.append((line, bullet))
@@ -188,10 +254,16 @@ def _resume(text: str) -> tuple[tuple[str, ...], tuple[tuple[str, str], ...]]:
         if first in ("i", "we") and count > 1:
             first = line.split()[1].lower()
         action = first in _IRREGULAR or (len(first) > 4 and first.endswith(("ed", "ing")))
+        # Many resumes have no heading for the jobs: a line with its years after the skills starts one.
+        if section in ("skills", "other") and _YEAR_RANGE.search(line) and count <= 16 and not _SCHOOL.search(line):
+            section = "work"
+        elif section == "skills" and bullet and action and count >= 8:
+            section = "work"
         listing = line.count(",") >= 3 and count <= 2 * (line.count(",") + 1) and not action
-        if section in ("skills", "other") or listing or _NEGATED.match(line):
+        if section in ("skills", "other") or listing or _NEGATED.match(line) or _PRAISE.search(line) or _GLUED.search(line):
             continue
-        if (count >= 4 and action) or (count >= 6 and (bullet or not english) and not _YEAR_RANGE.search(line)):
+        title = _is_title(line) and (first in ("applied", "advanced") or not action or bool(_JOB.search(line)))
+        if (count >= 4 and action and not title) or (count >= 6 and (bullet or not english) and not (title or _LIST.search(line) or _YEAR_RANGE.search(line))):
             if line not in work:
                 work.append(line)
     return tuple(work[:MAX_RESUME_LINES]), tuple(skills.items())
@@ -202,13 +274,54 @@ def usable_lines(resume_text: str) -> list[str]:
     return list(_resume(clean_text(resume_text or ""))[0])
 
 
+def jobs_of(resume_text: str) -> list[tuple[str, list[str]]]:
+    """(heading, lines under it) for every job or project. A heading is a line without a bullet, or a short line with a year when
+    the resume has no bullets."""
+    lines = [line.strip() for line in (resume_text or "").splitlines() if line.strip()]
+    bullet = re.compile(rf"^(?:[-*–]\s*|[{_SIGNS}]\s*)")
+    bullets = sum(bool(bullet.match(line)) for line in lines) >= 3
+    found: list[tuple[str, list[str]]] = []
+    for line in lines:
+        heading = not bullet.match(line) if bullets else bool(re.search(r"\b(?:19|20)\d\d\b", line)) and len(line.split()) <= 14
+        if heading:
+            found.append((line, []))
+        elif found:
+            found[-1][1].append(bullet.sub("", line))
+    return [job for job in found if job[1]]
+
+
+def job_of(resume_text: str, line: str) -> str:
+    """The heading a resume line stands under ("Product Manager, Fernway Travel, 2016 - 2020"), or ""."""
+    plain = lambda text: " ".join(re.findall(r"[a-z0-9]+", text.lower()))  # noqa: E731
+    wanted = plain(line)
+    return next((heading for heading, own in jobs_of(resume_text) if wanted and any(wanted in plain(x) for x in own)), "")
+
+
 def resume_skills(resume_text: str) -> list[dict[str, str]]:
     return [{"skill": s, "line": line} for s, line in _resume(clean_text(resume_text or ""))[1]]
 
 
+_MONTH = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+_TIME = re.compile(rf"\b\d+\s*\+?\s*(?:years?|yrs?|months?|mos)\b|\b(?:{_MONTH}\.?\s+)?(?:19|20)\d\d\b|\b\d{{1,2}}/(?=\d)|\b(?:present|now|current|till date)\b", re.I)
+_EMPTY_WORDS = frozenset("work working experience experienced professional employment history total overall years months with and the for from".split())
+
+
+def is_work(line: str) -> bool:
+    """False for a line that names no work: only a time ("5 years 9 months"), a course, a contact or praise. The model picks such lines too."""
+    if _PERSONAL.match(line) or _CONTACT.search(line) or _PRAISE.search(line) or _LIST.search(line) or _SCHOOL.search(line) and len(line.split()) < 9:
+        return False
+    left = [w for w in re.findall(r"[^\W\d_]{3,}", _TIME.sub(" ", re.sub(r"\[\w+\]", " ", line)).lower()) if w not in _EMPTY_WORDS]
+    return len(left) >= 3
+
+
+def has_result(line: str) -> bool:
+    """A number that somebody measured. "7 years in banking" and "2019 - 2022" are none."""
+    return bool(_NUMBER_CLAIM.search(_TIME.sub(" ", line)))
+
+
 def claims(resume_text: str) -> list[str]:
     """Usable lines with a number that can be checked by asking how it was measured."""
-    return [line for line in usable_lines(resume_text) if _NUMBER_CLAIM.search(line)]
+    return [line for line in usable_lines(resume_text) if has_result(line)]
 
 
 # ── job description ──────────────────────────────────────────────────────────

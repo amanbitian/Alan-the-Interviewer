@@ -111,3 +111,17 @@ def test_only_an_admin_and_only_known_periods(world):
     app.dependency_overrides[require_admin] = app.dependency_overrides[get_current_user] = lambda: {}
     assert client.get("/api/buddy/rooms/quality?days=90").json()["data"]["days"] == 90
     assert client.get("/api/buddy/rooms/quality?days=8").status_code == 400
+
+
+def test_live_points_against_the_report():
+    plan = {"stages": [{"id": "s1", "points": [{"point": "a"}, {"point": "b"}]}, {"id": "s2", "points": [{"point": "c"}]}], "reserve": []}
+    report_ = {"questions": [{"right": [{"point": "a"}, {"point": "b"}], "missing": []}, {"right": [], "missing": ["c"]}]}
+    kept = {"practice_1": {"said": [1]}, "practice_2": {"said": []}}
+    assert quality_numbers._live_points([(plan, kept, report_)]) == {"points": 3, "share": 0.6667}
+    assert quality_numbers._live_points([]) == {"points": None, "share": None}
+
+
+def test_repeats_and_people(world):
+    found = quality_numbers.numbers(30)
+    assert found["repeated"]["interviews"] is None and found["people"] == {"buddy": None, "eachOther": None} and found["live"]["share"] is None
+    assert quality_numbers._repeated([{"notes": ["You have had every question here, so one is repeated."]}, {}]) == {"interviews": 1, "share": 0.5}

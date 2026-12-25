@@ -20,7 +20,7 @@
   ],
   "examples": {
    "weak": "We always do our best for customers.",
-   "good": "A customer could not open her invoice. I called her, found the error and sent it by hand the same day.",
+   "good": "I was working as a barista one morning and a regular came in who was clearly in a rush, checking his watch every few seconds. He usually ordered the same coffee but he seemed stressed about a meeting. I had a free moment so I quickly prepared his usual drink and also wrapped a pastry for him without him asking, because I knew he often skipped breakfast. He was genuinely surprised and thanked me like it was a big deal. He ended up coming back later that day and told a couple of other people about it. It was a small thing but it made his morning better.",
    "excellent": "A shop owner wrote three times about late reports. I called him and learned that he needs them before eight. I moved the job to five in the morning for all shops. Complaints about reports went from ten a month to one."
   },
   "notes": "Listen for one real person and one real action. Ask for the case if the answer stays general."
@@ -46,8 +46,8 @@
   ],
   "examples": {
    "weak": "I often help when something is broken.",
-   "good": "Our test server kept failing and nobody owned it. I found a full disk and cleaned it.",
-   "excellent": "Nobody looked after the test server, and it failed twice a week. I found old logs that filled the disk, set up a job that deletes them, and wrote one page about it. It has not failed for five months, and a colleague now knows it too."
+   "good": "At my last job, I noticed our team kept losing track of client feedback because it lived in random email threads. Nobody owned it, so things slipped through the cracks. I stepped in and built a simple shared spreadsheet with columns for the client name, the feedback, who was responsible, and the status. I showed two people how to use it and then let the team take over. Feedback stopped getting lost, and the process kept running long after I moved on.",
+   "excellent": "At my last company, our QA team kept losing test data because someone was manually clearing a staging database every Friday and often forgot. I noticed because my team's tests kept breaking and I kept getting pulled into debugging phantom issues. It wasn't my job, but I saw the pattern. I sat down with the person who owned that task, asked her to walk me through it, and together we built a simple cron job that rotated the data automatically. I also documented the process so anyone could check it. Within a month, test environment failures dropped from about eight a month to zero, and I confirmed that by looking at the incident tracker. The person I worked with now owns the script confidently, so it isn't dependent on me."
   },
   "notes": "The best answers fix the cause and do not leave a new job that only they can do."
  },
@@ -178,8 +178,8 @@
   ],
   "examples": {
    "weak": "I like to help everybody.",
-   "good": "A new colleague was stuck with our setup. I sat with him for an hour and showed him how it works.",
-   "excellent": "A new colleague was silent in every meeting. I asked her over lunch, and she said that our short names confused her. We went through them, and I asked the team to explain them for a while. Two weeks later she led a meeting herself."
+   "good": "I had a teammate who was struggling with a new reporting tool we'd just adopted. I noticed she was staying late and seemed frustrated, so I asked her over casually and just said, 'Hey, want to look at this together?' She told me she was confused about how to pull certain data. I sat with her, walked through a couple of examples side by side, then let her try the rest on her own. A few days later she was helping someone else with the same tool.",
+   "excellent": "When Priya joined our team at the logistics company in Lyon, I noticed she kept quiet in our daily standups and her updates seemed hesitant. Instead of assuming she needed technical training, I invited her for coffee and asked how she was settling in. She told me the issue was that our clients used very specific industry jargon she hadn't encountered before, and she was afraid to ask in front of everyone. I shared my glossary notes from my first months and suggested she shadow our calls with senior analysts for a week before leading her own. Within three weeks she was handling client calls independently, and she later told our manager she felt fully confident. If I could change anything, I would have created that glossary for the whole team from the start."
   },
   "notes": "Listen for respect. The colleague should not look stupid in the story."
  },
@@ -257,8 +257,8 @@
   ],
   "examples": {
    "weak": "I always follow the rules.",
-   "good": "A colleague asked for a full list of customers. I sent only the columns that he needed.",
-   "excellent": "Someone wanted all customer data for a test. I asked what the test needs, and it was only ages and cities. So I made a file without names and changed the ages to groups. It took me one hour, and we now use that file for every test."
+   "good": "When I worked at a small clinic, I handled patient records that included medical histories and home addresses. If that information leaked, people could face real harm, employers finding out about a condition, or abusers tracking someone's location. I made sure I only pulled up the specific file I needed for each task, never left my screen unlocked, and when discussing cases with colleagues I referred to patients by initials instead of full names. I also avoided taking any notes home or storing files on personal devices, because the less that data moves around, the safer everyone stays.",
+   "excellent": "I was handling employee salary data during a compensation review at my last job. If that leaked, people could have faced real tension with coworkers, damaged trust with management, or even made personal financial decisions based on wrong comparisons. So I didn't just password-protect the file and move on. I stripped out names and replaced them with employee IDs before sharing any summary with the team. I also only sent the full dataset to the two people who absolutely needed it, and I deleted my local copies as soon as the project wrapped. Sharing less felt like the real protection, not just better locks."
   },
   "notes": "The strong idea is to share less, not only to lock it up."
  },
@@ -283,7 +283,7 @@
   ],
   "examples": {
    "weak": "All of my work has high quality.",
-   "good": "I wrote a tool with good tests and a clear guide. Others still use it.",
+   "good": "I was proud of a user guide I wrote for our onboarding process. Quality to me meant someone could follow it without needing to ask anyone for help. I noticed new hires kept stumbling on the same steps, so I went through the whole process myself, timed each stage, and rewrote the guide with clearer instructions and screenshots. Nobody asked me to do that. After I finished, the support tickets about onboarding dropped noticeably, and people were getting up to speed much faster on their own.",
    "excellent": "I built the import for our orders. Bad lines do not stop it, they go into a list with the reason in plain words. I tested it with 20 broken files. In a year we had two questions about it, and the old one had two a week."
   },
   "notes": "Listen for quality that helps the user, not only beauty."
@@ -309,8 +309,8 @@
   ],
   "examples": {
    "weak": "I always look at the data.",
-   "good": "We counted the calls per hour and saw a peak at nine. So we moved one person to the morning.",
-   "excellent": "We wanted to open the help line until ten at night. I counted three months of calls. Only 4 percent came after seven, but 30 percent before nine, when we were closed. So we opened earlier and not later. Missed calls fell by half."
+   "good": "At my last job we were deciding whether to extend our delivery zone to a neighboring city. My manager wanted to go ahead but I wasn't sure. I pulled our existing delivery data and looked at average distance, fuel cost per mile, and order volume from areas near the border. I also checked competitor pricing in that city. When I put it all together, the margin would be too thin to justify the cost. I shared my findings with the team, and my manager agreed to hold off. We redirected that budget into improving service in our current area instead, and our on-time rate went up noticeably.",
+   "excellent": "We were arguing about where to add a second help desk at our clinic in Lyon. One colleague wanted it near the blood-draw station because that queue looked longest to her. I wasn't sure, so I pulled two months of timestamps from our appointment system and measured actual wait times by station, not just queue length. The blood-draw station had a long queue but patients moved fast because nurses rotated through quickly. The medication-pickup station had a shorter queue but waits were three times longer because one pharmacist handled everything. I brought those numbers to the team meeting. My colleague saw the data and agreed to move the desk. Average pickup wait dropped from eighteen minutes to seven. I know because the system tracked it automatically. Next time I would include patient interviews too, because numbers alone didn't explain why that bottleneck existed."
   },
   "notes": "Good when the numbers changed somebody's mind."
  },
@@ -362,7 +362,7 @@
   ],
   "examples": {
    "weak": "I have many ideas, but nobody listens.",
-   "good": "I suggested a short meeting each morning. I tried it with two people, and then the whole team joined.",
+   "good": "I was working at a mid-sized company and noticed our new hires were struggling with the first two weeks because all the onboarding docs were scattered across different folders. I thought a shared checklist would help everyone, not just me. So I built one, ran it through a small pilot with two colleagues in another team, and they said it made their first week much smoother. I then showed the results to my manager, who approved it for the whole department. It eventually spread to three other teams.",
    "excellent": "I was sad to see how many old laptops we threw away. I asked a school if they wanted them, cleaned the first ten with a colleague, and showed a photo in the team meeting. Now it is a fixed step, and about 60 laptops a year go to schools."
   },
   "notes": "A small trial that others could see is stronger than a speech."
@@ -424,7 +424,7 @@
   ],
   "examples": {
    "weak": "It failed because management changed the plan.",
-   "good": "We built a feature that few people used. I had not talked to users early enough. Now I do that first.",
+   "good": "I was leading a website redesign at my last job and we missed the launch date by a month. Honestly, the main issue was me. I kept saying yes to extra features from stakeholders without pushing back on the timeline. When I realized we were slipping, I should have flagged it much sooner instead of trying to catch up quietly. In the end we shipped but the delay hurt. Now I put a hard check-in schedule in place and I communicate risk early, even when it's uncomfortable.",
    "excellent": "We built a planning tool for six months, and eight people used it. I had asked managers and never the staff. When I saw the numbers I proposed to stop, which was hard. For the next project I sat with five users in the first week, and 70 percent of the team still uses it."
   },
   "notes": "Blaming others is the weak sign. Look for a changed habit."
@@ -455,7 +455,7 @@
   ],
   "examples": {
    "weak": "I kept looking until I found it.",
-   "good": "Everyone said the network was slow. I measured it, and it was one query in our database.",
+   "good": "So I was debugging a web app and the first theory was that a database query was slow. I added some logging and checked the timing, but the query was actually fast every time. That made me doubt it. So I started looking at the network layer instead, checked the request headers, and found a middleware was blocking the response. I fixed that and the app loaded way faster right after. The test suite passed clean, so I knew that was the real issue.",
    "excellent": "Orders got lost, and all said that it was the partner's fault. But it only happened at night. I compared ten lost orders, and all came in while our backup ran. I moved the backup for two nights, and nothing was lost. Then I changed it for good, and we have had none for half a year."
   },
   "notes": "A test that could have proved them wrong is the best sign."
@@ -486,8 +486,8 @@
   ],
   "examples": {
    "weak": "I worked at the weekend and did everything.",
-   "good": "I had two reports and one broken tool. I fixed the tool first, because ten people needed it.",
-   "excellent": "I had a report for my boss, a broken import and a talk. The import stopped 12 people, so I did it first. I told my boss that the report comes on Thursday and asked if that hurts. It did not. I gave the talk to a colleague, and it was less polished. I would do the same again."
+   "good": "Last year I was managing a product launch and a client escalation at the same time. I sat down and ranked everything by impact on the customer, not by who was pushing hardest. I decided the client call could wait a day but the launch blocker could not. I messaged the client early, explained the situation honestly, and gave them a firm time I could commit to. It cost me some trust in the moment but the launch went out on time and the client respected that I was upfront.",
+   "excellent": "I was a shift coordinator at a distribution centre in Slough. One Tuesday morning three things hit at once. A safety audit due to head office, a broken conveyor that had stopped two packing lines, and a team briefing I had promised my supervisor. I walked the floor first and saw the conveyor meant forty pallets of customer orders would not ship that day. That was the biggest real impact, not the loudest request. I went straight to my supervisor, told him the briefing would wait until Thursday, and explained why. He agreed. I spent the whole day on the conveyor with the maintenance crew. The audit went in late. That cost me a formal warning from head office. I still think it was the right call because those forty pallets were going to major retail clients and a missed delivery would have been far worse. I know because the account managers confirmed all orders shipped by Thursday. Next time I would call head office about the audit that same morning."
   },
   "notes": "Doing everything by working all night is no answer to the question."
  },
@@ -518,7 +518,7 @@
   "examples": {
    "weak": "We had stress, but we made it.",
    "good": "Two people got ill. I asked for the most important part, and we delivered that in time and the rest later.",
-   "excellent": "Two weeks before the date our main supplier dropped out. I listed what depends on them and asked the customer which part they need on day one. It was two of five. We delivered these two on the day, and the rest three weeks later. The customer signed again the next year."
+   "excellent": "Two weeks before our launch date for a packaging system, our main supplier in Osaka told us the custom moulds would not arrive. The original plan was to ship the full line of six products. I did not just pull late nights. I called the three teams waiting on me, our warehouse lead, the sales rep, and the client's project manager, and we sat down together to rank what actually had to land on day one. It turned out only two of the six products were blocking their production start. We agreed to ship those two on time and push the other four back by three weeks. We hit the original date with those two, and the client renewed their annual contract the following year. If I did it again, I would have asked that supplier question a month earlier, not two weeks out."
   },
   "notes": "Listen for talking early with the people who are waiting."
  },
@@ -610,7 +610,7 @@
   ],
   "examples": {
    "weak": "I told them that it is important, and they did it.",
-   "good": "I wanted all teams to use one template. I filled it in for one team first, and the others saw that it saves time.",
+   "good": "I needed the marketing team to help promote a new internal tool, but they had their own priorities and weren't interested at first. So I met one of their leads and asked what she was focused on that quarter. She cared about user engagement numbers. I proposed a small trial where we used the tool for just one campaign and tracked the results together. It worked well, and the engagement numbers went up noticeably. She started recommending the tool to other teams on her own, and it spread without me having to push anyone.",
    "excellent": "Three teams kept their own customer lists. I asked each what annoys them, and all hated double calls. I joined the lists for one city by hand. Double calls there fell from 15 a week to two. After that the other teams came to me, and one of them owns the list now."
   },
   "notes": "Listen for the interest of the others. Going to their boss is a last step, not a first one."
@@ -672,7 +672,7 @@
   ],
   "examples": {
    "weak": "I always choose quality.",
-   "good": "For a demo I took shortcuts, and I wrote them down. We cleaned them up after the demo.",
+   "good": "I was building a client dashboard and the deadline was tight. If I rushed everything, the data visualisation would look messy and the client might lose trust. If I spent too long perfecting it, I'd miss the deadline entirely. So I decided the data accuracy and layout had to be solid, but the styling and animations could be rough for now. I got the core right and shipped on time. I went back and polished the styling a week later when I had space.",
    "excellent": "A customer needed an import in two days. Wrong data would be terrible, so I tested the import well. The screen was ugly and had no help text, and I said so. I kept a list of four shortcuts. Three were fixed in the next month, and the fourth nobody missed."
   },
   "notes": "Knowing what may be rough is a sign of experience."
@@ -703,7 +703,7 @@
   ],
   "examples": {
    "weak": "They said I am too perfect.",
-   "good": "I was told that I interrupt people. Now I write my thought down and wait.",
+   "good": "Early in my first job, my manager told me that my written updates were too long and people were skipping the important parts. I felt defensive at first because I thought detail showed effort. But I looked back at my old emails and she was right, they were dense. I started writing a short summary at the top of every update and keeping the rest as backup. After a few weeks, my manager said my updates were the ones people actually read and acted on.",
    "excellent": "My lead said that people are afraid to ask me things, because I sigh. That hurt. I asked two colleagues, and they agreed. I set a fixed hour for questions and asked one of them to tell me when I sigh. After three months I got more questions than before, and she said that I am easier to talk to."
   },
   "notes": "The first feeling may be told too. Honest is better than smooth."
@@ -734,7 +734,7 @@
   ],
   "examples": {
    "weak": "I always do the right thing.",
-   "good": "I found an old error in my report that nobody had seen. I told them, although it looked bad for me.",
+   "good": "I was working on a team project in my last job and I noticed a colleague had copied a section from an online source into our report without citing it. The easier thing would have been to say nothing since the deadline was close and raising it would slow us down and make things awkward. But I believed in doing honest work so I pulled my colleague aside and asked them to fix it before we submitted. It cost me because they were upset with me for a while and we barely spoke for weeks after that. Looking back, I think the report was actually stronger once we rewrote that section in our own words, and I stand by the decision even though it was uncomfortable at the time.",
    "excellent": "Our numbers for a grant were better than the truth, because of a double count. It was my file. We could have stayed silent. I told my boss, and we sent corrected numbers. We got 20,000 dollars less. A year later the same people gave us more, and they said it was because of that letter."
   },
   "notes": "It should have had a price. A story without any cost is weak."
@@ -765,7 +765,7 @@
   ],
   "examples": {
    "weak": "That was because the tests were bad.",
-   "good": "My change made the search slow for large customers. I took it back and tested with large data after that.",
+   "good": "I built a script that bulk-updated customer records, and it overwrote some fields that another team had manually corrected. I saw the issue and immediately reverted those records from backup before investigating anything else. After that, I looked at what I had missed, and it was the assumption that our data was the single source of truth. It wasn't. So I added a validation step into our shared pipeline that checks for conflicting edits before any update goes through, and now the whole team relies on that check.",
    "excellent": "I changed a rule for discounts, and 200 customers got it twice. I switched it off within 20 minutes and wrote to support what to say. I had never asked what happens when two rules meet. Now we run each new rule on last month's orders first. That has found three problems since then."
   },
   "notes": "Harm first, reason second, and then a change that protects others."
@@ -800,8 +800,8 @@
   ],
   "examples": {
    "weak": "The customer always comes first.",
-   "good": "Many people paid for a service they no longer used. I proposed to remind them, and some of them left.",
-   "excellent": "About 9 percent of our members paid and never came. That was 40,000 dollars a year. I said that they will leave angry one day. I proposed a reminder after three months, first in one city. A third of them left, but others came back to train, and complaints fell. After a year that city lost fewer members than the others."
+   "good": "At my last job a client wanted a full refund on a service we had already delivered. It was a big account for us. I thought the right call was to refund because they had a valid complaint about the onboarding process. I brought it to my manager and my team lead with the revenue impact and the relationship risk laid out side by side. We approved the refund. The client stayed with us and actually expanded the next year, though we did take a hit on that quarter's numbers.",
+   "excellent": "At a fitness chain I worked at, about nine percent of members signed up and never showed up. They kept paying, which brought in roughly forty thousand dollars a year. I thought that was bad for us long term because those members would eventually churn angry and leave bad reviews. I proposed sending a check-in reminder after three months of no visits, but only piloting it in our Phoenix location first. My manager was skeptical because it might trigger cancellations. I argued that a quiet cancellation was better than an angry one. We ran the pilot. A third of those inactive members did cancel, so we lost about twelve thousand in annual revenue from Phoenix. But the ones who got the reminder and actually came back started training more. Complaints in that city dropped by half. After a full year, Phoenix had the lowest churn rate of all our locations. If I did it again, I would have tested the reminder message itself first, because the wording mattered more than I expected."
   },
   "notes": "No clean win is needed. Look for numbers on both sides and a clear position."
  },
@@ -871,7 +871,7 @@
   ],
   "examples": {
    "weak": "Numbers do not lie, so I followed them.",
-   "good": "The data said that a shop is bad, but the manager disagreed. I found that online orders picked up there were not counted.",
+   "good": "At my last job the analytics dashboard showed our checkout flow was fine, but the support lead kept saying customers were dropping off there. I took both seriously and started by checking how the numbers were collected. I found the tracking only counted completed checkouts, not people who abandoned. That explained the gap. I flagged the tracking issue to the team and we fixed it. I learned that data is only as good as its definition, and I always ask how a metric is built before trusting it.",
    "excellent": "Our data said that the night shift is slow. The team leader said that they get the hard cases. I sorted 300 cases by type, and he was right. For the same type they were 10 percent faster. I corrected the report and said openly that my first version was unfair. Now I show a new number to the people it is about before I publish it."
   },
   "notes": "Best answers doubt their own data first."
@@ -906,7 +906,7 @@
   ],
   "examples": {
    "weak": "I stayed calm and chose the best option.",
-   "good": "A machine made a strange noise during a large order. I stopped it, and we delivered late.",
+   "good": "When I was a team lead at a small agency, a client project was behind schedule and I had to decide whether to cut a feature or push the team into a crunch weekend. If I cut the feature, the client's launch event would be weaker and my colleague who designed it would feel her work was wasted. If I pushed the team, people would burn out and resent me. I chose to cut the feature because I believed long-term trust with my team mattered more than one event. I called a meeting, told everyone honestly why, and apologized to my colleague for the lost work. With what I knew then, it was the right call because the team stayed together and delivered strong work afterward. Looking back, I learned I should have flagged the risk much earlier so the client had more options, but in the moment I did the best I could with the information I had.",
    "excellent": "On the day of a big order one machine smelled of smoke. To go on could hurt the two people beside it. To stop would cost the customer two days. I stopped it within a minute, because people heal slower than contracts. I called the customer myself. We lost 8,000 dollars. The check found only a cheap part, but I would stop it again."
   },
   "notes": "There is no right answer. The order of values and the honest look back count."
@@ -941,7 +941,7 @@
   ],
   "examples": {
    "weak": "I cancelled it because it was useless.",
-   "good": "We had a monthly magazine that few people read. I stopped it, and we used the time for the website.",
+   "good": "At my last job our team spent Friday afternoons on a newsletter that took hours to produce. I noticed we were spending that time instead of helping customers with open tickets, and the backlog kept growing. Before deciding anything, I talked to the people who wrote it and asked what they valued about it. They said they loved the craft but wished they had time for other projects too. I shifted the newsletter to a shorter monthly format and used the freed hours to clear tickets. The backlog dropped and the writers could focus on a new resource library they had wanted to build.",
    "excellent": "Our yearly event took four people three months. Everyone loved it, but only 6 of 200 guests ever bought something. I spoke with the team first, and they valued the meeting, not the show. So we kept a small dinner for 20 customers. It took two weeks, and nine of them signed. The saved months went into support."
   },
   "notes": "Look for respect for the work of others."
@@ -977,8 +977,8 @@
   ],
   "examples": {
    "weak": "I wrote them an email that it will be late.",
-   "good": "I had to tell a customer that we lose a month. I called him and offered a smaller first version.",
-   "excellent": "In week three of ten I knew that we would not make the date. I had guessed the work too low. I called the customer on the same day. My first sentence was that we will be four weeks late, and it is my mistake. I gave him two choices, a smaller start on the date or all of it later. He took the small one. He was angry for a week, and he asked for me on the next project."
+   "good": "When I was managing a project at my last job, we realized about two weeks before the deadline that we would miss our delivery date for a key client. I asked to meet with the client in person instead of sending an email. I told them straight away what happened and admitted that I had not flagged some early warning signs. I came with two options we could move forward with. They appreciated the honesty and we actually kept working together after.",
+   "excellent": "In week three of a ten-week build, I realized our database migration would take four weeks longer than planned. I called the client, Tom, the same afternoon instead of sending an email. I opened by saying that we would miss the deadline, and that it was my fault because I had underestimated the migration. I told him he had also approved a scope change that added complexity, but I owned the core miss. Then I offered two paths: a reduced launch on the original date with three of five modules, or the full product four weeks later. He chose the partial launch. He was cold to me for about a week. Then he asked for me directly on the next project. What I would do differently is flag the migration risk in week one when I first saw the data volume, not week three."
   },
   "notes": "Early, plain and with choices. Hiding behind an email is weak."
  },
@@ -1012,7 +1012,7 @@
   ],
   "examples": {
    "weak": "I told them to act like adults.",
-   "good": "Sales and support blamed each other. I brought both to one table, and we made a common list.",
+   "good": "I was leading a project and our design team and our backend team were constantly clashing over timelines. Each side felt the other didn't care about their constraints. I sat down with each team separately and listened to what they actually needed. I realized both groups wanted the product to ship without bugs, they just disagreed on the process. I set up a shared sprint calendar so everyone could see each other's workload and deadlines. That helped a lot, but honestly there were still weeks where tempers flared and I had to step in and remind people of the bigger picture.",
    "excellent": "Sales promised dates, and the workshop could not keep them. Each group told me the other one was lazy. I followed five orders and saw that both used a different calendar. I built one, and sales may only promise free days in it. Late orders fell from 30 percent to 8. The two leaders still do not like each other, but they no longer need me."
   },
   "notes": "A shared calendar or number often ends a fight. Listen for such a cause."
@@ -1047,7 +1047,7 @@
   ],
   "examples": {
    "weak": "I explained it until they understood.",
-   "good": "Our director wanted to close the help line. I showed her how many large customers call, and she kept it.",
+   "good": "My manager had already promised a client a date, and I thought it was far too early. I waited for our one-on-one, so that it was not in front of the team. I said that I understood why the date mattered to her. Then I showed her where I thought we would get stuck. She listened, and in the end she asked the client for a smaller first version.",
    "excellent": "Our director wanted to close the help line to save 90,000 dollars a year. I knew that she cares about large customers. I took ten recordings and one page. Half of our 50 largest customers had called that quarter. I also said that most small calls could go online. She kept it with fewer hours. If she had said no, I would have helped to close it well."
   },
   "notes": "Knowing the weak point of the own case is a strong sign."
@@ -1082,7 +1082,7 @@
   ],
   "examples": {
    "weak": "If it is allowed, then it is fine.",
-   "good": "We could see where our drivers are after work. It was allowed, but I had it switched off.",
+   "good": "I worked in a care home and noticed a colleague kept using a shortcut for lifting that was not against any written rule but looked risky for both her and the resident. I raised it with the team including the resident's family and asked what they thought. We agreed together on a gentler method and I wrote it up as a shared note so everyone could follow it. I know our solution might not work perfectly for every situation but at least we made the reasoning clear.",
    "excellent": "Our app could guess from the shopping that somebody is ill, and marketing wanted to use it. It was legal. I asked three customers how they would feel, and two were shocked. I proposed that we never use health guesses, and our director signed one page about it. I am still not sure about sports food. We decide such cases in a group now."
   },
   "notes": "This is about care for people. Accept different lines if the reason is good."
@@ -1152,7 +1152,7 @@
   ],
   "examples": {
    "weak": "I read everything and then I knew it.",
-   "good": "I had to run our accounts for three months. I asked the old accountant for the five most common errors.",
+   "good": "When I first took over our team's budget process, I did not understand how the cost allocation codes worked. I knew I needed to manage it, so I went straight to the two people who had done it before and asked them to walk me through the parts that could cause real problems if I got them wrong. While I was learning, I made small safe decisions and asked for a second opinion before anything big. I did misread one code early on and flagged a report incorrectly, but I caught it, fixed it, and by the next cycle I was handling it on my own.",
    "excellent": "When our accountant left, I got the monthly closing, and I had never done it. I told my boss that I need help with taxes. I asked what can go wrong and cannot be repaired, and it was three dates. Those I did with an outside expert, the rest alone. In month one I booked two invoices wrongly. In month three I was done two days earlier than before."
   },
   "notes": "The question of what cannot be repaired is a very good one."
@@ -1223,7 +1223,7 @@
   ],
   "examples": {
    "weak": "I just told them that we have to do it.",
-   "good": "We had to move offices, and I did not like it. I told the team the reasons and what we could shape ourselves.",
+   "good": "At my last job, leadership wanted us to push a new client portal feature hard in a marketing campaign. I had real doubts about it because the product was still rough. I went to my manager first and laid out my concerns honestly. She listened but wanted the team moving anyway. So I stayed honest with the team, told them I believed in parts of it but not the full pitch. I found the piece I could stand behind, the onboarding flow, and rallied people around that. We shipped a smaller campaign that actually landed well with users. I learned that staying quiet to keep the peace would have been worse, but I also wish I had pushed harder to change the bigger goal instead of just narrowing it.",
    "excellent": "We had to move the support team to evening hours. I thought it was too much and told my director so, with two proposals. She took one, that nobody works more than two evenings. To the team I said that I had doubts, what I had reached, and why evenings matter to nurses who call us. 9 of 11 stayed. If it had been five evenings, I would have refused."
   },
   "notes": "Listen for honesty in both directions. Playing happy is weak."

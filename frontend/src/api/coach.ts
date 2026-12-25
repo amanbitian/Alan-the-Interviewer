@@ -245,6 +245,8 @@ export interface CheckedQuestion {
   points: { point: string; probe?: string; core?: boolean }[];
   results: unknown;
   reviews: unknown;
+  /** How it went in real interviews; empty when nobody has answered it yet. */
+  used?: { answers: number; average: number; withHint: number } | null;
 }
 
 export interface CoverageRow {
@@ -259,6 +261,8 @@ export interface Coverage {
   concepts: CoverageRow[];
   gaps: Record<string, { concept: string; label: string; family: string; level: string; count: number; kind: string }[]>;
   total: Record<string, number>;
+  /** Topics people were asked about that Buddy's map does not have. */
+  newTopics?: { topic: string; count: number }[];
 }
 
 /** How far two people, or a person and Buddy, are from each other. Without answers there is nothing to compare. */

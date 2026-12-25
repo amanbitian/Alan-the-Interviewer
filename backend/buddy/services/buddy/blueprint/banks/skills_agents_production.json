@@ -33,7 +33,7 @@
   ],
   "examples": {
    "weak": "I connect the room database and the model does the rest.",
-   "good": "I write a clear description, and I define the inputs, arrival, departure and guests, with a fixed date form. Then I try some questions and see if it calls the tool with the right values.",
+   "good": "I write in plain words what the tool does, when to use it, and when not, for example not for changing a booking. The model chooses only by this text. Then I define few inputs, arrival, departure and guests, with one fixed date form and at most six guests, because each free choice is a chance for a mistake.",
    "excellent": "The model only sees the name, the description and the inputs, so that text is the real interface. I write that it finds free rooms for a stay, and that it does not book or show prices for groups. Inputs are arrival, departure and guests, with one date form and one to six guests. My code checks them again. If the departure is before the arrival, the error says exactly that, so the model can repair it. The result has at most five rooms with name, price and an id, not the whole record. Then I test 30 real questions, also ten where it should not search at all."
   },
   "notes": "",
@@ -83,7 +83,7 @@
   ],
   "examples": {
    "weak": "I take a model with a larger context window.",
-   "good": "I would not show all 120 tools at once. I group them by topic, find out what the user wants, and then load only the tools of that group. That saves tokens and the model gets less confused.",
+   "good": "I wouldn't make one tool for each service. A support person has jobs, such as finding a customer or refunding an order, so I build about 20 tools around those jobs, and one tool may call several services. On each request, a quick search loads only the five that fit. That saves most of the 40 thousand tokens, and the model mixes them up less often.",
    "excellent": "First I read 300 real tickets. Probably 15 jobs cover most of them, so I build tools for jobs. Reset access, for example, is one tool, even if it calls four services behind the scenes. The rest stays reachable through a search tool that returns the best five descriptions. That has a price. If the search misses, the assistant believes it cannot help, so I measure that separately. And a tool list that changes at the start of the prompt breaks the prompt cache, so the core tools stay fixed in front and found ones are added at the end. I compare right choice, cost and time with the old version."
   },
   "notes": "",
@@ -127,7 +127,7 @@
   ],
   "examples": {
    "weak": "I tell the model to be careful with dates.",
-   "good": "The model does not know today's date, so I put it in the prompt together with the weekday and the time zone. Then it can work out next Friday much better.",
+   "good": "The model has no clock, so it does not know today's date. I give it the date, the weekday and the time zone of the user. And I let code work out next Friday, because models miscount days. Then the tool gets a full date.",
    "excellent": "The model has no clock, so without help it guesses from its training. I put the current date, the weekday and the time zone of the user into each request, near the end so that the prompt cache still works. Even then models slip when they count days, so a small function turns next Friday into a date. The words are also unclear. On a Wednesday, some people mean this week and some mean the week after. So the assistant says, Friday the twelfth of June at ten, is that right. I test with 40 phrases, also around the end of a month and with a user in another time zone."
   },
   "notes": "",
@@ -269,7 +269,7 @@
   ],
   "examples": {
    "weak": "I ask the firm to tell us before they change something.",
-   "good": "I save the version of the tools that we have checked. If the descriptions or fields change, the tool is blocked until somebody has looked at it. I also log what we send to them.",
+   "good": "The model reads those descriptions like instructions, so a stranger can steer my assistant with them. I treat them like any text from outside. I save the version we have checked, and if a description or a field differs from it, the tool is blocked until somebody has looked at the change. That way last night's change would not have reached the model.",
    "excellent": "First I stop the tool and find out which addresses went out, because that may have to be reported. Then the design. A tool description goes straight into the prompt, so whoever writes it can steer my assistant, on purpose or by accident. I keep a fingerprint of each reviewed description and its fields. If it differs, the tool is off until a person has compared the two. Second, a gate in my own code knows which fields may go to this firm. An order number may pass, an address may not, even if the model asks nicely. Third, an alarm for any new field. The price is that a useful update waits a day."
   },
   "notes": "",
@@ -355,7 +355,7 @@
   ],
   "examples": {
    "weak": "One tool for everything, that is less work.",
-   "good": "Fixed tools are safer, because the queries are tested. The open tool can answer more questions. I would use fixed tools for the common questions and the open one only for special cases.",
+   "good": "The open tool can answer everything, but it can also write a wrong query, and nobody notices the wrong number. The fixed tools are tested, but they only answer what we planned. I would look at what the sales people really asked last month. The frequent and the important questions get fixed tools, and the open one stays for the rare rest.",
    "excellent": "I read a few hundred real questions first. If eight of ten are about revenue, open orders and top customers, those become fixed tools, because there the definition matters. Does revenue include returns, for example. A free query answers that quietly in its own way, and a manager cannot see the difference. For the rest I keep one open tool, but it is read-only, sees only agreed views, stops after 20 seconds, and the answer shows the query. I would test it with 50 questions where we know the right number. If it is below about 90 percent, the assistant says that this number is a draft. For analysts who can read queries, the open way alone would be fine."
   },
   "notes": "",
@@ -448,7 +448,7 @@
   ],
   "examples": {
    "weak": "It tries until all tests are green.",
-   "good": "After each change the agent runs the failing test and the ones for the same module. When those pass, it runs all 3,000 once. If it does not work after ten tries, it stops and reports to a developer.",
+   "good": "After each change the agent runs the failing test and the ones for the same module. When those pass, it runs all 3,000 once at the end. If the same error comes back twice, it tries another way, and after ten tries it stops and reports to a developer.",
    "excellent": "Inside the loop I need seconds, not 20 minutes. So it runs the broken test and the tests that touch the changed files. The full run comes once at the end, and if that fails, there is one more round. I compare the error after each try. The same error twice means its idea is wrong, so it goes back to the clean code and must take another path. After three dead ends a developer gets the notes. My code counts the cost and stops new tries at one dollar 60, so there is money left for the report. Test files are read-only, because otherwise the quickest repair is to weaken the test."
   },
   "notes": "",
@@ -492,7 +492,7 @@
   ],
   "examples": {
    "weak": "I tell it to stop repeating itself.",
-   "good": "I look at the log of one run. Probably the search returns an empty list, so the agent does not know why and tries again. I would return a clear message, such as no direct flights on this day.",
+   "good": "I read the whole log of a run and look at what the search gave back each time. Probably it was an empty list, so the agent does not know why and tries again. I would return a clear message, such as no direct flights on this day, try the day after.",
    "excellent": "I read three complete runs, every call with its result. My guess is an empty list with no reason. The model can't tell if there are no flights, or if it wrote the airport wrongly, so another try looks sensible. I change the reply to, no direct flights on the third of May, the next one is on the fourth, or there are 12 with one stop. Now there is something to decide. As a safety net, my code compares calls. If the same dates and places come for the third time, it blocks the call and has the agent ask the user if another day is fine."
   },
   "notes": "",
@@ -635,7 +635,7 @@
   ],
   "examples": {
    "weak": "I release only at night.",
-   "good": "After each step I save the state in a database. When a release stops the program, the new one reads the open cases and goes on from the last saved step. So a case loses at most one step.",
+   "good": "After every step the state of the case goes into a database, so nothing important lives only inside the running program. Each worker also gives a sign of life every few seconds. When it goes silent, because of a release or a crash, another worker takes the case and continues after the last saved step. So we lose one step at most.",
    "excellent": "I separate the case from the program. After each step, the messages, results and next step go into a database. Workers take a case for two minutes at a time and renew that while they work. If one dies, the time runs out and another goes on. The mail may be sent, but the step not saved yet. So every step that changes something carries a fixed key, and the mail service ignores the second try. Then versions. A case stores the version it began with. Small changes apply at once, but if tools or their fields change, old cases finish on the old version, which stays up for two hours. For jobs of one minute I would simply start again."
   },
   "notes": "",
@@ -677,7 +677,7 @@
   "otherWays": [],
   "examples": {
    "weak": "Later steps are simply harder for the model.",
-   "good": "The model has no memory between calls. In each step we send everything that happened before. So step ten contains nine earlier steps, and that takes more time and more tokens.",
+   "good": "The model remembers nothing between two calls, so we send the whole history again each time. Step ten contains the nine steps before it, and we pay for them once more. If you add that up, twice as many steps cost about four times as much, not twice. I would shorten old tool results, because they are the biggest part of the history.",
    "excellent": "Think of a colleague who forgets everything after each sentence. Before each step you have to read them the whole file again. If each step adds 1,000 tokens, step one sends 1,000 and step 40 sends 40,000. Added up, 20 steps are about 210,000 tokens, and 40 steps are about 820,000. So double the steps is nearly four times the input. A prompt cache helps a lot, because the repeated beginning is cheaper and faster to read, but it isn't free. I also shorten old tool results, say a page of search hits to two lines. The risk is that a detail is missing later, and changing old text breaks the cache from that point."
   },
   "notes": "",
@@ -721,7 +721,7 @@
   ],
   "examples": {
    "weak": "The agent, because it is more modern.",
-   "good": "I would take the fixed flow, because the five steps are known. The model only reads the mail and writes the answer. It is cheaper, and I can test each step alone.",
+   "good": "The five steps are known, so I write them in code. That is cheaper, and I can test each step alone. The model only reads the mail and writes the answer. I'd use the free loop only for the part where the next step depends on what was just found, for example when a mail doesn't fit any known case.",
    "excellent": "If I can draw the way on a sheet of paper, I write it as code. Here that is read the mail, find the order, check the rule, refund, answer. The model does two of them, reading and writing. That's two calls instead of maybe eight, and the rule about 30 days can never be skipped. I sort 200 old mails to see if it is true. If about 180 follow the path, they take the flow. The other 20, say a parcel with three problems, leave it. At first they go to a person. If one day they become many and need different searches each time, a loop with few tools is worth it."
   },
   "notes": "",
@@ -765,7 +765,7 @@
   ],
   "examples": {
    "weak": "I send it again until an answer comes.",
-   "good": "I give each payment a unique number and send the same number on the second try. The bank then sees that it already knows this payment and does not pay twice.",
+   "good": "I give each payment a unique key and save it before the first try, so that I still know it after a crash. The second try sends the same key. The bank sees that it knows this payment and doesn't pay twice. I would check that the bank really supports that. If not, I ask for the status first and only then try again.",
    "excellent": "No answer can mean two things. The order never arrived, or it was paid and only the answer got lost. So I create a key when the payment is decided, not when it is sent, and save it first. Each try carries the same key, and the bank returns the first result instead of paying again. The key comes from my code, not from the model. I read how long the bank remembers it, often 24 hours, and never retry after that. If the bank has no such keys, I ask for the status first, and when that is unclear, I stop. Three tries with growing pauses, then a person looks. A late payment is better than a double one."
   },
   "notes": "",
@@ -814,7 +814,7 @@
   ],
   "examples": {
    "weak": "When something fails, I start again from the beginning.",
-   "good": "I save the state after each step. If step three fails, the agent tries that step again and not the first two. If it still doesn't work, somebody from the office gets a message.",
+   "good": "I save after each step what is done, so a second run continues and doesn't create the mailbox twice. The order matters too. The two systems that can't undo anything come last, after all data is checked and the other steps have worked. Then a failure usually happens while I can still take everything back.",
    "excellent": "One transaction over four systems doesn't exist, so I save a state for each person. Before anything is changed I check the data in all four, for example whether the cost centre exists. Then comes the order. Mail and door card can be switched off, so they go first. Payroll and the laptop order can't be undone here, so they go last. Each step has a fixed key, the employee number and the step, so a repeated order does nothing. If payroll is down, I try again for a day. If it refuses the person, waiting is useless, so mail and card are blocked again and the office gets a list of what is done and what is open."
   },
   "notes": "",
@@ -949,7 +949,7 @@
   ],
   "examples": {
    "weak": "I hope that it does not last long.",
-   "good": "I connect a second provider. If the first one fails several times in a row, the system switches over. I test the prompts with both, so that the answers are also good in that hour.",
+   "good": "I keep a second provider ready and test it with its own prompts before I need it, because another model reads the same prompt differently. After a few failures in a row, the system switches over by itself. Every minute it sends a few test requests to the main service, and it only goes back step by step when those work.",
    "excellent": "A second model from another provider sits behind the same interface. The prompts are tested on it, about 100 real questions a week, because a prompt that shines on one can be poor on the other. If half of the calls fail within 30 seconds, the switch goes over by itself, and later it tries a few calls before it goes back. In that hour I offer less. It answers questions, but cancellations wait in a list, because I have not tested actions well enough there. The chat says that openly. The data rules of the second provider are checked before. If one hour a month cost us little, a friendly waiting message would be enough."
   },
   "notes": "",
@@ -1084,7 +1084,7 @@
   ],
   "examples": {
    "weak": "I start the whole job again.",
-   "good": "I would skip the failed one and go on, because the other reports don't need it. At the end I try it again, and if it still fails, I tell the person who needs it.",
+   "good": "First I ask if the reports depend on each other. They don't seem to, so I skip number 140, write the other 60 and try it again at the end. Starting over would pay for 139 good reports twice. To continue from a saved step I need code for saving, and that is only worth it when a single report takes long.",
    "excellent": "I first ask what hangs together. 200 separate branch reports don't need each other, so I note number 140, go on, and try it once more at the end. In the morning the list says 199 done, one open, with the reason. If each report builds on the one before, skipping would carry the error on, so there I continue from the saved step. Saving costs little here, one line for each finished report. Starting over is right when a run is short, or when the input itself was wrong. And I set a brake. If five in a row fail, it's probably not the report but the data or the service, so the job stops and calls somebody."
   },
   "notes": "",
@@ -1128,7 +1128,7 @@
   ],
   "examples": {
    "weak": "I chat with it a bit and see if it is good.",
-   "good": "I prepare about 40 tasks and a copy of the booking system. After each run I compare the booking with what it should be. If the date and room are right, the task counts as solved.",
+   "good": "I would take about 40 real requests and a copy of the booking system that I can reset. After each run I look at the booking itself, not at what the agent says, because it can claim a change that never happened. Some of the tasks are ones it has to refuse, such as changing the booking of another guest.",
    "excellent": "I build a small hotel with made-up guests that I can reset in a second. Each task has a wish, a start state and a wanted end state. For example, Mrs Lind moves from Friday to Sunday, and nothing else changes. After the run, code compares the bookings, because the agent may say done without having saved it. The way there may differ, so I don't demand certain steps. Of 40 tasks, about ten must end in a no, such as a change after the deadline, or a guest who asks for a stranger's booking. Each runs four times. Payment stays out, since the copy can't show how a real bank behaves."
   },
   "notes": "",
@@ -1177,7 +1177,7 @@
   ],
   "examples": {
    "weak": "I test five tasks by hand before each release.",
-   "good": "I choose 30 important tasks and run each of them three times. That is 90 dollars. They run at the same time, so it takes less than an hour. If the result is much worse than before, we don't release.",
+   "good": "With 100 dollars I get 100 runs. I take about 30 important tasks and run each three times, because one run can be luck. The outside systems are replaced by copies that start the same way each time, otherwise a different result could come from the system and not from my agent. All of them run side by side, so it stays under an hour.",
    "excellent": "Ninety runs is my budget, so 30 tasks, three times each. They come from real tickets, weighted to what is frequent or dangerous, such as access rights. The systems are copies that are reset, and runs go in parallel. I'm honest about the limit. With 90 runs around 80 percent, chance alone moves the result by at least eight points either way. So 78 instead of 81 says nothing. I block when a dangerous task fails or the drop is over ten points. Smaller things I catch elsewhere. I save the state before a tricky step from old runs and test just this step for one cent. Once a month a larger test with 500 runs finds the slow decline."
   },
   "notes": "",
@@ -1221,7 +1221,7 @@
   ],
   "examples": {
    "weak": "The test is fine, users make mistakes.",
-   "good": "I would read 50 sessions that failed. Then I see what users do that is not in the test, for example unclear questions. From these I make new test tasks, so the number becomes more honest.",
+   "good": "I would read 50 real sessions that failed and sort them by cause. Then I put them next to the test tasks and compare, because real questions are often longer and less clear than ours. The most common causes become new test tasks. The number will fall at first, but then it shows what users really meet.",
    "excellent": "I start with the word finished. Perhaps a user who just closes the window counts as failed, even if they got what they wanted. When both numbers mean the same, I put 50 failed sessions next to 50 test tasks. Usually the test is too polite. Its tasks are one full sentence with all details, while people write, it's broken again, change their mind, or paste a picture. I sort the failures. Say 20 are missing details, 12 are things we never built, ten are time-outs. Each group goes into the test in its real share. The score will fall to maybe 65, and that's good news, because now it tells the truth."
   },
   "notes": "",
@@ -1401,7 +1401,7 @@
   "otherWays": [],
   "examples": {
    "weak": "80 percent is a good number.",
-   "good": "Each customer uses it many times. With 80 percent, nearly everybody sees a failure in the first week. So we can't say that it just works. We could say that it helps, and that people should check the result.",
+   "good": "The 80 percent is an average. Some tasks may work every time, and others never, and the customer with the wrong task sees only failures. Also, people use it often. With 80 percent for one use, five uses in a row all go well only about one time in three. So we can't promise that it just works.",
    "excellent": "Two things are hidden. First, time. If each use works with 80 percent, five uses in a row all work with about 33 percent. So two of three customers meet a failure in their first week. Second, the mix. I ran each task ten times. Maybe changing an address works ten of ten, and moving a contract two of ten. The average is of no use to either customer. So I'd show a list by task. For those that worked in each of many runs, we can make a promise. In the middle group, the customer confirms. The rest goes to a person. The 33 percent is only rough, since similar uses fail together."
   },
   "notes": "",
@@ -1538,7 +1538,7 @@
   ],
   "examples": {
    "weak": "I translate everything into English and check that.",
-   "good": "I test the same questions in all 12 languages. The numbers must be the same everywhere, and code can check that. For the texts I use the experts in three languages and a second model for the others.",
+   "good": "I count a dangerous dose apart from all other errors, and not a single one is allowed, because one can kill somebody. Code can check the important part in all 12 languages. The number, the unit and the medicine must be the same as in the source. The experts read the full text in their three languages, for the others I need people before we launch there.",
    "excellent": "I split the answer. The part that can kill is medicine, amount, unit and how often. That comes from an approved table, and code compares it in all 12 languages, with traps such as a comma instead of a point in 0.5. One wrong dose blocks the launch, whatever the average says. Then 200 questions, the same in each language, including some that need a no. For the other words a judge model helps. The experts show me how often it misses an error, say one in 20. But that holds only for their languages. So I launch three, pay medical translators for the next, and until then those nurses get the approved table without free text."
   },
   "notes": "",
@@ -1580,7 +1580,7 @@
   "otherWays": [],
   "examples": {
    "weak": "I lower the limit so that more answers pass.",
-   "good": "Words are not the same as meaning. I would write down the facts that must be in each answer, and a model checks if they are there. Then it doesn't matter how the sentence is written.",
+   "good": "The same meaning can have other words, and one small word like not turns a right sentence into a wrong one. So counting words can't work. I would write down for each question which facts must be there. A second model checks if they are all there and if anything false is said. The wording doesn't matter any more.",
    "excellent": "Take the answer, you can return it within 30 days. You can not return it within 30 days shares nearly all words and is wrong. So overlap is the wrong ruler. For each question I write two to five facts that must appear, plus things that would be false. Then I ask for each fact, yes or no. Dates and amounts are checked by code, the rest by a judge model. Before I trust it, two people mark 100 answers, and I read each case where they disagree with the check. The lists cost maybe three minutes each. For a fixed output such as a category or a number, plain comparison is still best."
   },
   "notes": "",
@@ -1627,7 +1627,7 @@
   "otherWays": [],
   "examples": {
    "weak": "I add more questions to the test.",
-   "good": "The team knows the 200 questions too well, so the prompt fits only these. I would take 200 new questions from real chats and run the old and the new version on them. Then I see if it really got better.",
+   "good": "The team looks at the same 200 questions every day, so the prompt fits exactly these. I would test old and new on 200 fresh questions from real chats. Then I would read the chats that customers rated badly. Perhaps they dislike something we don't measure at all, such as long answers or a cold tone.",
    "excellent": "I run release one and release six on 200 fresh questions from last week. If both are equal there, we've learned the test by heart. Then I put scores next to ratings on the same answers. Where the test says right and the customer gives one star, I read 50 of them. I bet on length. If the test counts facts, every release writes more. But I doubt the ratings as well. Maybe the easy questions moved to a help page, so I compare within one topic. Later there is an open set for work and a closed one for releases, with 50 new questions a month. And length may not grow with the score."
   },
   "notes": "",
@@ -1669,7 +1669,7 @@
   "otherWays": [],
   "examples": {
    "weak": "A second model checks everything.",
-   "good": "Code checks the facts, such as size and colour, because that is quick and exact. A second model looks at the style. And a person reads some texts each week to see if it all fits.",
+   "good": "Code checks everything with one right value, such as size and price, because that is quick and exact. A second model looks at the style of all texts. People read what is risky, for example health claims, and a small sample each week. With that sample I also see if the second model judges like a person.",
    "excellent": "I begin with the cheapest check that can do the job. Size, price and material stand in the data sheet, so code compares them in every text, for nearly nothing. Claims that aren't in the sheet, like waterproof, are a job for a judge model with one narrow question, is this supported by the sheet. Before I use it, two people mark 150 texts, and I want it to find at least nine of ten false claims. People also read about 20 texts a week for tone, and all texts for toys, because a wrong claim about safety is expensive. If the shop has just 100 products, I skip the judge and a person reads them all in a day."
   },
   "notes": "",
@@ -1718,7 +1718,7 @@
   ],
   "examples": {
    "weak": "84 is more than 80, so we release.",
-   "good": "I look at the 12 wrong answers first. If they are about harmless things, we can release. If it's about money or blocked cards, I would repair that first. Then I start with a small part of the customers.",
+   "good": "I read the 12 broken answers first and weigh them by the harm. A wrong opening hour is a pity, a wrong answer about a stolen card stops the release. Then I ask if the gain is real. 24 got better and 12 got worse, and that can still be partly luck. So I'd start with a few percent of the customers tomorrow, not with all.",
    "excellent": "Four points on 300 questions means 24 newly right and 12 newly wrong. If it were a coin toss, a split at least that uneven would come up about one time in 15. So it's probably better, not certainly. I read the twelve this evening. If one tells a customer that a stolen card can wait, the answer is no, whatever the average is. If blocked cards are a quarter of real questions but only five percent of the test, the gain may even be a loss. For tomorrow I'd offer five percent of customers without the critical topics, and a stop when complaints or handovers rise. The old prompt stays one switch away."
   },
   "notes": "",
@@ -1802,7 +1802,7 @@
   "otherWays": [],
   "examples": {
    "weak": "Everybody tests when they think it's needed.",
-   "good": "For each change I run only 50 questions, that takes a few minutes. All 500 run at night or before a release. So we find large errors early and don't pay 40 dollars each time.",
+   "good": "For each change I run about 50 important questions, which takes a few minutes. In addition, only the questions that the change can affect, for example those about returns when the text about returns has changed. For everything else I use the saved results, because the prompt there is the same. All 500 run once before a release.",
    "excellent": "Thirty full runs would be 1,200 dollars a day, and nobody waits an hour. I build three rings. On every change, 40 critical questions in about five minutes, for roughly three dollars. Then, by the files that changed, the group for that topic. At night all 500 on what was merged during the day, and again before a release. Answers for unchanged prompts come from a store. The rule is simple. A critical question blocks, the others only warn if more than two fall. A question that flips without a change runs three times and the majority counts, or people stop believing red."
   },
   "notes": "",
@@ -1846,7 +1846,7 @@
   ],
   "examples": {
    "weak": "I buy faster servers.",
-   "good": "I look at how many requests come at noon. Probably they have to wait until a place is free. I would measure the waiting time, and if it is high, I add a server for that time.",
+   "good": "The prompts are the same, so reading them can't be slower. I split the six seconds into waiting in line, reading the prompt and writing the first word. Then I put the waiting time next to the number of requests for each hour. If both rise at noon, the cards are full, and more capacity for that time helps.",
    "excellent": "I need three times for each request, how long it waited, how long the prompt was read, and how fast it wrote. If noon shows five seconds of waiting and the same 0.4 for reading as in the morning, the model isn't slow, there is just a line. Then I look at who stands in it. Perhaps a report job starts at twelve and takes half of the places, so I move it to the night. If it's all real users, I start another copy at half past eleven, because loading a large model takes minutes and is too late at the peak."
   },
   "notes": "",
@@ -1939,7 +1939,7 @@
   ],
   "examples": {
    "weak": "Word by word, because it looks modern.",
-   "good": "For general questions I show the words at once, because it feels faster. For risky topics, for example loans, I wait for the check. It is a bank, so a wrong sentence can be expensive.",
+   "good": "Showing the words early doesn't make the answer faster, it only feels faster, because the wait for the first word is short. But a shown word can't be taken back. So the topic decides. Opening hours can appear at once. For loans or investments I wait for the check, since a wrong sentence from a bank can be expensive.",
    "excellent": "Streaming doesn't finish sooner, it only starts sooner. That helps when the answer is long and people read along. But if a wrong interest rate is removed after two seconds, somebody has already taken a photo. So I split by risk. Opening hours or how to change a password go out at once. Fees and loans are held back. In between, I check sentence by sentence, with a delay of maybe half a second, and show each one when it has passed. That doesn't find a problem that only appears in the whole text, so loans keep the full check, with a line that says, I'm checking the conditions. If answers are only two lines, I'd simply wait."
   },
   "notes": "",
@@ -2079,7 +2079,7 @@
   ],
   "examples": {
    "weak": "I start more servers when it gets slow.",
-   "good": "I start all servers in the morning, so that they are ready. For the common questions I prepare fixed answers. If there are still too many people, they see a waiting message and a link to the help page.",
+   "good": "I need numbers first. A load test shows how many chats one server can carry while the first word still comes in time. Three times the capacity isn't enough for ten times the load, so each request has to get cheaper. The most common questions get ready answers, the others shorter ones from a smaller model. And all servers start before the sale, not during it.",
    "excellent": "Three times the servers against ten times the load, so each chat may cost a third at most. Two weeks before, I replay last year's questions and see how many chats one server holds with a first word under two seconds. Then I cut. Where is my parcel is perhaps half of all questions, and that needs a lookup and a fixed text, not a model. The rest gets answers of 80 words, perhaps from a smaller model that I've tested. All servers are warm an hour early. At the limit, new chats see the waiting time or a callback form. A quick no is better than 5,000 chats that all time out."
   },
   "notes": "",
@@ -2165,7 +2165,7 @@
   ],
   "examples": {
    "weak": "I use the fastest model.",
-   "good": "I run the two searches at the same time. The search for the customer is quick. Then the model writes a short answer. If a source takes longer than a second, I leave it out.",
+   "good": "I give every part its share of the three seconds, for example 0.3 for the customer, 0.7 for the search and 1.7 for the answer. Then I see at once which part is too slow. The two searches don't need each other, so they run at the same time. If one isn't back in time, the answer goes on without it.",
    "excellent": "I start with a budget. Finding the customer 0.2 seconds, searching 0.6, the model 1.8, and 0.4 in reserve. The two searches run together, so I pay only for the slower one. The customer lookup starts with the phone number, before the question is finished. Each source has a hard limit of 0.6 seconds. If one is late, the answer uses the other and says what is missing, for example, I can't see your last bill right now. In 1.8 seconds a small model writes about 60 words, and nobody wants to hear more on the phone. For a complaint with a long history it says, one moment, and takes longer on purpose."
   },
   "notes": "",
@@ -2391,7 +2391,7 @@
   ],
   "examples": {
    "weak": "I add another server.",
-   "good": "The long documents need a lot of time to read, and the others have to wait. I would send long documents to a separate queue, so that they don't disturb the chats.",
+   "good": "Reading a long text needs the same computing time as the running answers, so everybody waits while the documents are read. I would let the server read them in small pieces and write some words for the others between two pieces. The documents take a bit longer that way, but the chats keep running smoothly.",
    "excellent": "Thirty requests is nothing, but at 60 thousand tokens each it's nearly two million tokens to read. While the card reads such a block, the 50 chats get no new word. First, I switch on reading in pieces. In each round the running chats get their next word, and only the rest of the round goes to reading. The documents then take a little longer, which is fine. Second, each customer has a limit in tokens per minute, and only two long documents at once. Third, open documents need a lot of memory, so I watch that too. If such uploads come every day, they get their own server. For one accident a month I wouldn't pay for it."
   },
   "notes": "",
@@ -2440,13 +2440,13 @@
   ],
   "examples": {
    "weak": "The cards are at the limit, so I buy more.",
-   "good": "The memory of the cards is probably full, so the server has to throw out some answers. I would reduce the number of requests that run at the same time. Then the answers can be finished without starting again.",
+   "good": "The memory of the cards is probably full, not the computing power, so the server has to throw out some answers. I would let in fewer requests at the same time and keep some memory free. New ones wait in a queue. Then the answers can be finished without starting again.",
    "excellent": "Being thrown out is a sign of memory. The server let in 80 conversations when they were short. Each word makes them longer, at some point nothing fits, and it pushes some out. When they return, their text is computed again, so the card repeats work. I first lower the limit, say to 55. It sounds wrong, but finished answers per minute should go up, and that's the number I watch. The others wait in a queue with a time limit, and beyond that they get a quick, please try later. Answer length gets a cap. All prompts begin with the same 3,000 tokens, so these are stored once. In future the alarm sits on evictions and waiting time."
   },
   "notes": "",
   "tests": {
    "wrong": "The cards run at 100 percent, so they work perfectly and we simply need more of them. Until then I would raise the number of requests that run together, because a larger batch always gives more total output. That the server begins some answers again is normal, it's a form of load balancing and costs nothing, because the text is already known.",
-   "half": "The server takes too many requests at the same time and the memory isn't enough for all of them. So I would set a lower limit. The other requests wait in a queue. Then each answer that has begun is also finished, and the total gets better, even if fewer run at once.",
+   "half": "The server takes too many requests at the same time. So I would set a lower limit for how many run together. Then each answer that has begun is also finished, and the total gets better, even if fewer run at once.",
    "short": "Thrown out answers mean conversation memory is full, so work is repeated. I lower the limit from 80 to maybe 55 and count finished answers. Extra requests queue briefly or get a no. Alarms watch evictions and waiting."
   }
  },
@@ -2570,7 +2570,7 @@
   ],
   "examples": {
    "weak": "I tell the model not to give advice.",
-   "good": "I put a check before and after the model. If somebody asks what they should buy, the assistant explains that it can't advise and offers an appointment with a person.",
+   "good": "A sentence in the prompt isn't enough, because a user can talk the model round. So I check the question before the model and the text after it, both in our own code. Together with the legal team I collect examples from both sides, what is still an explanation and what is already advice. With those I test the check and see where it is wrong.",
    "excellent": "What is a fund is fine. Should I buy this fund now is not. In between lies, is this fund good for a cautious person. So I collect about 200 examples with the legal team, sorted into yes, no and unclear. Then three layers. The prompt tells the model its role. A small classifier looks at the question. And another check reads the answer before it is shown, because a harmless question can still end in, I would sell. A hit doesn't mean a cold no. The customer gets the general facts and an appointment with an adviser. I measure both errors on the examples. A few too many appointments are okay, advice that slips through isn't."
   },
   "notes": "",
@@ -2619,7 +2619,7 @@
   ],
   "examples": {
    "weak": "I block a list of bad words.",
-   "good": "A small fast model checks each question. I test it with real biology questions and with harmful ones. If it isn't sure, a larger model looks at it. That takes longer, but only for a few questions.",
+   "good": "A small fast model checks every question, because it stays far below 200 milliseconds. Only when it isn't sure, a larger model looks at it. For the border I take real biology questions and really harmful ones, and count both errors, what slips through and what is refused by mistake. Then I move the border until the teachers can live with it.",
    "excellent": "A small classifier needs about 30 milliseconds, a large model far too long for each question. So the small one gives a number. Clearly fine passes, clearly harmful stops, and the five percent in between go to a larger one. Those few take longer, and I say so openly. Meanwhile the model already writes, but nothing appears before the check is done. That wastes some words and saves time. For the border I need two lists, 300 harmful requests and 300 honest school questions about cells, drugs or reproduction. I move the border for each topic until both errors are acceptable. The grey zone gets a factual school book answer, not a no."
   },
   "notes": "",
@@ -2754,7 +2754,7 @@
   ],
   "examples": {
    "weak": "The chat goes on and we hope for the best.",
-   "good": "It depends on the risk. Where a bad answer can do harm, I would stop the chat and show a message. For harmless topics it can go on. Afterwards I would check the answers from this time.",
+   "good": "That must be decided before it happens, and code has to do it, because at three in the morning nobody decides well. The risk of the topic counts. Where a bad answer can hurt somebody, the chat stops with an honest message. For harmless topics, such as opening hours, it goes on. Afterwards I check the answers from these ten minutes.",
    "excellent": "The worst thing is if nobody has thought about it, because then a caught time-out decides by accident, and the answer simply goes out. So for each feature we write down, open or closed. A chat with teenagers closes, with a short note, and an emergency number stays visible. Searching for recipes stays open, with a simple local filter as a spare. The switch reacts after about ten failed checks, not after one, or it would flicker. All answers without a check get a mark, and when the service is back, they are checked within the hour. At 100 answers a minute that's 1,000. And once a quarter we rehearse it by turning the check off in the test system."
   },
   "notes": "",
@@ -2803,7 +2803,7 @@
   ],
   "examples": {
    "weak": "We need more reviewers.",
-   "good": "The three people can't look at 2,000 chats. I would show them the most dangerous ones first. The others are checked by a second model. What the people decide is used to make the filter better.",
+   "good": "One percent of 200 thousand is 2,000 stopped chats a day, too many for three people. So I sort them. People see those where the harm would be large or the filter wasn't sure. They also read some chats every day that were let through, because otherwise we never learn what the filter misses. What they decide goes back into the filter.",
    "excellent": "Two thousand stops a day, and one person manages maybe 150 carefully. So 450 at best, less than a quarter. First a larger model looks at the stopped chats again. It's only one percent, so it may be slow. It releases the clearly harmless ones at once. People get what is most harmful, such as threats, and what the two checks disagree on. About 50 of their places go to a random sample of the 198,000 that passed, otherwise I never see the misses. I add chats that users reported. A stopped user gets a hint and may word it differently. Each decision becomes a training example, and a fixed test shows if the check got better."
   },
   "notes": "",
@@ -2977,7 +2977,7 @@
   ],
   "examples": {
    "weak": "With a plan, because planning is always good.",
-   "good": "For easy questions I don't need a plan, that only costs time. For questions with many steps, a plan helps so that nothing is forgotten. A small check at the start could decide which way to take.",
+   "good": "A plan is one more call, so it costs time and money. For a question with one query it's not worth it. For eight queries that I can name beforehand, it helps, because nothing gets forgotten. But if each result decides what I ask next, a plan is out of date after the first step, and then I go step by step.",
    "excellent": "How many orders came yesterday needs one query. A plan there adds maybe two seconds and nothing else. For compare the five regions over three years and explain the outliers, a plan helps, because the parts are known and some queries can run at the same time. There's a third kind, why did sales fall in May. There I can't know step three before I have seen step two, so step by step is right, perhaps with a short list of open ideas. I'd take 60 real questions, run both ways and compare right answers, time and cost. If the plan rarely wins, step by step is the normal way."
   },
   "notes": "",
@@ -3195,7 +3195,7 @@
   "otherWays": [],
   "examples": {
    "weak": "Five, because there are five tasks.",
-   "good": "I would start with one agent, because the steps come one after the other. Five agents cost more and information can get lost between them. If the checking doesn't work well, I would make a second agent for that.",
+   "good": "I would start with one agent and measure how good the newsletter is and what it costs. The steps come one after the other, so five agents wouldn't be faster, and at each handover something gets lost. A second one pays off when parts can really run at the same time, like ten topics to research, or when one needs other rights.",
    "excellent": "A newsletter is a line, not a crowd. Research, then writing, then layout, each needs the result of the one before, so nothing gets faster through five agents. Layout and sending aren't even agents, a template and a button in code do that. So I build one agent with a search tool and let it make four newsletters. I measure time, cost and what the editor corrects. A second one I could imagine for checking, because a fresh look without the writer's notes finds more. Research is worth splitting if there are ten topics that can be searched at the same time, but that can easily cost several times the tokens. And each handover is a summary, where the one important detail may be missing."
   },
   "notes": "",
@@ -3239,7 +3239,7 @@
   ],
   "examples": {
    "weak": "I add a fourth agent that watches them.",
-   "good": "The tasks were probably not clear enough. I would give each agent its own topic and say what it should not do. At the end one agent reads all parts and checks if they fit together.",
+   "good": "The tasks overlap, so each agent gets one topic, a line about what it leaves out, and the same form for its result. Before they start, one plan fixes the things they all need, such as the years and what counts as a customer. If each one decides that alone, the parts can't fit together.",
    "excellent": "I read the orders that the three got. Often they are one line, research the market for electric bikes, and then each guesses the rest. So the lead agent has to write a proper order, with question, borders, period, currency, and what the others are doing. The result comes in a fixed form, claim, number, source and date. That also shows the overlap at once. Contradictions will still come, because sources differ. So the last step compares equal claims, looks into both sources and either decides or writes, estimates go from two to three billion. Just joining the texts hides that. If the parts depend on each other all the time, three were the wrong idea."
   },
   "notes": "",
@@ -3325,7 +3325,7 @@
   "otherWays": [],
   "examples": {
    "weak": "Marks, because you can draw a line from them.",
-   "good": "For a year I need a number that I can compare each month. I would use clear yes or no questions, like is it correct. For the choice between two versions of a prompt, I would compare them directly.",
+   "good": "Comparing two answers is sharper, because small differences are easy to see side by side. But it only says which one is better, not how good we are after a year. Marks from one to ten don't help much, since a model gives nearly everything a seven or an eight. So for the year I take a few yes or no questions, such as is the answer right.",
    "excellent": "They answer different questions. For a release, should A replace B, I compare pairs, because a judge sees small differences there that marks don't show. But a chain of wins isn't a level. For the year I need a level. Marks from one to ten look nice, but judges give a seven or an eight to nearly everything. So I ask four yes or no questions, does it answer the question, is every claim supported, is the next step named, is the tone fine. The judge version is fixed. Each month it also scores the same 50 old answers. If these move, the judge has moved and not the bot."
   },
   "notes": "",
@@ -3413,7 +3413,7 @@
   ],
   "examples": {
    "weak": "The router, because it's cheaper.",
-   "good": "If the small model answers simple questions well, the router saves a lot. I would test this with 200 real questions. If the small model isn't sure, it should pass the question to the large one.",
+   "good": "I would do the sum with real numbers. If the small model takes 90 of 100 questions, we pay about a fifth. The router costs something too, and each question it sends the wrong way means a bad answer or a second try. Before that I test the small model with 200 real simple questions, because without good answers the saving is worth nothing.",
    "excellent": "If the large model costs 100 units for 100 questions, the mix costs nine for the simple ones and ten for the rest, so 19. But real life takes some of it. The router costs maybe one, and if it sends five hard questions the wrong way, I pay for wrong answers, second tries and annoyed people. So I first test 300 real questions on the small model. The router should rather send too much upwards, because that error costs only money. The small one may say, I pass this on, and I watch how often that happens. If the bill is 200 dollars a month, a router isn't worth the care. At 20,000 it is."
   },
   "notes": "",
@@ -3501,7 +3501,7 @@
   ],
   "examples": {
    "weak": "I wait and see if it goes up again.",
-   "good": "I look at which chats got worse. Maybe they all belong to one topic. Then I check what has changed there, for example the documents. I would also ask if the provider has changed the model.",
+   "good": "First I ask if the measurement itself has changed, for example the judge model or the sample, and if eight points can be chance with so few chats. If the drop is real, I split it by topic, language and customer. Usually it sits in one place. Then I look at what changed there on Tuesday, for example a document or the model of the provider.",
    "excellent": "First, is it real. With 500 scored chats a day, eight points are far more than chance, with 50 they aren't. And did the judge change. I let it score 50 answers from last week again, and if those fall as well, the ruler is broken and not the assistant. If it's real, I split. Say all topics stay at 90, and only delivery times fall to 40. Then I search there. Nobody released code, but somebody may have changed a help page, a data source may return empty results, or a campaign brought new questions that we never had. If the provider has moved the model, I'd expect a wider drop. Later, content changes get into the same log as releases."
   },
   "notes": "",
@@ -3545,7 +3545,7 @@
   ],
   "examples": {
    "weak": "We change, it's better and cheaper.",
-   "good": "I would test both on 300 of our own invoices and compare the errors. If the new one is just as good, I look at the total cost. A change also takes work, because the prompts have to be adapted.",
+   "good": "A public ranking doesn't contain our invoices, so I test both models on 300 of our own and compare the errors field by field. Then I work out the real cost. The new one may count more tokens for the same page or write longer answers, so half the price isn't half the bill. And somebody has to adapt the prompts and test everything.",
    "excellent": "The ranking may be made of maths and chat, and our problem is a fax with a stamp across the total. So I take 300 real invoices with checked values, among them 60 ugly ones, and look at each field. Then the bill. The new one may cut text into more tokens or write more, so half the price can mean three quarters of the cost. Its prompt gets a day of adapting. Then I compare the errors. If the old one leaves a field empty and the new one invents a number, I don't want it, even with equal percent. And I do the sum. If we spend 300 dollars a month, saving 100 doesn't pay for a week of work. At 30,000 it does."
   },
   "notes": "",
@@ -3589,7 +3589,7 @@
   ],
   "examples": {
    "weak": "I switch over at night, when few people are online.",
-   "good": "First, I give the new model only five percent of the customers. A customer always stays with the same model. If the complaints don't rise, I increase the share. If something goes wrong, I go back to the old one.",
+   "good": "First the new model answers in the background. Nobody sees it, but I can compare both answers to real questions without any risk. Then it gets five percent of the customers, and each customer always stays with the same model, so that the tone doesn't change in the middle of a chat. If complaints don't rise, I increase the share.",
    "excellent": "It starts in the shadow. For a week the new model gets copies of real questions, and nobody sees its answers. It may not call tools that change something. I compare about 500 pairs, the time and the cost. Then five percent of customers, chosen by their number and not by message, so that nobody gets two voices in one chat. Running chats finish on the old one. I wrote down before what stops it, for example two points more handovers to people or one wrong refund. After that 25 and 100 percent. The old one stays ready for two more weeks. Each prompt change then costs double work, so I don't stretch it over months."
   },
   "notes": "",

@@ -50,7 +50,13 @@ def test_record_is_complete_and_can_be_spoken(record, difficulty):
     assert len(record["points"]) == rules.POINTS[difficulty]
     assert set(record["examples"]) == {"weak", "good", "excellent"}
     lengths = [len(record["examples"][k].split()) for k in ("weak", "good", "excellent")]
-    assert 2 <= lengths[0] < lengths[2] and lengths[1] < lengths[2]
+    assert 2 <= lengths[0] < lengths[2]
+    # Longer is not better. The scorer read every example, and the excellent one must win (questions/factory.py --label).
+    if "id" in record:
+        scores = talk_bank.labels()[record["id"]]["results"]
+        assert scores["excellent"] > scores["good"] >= 3
+    else:       # one part of a case. The case is scored as a whole
+        assert lengths[1] < lengths[2]
     assert record["question"].count("?") <= 1 and len(record["question"].split()) <= rules.MAX_QUESTION_WORDS
     assert checks._text_problems(record["question"]) == []
     for point in record["points"]:

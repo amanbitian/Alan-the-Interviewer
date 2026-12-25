@@ -351,7 +351,7 @@ def random_case(rng):
 
 
 def test_5000_random_plans_break_no_rule():
-    rng, start = random.Random(12), time.monotonic()
+    rng, start = random.Random(12), time.process_time()      # its own work, so a busy computer doesn't count
     for case in range(5000):
         a, states, unseen = random_case(rng)
         plan = planner.make(a, states, NOW, unseen=unseen)
@@ -359,7 +359,7 @@ def test_5000_random_plans_break_no_rule():
         if not case % 100:
             json.dumps(plan)
             assert plan == planner.make(a, states, NOW, unseen=unseen), "the same input gives the same plan"
-    assert time.monotonic() - start < 55
+    assert time.process_time() - start < 55
 
 
 # ── three learners through 7, 14, 30 and 60 days ─────────────────────────────

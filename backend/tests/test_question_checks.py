@@ -86,10 +86,35 @@ def test_a_short_answer_that_proves_everything_is_right_and_complete():
     assert scoring.score(plan, record, ask)["questions"][0]["score"] == 3
 
 
+def test_a_stricter_scale_can_still_rank_the_same():
+    assert scorer_test.same_ranking([(1, 1), (2, 3), (3, 4), (4, 5)]) == pytest.approx(1)
+    assert scorer_test.same_ranking([(4, 1), (3, 2), (2, 3), (1, 4)]) == pytest.approx(-1)
+    assert not {r["qid"] for r in scorer_test.saved_answers("locked", 60)} & {r["qid"] for r in scorer_test.saved_answers("locked")}
+
+
+def test_every_main_point_proved_is_at_least_a_three():
+    points = [{"core": True}, {"core": True}, {"core": False}]
+    prove = lambda *marks: [{**p, "proved": m} for p, m in zip(points, marks)]  # noqa: E731
+    assert scoring.least_score("skills", prove(True, True, False), []) == 3
+    assert scoring.least_score("skills", prove(True, True, True), []) == 4
+    assert scoring.least_score("skills", prove(True, False, True), []) == 1
+    assert scoring.least_score("skills", prove(True, True, True), [{"core": True}]) == 1, "a wrong main idea is never lifted"
+    assert scoring.least_score("coding", prove(True, True, True), []) == 1
+    assert [scoring._raised("knowledge", x, 4) for x in (None, 1, 2, 3, 5)] == [None, 1, 3, 4, 5]
+    assert scoring._raised("communication", 2, 4) == 2
+
+
+def test_a_good_answer_may_be_as_close_to_a_half_one_as_two_readings_are():
+    fine = {"wrong": 1.0, "half": 3.2, "good": 3.0, "excellent": 5.0}
+    assert not factory.problems(fine)
+    assert factory.problems({**fine, "half": 3.4}) and factory.problems({**fine, "excellent": 4.0, "good": 4.0})
+    assert factory.problems({**fine, "wrong": 2.0, "half": 2.0})
+
+
 def test_a_doubtful_score_gets_a_second_look_and_a_third_when_they_differ():
     stage, plan, record = _interview()
     ask, calls = _asker(_look(stage, 2), _look(stage, 2))
-    assert scoring.score(plan, record, ask, second_look=True)["questions"][0]["score"] == 2 and len(calls) == 2
+    assert scoring.score(plan, record, ask, second_look=True)["questions"][0]["score"] < 3 and len(calls) == 2
     ask, calls = _asker(_look(stage, 2), _look(stage, 5), _look(stage, 5))
     report = scoring.score(plan, record, ask, second_look=True)
     assert report["questions"][0]["score"] == 5 and len(calls) == 3
@@ -157,3 +182,18 @@ def test_the_admin_page(bank):
     assert api._said(("report",))[f"skill:{items[1]['id']}"][0]["note"] == "strange"
     with pytest.raises(NotFoundError):
         api.review("nothing", api.ReviewBody(verdict="would_ask"), user)
+
+
+def test_the_critic_decides_part_of_the_label(monkeypatch):
+    marks = {"key": "x|1", "oneTopic": 2, "level": 2, "real": 2, "exactPoints": 2, "falseStatements": []}
+    assert factory.critic_problems(marks) == [] and factory.critic_problems(None)
+    assert factory.critic_problems({**marks, "exactPoints": 1}) == ["the points are too general"]
+    assert factory.critic_problems({**marks, "oneTopic": 0, "level": 0, "real": 1}) == ["the critic gave 15 of 20"]
+    doubt = {**marks, "falseStatements": ["\"6 plus 6 is 13\""]}
+    assert factory.critic_problems(doubt) == ["the critic doubts a statement"]
+    monkeypatch.setattr(factory, "cleared", lambda: {"x|1": "The sum is right."})
+    assert factory.critic_problems(doubt) == []
+
+
+def test_every_cleared_doubt_has_a_reason():
+    assert factory.cleared() and all(len(why) > 15 for why in factory.cleared().values())

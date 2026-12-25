@@ -31,7 +31,7 @@ export default function QualityTab() {
     return <div style={{ padding: 24 }}><Alert type="error" showIcon message={errorMessage(error)}
       action={<Button size="small" onClick={() => void refetch()}>Try again</Button>} /></div>;
   }
-  const { secondLook, transcript, backup, silence, failed, badQuestions } = data;
+  const { secondLook, transcript, backup, silence, failed, badQuestions, live, repeated, people } = data;
   return (
     <Space direction="vertical" size={16} style={{ width: '100%', padding: 24 }}>
       <Row justify="space-between" align="middle" gutter={[8, 8]}>
@@ -59,6 +59,13 @@ export default function QualityTab() {
         </Tile>
         <Tile title="Failed scorings" value={failed.interviews}>
           Of {failed.allInterviews} interviews{failed.answers != null && `. Single answers without a score: ${failed.answers}`}
+        </Tile>
+        <Tile title="Points heard while talking" value={percent(live.share)}>
+          The same as in the report, for {live.points} points. A low number means Buddy asks about things people already said.
+        </Tile>
+        <Tile title="Interviews with a repeated question" value={repeated.interviews}>{percent(repeated.share)} of all, because nothing new was left</Tile>
+        <Tile title="Buddy and people" value={people.buddy == null ? null : `${people.buddy} points apart`}>
+          The two people are {people.eachOther} points apart.
         </Tile>
         <Tile title="Bad-question reports" value={badQuestions.reports}>About {badQuestions.questions} questions</Tile>
       </Row>

@@ -139,6 +139,18 @@ def notes_of(session_id: str) -> list[str]:
     return (plan or {}).get("notes") or []
 
 
+def lessons_of(session_id: str, setup: dict) -> list[dict]:
+    """Learn mode: the pages about the ideas of this lesson, to open next to the room."""
+    from buddy.services.buddy.blueprint import report
+
+    if not live.learn.is_learn(setup):
+        return []
+    with db_session() as s:
+        plan = s.scalar(select(BuddyInterviewPlan.plan_json).where(BuddyInterviewPlan.session_id == session_id))
+    found = [link for stage in (plan or {}).get("stages", []) for link in report.lesson_links({"stages": [stage], "section": stage["section"]})]
+    return list({link["path"]: link for link in found}.values())[:4]
+
+
 # ── the finished interview ───────────────────────────────────────────────────
 def record_of(session_id: str) -> tuple[dict, list[dict]]:
     """(blueprint, what happened in each stage), the input of the scorer."""

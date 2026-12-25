@@ -114,6 +114,12 @@ export const RoomScreen: React.FC<{
         </Space>
       </Space>
       {/* Practice has no fullscreen requirement (and no button to enter it). */}
+      {(practice?.lessons?.length ?? 0) > 0 && (
+        <Space wrap style={{ marginBottom: 12 }}>
+          <Text type="secondary">Read along (opens in a new tab):</Text>
+          {practice?.lessons?.map((l) => <a key={l.path} href={l.path} target="_blank" rel="noreferrer">{l.label}</a>)}
+        </Space>
+      )}
       {!practice && !fullscreen && (
         <Alert
           type="warning"

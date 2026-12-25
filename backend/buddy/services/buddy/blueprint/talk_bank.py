@@ -83,10 +83,10 @@ def every_record(name: str) -> list[dict[str, Any]]:
 
 @lru_cache(maxsize=None)
 def _bank(name: str) -> list[dict[str, Any]]:
-    """The records an interview may use."""
+    """The records an interview may use: everything checked, and the first 190 questions until a check says otherwise."""
     first = {record["id"] for record in _read(BANKS / f"{name}.json")}
     state = {record["id"]: labels().get(record["id"], {}).get("label", "") for record in every_record(name)}
-    return [r for r in every_record(name) if state[r["id"]] != "retired" and (r["id"] in first or state[r["id"]] in USABLE)]
+    return [r for r in every_record(name) if state[r["id"]] in USABLE or (r["id"] in first and state[r["id"]] not in ("retired", "draft"))]
 
 
 def set_label(question_id: str, label: str, note: str = "") -> None:

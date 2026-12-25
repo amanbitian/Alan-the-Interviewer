@@ -74,7 +74,7 @@ SKILL_ANGLES: dict[str, _Angle] = {
         "Explains the main idea correctly in plain words", "Can you give me a small example?"),
     "improve": (
         "What would you like to do better with it?",
-        "Tell me how you made this kind of work faster or simpler.",
+        "How would you make this kind of work faster or simpler?",
         "What would you change first if the amount of work grew ten times?",
         "Names a clear improvement and what it changes", "What would that cost you?"),
     "people": (
@@ -121,8 +121,8 @@ PROJECT_ANGLES: dict[str, _Angle] = {
         "Says what they would change and why", "What would you do differently today?"),
     "people": (
         "Who used the result of this work?",
-        "Tell me about a disagreement during this work and how it ended.",
-        "How did you win over someone important who did not agree with the plan?",
+        "Did anybody see this work differently than you?",
+        "Whose support did you need most for this work?",
         "Shows how they worked with others", "How did the others react?"),
     "learn": (
         "What did you learn from it?",
@@ -166,7 +166,8 @@ def _points(section: str, kind: str, angle: str, difficulty: str) -> list[dict[s
 
 def _spoken(line: str) -> str:
     """A resume or job line that can be read out: no symbols, no question mark, not too long."""
-    text = re.sub(r"\s*%", " percent", line.replace("&", " and ").replace("?", ""))
+    short = re.sub(r"\s*\([^)]*(?:\)|$)", " ", line)    # what stands in brackets is for the eye
+    text = re.sub(r"\s*%", " percent", (short if len(short.split()) >= 3 else line).replace("&", " and ").replace("?", ""))
     text = re.sub(r"[*_|<>\[\]{}\"“”]", " ", text)
     found = text.split()
     if len(found) > _MAX_LINE_WORDS:
@@ -211,12 +212,17 @@ def _material(s: Setup, match: Optional[dict[str, Any]]) -> dict[str, list[Item]
 
     if resume:
         wanted = {name for line in inputs.requirement_lines(jd) for name in inputs.skills_in(line)}
-        for kind, lines in (("claim", [*(match.get("claims") or []), *inputs.claims(resume)]),
-                            ("project", [*(p.get("line") or "" for p in match.get("projects") or []), *inputs.usable_lines(resume)])):
+        told, named = match.get("claims") or [], [p.get("line") or "" for p in match.get("projects") or []]
+        # "How was that number measured?" needs a number. A result without one is still good work to ask about.
+        results = [x for x in told if inputs.has_result(x) and inputs.is_work(x)]
+        work = [x for x in [*named, *(x for x in told if x not in results)] if inputs.is_work(x)]
+        work += [x for x in inputs.usable_lines(resume) if x not in work]
+        for kind, lines in (("claim", [*results, *inputs.claims(resume)]), ("project", work or named)):
             # Lines about a skill the job needs come first. The order of the resume (latest job first) decides the rest.
             for line in sorted(dict.fromkeys(lines), key=lambda x: not wanted & set(inputs.skills_in(x))):
                 add(kind, line_skill(line), "resume", line)
-        for x in [*(match.get("skills") or []), *inputs.resume_skills(resume)]:
+        listed_skills = [*(match.get("skills") or []), *inputs.resume_skills(resume)]
+        for x in [y for y in listed_skills if not inputs.is_soft(y["skill"])] or listed_skills:
             if not any(y["skill"].lower() == x["skill"].lower() for y in found["skill"]):
                 add("skill", x["skill"], "resume", x.get("line") or x["skill"])
     if jd:
@@ -424,8 +430,6 @@ def _coding(s: Setup, section: dict[str, Any], minutes: int, rng: random.Random,
 def _design(s: Setup, section: dict[str, Any], minutes: int, rng: random.Random, exclude: frozenset[str], notes: list[str]) -> list[list[Stage]]:
     from buddy.services.buddy.blueprint import design_bank
 
-    if s["designId"] and (chosen := design_bank.by_id(s["designId"])):
-        return [chosen]     # picked on its own page, so it may come again
     topics = {t["id"] for t in design_bank.topics()}
     kinds = sorted(inputs.section_kinds(s, "design"))
     usual = next((rules.KIND_DESIGN_TOPIC[k] for k in kinds if k in rules.KIND_DESIGN_TOPIC), rules.ROLE_DESIGN_TOPIC.get(s["role"]))
@@ -560,6 +564,8 @@ def build(setup: Setup, *, match: Optional[dict[str, Any]] = None, seed: int = 0
 def _assemble(setup: Setup, s: Setup, sections: list[dict[str, Any]], dropped: list[dict[str, str]], match: Optional[dict[str, Any]],
               rng: random.Random, exclude: frozenset[str]) -> tuple[dict[str, Any], dict[str, str]]:
     """(blueprint, sections that have no question and why)."""
+    from buddy.services.buddy.blueprint import design_bank
+
     notes: list[str] = []
     planned = list(zip(sections, _minutes(s, sections)))
     talk = {x["section"]: m for x, m in planned if x["section"] in rules.TALK_SECTIONS}
@@ -574,7 +580,9 @@ def _assemble(setup: Setup, s: Setup, sections: list[dict[str, Any]], dropped: l
     for section, minutes in planned:
         name, difficulty, label = section["section"], section["difficulty"], rules.SECTIONS[section["section"]]
         extra: list[Stage] = []
-        if name in rules.BANK_SECTIONS:
+        if s["designId"] and (chosen := design_bank.by_id(s["designId"])) and chosen[0]["section"] == name:
+            groups = [chosen]       # picked on its own page, so it may come again
+        elif name in rules.BANK_SECTIONS:
             groups = {"coding": _coding, "design": _design, "case_study": _case}[name](s, section, minutes, rng, exclude, notes)
         else:
             if name == "behaviour":
@@ -588,7 +596,9 @@ def _assemble(setup: Setup, s: Setup, sections: list[dict[str, Any]], dropped: l
             empty[name] = f"{label} has no {difficulty} question that fits your choices."
             continue
         most = max(rules.MIN_MINUTES[name], MAX_MINUTES[name] * len(groups))
-        if minutes > most:
+        if s["designId"]:
+            pass        # one question was picked, so it gets all the time
+        elif minutes > most:
             minutes = most
             count = f"{len(groups)} different questions fit" if len(groups) > 1 else "one question fits"
             notes.append(f"{label} may finish early, because only {count}.")
@@ -684,6 +694,10 @@ def _other_levels(s: Setup, sections: list[dict[str, Any]], stages: list[Stage],
 # ── fallback question ────────────────────────────────────────────────────────
 
 
+_DUTY = re.compile(r"(?:review|map|write|build|design|run|plan|own|define|manage|lead|coach|create|find|fix|clean|prepare|present|analyse|analyze|"
+                   r"handle|maintain|monitor|improve|train|talk to|work with|take part in)\s+(?:\w+\s*){1,5}$")
+
+
 def _lead_in(stage: Stage) -> str:
     source, skill = stage["source"], _spoken(stage["skill"])
     if skill[1:] == skill[1:].lower() and not inputs.is_tool(skill):
@@ -691,12 +705,26 @@ def _lead_in(stage: Stage) -> str:
     if stage["section"] == "projects":
         return f"Your resume says: {_spoken(source['ref'])}."
     if source["type"] == "resume":
-        return f"Your resume mentions {skill}."
+        # The job asks for "handle conflicts" and the resume shows it in other words: then it is the line that counts.
+        named = checks.rare_words(skill) or set(skill.lower().split())
+        shown = checks.rare_words(source["ref"]) | set(source["ref"].lower().split())
+        return f"Your resume mentions {skill}." if named <= shown or len(source["ref"].split()) <= 3 else f"Your resume says: {_spoken(source['ref'])}."
     if source["type"] == "jd":
         # A duty or a long name is a sentence of the job description, not a skill.
+        if _DUTY.match(skill):
+            return f"In this job you would {skill}."  # "review code", "map processes"
         short = len(skill.split()) <= 3 and stage["payload"].get("kind") != "duty"
         return f"This job asks for {skill}." if short else f"The job description says: {_spoken(source['ref'])}."
     return f"Let's talk about {skill}."
+
+
+def ask_neutrally(stage: Stage, blueprint: dict[str, Any], rng: random.Random) -> None:
+    """A resume line that did not fit with an earlier answer: say so without blame, and ask how it was."""
+    filled = fill_from_bank({**stage, "payload": {**stage["payload"], "angle": "own_part"}}, blueprint, rng)
+    stage.update(filled, question=f"{_lead_in(stage)} {NOT_CLEAR}")
+
+
+NOT_CLEAR = "One of your answers sounded a little different, and that's fine. How was it exactly?"
 
 
 def _used_refs(stage: Stage, blueprint: dict[str, Any]) -> set[str]:
@@ -712,13 +740,17 @@ def from_bank(stage: Stage, blueprint: dict[str, Any], rng: random.Random, exclu
     from buddy.services.buddy.blueprint import talk_bank
     from buddy.services.buddy.coach import concepts
 
-    if stage["section"] != "skills" or stage["payload"].get("kind") == "duty":
+    if stage["section"] != "skills":
         return None
     setup, source, difficulty = blueprint["setup"], stage["source"], stage["difficulty"]
     needs = concepts.job_needs(setup.get("role") or "other", setup.get("level") or "mid")
     used, topic = _used_refs(stage, blueprint) | set(exclude), source["type"] == "topic"
-    wanted = stage["payload"].get("concept") or concepts.find(stage["skill"]) or (None if topic else concepts.find(source["ref"]))
+    # Only a duty is found by its whole line. "Python and PyTorch" is about two things, so a question about Python is no question about PyTorch.
+    duty = stage["payload"].get("kind") == "duty"
+    wanted = stage["payload"].get("concept") or concepts.find(stage["skill"]) or (concepts.find(source["ref"]) if duty else None)
     options = [wanted] if wanted else []
+    if wanted == "sql-basics" and stage["payload"].get("kind") != "focus":
+        options += [c for c, known in concepts.all_concepts().items() if known["area"] == "sql" and c != wanted]   # "SQL" means all of it
     first = stage["payload"].get("family")   # the skill map asked for this family
     chosen = stage["payload"].get("kind") == "focus" or str(setup.get("topic") or "").strip()
     if topic and not chosen and blueprint["setup"].get("extraRoundOf") is None:

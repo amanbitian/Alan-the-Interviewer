@@ -321,8 +321,6 @@ export const api = {
     request<{ challenges: unknown[] }>('GET', '/api/challenges/buddy_interview/active'),
 
   // ── candidate session flow ────────────────────────────────────────────────
-  createMockInterview: (body: T.MockSetup & { launchId: string; consentSigned: boolean }) =>
-    request<{ sessionId: string }>('POST', '/api/buddy/mock-interviews', { body, role: 'candidate' }),
   createDesignInterview: (body: { questionId: string; launchId: string; consentSigned: boolean }) =>
     request<{ sessionId: string }>('POST', '/api/buddy/design-interviews', { body, role: 'candidate' }),
   mockInterview: (sessionId: string) =>

@@ -7,23 +7,18 @@ export const BREATH_MS = 300;
 export const CUT_IN_AT_LATEST_MS = 170_000;
 export const CUT_IN_LINE = 'Let me stop you there, one thing I want to understand.';
 
-/** Sections of a full interview that are a conversation. Long answers are normal in design and case questions. */
+/** Sections of an interview that are a conversation. Long answers are normal in design and case questions. */
 const TALK_SECTIONS = ['projects', 'skills', 'behaviour'];
 
 export interface InterviewPart {
-  /** `practice.kind`: "blueprint" for a full interview, empty for a mock interview about one topic. */
-  kind?: string;
-  /** The section of the open question (full interviews); unknown on an older server. */
+  /** The section of the open question; unknown on an older server. */
   section?: string | null;
-  /** The mock interview is a system design question. */
-  design?: boolean;
   /** An editor is open. */
   coding: boolean;
 }
 
 export function isTalkSection(part: InterviewPart): boolean {
-  if (part.coding || part.design) return false;
-  return part.kind === 'blueprint' ? TALK_SECTIONS.includes(part.section ?? '') : !part.kind;
+  return !part.coding && TALK_SECTIONS.includes(part.section ?? '');
 }
 
 export function shouldCutIn(a: { talk: boolean; alreadyDone: boolean; talkedMs: number; quietMs: number }): boolean {

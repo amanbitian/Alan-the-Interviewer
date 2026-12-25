@@ -12,7 +12,7 @@ from typing import Any, Optional
 from sqlalchemy import select
 
 from buddy.db import db_session
-from buddy.models.buddy import BuddyAuditLog, BuddyInterviewSession, BuddyInterviewState, BuddyInterviewTurn
+from buddy.models.buddy import BuddyAuditLog, BuddyInterviewPlan, BuddyInterviewSession, BuddyInterviewState, BuddyInterviewTurn
 from buddy.models.buddy.buddy_learner import BuddyQuestionCheck
 from buddy.models.buddy.buddy_local_turn_timing import BuddyLocalTurnTiming
 from buddy.services.admin.buddy_monitoring_service import BuddyMonitoringService
@@ -55,12 +55,18 @@ def numbers(days: int) -> dict[str, Any]:
         listens = list(s.scalars(select(BuddyAuditLog.payload).where(
             BuddyAuditLog.action == transcript_check.ACTION, BuddyAuditLog.created_at >= since)))
         checks = s.execute(select(BuddyQuestionCheck.question, BuddyQuestionCheck.created_at).where(BuddyQuestionCheck.kind == "report")).all()
+        ids = [row.id for row in ended if isinstance(row.mock_feedback, dict) and row.mock_feedback.get("result")]
+        plans = s.execute(select(BuddyInterviewPlan.session_id, BuddyInterviewPlan.plan_json, BuddyInterviewState.followup_per_stage)
+                          .join(BuddyInterviewState, BuddyInterviewState.session_id == BuddyInterviewPlan.session_id)
+                          .where(BuddyInterviewPlan.session_id.in_(ids))).all()
+    final = {row.id: row.mock_feedback for row in ended}
     rows = [row for report in reports for row in report.get("questions") or []]
     return {
         "days": days, "interviews": len(reports),
         "scoredAnswers": sum(row.get("score") is not None and row.get("repeats") is None for row in rows) if reports else None,
         "secondLook": _second_look(reports), "transcript": _transcript(reports, listens),
-        "backup": _backup(alone, turns, calls), "silence": _silence(silence),
+        "live": _live_points([(plan, kept or {}, final[sid]) for sid, plan, kept in plans]), "repeated": _repeated([plan for _, plan, _ in plans]),
+        "people": _people(), "backup": _backup(alone, turns, calls), "silence": _silence(silence),
         "failed": _failed(ended, reports, rows), "badQuestions": _bad_questions([q for q, at in checks if at >= since], bool(started or checks)),
         "labels": _labels(),
     }
@@ -90,6 +96,37 @@ def _transcript(reports: list[dict], listens: list[Any]) -> dict[str, Any]:
     differ = sum(len(x.get("answers") or []) for x in heard)
     return {"doubt": round(sum(100 - value for value in clear) / len(clear) / 100, 4) if clear else None, "interviews": len(clear),
             "listenedAgain": checked or None, "differed": differ if checked else None, "differedShare": _share(differ, checked)}
+
+
+def _live_points(interviews: list[tuple[dict, dict, dict]]) -> dict[str, Any]:
+    """The points Buddy noticed while talking, against those the scorer found afterwards. A low share means that Buddy asks
+    about things people already said. The last answer to a question is not judged live, so a few points are always missing."""
+    same = whole = 0
+    for plan, kept, report in interviews:
+        proved = {point["point"] for row in report.get("questions") or [] for point in row.get("right") or []}
+        open_points = {text for row in report.get("questions") or [] for text in row.get("missing") or []}
+        for number, stage in enumerate(live.all_stages(plan), 1):
+            noticed = (kept.get(f"practice_{number}") or {}).get("said") or []
+            for n, point in enumerate(stage.get("points") or [], 1):
+                if point["point"] in proved | open_points and f"practice_{number}" in kept:
+                    whole += 1
+                    same += (n in noticed) == (point["point"] in proved)
+    return {"points": whole or None, "share": _share(same, whole)}
+
+
+def _repeated(plans: list[dict]) -> dict[str, Any]:
+    """Interviews in which a question came again, because this person has had every one that fits."""
+    again = sum(any("one is repeated" in note for note in plan.get("notes") or []) for plan in plans)
+    return {"interviews": again if plans else None, "share": _share(again, len(plans))}
+
+
+def _people() -> dict[str, Any]:
+    """How far Buddy is from people, once two of them have scored the 40 answers."""
+    from buddy.services.buddy.questions import ratings
+
+    found = (ratings.sheet("")["result"] or {}) if ratings.anyone() else {}
+    buddy = [x["distance"] for x in (found.get("buddy") or {}).values() if x.get("distance") is not None]
+    return {"buddy": round(sum(buddy) / len(buddy), 2) if buddy else None, "eachOther": (found.get("people") or {}).get("distance")}
 
 
 def _backup(alone: dict[str, int], turns: Counter, calls: list[Any]) -> dict[str, Any]:

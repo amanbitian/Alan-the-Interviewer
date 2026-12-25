@@ -1,0 +1,853 @@
+[
+ {
+  "id": "explaining-simply-explain-easy-1",
+  "concept": "explaining-simply",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "Your grandmother asks what you do at work. You fix faults in computer programs. How do you explain it so that she can tell her friends?",
+  "points": [
+   {
+    "point": "Uses a picture from her life and no special words.",
+    "probe": "What does she know well that is similar?",
+    "core": true
+   },
+   {
+    "point": "Checks whether she understood it, for example by letting her say it.",
+    "probe": "How do you notice that she only nods?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I explain the correct special words first.",
+    "ask": "What will she tell her friends tomorrow?"
+   }
+  ],
+  "otherWays": [
+   "Telling about one real case from last week."
+  ],
+  "examples": {
+   "weak": "I say that I do something with computers.",
+   "good": "I'd say that a program is like a recipe, a list of steps for the computer. Sometimes there's a mistake in the recipe, and the cake doesn't rise. I look for the wrong step and correct it. Then I ask her how she would tell it to her friends.",
+   "excellent": "She baked all her life, so I take that. A program is a recipe that the computer follows exactly, without thinking. If it says salt where sugar was meant, it takes salt. My work is to find this line, change it, and bake again to see if it's right. Then a real example, last week, a shop sent two bills to people whose name had an accent, and I found out why. After that I'm quiet and let her ask. If she says, so you correct recipes, that's perfect. I don't add, well, not exactly, because for her friends it's right enough."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would explain it properly from the beginning. First what a server is, then what code and a database are, because without that nobody can understand it. If I use a simple picture, it isn't correct, and she'd learn something wrong. If she nods, I know that she has understood it, and I go on.",
+   "half": "I'd compare a program with a recipe. The computer follows it step by step, and when there's a mistake in one step, the cake goes wrong. My job is to find this step and put it right. She has baked a lot, so she can imagine that.",
+   "short": "A program is a recipe the computer follows blindly. I find the wrong line and correct it. One real story from last week helps. Then I let her say it in her own words."
+  },
+  "role": "",
+  "roles": [
+   "other",
+   "product_manager",
+   "forward_deployed_engineer",
+   "business_analyst"
+  ],
+  "skill": "Explaining simply"
+ },
+ {
+  "id": "explaining-simply-explain-medium-1",
+  "concept": "explaining-simply",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "You must tell a room of sales people why a feature they promised for March will come in June. The reason is technical. How do you explain it in two minutes?",
+  "points": [
+   {
+    "point": "Starts with what it means for them, not with the technical reason.",
+    "probe": "What do they want to know in the first sentence?",
+    "core": true
+   },
+   {
+    "point": "Gives the reason in one simple sentence or picture.",
+    "probe": "How do you explain the reason without technical words?",
+    "core": true
+   },
+   {
+    "point": "Says what they can tell their customers, and what comes earlier.",
+    "probe": "What do they take home from these two minutes?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The more details I give, the more they believe me.",
+    "ask": "What does the sales person do with a detail about the database?"
+   }
+  ],
+  "otherWays": [
+   "Sending the facts before and using the two minutes only for questions."
+  ],
+  "examples": {
+   "weak": "I say that it's technically difficult.",
+   "good": "I start with, the feature comes on June 10th, not in March. Then one reason, the old foundation can't carry it, so we have to strengthen it first, like in a house. Then I tell them what they can promise, a first part in April, and that I'll send a text for customers today.",
+   "excellent": "First sentence, the export comes in June, and I know that three of you have promised it for March. Second, why, we found that the system would mix up data of two customers under heavy load, and I won't deliver that. Third, what they get, a simple version for small customers in April, a text for a mail today, and I join the calls with the two largest customers if they want. Then questions. I don't say, it's complicated, because that sounds like an excuse, and I don't blame anybody. If somebody asks for the technical details, I offer five minutes afterwards. I also give the date only because the team has checked it, since a second delay would cost more than this one."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I'd explain the technical background in detail, so that they see how hard we work, the database, the locks and the old code. In two minutes you can say a lot if you speak quickly. The new date comes at the end, because they won't listen any more after that. For their customers they'll find something to say.",
+   "half": "I'd say the most important thing first, the feature comes in June and not in March. They need that for their customers, so it shouldn't come at the end after a long story. After that, they can listen better, because they already know what it's about.",
+   "short": "First sentence, it comes in June. Then one simple reason, under heavy load it would mix customer data. Then what they can offer, a small version in April and a ready text for customers. Details only for those who ask."
+  },
+  "role": "",
+  "roles": [
+   "other",
+   "product_manager",
+   "forward_deployed_engineer",
+   "business_analyst"
+  ],
+  "skill": "Explaining simply"
+ },
+ {
+  "id": "explaining-simply-explain-hard-1",
+  "concept": "explaining-simply",
+  "family": "explain",
+  "difficulty": "hard",
+  "question": "The board has ten minutes to decide between two technical plans. Three members know nothing about technology, one knows a lot and likes to ask about details. How do you explain the choice so that all can decide?",
+  "points": [
+   {
+    "point": "Turns the plans into consequences, such as money, time and risk.",
+    "probe": "What do the three need for a decision?",
+    "core": true
+   },
+   {
+    "point": "Leaves technical words out and puts details in extra pages for the expert.",
+    "probe": "How do you stop one person from taking all ten minutes?",
+    "core": true
+   },
+   {
+    "point": "Gives a clear recommendation and also says what speaks against it.",
+    "probe": "What would you do yourself, and what is its weak side?",
+    "core": false
+   },
+   {
+    "point": "Checks understanding with a question before the vote.",
+    "probe": "How do you know that they know what they are voting on?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The one who knows a lot is the most important, so I talk to them.",
+    "ask": "Who has the other three votes?"
+   }
+  ],
+  "otherWays": [
+   "Talking to the expert the day before, so that the details are already clear."
+  ],
+  "examples": {
+   "weak": "I would show both plans on two slides.",
+   "good": "I put both plans next to each other with three rows, what it costs, when it's finished and what can go wrong. I say which one I'd take and why, and what's bad about it. Technical details are on extra pages, and I offer the expert to go through them after the meeting.",
+   "excellent": "I call the expert the day before and go through the details with them. In the room, there's one page, plan A costs 200,000 and is finished in four months, but we have to rebuild in three years. Plan B costs 350,000, takes nine months and lasts about eight. Then a picture, A is repairing the roof, B is a new roof. I recommend A, because we don't know yet whether the product will live that long, and I say what's against it, if we grow quickly, we pay twice. Then I ask, what would make you choose B? The answers show me whether they've understood. If the expert goes deep, I say, that's on page five, it doesn't change the cost, shall we do it afterwards?"
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would explain the technology of both plans completely, because one can only decide when one knows all the facts. The member who knows a lot can help me and ask questions for the others. I wouldn't recommend anything, since it's the board's decision. If the ten minutes aren't enough, they decide next month.",
+   "half": "I'd translate both plans into things that everybody understands. What does it cost, when is it finished, and what can go wrong? Those are three rows in a small table with both plans next to each other. For that, nobody has to know how the technology works.",
+   "short": "One page, cost, time and risk of both plans, no technical words. Speak with the expert the day before and keep details on extra pages. Recommend one and name its weakness. Ask what would change their mind, then vote."
+  },
+  "role": "",
+  "roles": [
+   "other",
+   "product_manager",
+   "forward_deployed_engineer",
+   "business_analyst"
+  ],
+  "skill": "Explaining simply"
+ },
+ {
+  "id": "customers-explain-medium-1",
+  "concept": "customers",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "A customer wants to know why their bill was twice as high this month. The reason is their own mistake in the settings. How do you tell them?",
+  "points": [
+   {
+    "point": "Says the facts clearly, without blame.",
+    "probe": "How do you say it so that they don't feel stupid?",
+    "core": true
+   },
+   {
+    "point": "Shows where it comes from with their own numbers.",
+    "probe": "How can they check that you are right?",
+    "core": true
+   },
+   {
+    "point": "Helps so that it doesn't happen again, and is honest about the money.",
+    "probe": "What do they get from you besides the reason?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I say that it was our mistake, so that they are happy.",
+    "ask": "What happens when the same bill comes next month?"
+   }
+  ],
+  "otherWays": [
+   "Offering a call and changing the setting together."
+  ],
+  "examples": {
+   "weak": "I tell them that they set it wrongly.",
+   "good": "I'd say, your bill is higher because a daily report was sent every hour since the third of May. I show it on the bill. I don't say, you made a mistake, but, this setting is easy to miss. Then I offer to change it now and tell them what I can do about the money.",
+   "excellent": "First I check it myself, so that I'm sure. Then the reason in one sentence, since the third of May, the report runs every hour and no longer once a day, that's 700 runs instead of 30. I send a small picture of the bill with that line, so they can check it. Then what I can do, I set it back today, if they agree, and I switch on a warning at 150 percent of a normal month. About the money I don't promise anything I may not decide. I ask my boss for half of it back, as it's the first time, and I say by when they'll hear from me. The setting is also badly labelled, so I tell our product team."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "To keep the customer happy, I would say that it was a mistake in our system and that it won't happen again. Then they don't feel bad. I wouldn't mention the setting, because that leads to a discussion. If the next bill is high again, we can look at it more closely then.",
+   "half": "I would explain the reason calmly and without blame. For example, a report has been running every hour since the beginning of May, and no longer once a day. I'd say that this setting is easy to miss. So the customer knows the reason and doesn't feel stupid.",
+   "short": "State the fact without blame, the report ran hourly since May 3rd. Show that line on their bill. Offer to change it back, add a cost warning, and ask about a refund with a clear date for the answer."
+  },
+  "role": "",
+  "roles": [
+   "forward_deployed_engineer"
+  ],
+  "skill": "Customers"
+ },
+ {
+  "id": "customers-choose-medium-1",
+  "concept": "customers",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "Two customers need you today. A small one can't work at all because of a fault. A large one, who pays 20 times as much, is angry about a wrong colour in their report, which goes to their board tomorrow. How do you choose?",
+  "points": [
+   {
+    "point": "Compares the damage and the time, not only the size.",
+    "probe": "What happens to each of them if you wait until tomorrow?",
+    "core": true
+   },
+   {
+    "point": "Tells both what will happen and when.",
+    "probe": "What does the one who waits hear from you?",
+    "core": true
+   },
+   {
+    "point": "Looks for a quick way or for help, so that both are served today.",
+    "probe": "Is it really one or the other?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The large customer pays more, so they always come first.",
+    "ask": "What does the small one do tomorrow if nobody helps?"
+   }
+  ],
+  "otherWays": [
+   "Asking a colleague to take the report while you repair the fault."
+  ],
+  "examples": {
+   "weak": "The large one first, because of the money.",
+   "good": "The small customer can't work, so that's the worse damage, and I start there. But the large one has a fixed time, tomorrow morning. The colour is probably done in half an hour, so I tell them that they'll have the new report by five. Both get a message now, not only when I'm finished.",
+   "excellent": "I look at what happens if I wait. The small one loses each hour, the large one loses something only tomorrow at nine. So the fault goes first. But I take two minutes before I start, the small one hears, I'm on it, next message in an hour. The large one hears, I understand that this goes to your board, you'll have it by five today. That usually calms people more than quick work without a word. Then I ask whether a colleague can change the colour, since that doesn't need me. If the fault takes longer than expected, I stop at four and do the report for 20 minutes, because I promised. Afterwards I'd ask why one customer could be down completely."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The large customer pays 20 times as much, so they come first, always. The small one has to understand that. I wouldn't tell them why they are waiting, because that only makes them angry. When the report is perfect, I look at the fault, and if it gets late, tomorrow is fine as well.",
+   "half": "I'd compare how bad it is for each of them. The small customer can't work at all, and each hour costs them money. The large one has a wrong colour, which is annoying, but they need the report only tomorrow. So I begin with the small one.",
+   "short": "The small one is losing every hour, the large one only has a deadline tomorrow. Fix the fault first, but tell both now what comes when. Ask a colleague to do the colour, and keep the promised time."
+  },
+  "role": "",
+  "roles": [
+   "forward_deployed_engineer"
+  ],
+  "skill": "Customers"
+ },
+ {
+  "id": "customers-fix-hard-1",
+  "concept": "customers",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A customer who brings a third of your income sends more special wishes every month. Your team works on nothing else any more, and other customers begin to leave. The contract runs for another year. How do you handle this?",
+  "points": [
+   {
+    "point": "Makes the situation visible with numbers, for the own company first.",
+    "probe": "What do you need to know before you talk to them?",
+    "core": true
+   },
+   {
+    "point": "Finds out which need stands behind the wishes.",
+    "probe": "Why do they ask for so much?",
+    "core": true
+   },
+   {
+    "point": "Agrees on a clear frame, such as a fixed amount of time or a price.",
+    "probe": "What do you offer instead of a no?",
+    "core": false
+   },
+   {
+    "point": "Names the risk of losing them, and how to depend less on them.",
+    "probe": "What if they say, then we will leave?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A third of the income means that we do everything they want.",
+    "ask": "What is the share when the others have gone?"
+   }
+  ],
+  "otherWays": [
+   "Building only wishes that at least two other customers can use."
+  ],
+  "examples": {
+   "weak": "I would tell them that it's too much.",
+   "good": "I count how much time the wishes take and what they bring. Then I talk to the customer openly. I ask what the three most important ones are and why. We agree on, for example, 20 hours a month, and more costs extra. At the same time, we need new customers, so that one doesn't decide everything.",
+   "excellent": "First at home. In the last three months, 70 percent of our time went to them for 33 percent of the income, and four other customers left, with the reason, no progress. Often, 15 wishes come from two needs, and one good solution replaces ten small ones. Then a frame, 40 hours a month are included, they choose the order each month, and the rest has a price. If they threaten to leave, I stay calm, because the contract runs for a year, and moving would cost them a lot too. We need a plan for a year without them, and 30 percent of the team works for the others from Monday on."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "They pay a third of our income, so we have to do what they want, that's the reality. I would hire two more people for them. The other customers are small, and if they leave, we have more time for the large one. I wouldn't talk to them about the amount, because that could make them angry.",
+   "half": "I would collect the numbers first. How many hours do we spend on this customer, what do they pay, and how many others have left in this time? If 70 percent of the work goes to 30 percent of the income, everybody in our company can see that it can't go on like this.",
+   "short": "Show internally that 70 percent of time earns a third of income. Ask what need is behind the wishes. Offer fixed monthly hours, they choose the order, more costs extra. Protect time for others and plan for losing them."
+  },
+  "role": "",
+  "roles": [
+   "forward_deployed_engineer"
+  ],
+  "skill": "Customers"
+ },
+ {
+  "id": "key-figures-build-medium-1",
+  "concept": "key-figures",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A music school wants to know each month how it's doing. It has 300 pupils, 20 teachers and no reports at all. Which few numbers do you choose?",
+  "points": [
+   {
+    "point": "Starts from what the school wants to decide or reach.",
+    "probe": "What would the school do differently because of a number?",
+    "core": true
+   },
+   {
+    "point": "Picks few, for example pupils who leave and free lessons.",
+    "probe": "Which three would you show, and not more?",
+    "core": true
+   },
+   {
+    "point": "Defines each one exactly and names who collects it.",
+    "probe": "When does a pupil count as gone?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We collect everything we can, then we'll see.",
+    "ask": "Who reads 40 numbers each month?"
+   }
+  ],
+  "otherWays": [
+   "Asking ten parents a month instead of only counting."
+  ],
+  "examples": {
+   "weak": "Income and number of pupils.",
+   "good": "I ask the head what worries them most. Probably pupils who stop. So I'd take three numbers, how many leave each month, how many lessons are free, and how many new ones come after a trial lesson. We write down exactly what counts, for example, gone means no lesson for four weeks without holidays.",
+   "excellent": "I ask the head for the last three decisions that were hard, for example whether to hire a teacher. That shows which numbers are missing. I'd guess three. How many pupils stop each month, because a new one costs more than keeping one. How full the teachers' hours are, since that decides about hiring. And how many trial lessons become pupils. The number of pupils alone looks fine while many come and go. Then exact words, stopped means contract ended, and not, didn't come last week. Everything is probably in the calendar and the bills, so I do the first month by hand in a table, one hour of work. After three months, we ask of each number, did we do anything because of it? If not, it goes."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would collect everything, income, pupils, age, instruments, hours, clicks on the website and the weather. The more numbers, the better the picture. After a year we'll see which ones are interesting. Exact definitions aren't necessary, because everybody knows what a pupil is.",
+   "half": "I'd ask the head what they want to decide with the numbers. If they fear that too many pupils stop, then we need the number of those who leave each month. If they're thinking about hiring a teacher, we need to know how full the hours are.",
+   "short": "Ask which decisions are hard. Then three numbers, pupils leaving, filled teacher hours, and trial lessons that become pupils. Define gone exactly. Do the first month by hand, and drop a number that never led to anything."
+  },
+  "role": "",
+  "roles": [
+   "business_analyst"
+  ],
+  "skill": "Key figures and reports"
+ },
+ {
+  "id": "key-figures-choose-hard-1",
+  "concept": "key-figures",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "A streaming service can steer by minutes watched, by the number of people who come back each week, or by those who end their contract. Each team fights for its own number. How do you choose the one that leads?",
+  "points": [
+   {
+    "point": "Asks what the company lives from, and which number shows it early enough.",
+    "probe": "Which number comes too late to act on?",
+    "core": true
+   },
+   {
+    "point": "Says how each one can be pushed in a harmful way.",
+    "probe": "How could a team raise its number and hurt the service?",
+    "core": true
+   },
+   {
+    "point": "Checks with old data which one predicts whether people stay.",
+    "probe": "How would you settle the fight with facts?",
+    "core": false
+   },
+   {
+    "point": "Chooses one with one or two guards, and says when to look at it again.",
+    "probe": "What stops the chosen number from being misused?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We take the average of the three.",
+    "ask": "What does it mean when it goes up by two?"
+   }
+  ],
+  "otherWays": [
+   "Letting each team keep its own number, but only if it has been shown to lift the common one."
+  ],
+  "examples": {
+   "weak": "Minutes, because then people watch a lot.",
+   "good": "People ending their contract is what counts in the end, but it comes late. Minutes can be raised with autoplay, and nobody is happier. People who come back each week show early whether they like it. I'd check with last year's data whether that predicts who stays, and use the contracts as a guard.",
+   "excellent": "The company lives from people who stay, so I begin there. But somebody ends a contract weeks after losing interest, so this number only tells us what we did wrong in spring. It's the goal, not the steering wheel. Minutes are quick, but autoplay at night raises them, and one film can be worth more than ten bad episodes. Weekly return is quick and harder to fake, though mails that shout can push it. Then facts, I take last year's customers and look at which of the two, in the first eight weeks, best tells who was still there after a year. If weekly return wins, it leads. After six months we check whether the link still holds, because such links break when everybody optimises for them."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would take the average of all three, then every team is satisfied and nobody has to fight. If the average rises, the service is getting better. Minutes should count double, because somebody who watches a lot is happy. An analysis of old data isn't necessary, since the three numbers always rise together.",
+   "half": "I'd ask what the company really lives from. That's people who stay and pay each month. The number of ended contracts shows this best, but it comes very late. When somebody leaves, they've often been unhappy for weeks. So we need a number that shows it earlier.",
+   "short": "People staying is the goal, but ended contracts come too late to steer. Minutes can be faked by autoplay. Test on last year's data whether weekly return predicts staying. Then it leads, guarded by cancellations and complaints, checked every six months."
+  },
+  "role": "",
+  "roles": [
+   "business_analyst"
+  ],
+  "skill": "Key figures and reports"
+ },
+ {
+  "id": "forecasting-explain-easy-1",
+  "concept": "forecasting",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "Your forecast says that a shop will sell 120 breads tomorrow. The owner sold 131 and says that the forecast was wrong. How do you explain what such a number means?",
+  "points": [
+   {
+    "point": "Says that it's the most likely area, with room on both sides.",
+    "probe": "What does 120 really promise?",
+    "core": true
+   },
+   {
+    "point": "Says how far off is normal, with examples from past days.",
+    "probe": "How would the owner know that 131 is fine?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A good forecast hits the number exactly.",
+    "ask": "What would you need to know to hit it exactly?"
+   }
+  ],
+  "otherWays": [
+   "Giving the owner a range from the start, such as 105 to 135."
+  ],
+  "examples": {
+   "weak": "It's only a forecast.",
+   "good": "120 is the middle of what we expect, not a promise. On nine of ten days, the real number is between about 105 and 135, so 131 is quite normal. It would be wrong if we were always too low, or often far outside of this area.",
+   "excellent": "It's like a weather report. When it says 20 degrees and it's 21, nobody calls it wrong. The 120 is the middle, and behind it there's an area. I'd take the last 30 days and show it, on 27 of them, the real number was within 15 breads. So 131 is a normal day. Then I'd turn it to what the owner needs, how many should I bake? If throwing away a bread costs little and an angry customer costs more, bake 130, not 120. And I'd say when to complain, if we're too low five days in a row, or off by 40 without a reason. Next time, I'd write 105 to 135 at once and not a single number."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The owner is right, a good forecast has to hit the exact number, so ours was wrong. I would calculate more precisely, with two digits after the comma. If we collect enough data, we'll know exactly how many breads are sold on each day. Until then, he shouldn't use the forecast at all.",
+   "half": "The 120 isn't a promise, it's the middle of what we expect. The real number is nearly always a bit higher or lower. So if 131 were sold, that's close to the forecast and not a mistake. An exact hit would just be luck.",
+   "short": "120 is the middle, not a promise. On nine of ten days, sales land within 15 of it, so 131 is normal. Too low five days in a row would be a real fault. A range is more honest."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist"
+  ],
+  "skill": "Forecasting"
+ },
+ {
+  "id": "forecasting-build-hard-1",
+  "concept": "forecasting",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "A blood bank must plan how much of each blood type to keep. Blood lasts 42 days, too little costs lives, and too much is thrown away. In some past weeks there wasn't enough. How do you build the forecast?",
+  "points": [
+   {
+    "point": "Sees that past use is lower than the real need when stock was empty.",
+    "probe": "What do the numbers of the bad weeks really tell you?",
+    "core": true
+   },
+   {
+    "point": "Predicts a range and plans for the high end, because the two mistakes don't cost the same.",
+    "probe": "Which side do you prefer to be wrong on?",
+    "core": true
+   },
+   {
+    "point": "Handles rare types differently from common ones.",
+    "probe": "Can you forecast three bags a week in the same way as 300?",
+    "core": false
+   },
+   {
+    "point": "Tests on past weeks and includes the 42 days, and plans for sudden accidents.",
+    "probe": "How do you test it before anyone relies on it?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The average of last year is a safe plan.",
+    "ask": "How often would you be short with the average?"
+   }
+  ],
+  "otherWays": [
+   "Sharing rare types between hospitals instead of planning each alone."
+  ],
+  "examples": {
+   "weak": "I would use last year's numbers plus ten percent.",
+   "good": "Weeks without stock show less use than was needed, so I mark them and add what hospitals asked for. Then I predict not one number but a range, and plan near the top, since too little is much worse. For rare types with few bags, I join several hospitals.",
+   "excellent": "The data first. In weeks with an empty shelf, use was limited by stock, so I take the number of bags that hospitals asked for, or mark the week as at least this much. Too much means a bag is thrown away, too little can cost a life. So I plan for a level that is enough in 99.5 of 100 weeks, not for the average. For a rare type with three bags a week, there's mostly chance, so I plan it for the region together, and I have a list of donors who can be called. I replay the last two years week by week, with 42 days of life, and show the result, for example short in one week, and seven percent thrown away."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would take the average use of last year for each type, because it contains all ups and downs. The weeks without stock are the lowest, so I'd leave them in, they show that less is enough sometimes. A model should have as few errors as possible in both directions, since both cost the same.",
+   "half": "I'd look at the weeks when there wasn't enough. In those weeks, the use looks small, but the need was higher, because there was nothing left to give. If I just use these numbers, the forecast gets too low. So I would add what the hospitals had really asked for.",
+   "short": "Weeks with empty shelves hide the true need, so use what hospitals asked for. Plan for the high end, since a shortage is far worse than waste. Pool rare types by region. Replay two years with 42 days' life."
+  },
+  "role": "",
+  "roles": [
+   "data_scientist"
+  ],
+  "skill": "Forecasting"
+ },
+ {
+  "id": "embeddings-explain-easy-1",
+  "concept": "embeddings",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A colleague hears that your search turns texts into long lists of numbers. They ask what sense that makes. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that texts with a similar meaning get similar numbers.",
+    "probe": "What do two texts about a broken car have in common in there?",
+    "core": true
+   },
+   {
+    "point": "Says what it's good for, such as finding a text without the same words.",
+    "probe": "What can you do with it that a word search can't?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Each number stands for a word in the text.",
+    "ask": "What would then happen with two different words for the same thing?"
+   }
+  ],
+  "otherWays": [
+   "Drawing a map where similar texts lie close together."
+  ],
+  "examples": {
+   "weak": "Computers need numbers.",
+   "good": "Think of a map. Each text gets a place, and texts about similar things lie close together. The numbers are only the position on this map. So a search for, my car won't start, also finds a text about an empty battery, although no word is the same.",
+   "excellent": "Imagine a map of all topics. Cooking is in one corner, cars in another, and inside cars there's a place for batteries. A model that has read a lot puts each text at its place. A normal map has two numbers for a place, ours has maybe a thousand, because meaning has many directions. A single number says very little, only the distance between two texts counts. When somebody types, my car won't start, this sentence gets a place as well, and we take the texts nearby, for example the one about an empty battery. It has a weak side too. Exact things such as an order number or the word not often change the place too little, so for those we still use a normal search."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Each number stands for one word. The list just counts which words are in the text, and then we compare the lists. If two texts use the same words, the lists are the same. That's faster than comparing letters. Other words for the same thing can't be found with it, of course.",
+   "half": "You can imagine a large map. Each text gets a place on it, and the numbers are just the position. Texts that mean something similar lie close together, and texts about different things lie far apart. The place comes from a model that has read very many texts.",
+   "short": "The numbers are a place on a map of meaning, similar texts lie close together. So, my car won't start, finds a text about empty batteries without shared words. Exact numbers still need a normal search."
+  },
+  "role": "",
+  "roles": [],
+  "skill": "Embeddings"
+ },
+ {
+  "id": "embeddings-fix-hard-1",
+  "concept": "embeddings",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A job portal matches people and jobs by comparing vectors of their texts. Short profiles get matched with nearly everything, and some long job ads appear in every result list. How do you find the reasons and improve the matching?",
+  "points": [
+   {
+    "point": "Looks at the texts that appear everywhere and at what they have in common.",
+    "probe": "What would you look at first?",
+    "core": true
+   },
+   {
+    "point": "Explains that general texts end up in the middle, close to everything.",
+    "probe": "Why is an ad with ten topics near so many people?",
+    "core": true
+   },
+   {
+    "point": "Cuts long texts into parts and compares like with like, such as skills with skills.",
+    "probe": "What would you turn into vectors instead of the whole text?",
+    "core": false
+   },
+   {
+    "point": "Adds hard conditions and a check with real matches, and weighs the extra effort.",
+    "probe": "How do you know that people really get better jobs?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A limit on the similarity solves it.",
+    "ask": "What is the similarity of a text that is near everything?"
+   }
+  ],
+  "otherWays": [
+   "Letting a model read the best 50 pairs and sort them again."
+  ],
+  "examples": {
+   "weak": "I would use a better model.",
+   "good": "I count how often each ad appears and read the top 20. Probably they're long and general, with sentences such as, we're a young team. Such a text lies in the middle and is close to everybody. I take out the general parts and compare only skills with skills. Short profiles get a question back.",
+   "excellent": "I count in how many result lists each ad appears. If 50 ads are in half of all lists, I read them, and they'll be long, with ten topics and a lot of advertising. One vector for all of that is an average, and an average is close to everything. So I stop comparing whole texts. A model takes out tasks, skills and level from both, and I compare each part with its partner. Place, language and permission to work are hard filters, not vectors. A person with a profile under 30 words gets two questions and no bad list. The proof isn't similarity, but whether people apply and get invited, so I test on 500 past applications, then with some users."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would set a limit, only pairs above 0.8 are shown. Then the bad ones disappear. The long ads appear often because they contain more information, and that's a good sign. For short profiles, the model needs more training. I'd fine-tune it on all our ads, then it knows what a job is.",
+   "half": "I'd look at which ads appear in nearly every list and read them. I think they're long and speak about many things at once. Then their vector is a kind of average of everything, and it's close to nearly every profile. That would explain why they come up all the time.",
+   "short": "Count which ads appear everywhere. Long, general texts become averages near everything, and tiny profiles say nothing. Extract skills, tasks and level, and compare those. Filter place and permits. Ask short profiles two questions. Test with 500 past applications."
+  },
+  "role": "",
+  "roles": [],
+  "skill": "Embeddings"
+ },
+ {
+  "id": "understanding-users-choose-hard-1",
+  "concept": "understanding-users",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "In interviews, users of a budget app all ask for more charts. In the data, hardly anybody opens the charts that exist, and most stop using the app after three weeks. You have two months. What do you do?",
+  "points": [
+   {
+    "point": "Takes both seriously, since people say what they wish and data shows what they do.",
+    "probe": "How can both be true at the same time?",
+    "core": true
+   },
+   {
+    "point": "Asks about the last real situation, not about wishes.",
+    "probe": "What would you ask in the next talks instead?",
+    "core": true
+   },
+   {
+    "point": "Looks at the third week and at people who left.",
+    "probe": "Where would you look for the real problem?",
+    "core": false
+   },
+   {
+    "point": "Tries a small, cheap version before building, and says when to stop.",
+    "probe": "How do you use the two months?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Users say what they need, so we build charts.",
+    "ask": "What did they do with the charts they have?"
+   }
+  ],
+  "otherWays": [
+   "Watching five people for a week while they really use it."
+  ],
+  "examples": {
+   "weak": "I would trust the data.",
+   "good": "Charts are an easy answer when somebody asks for wishes. The data shows that they don't help. So I'd talk to ten people who stopped in week three and ask what happened on the last day. Maybe typing in each purchase was too much work. Then I test a small solution for that.",
+   "excellent": "Both are true. When you ask people what they'd like, they name something visible, and charts sound right for a budget app. What they do shows that charts aren't why they stay or go. The large loss is in week three, so that's my problem. In the first two weeks, I talk to ten people who left and five who stayed for a year. I ask, when did you last open it, what did you want to know, what did you do instead. Then I try it cheaply, for 200 new users, one number on the start page, 85 dollars left this week, and purchases taken from the bank. If more people stay in week four, we build it properly. If not, I've lost three weeks and not two months."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The users have clearly told us what they need, and all said the same, so we build more charts. Two months are enough for ten new ones. The old charts are probably not opened because they aren't pretty enough. If people still leave after three weeks, that's normal for apps.",
+   "half": "I think both are true. In an interview, people say what they'd like to have, and charts are the first thing that comes to mind. The data shows what they really do, and there the charts play no role. So I wouldn't just build what they said.",
+   "short": "Wishes and behaviour are different, charts exist and nobody opens them. The real loss is week three. Ask people who left what happened that day. Test one small idea with 200 new users before building anything large."
+  },
+  "role": "",
+  "roles": [
+   "product_manager"
+  ],
+  "skill": "Understanding users"
+ },
+ {
+  "id": "voice-ai-build-medium-1",
+  "concept": "voice-ai",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A hairdresser wants an assistant that takes bookings on the phone. Callers speak with accents, there's a hair dryer in the background, and people interrupt. How do you build it?",
+  "points": [
+   {
+    "point": "Repeats the important details and asks for a yes.",
+    "probe": "How do you make sure that it's Tuesday and not Thursday?",
+    "core": true
+   },
+   {
+    "point": "Stops talking at once when the caller speaks.",
+    "probe": "What happens when somebody says no in the middle of a sentence?",
+    "core": true
+   },
+   {
+    "point": "Hands over to a person or takes a number when it doesn't work.",
+    "probe": "What does it do after the second time it didn't understand?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A good speech model understands everything, so no check is needed.",
+    "ask": "What does a wrong day cost the shop?"
+   }
+  ],
+  "otherWays": [
+   "Sending a text message with the booking, which the caller can correct."
+  ],
+  "examples": {
+   "weak": "I connect speech recognition with a calendar.",
+   "good": "The assistant asks for one thing at a time, service, day, time. Before it books, it says everything again, haircut on Tuesday the 14th at three, right? When the caller speaks, it stops at once. After two misunderstandings, it offers a call back by the shop.",
+   "excellent": "I keep the job small, book, move, cancel. The recognition gets a list of words it will hear, the names of services and staff, which helps with accents and noise. The calendar is the check, a free time on Tuesday is more likely than one on a day when the shop is closed. Then it repeats, haircut with Anna, Tuesday the 14th at three, and books only after a yes. Answers must begin within about a second, and when the caller starts to talk, it stops, but not for a cough or the hair dryer, so I wait for a few real words. After two failures, it says, I'll have somebody call you back, and saves the number."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I'd take the best speech model, because it understands every accent and also works with noise. So the assistant can book at once without asking again, since that would only annoy people. It should finish its sentences even if the caller interrupts, otherwise the caller misses important information.",
+   "half": "Before it books, the assistant should repeat everything, for example, a haircut on Tuesday the 14th at three o'clock, is that right? With noise or an accent, Tuesday and Thursday are easily mixed up. Only when the caller says yes does it go into the calendar.",
+   "short": "Ask one thing at a time, repeat day and time, and book only after a yes. Stop talking when the caller speaks. After two misunderstandings, offer a call back. Test with noisy calls and count right bookings."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Voice AI"
+ },
+ {
+  "id": "voice-ai-fix-hard-1",
+  "concept": "voice-ai",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "Callers say that your phone assistant feels slow and rude. On average, it answers after 1.2 seconds. It sometimes talks into their pauses, and sometimes it stays silent for four seconds. How do you find the reasons and improve it?",
+  "points": [
+   {
+    "point": "Measures each step from the end of speech to the first sound, and not the average.",
+    "probe": "What happens after the caller's last word?",
+    "core": true
+   },
+   {
+    "point": "Sees two opposite faults in knowing when somebody has finished.",
+    "probe": "How can it be too fast and too slow at the same time?",
+    "core": true
+   },
+   {
+    "point": "Uses the meaning of the sentence as well as the silence.",
+    "probe": "How does a person know that you haven't finished?",
+    "core": false
+   },
+   {
+    "point": "Weighs quick answers against interrupting, and tests with real recordings.",
+    "probe": "What do you accept more, silence or cutting in?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We need a faster model, then both are solved.",
+    "ask": "What does a faster model do in the middle of a pause?"
+   }
+  ],
+  "otherWays": [
+   "Saying a short, let me check, when an answer takes longer."
+  ],
+  "examples": {
+   "weak": "I would make it faster.",
+   "good": "I listen to 30 calls and mark both faults. Interrupting happens when it takes a short pause for the end, for example when somebody reads out a number. The long silence comes from another step, maybe the search. So I fix them separately, a longer wait for unfinished sentences, and a short sentence before slow searches.",
+   "excellent": "1.2 seconds is an average of two different problems. For 50 calls I write a time line, last word, decision that the caller has finished, text ready, first word of the model, first sound. For interruptions, I'd find that it waits a fixed 500 milliseconds, and people who read a contract number make longer pauses. So the wait depends on the text. After, my number is four seven, it waits two seconds, after a full question only 300 milliseconds. A small model can decide that. The four seconds probably come from a slow database call. There the assistant says something true at once, I'm looking up your contract. I test with the recordings, how often does it cut in, and how long is the slowest five percent."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The average of 1.2 seconds is too slow, so we need a faster model. When it answers in half a second, nobody will find it rude any more. The interruptions come from callers who speak too slowly. I would ask them at the beginning to speak without pauses, and then the assistant works well.",
+   "half": "I would measure every step separately. When did the caller stop, when did the assistant notice that, when was the text ready, and when did the first sound come? The average mixes calls that were too fast with others that were too slow, so it doesn't help me here.",
+   "short": "Measure each step, not the average. Interruptions come from a fixed short pause, so wait longer after unfinished sentences or numbers. Silence comes from slow lookups, so say something true first. Test with recordings, and prefer a pause to cutting in."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Voice AI"
+ },
+ {
+  "id": "price-value-explain-easy-1",
+  "concept": "price-value",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "Your boss asks why the team should pay 30 dollars a month for a tool when there's a free one. You prefer the paid one. How do you explain it?",
+  "points": [
+   {
+    "point": "Turns it into time or mistakes saved, with a simple calculation.",
+    "probe": "How much time does it save, and what is that worth?",
+    "core": true
+   },
+   {
+    "point": "Says honestly what the free one can do, and when it would be enough.",
+    "probe": "When would the free tool be the better choice?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Paid tools are always better.",
+    "ask": "What exactly do you get for the 30 dollars?"
+   }
+  ],
+  "otherWays": [
+   "Suggesting a test of one month with both."
+  ],
+  "examples": {
+   "weak": "The paid one is just better.",
+   "good": "I'd calculate it. The paid tool saves each of us about an hour a month, because it does the export by itself. An hour costs more than 30 dollars. The free one can do nearly the same, but we'd have to export by hand. If we used it only once a month, I'd take the free one.",
+   "excellent": "I'd bring one calculation and one honest sentence. The calculation, we make about ten reports a month, and with the free tool each one takes 15 minutes longer, because we copy the numbers by hand. That's two and a half hours for 30 dollars, and last month a copying mistake also went to a customer. The honest sentence, for everything except the reports, the free one is just as good. So if we ever stop doing reports, we should cancel. I'd suggest paying for two months, writing down the time, and then deciding with real numbers. If it saves less than an hour, I'll say so myself. That way the boss isn't deciding about my taste, but about money."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Paid tools are always better than free ones, because the company behind them earns money and can hire good people. 30 dollars is nothing for a company. I'd tell my boss that everybody uses the paid one, and that we look unprofessional with a free one. A calculation isn't worth it for such a small amount.",
+   "half": "I would show how much time it saves. If the paid tool saves each of us one hour a month, that's already worth more than 30 dollars, because an hour of work costs more. Then the boss sees that it isn't an expense but saves money in the end.",
+   "short": "The free one costs about two hours of copying each month, which is worth more than 30 dollars. For everything else it's just as good. Test the paid one for two months, and cancel if it saves under an hour."
+  },
+  "role": "",
+  "roles": [
+   "product_manager"
+  ],
+  "skill": "Price and value"
+ },
+ {
+  "id": "many-gpus-explain-easy-1",
+  "concept": "many-gpus",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A friend asks why AI needs graphics cards, when these cards were made for games. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that a graphics card does very many simple calculations at the same time.",
+    "probe": "What are they better at than a normal processor?",
+    "core": true
+   },
+   {
+    "point": "Says that AI models need exactly that kind of calculation.",
+    "probe": "What does the AI do all day long?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Graphics cards are used because AI works with pictures.",
+    "ask": "What about a model that only writes text?"
+   }
+  ],
+  "otherWays": [
+   "Comparing one very quick person with a thousand slower ones."
+  ],
+  "examples": {
+   "weak": "Because they are faster.",
+   "good": "A game has to calculate millions of points at once, so the card has thousands of small calculators. A normal processor has a few that are very clever. An AI model multiplies huge tables of numbers, also simple and all at once. So the card fits by chance, and today there are cards made only for AI.",
+   "excellent": "Imagine painting a wall with a million dots. One brilliant painter is quick, but a thousand simple painters are done long before. A normal processor is the brilliant one, good at long, tricky tasks. The graphics card has thousands of simple painters, because in a game each point of the screen has to be calculated, 60 times a second. An AI model does something similar. For each word it multiplies millions of numbers, and each multiplication is simple and doesn't need the others. So people tried the game cards, and it was maybe 50 times faster. The memory matters too, because the whole model must lie close to the painters. For writing a letter or opening files, the card wouldn't help at all, since those steps come one after another."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "AI works a lot with pictures and videos, and graphics cards are made for pictures, that's why they are used. For a model that only writes texts, you don't really need one. The cards are also newer than normal processors, so each calculation is faster, and in games there's already some AI inside.",
+   "half": "In a game, the card must calculate millions of points on the screen at the same time. So it has thousands of small calculators that work side by side. A normal processor has only a few. So the card is much better when very many simple things have to be calculated.",
+   "short": "Games need millions of simple calculations at once, so the cards have thousands of small calculators. AI models multiply huge tables of numbers, which is the same kind of work. For step by step tasks, a normal processor is better."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "ml_engineer"
+  ],
+  "skill": "Many GPUs"
+ }
+]

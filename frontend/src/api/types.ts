@@ -70,34 +70,6 @@ export interface GetBuddySessionStatusResponse {
   elapsedSeconds?: number;
 }
 
-export interface MockSetup {
-  topic: string;
-  focus: string;
-  difficulty: 'beginner' | 'intermediate' | 'advanced';
-  durationMinutes: 5 | 10 | 15 | 20 | 30;
-  /** An interview about one question of Design practice. */
-  designQuestionId?: string;
-}
-
-/** One part of a design interview's score. */
-export interface DesignPartScore {
-  label: string;
-  question: string;
-  score: number;
-  maxScore: number;
-  answered: boolean;
-  hints: number;
-  explanations: number;
-  reason: string;
-  missed: string[];
-}
-
-export interface MockFeedbackPoint {
-  feedback: string;
-  question: string;
-  answer: string;
-}
-
 /** One line of a mock interview's conversation so far. */
 export interface MockTranscriptTurn {
   role: 'buddy' | 'you';
@@ -105,27 +77,18 @@ export interface MockTranscriptTurn {
 }
 
 export interface MockInterviewStatus extends GetBuddySessionStatusResponse {
-  /** `kind: 'blueprint'` is the full interview: easy/medium/hard, up to 90 minutes. */
-  setup: Omit<MockSetup, 'difficulty' | 'durationMinutes'> & { difficulty: string; durationMinutes: number; kind?: string };
+  /** `setup.designId`: an interview about one question of Design practice. */
+  setup: { topic: string; difficulty: string; durationMinutes: number; kind?: string; setup?: { designId?: string } };
   /** Blueprint interviews: a chosen start time, when the page opens, and what to know before. */
   startAt?: string | null;
   openAt?: string | null;
   notes?: string[];
+  /** Learn mode: pages about the ideas of this lesson. */
+  lessons?: { label: string; path: string }[];
   remainingMs: number | null;
   retryPending: boolean;
-  feedback: {
-    /** 'blueprint': the report has its own shape, `BlueprintReport` in api/blueprint.ts. */
-    kind?: string;
-    answerCount: number;
-    strengths: MockFeedbackPoint[];
-    improvements: MockFeedbackPoint[];
-    notAssessed: string[];
-    nextStep: string;
-    /** Design interviews only: 0 to 100, and how it is made up. */
-    score?: number;
-    parts?: DesignPartScore[];
-    communication?: { score: number; maxScore: number; reason: string };
-  } | null;
+  /** `BlueprintReport` or, for a lesson, `LearnReport` in api/blueprint.ts. */
+  feedback: unknown;
 }
 
 export interface SubmitBuddyConsentBody {

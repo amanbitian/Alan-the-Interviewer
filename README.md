@@ -70,10 +70,9 @@ Stored as `alan_configuration.interview_tuning`; logic in
 
 Every question in **System design & LLM** has an **Interview with Buddy** button. Buddy asks the question by voice,
 follows up, challenges weak choices, and gives a hint or explains an idea when asked ("give me a hint", "explain it to
-me"). At the end it scores each part and shows a total out of 100. The background model runs both the conversation and
-the score, because the small live model was too weak for it. Recordings and transcript are saved like those of a mock
-interview. Logic in `backend/buddy/services/buddy/design_interview.py`; the questions and expected points come from
-`frontend/src/pages/design/topics`.
+me"). At the end it writes the same report as a full practice interview, because it is one: 45 minutes for a
+question with a full solution, 15 or 30 for a short one. Logic in `backend/buddy/services/buddy/blueprint/design_bank.py`;
+the questions and expected points come from `frontend/src/pages/design/topics`.
 
 ## Full practice interview
 
@@ -97,6 +96,7 @@ Load two models before you start, both in Coding agent mode: Qwen 4 35B on the r
 | `docs/company-packs.md` | What is known about each company's interview, with sources |
 | `backend/buddy/services/buddy/blueprint/` | The code and the question banks |
 | `tools/blueprint_simulator.py` | Checks the rules on thousands of random setups, without a model |
+| `tools/realism_check.py` | Lets the model write questions for nine made-up candidates, or for real resumes in a CSV file (`--csv`), and checks how realistic they are ([rules](docs/question-writing.md)) |
 | `backend/scripts/blueprint_gpu_sim.py` | Whole interviews with made-up candidates on the real models |
 
 ## Coaching

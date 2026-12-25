@@ -3,7 +3,7 @@ import { Alert, Button, Card, Space, Spin, Tag, Typography } from 'antd';
 import { AudioOutlined } from '@ant-design/icons';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, errorMessage } from '@/api/client';
-import type { BuddyTurn, DesignPartScore, MockFeedbackPoint, MockInterviewStatus, MockTranscriptTurn } from '@/api/types';
+import type { BuddyTurn, MockInterviewStatus, MockTranscriptTurn } from '@/api/types';
 import type { BlueprintReport, LearnReport as Lesson } from '@/api/blueprint';
 import { setBrowserRecognitionAllowed } from '@/lib/answerCapture';
 import { Lobby } from '@/pages/blueprint/Lobby';
@@ -13,61 +13,6 @@ import { InterviewRoom } from './Room';
 import { SpeechCheck, type SpeechCheckStatus } from './Screens';
 
 const { Title, Text, Paragraph } = Typography;
-
-function FeedbackList({ title, points }: { title: string; points: MockFeedbackPoint[] }) {
-  if (points.length === 0) return null;
-  return (
-    <Card size="small" title={title}>
-      <Space direction="vertical" size="middle">
-        {points.map((point, index) => (
-          <div key={index}>
-            <Text strong>{point.feedback}</Text>
-            <Paragraph type="secondary" style={{ margin: '4px 0' }}>{point.question}</Paragraph>
-            <blockquote style={{ margin: 0 }}>“{point.answer}”</blockquote>
-          </div>
-        ))}
-      </Space>
-    </Card>
-  );
-}
-
-/** Design interviews: the score out of 100 and how each part did. */
-function DesignScore({ feedback }: { feedback: NonNullable<MockInterviewStatus['feedback']> }) {
-  if (feedback.score === undefined) return null;
-  const help = (part: DesignPartScore) => [
-    part.hints > 0 && `${part.hints} ${part.hints === 1 ? 'hint' : 'hints'}`,
-    part.explanations > 0 && `${part.explanations} ${part.explanations === 1 ? 'explanation' : 'explanations'}`,
-  ].filter(Boolean).join(', ');
-  return (
-    <Card size="small" title={`Your score: ${feedback.score} out of 100`}>
-      <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-        {feedback.parts?.map((part) => (
-          <div key={part.label}>
-            <Text strong>{part.label}: {part.answered ? `${part.score} out of ${part.maxScore}` : 'not answered'}</Text>
-            {help(part) && <Text type="secondary"> (with {help(part)}, which lowers the score)</Text>}
-            {part.reason && <Paragraph type="secondary" style={{ margin: '4px 0' }}>{part.reason}</Paragraph>}
-            {part.missed.length > 0 && (
-              <>
-                <Text type="secondary">Not mentioned:</Text>
-                <ul style={{ margin: '4px 0 0', paddingInlineStart: 20 }}>
-                  {part.missed.map((point) => <li key={point}>{point}</li>)}
-                </ul>
-              </>
-            )}
-          </div>
-        ))}
-        {feedback.communication && (
-          <div>
-            <Text strong>How you explained it: {feedback.communication.score} out of {feedback.communication.maxScore}</Text>
-            {feedback.communication.reason && (
-              <Paragraph type="secondary" style={{ margin: '4px 0 0' }}>{feedback.communication.reason}</Paragraph>
-            )}
-          </div>
-        )}
-      </Space>
-    </Card>
-  );
-}
 
 export default function MockInterview() {
   const { sessionId = '' } = useParams();
@@ -276,7 +221,7 @@ function MockSession({ sessionId }: { sessionId: string }) {
   if (room && view) {
     return (
       <InterviewRoom sessionId={sessionId} cameraStream={room.stream} videoRef={videoRef}
-        firstTurn={room.turn} earlierTurns={room.earlierTurns} practice={{ ...view.setup, endsAt: room.endsAt }}
+        firstTurn={room.turn} earlierTurns={room.earlierTurns} practice={{ ...view.setup, endsAt: room.endsAt, lessons: view.lessons }}
         onComplete={complete} onLeave={complete}
         onUnavailable={() => recover('Buddy is temporarily unavailable. You can reconnect to this session.')}
         onEnded={recover}
@@ -286,12 +231,11 @@ function MockSession({ sessionId }: { sessionId: string }) {
 
   const beforeEnd = ['created', 'consent_pending', 'device_check', 'ready', 'in_progress'].includes(view?.status);
   const canStart = view?.planReady && beforeEnd;
-  const report = view?.feedback?.kind === 'blueprint' ? view.feedback as unknown as BlueprintReport : undefined;
-  const feedback = report ? undefined : view?.feedback;
+  const report = (view?.feedback ?? undefined) as BlueprintReport | undefined;
   // Full interviews: what to know, the scheduled time and Buddy's own checks come before the start button.
   const inLobby = view?.setup.kind === 'blueprint' && view.status !== 'in_progress' && (beforeEnd || view.status === 'preparing');
   // `design-social-1` is question 1 of the topic `design-social`.
-  const designId = view?.setup.designQuestionId;
+  const designId = view?.setup.setup?.designId;
   const designPath = designId && `/design-practice/${designId.replace(/-\d+$/, '')}/${designId}`;
   const startCard = canStart && !finishing && !checking && (
     <Card>
@@ -307,7 +251,7 @@ function MockSession({ sessionId }: { sessionId: string }) {
         {designPath ? <Link to={designPath}>← Back to the question</Link> : <Link to="/mock-interview">← Mock Interview</Link>}
         <div>
           <Title level={3} style={{ margin: '0 0 8px' }}>
-            {feedback || report ? 'Practice feedback' : 'Mock Interview with Buddy'}
+            {report ? 'Practice feedback' : 'Mock Interview with Buddy'}
           </Title>
           {view && <Space wrap><Text strong>{view.setup.topic}</Text><Tag>{view.setup.difficulty}</Tag>
             <Tag>{view.setup.durationMinutes} min</Tag></Space>}
@@ -318,20 +262,6 @@ function MockSession({ sessionId }: { sessionId: string }) {
             <Text type="secondary">{report.answerCount} spoken {report.answerCount === 1 ? 'response' : 'responses'}</Text>
             {(report as unknown as Lesson).mode === 'learn' ? <LearnReport report={report as unknown as Lesson} />
               : <BlueprintReportView sessionId={sessionId} report={report} />}
-          </>
-        )}
-        {feedback && (
-          <>
-            <Text type="secondary">{feedback.answerCount} spoken {feedback.answerCount === 1 ? 'response' : 'responses'}</Text>
-            <DesignScore feedback={feedback} />
-            <FeedbackList title="What went well" points={feedback.strengths} />
-            <FeedbackList title="What to improve" points={feedback.improvements} />
-            {feedback.score === undefined && feedback.notAssessed.length > 0 && (
-              <Card size="small" title="Not assessed"><Text>{feedback.notAssessed.join(', ')}</Text></Card>
-            )}
-            <Card size="small" title="Next practice step"><Text>{feedback.nextStep}</Text></Card>
-            {designPath ? <Link to={designPath}>Practice again</Link>
-              : <Link to="/mock-interview" state={{ setup: view?.setup }}>Practice again</Link>}
           </>
         )}
         {!view && !pollError && <Spin />}

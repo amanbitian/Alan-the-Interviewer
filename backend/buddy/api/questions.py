@@ -9,7 +9,7 @@
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends
@@ -20,7 +20,7 @@ from buddy.api.auth import get_current_user, require_admin
 from buddy.api.common import require_user_id, respond_raw
 from buddy.db import db_session
 from buddy.errors import NotFoundError
-from buddy.models.buddy.buddy_learner import BuddyQuestionCheck
+from buddy.models.buddy.buddy_learner import BuddyLearnerEvent, BuddyQuestionCheck
 from buddy.services.buddy.blueprint import talk_bank
 from buddy.services.buddy.coach import concepts, coverage
 from buddy.services.buddy.questions import factory, ratings
@@ -67,14 +67,34 @@ def _all() -> list[tuple[str, dict, bool]]:
     return out
 
 
+def _new_topics() -> list[dict[str, Any]]:
+    """Topics people were asked about that Buddy's map does not have."""
+    with db_session() as s:
+        found = Counter(s.scalars(select(BuddyQuestionCheck.question).where(BuddyQuestionCheck.kind == "new_topic")))
+    return [{"topic": topic, "count": n} for topic, n in found.most_common(20)]
+
+
+def _used() -> dict[str, dict[str, Any]]:
+    """question → how often it was answered, the average score, and how often with a hint."""
+    with db_session() as s:
+        rows = s.execute(select(BuddyLearnerEvent.id, BuddyLearnerEvent.replaces, BuddyLearnerEvent.question, BuddyLearnerEvent.score, BuddyLearnerEvent.hints)
+                         .where(BuddyLearnerEvent.kind == "answer")).all()
+    old, found = {row.replaces for row in rows}, defaultdict(list)
+    for row in rows:
+        if row.id not in old and row.score is not None:
+            found[row.question].append((row.score, bool(row.hints)))
+    return {ref: {"answers": len(x), "average": round(sum(score for score, _ in x) / len(x), 2), "withHint": sum(hint for _, hint in x)}
+            for ref, x in found.items()}
+
+
 @router.get("/coverage")
 def get_coverage(role: str = "ai_engineer", level: str = "senior", user: dict = Depends(require_admin)):
-    return respond_raw({**coverage.table(), "role": role, "level": level, "needs": coverage.gaps(role, level)})
+    return respond_raw({**coverage.table(), "role": role, "level": level, "needs": coverage.gaps(role, level), "newTopics": _new_topics()})
 
 
 @router.get("/list")
 def get_list(label: str = "", area: str = "", q: str = "", user: dict = Depends(require_admin)):
-    labels, said, words, items = talk_bank.labels(), _said(("review", "report")), q.casefold().split(), []
+    labels, said, used, words, items = talk_bank.labels(), _said(("review", "report", "other_way")), _used(), q.casefold().split(), []
     for kind, record, first in _all():
         mark = labels.get(record["id"]) or {"label": "first" if first else "draft"}
         text = record.get("question") or record.get("title") or record["parts"]["situation"]["question"]
@@ -87,7 +107,7 @@ def get_list(label: str = "", area: str = "", q: str = "", user: dict = Depends(
             "id": record["id"], "kind": KINDS[kind], "concept": record.get("concept"), "conceptLabel": concepts.label(record["concept"]) if record.get("concept") else "",
             "family": record.get("family"), "level": record["difficulty"], "label": mark["label"], "why": mark.get("why") or [], "question": text,
             "points": [{key: p.get(key) for key in ("point", "probe", "core")} for p in points], "results": mark.get("results") or {},
-            "critic": mark.get("critic"), "reviews": said.get(record["id"], []) + said.get(f"{KINDS[kind]}:{record['id']}", []),
+            "critic": mark.get("critic"), "used": used.get(f"{KINDS[kind]}:{record['id']}"), "reviews": said.get(record["id"], []) + said.get(f"{KINDS[kind]}:{record['id']}", []),
         })
     return respond_raw({"items": items, "total": len(items)})
 

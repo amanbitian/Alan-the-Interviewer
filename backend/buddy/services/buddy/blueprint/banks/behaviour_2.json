@@ -352,8 +352,8 @@
   ],
   "examples": {
    "weak": "The customer was unfair, so we ended it.",
-   "good": "A hotel was angry because its new system started late. We had planned badly, but they had also sent us their data three weeks late. I said sorry for our part, and we made a common plan with dates for both.",
-   "excellent": "A hotel group shouted at us, because their system started a month late. I led the project. In the call I only asked questions for 20 minutes and wrote down seven points. Then I said what was ours. We had planned no time for tests, and we told them about the delay too late, ten days after we knew it. I didn't add a but. The next day I sent a time line with all dates, and there everybody could see that their room list had come three weeks late. I asked how we could make that easier for them. It turned out that one person did it alone, next to the reception. So they gave us a second contact, and we started a call of 15 minutes each Tuesday. The next two hotels opened on the day. The director still jokes about the first one."
+   "good": "A hotel was angry because its new system started late. I let the manager tell me everything first. We had planned badly, and I said so at the start, but they had also sent us their data three weeks late. We made a common plan with dates for both, I checked it every Friday, and the next part started on time.",
+   "excellent": "A hotel group called me furious because our booking integration went live a month late. I let them talk for twenty minutes without saying a word, just taking notes. Then I went first with our mistakes. We had skipped a testing phase and we told them about the delay ten days after we already knew. I did not add a but. The next morning I sent a timeline with every date so everyone could see clearly. That is when their room list had arrived three weeks late, which also caused problems. I named that gently, not as an attack, and asked how we could make their part easier. It turned out one person managed it alone next to the front desk. They gave us a second contact and we started a fifteen minute Tuesday call. The next two hotels launched on time. I know it worked because the director still jokes about that first call, and we check the cadence every quarter."
   },
   "notes": "The order matters, first listening, then the own mistakes, then the rest.",
   "tests": {
@@ -946,7 +946,7 @@
   "notes": "Two good questions are enough. Listen for the moment before the work began.",
   "tests": {
    "wrong": "Many bosses can't explain what they want, that's a common problem. In such a case I use my experience and simply start, because asking looks as if you don't understand your job. If it's wrong, they'll say so. Once I had to do a thing three times because the description was so bad. That was annoying, but it wasn't my mistake.",
-   "half": "My boss asked me to make something about our customers. That could have been anything. So I asked her who would read it and what these people have to decide afterwards. She said that it's for the owners and that they are thinking about higher prices. That made the task much clearer for me.",
+   "half": "My boss asked me to make something about our customers. That could have been anything. So I asked her who would read it and what these people have to decide afterwards. She said that it's for the owners.",
    "short": "I asked who would read it and what they had to decide. It was about raising prices, so I sketched one page and showed it the same day. My boss changed one box, and the owners decided with that page on Thursday."
   }
  },
@@ -1080,7 +1080,7 @@
   ],
   "examples": {
    "weak": "I always start with the most important one.",
-   "good": "We had three problems in our app, a slow search, a hard sign up and missing languages. I estimated how many customers each one costs us. The sign up was the worst, so we did that first, and the languages had to wait.",
+   "good": "We had three problems in our app, a slow search, a hard sign up and missing languages. I estimated how many customers each one costs us in a month. The sign up was the worst, so we did that first, and 15 percent more people finished it. The languages had to wait, and our team in Spain was not happy about that.",
    "excellent": "I was the product manager of a booking app, and we had room for one large thing. The candidates were a slow search, a difficult sign up and a missing Spanish version. I put them in one table, customers lost per month. For the search I had good data, about 200. For the sign up 500, also measured. Spanish was a wish of the sales team, and they said 2,000. I didn't trust that number, so we ran an advert in Spanish for 300 dollars that led to a simple page. It brought 40 people in two weeks. So we took the sign up. The sales leader was disappointed, and I told him myself and showed him the 40. After three months we lost 280 and not 500. It was right, but smaller than I'd said, because some leave for the price."
   },
   "notes": "For product jobs this is a core story. Ask for the number behind the order.",
@@ -1541,7 +1541,7 @@
   "examples": {
    "weak": "I'm good with both sides, that's my strength.",
    "good": "The developers wanted to renew an old part, and sales saw no use in it. I calculated that each new offer takes nine days because of this part, and could take two. Then sales wanted it too, and we did it in the spring.",
-   "excellent": "Our developers said, we have technical debt in the price module. Sales heard, they want to play for three months. I sat between them as a business analyst. I asked the developers for one example. To add a new kind of discount, they must change eleven places, and that takes nine days. That was the sentence I needed. I told sales, today a new discount takes nine days, after the repair it takes two, and you've asked for 14 discounts this year. Nobody said debt any more. But I took something back as well. Sales had one fixed date, the spring fair, and until then nothing may break. The developers hadn't known that, and they cut the work into three parts, with the risky one after the fair. Both leaders agreed to it within 20 minutes. New discounts take two to three days now."
+   "excellent": "At a logistics company I sat between our engineering team and the operations directors. The developers kept saying the routing module had coupling problems and needed a rewrite. Operations heard we were going dark for weeks. I asked the lead developer for one concrete example. He showed me that changing a single delivery zone meant editing code in six separate services, and one change last month caused a four-hour dispatch outage. I brought that to operations in their language. I said one misconfigured zone costs roughly forty thousand in delayed shipments and we had three incidents that quarter. That got their attention. Then I carried something back to the developers. Operations told me their biggest fear was the holiday peak in November, so the team sequenced the rewrite to finish before that window. The lead developer chose to start with the routing service because it had the most coupling. We finished two weeks early. Outage incidents dropped to zero that quarter. I know because I pulled the incident log myself. Next time I would bring the cost number earlier, because it was what actually unlocked the budget."
   },
   "notes": "The way back is often missing. Ask what the technical side learned.",
   "tests": {

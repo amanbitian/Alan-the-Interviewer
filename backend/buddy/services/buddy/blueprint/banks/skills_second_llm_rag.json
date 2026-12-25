@@ -1,0 +1,2431 @@
+[
+ {
+  "id": "grounding-build-medium-2",
+  "concept": "grounding",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "Nurses ask an assistant for the right dose from 400 hospital rule sheets. Some sheets are old, and a wrong dose is dangerous. How do you build it so that every answer rests on a valid sheet?",
+  "points": [
+   {
+    "point": "Searches only sheets that are valid today, using their date and status.",
+    "probe": "How do you keep last year's rule out of the answer?",
+    "core": true
+   },
+   {
+    "point": "Shows the exact sentence of the sheet next to the answer.",
+    "probe": "What does the nurse see on the screen to trust it?",
+    "core": true
+   },
+   {
+    "point": "Says that it found nothing instead of filling the gap itself.",
+    "probe": "What happens when no sheet covers the case?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model learned medicine in training, so it can fill small gaps.",
+    "ask": "Who checks the part that came from its training?"
+   }
+  ],
+  "otherWays": [
+   "Showing only the found paragraph, with no text written by a model at all."
+  ],
+  "examples": {
+   "weak": "I give all the sheets to the model and it answers.",
+   "good": "Each sheet gets a date and a status, and the search looks only at valid ones. The answer shows the exact sentence from the sheet, so the nurse can check it in a few seconds. That way an old rule can't slip in.",
+   "excellent": "Every sheet carries a status and a date, and the filter runs before the search, so an expired rule is never even found. The answer is two lines, and right below it stands the exact sentence with the name of the sheet. Code checks that each number in the answer appears in that sentence. If nothing valid fits, it says so and names the pharmacist on duty. I test it with 100 real questions, 20 of them without any fitting sheet, because silence is the right answer there."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would load all 400 sheets, old and new, because more information always helps the model. It can see by itself which rule is the best one. If something is missing, it knows enough medicine from its training to fill in the dose, so the nurse always gets an answer.",
+   "half": "The most important thing is that old sheets can't be used. I would store the date and the status for each sheet and let the search look only at the valid ones. When a new version arrives, the old one is switched off the same day.",
+   "short": "Filter by valid status before searching. Show the sheet's exact sentence under each answer, and check in code that the dose appears there. If no valid sheet fits, say so and name the pharmacist."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Grounding"
+ },
+ {
+  "id": "grounding-build-hard-2",
+  "concept": "grounding",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "A news archive with 5 million articles should answer questions about past events. Articles contradict each other, some were corrected later, and an answer may take four seconds. How do you build answers that readers can trust?",
+  "points": [
+   {
+    "point": "Links corrections to their article, so the corrected version always wins.",
+    "probe": "What if the paper took a claim back a week later?",
+    "core": true
+   },
+   {
+    "point": "Shows both versions with date and source when articles disagree.",
+    "probe": "What does the reader get when two reports give different numbers?",
+    "core": true
+   },
+   {
+    "point": "Ties every sentence to a passage and removes those without support.",
+    "probe": "How do you make sure that nothing was added on the way?",
+    "core": false
+   },
+   {
+    "point": "Names what the four seconds don't allow, and what it does instead.",
+    "probe": "What do you have to give up for the speed?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The newest article is always the right one.",
+    "ask": "What if the newest one only repeats an old mistake?"
+   }
+  ],
+  "otherWays": [
+   "Building a checked list of events first, and answering from that list."
+  ],
+  "examples": {
+   "weak": "I search the archive and let the model write a summary.",
+   "good": "Corrections are stored with a link to the article they correct, so the search never returns the wrong version alone. When two articles disagree, the answer says so and gives both numbers with date and source. Each sentence points to a passage, so readers can look it up.",
+   "excellent": "First I link the corrections to their articles, and when one is found, the corrected text takes its place. Then I search by event and time, not only by words. If sources disagree, the answer says, first reports spoke of 40 injured, the final report of 31, each with date and source. Every sentence must name a passage, and a small model checks the pairs. What has no support is removed. That check costs about a second, so I use fewer passages and skip a second search. I measure with 200 questions, 50 of them about corrected stories."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would take the newest article for each question, because newer always means more correct. The model then writes one clear answer. Showing readers that sources disagree only makes them unsure, so I would hide that and let the model decide which number sounds most likely.",
+   "half": "Corrections are the main danger. I would link each correction to the old article, so the search always returns the corrected version. An editor could check once a month that no correction is missing. Then readers don't see a claim that the paper has already taken back.",
+   "short": "Link corrections so the corrected text replaces the old one. When sources disagree, show both with dates. Tie each sentence to a passage and drop the rest. Four seconds allow one search and one small check, no second round."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Grounding"
+ },
+ {
+  "id": "grounding-fix-medium-2",
+  "concept": "grounding",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "An assistant for a tax office answers most questions well. But when no document fits, it still gives a confident answer, and it even names a paragraph that is about something else. How do you repair this?",
+  "points": [
+   {
+    "point": "Lets the assistant say that it found nothing, and shows it examples of that.",
+    "probe": "What should come back in such a case?",
+    "core": true
+   },
+   {
+    "point": "Checks how well the found texts fit before the model writes.",
+    "probe": "Where could you stop it before the first word?",
+    "core": true
+   },
+   {
+    "point": "Tests with questions that no document can answer.",
+    "probe": "How do you prove that it is really repaired?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A lower temperature stops it from inventing sources.",
+    "ask": "Does it guess because of chance, or because it must answer?"
+   }
+  ],
+  "otherWays": [
+   "Letting a second model decide only whether the texts answer the question."
+  ],
+  "examples": {
+   "weak": "I tell it in the prompt not to lie.",
+   "good": "The model feels it must always answer, so I allow it to say that nothing was found, and I put two examples of that in the prompt. I also check how well the found texts fit. If the best one is weak, the model doesn't write at all.",
+   "excellent": "Two things go wrong here. The search always returns its best five texts, even when none fits, and the prompt demands an answer. So first I add a check on how well a text fits, and below the limit the user gets, I found no rule for this, with a link to a person. Then I allow that answer in the prompt, with two examples. The limit is a trade-off, because too strict means empty answers for good questions. So I test with 100 questions, 30 of them without any document, and I count both kinds of mistakes."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "This is a temperature problem. I would set it to zero, and then the model stops inventing things and only repeats what is in the documents. I would also ask it to always name a paragraph, because a model that has to give a source can't make anything up.",
+   "half": "The assistant thinks it always has to answer. I would write in the prompt that it may say, I found nothing about this, and I would add two or three example answers that do exactly that. Then it has a way out when no document fits.",
+   "short": "Check how well the texts fit before writing, and stop below a limit. Allow the answer, I found nothing, with two examples. Test with 30 questions that no document covers, and count wrongly refused ones too."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Grounding"
+ },
+ {
+  "id": "grounding-fix-hard-2",
+  "concept": "grounding",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "An assistant for engineers combines several manuals. Each single sentence has a correct source, but the whole answer is sometimes wrong, because it mixes rules for two different machine types. How do you find and fix this under a tight budget?",
+  "points": [
+   {
+    "point": "Sees that sentence checks can't catch it, because the error lies between the sentences.",
+    "probe": "Why does everything look fine to your control step?",
+    "core": true
+   },
+   {
+    "point": "Stores the machine type with each piece and searches only within one type.",
+    "probe": "How could the wrong rule never reach the model?",
+    "core": true
+   },
+   {
+    "point": "Asks the engineer when the type is not clear.",
+    "probe": "What if the question doesn't say which machine it is?",
+    "core": false
+   },
+   {
+    "point": "Repairs the most used manuals first and measures with questions about similar machines.",
+    "probe": "Where do you begin with little money?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Each sentence has a source, so the answer must be right.",
+    "ask": "Can two true sentences make one false instruction?"
+   }
+  ],
+  "otherWays": [
+   "Building one answer for each type and showing them side by side."
+  ],
+  "examples": {
+   "weak": "I would use a better model that reads more carefully.",
+   "good": "The sources are right one by one, so a check per sentence doesn't help. The mistake happens when pieces about two types meet in one answer. I store the machine type with each piece and search only in the type from the question. If it is missing, the assistant asks for it.",
+   "excellent": "I read 30 wrong answers first. Every sentence is true, but for different machines, so a check per sentence will always stay green. The cause is that the pieces don't know their type. I add the type to each piece, mostly from the title of the manual, which costs almost nothing. The search then filters by type. If the engineer doesn't name one, the assistant asks, and that costs one extra question but prevents a dangerous mix. With a small budget I start with the ten manuals behind most questions. My test has 50 questions about machines that look alike, and I count answers with mixed types."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "If every sentence has a source, the answer is correct, so this must be the engineers misreading it. I would add even more sources to each sentence to make it clearer, and use a larger model with a longer context, so that it can read all manuals at once and combine them better.",
+   "half": "The problem is that rules for two machines get mixed. I would save the machine type with every piece of text and let the search look only at pieces of the type in the question. Then the model never sees the wrong manual, and the mix can't happen.",
+   "short": "Sentence checks miss it, because the mix is the error. Tag each piece with its machine type, filter by it, and ask when the type is missing. Start with the ten most used manuals, and test look-alike machines."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Grounding"
+ },
+ {
+  "id": "grounding-run-medium-2",
+  "concept": "grounding",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "A travel company's assistant answers from 3,000 pages with visa rules. It worked well at launch. Six months later nobody has looked at it, and rules change every week. How do you keep its answers right?",
+  "points": [
+   {
+    "point": "Takes changed pages into the search quickly, and removes old ones.",
+    "probe": "What has to happen on the day a rule changes?",
+    "core": true
+   },
+   {
+    "point": "Checks a sample of real answers against the present rules each week.",
+    "probe": "How would you notice a wrong answer before a traveller does?",
+    "core": true
+   },
+   {
+    "point": "Gives somebody the job, with a limit at which they act.",
+    "probe": "Who reacts, and when?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The answers were right at launch, so they stay right.",
+    "ask": "What has changed since then, the model or the world?"
+   }
+  ],
+  "otherWays": [
+   "Reading the official pages live at the moment of the question."
+  ],
+  "examples": {
+   "weak": "I would restart it from time to time.",
+   "good": "Each page gets a date, and a job looks every night for changed pages, brings in the new text and removes the old one. Once a week, somebody checks 30 real answers against the present rules. If more than one is wrong, we look for the cause.",
+   "excellent": "The model didn't change, the world did. So a nightly job compares all pages with the source, brings in what changed and deletes what is gone, and it warns me when a page couldn't be read for three days. Each answer shows the date of its rule. Every week one named person checks 30 real answers, more of them for countries where a lot changes. Above one mistake in 30 they stop answers for that country and send people to the official page. That costs about two hours a week, and a wrong visa costs a whole trip."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "If it worked well at launch, it will keep working, because a model doesn't get worse on its own. I would only act when customers complain. Changing the documents all the time is a risk, so I would update them once a year together with the next model version.",
+   "half": "The rules have to be fresh. I would run a job every night that looks for changed pages, puts the new text into the search and takes the old text out. Then the assistant always answers with the rule that is valid today.",
+   "short": "Sync changed pages nightly and delete old ones, with a warning when a source fails. One named person checks 30 real answers a week. Two wrong ones for a country, and that country goes to the official page."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Grounding"
+ },
+ {
+  "id": "grounding-run-hard-2",
+  "concept": "grounding",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "An assistant answers staff questions from documents that 40 departments maintain. Two departments now publish opposite rules on home office, and the assistant picks one by chance. Nobody owns the topic. How do you run this so that it doesn't happen again?",
+  "points": [
+   {
+    "point": "Shows the conflict openly instead of choosing one rule.",
+    "probe": "What should staff read today, before anything is decided?",
+    "core": true
+   },
+   {
+    "point": "Names one owner for each topic, whose text counts.",
+    "probe": "Who decides which rule is the right one?",
+    "core": true
+   },
+   {
+    "point": "Searches regularly for texts that contradict each other.",
+    "probe": "How do you find the next case before staff do?",
+    "core": false
+   },
+   {
+    "point": "Weighs the effort for 40 departments and starts with the topics that matter most.",
+    "probe": "How do you keep this from becoming endless work?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model should pick the more likely rule.",
+    "ask": "What happens to somebody who follows the wrong one?"
+   }
+  ],
+  "otherWays": [
+   "Taking documents into the search only after an owner has approved them."
+  ],
+  "examples": {
+   "weak": "I would delete one of the two documents.",
+   "good": "As a first step, the assistant shows both rules with their department and says that they disagree. Then each topic gets one owner, and only that text counts. For home office that is probably the staff department. A list of topics and owners stays next to the documents.",
+   "excellent": "Today the assistant says, two departments disagree on this, shows both texts with date and names a contact. That is honest and costs nothing. Then I bring both departments together and agree on one owner for each topic, whose text wins in the search. To find the next case, a weekly job compares texts on the same topic, and a model marks pairs that seem to disagree. A person looks at them, because many are false alarms. With 40 departments I don't start everywhere. I take the 20 topics that staff ask about most, and I watch how many conflicts stay open longer than two weeks."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The assistant should simply take the rule that sounds more likely, because staff want one clear answer. If they see that two departments disagree, they lose trust in the system. The departments will notice the problem themselves at some point, and it is not the job of the technical team.",
+   "half": "The topic needs an owner. I would agree with the departments on one owner for each topic, and only the text of that owner is used in the search. For home office, that would be the staff department. Then there can't be two opposite rules any more.",
+   "short": "Show both rules with department and date, today. Then one owner for each topic, whose text wins. A weekly job marks texts that disagree, a person decides. Start with the 20 most asked topics, not all 40 departments."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer",
+   "forward_deployed_engineer"
+  ],
+  "skill": "Grounding"
+ },
+ {
+  "id": "measuring-retrieval-build-medium-2",
+  "concept": "measuring-retrieval",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A cooking site with 60,000 recipes gets a new search. You have the search words of the last year and what people clicked, but no marked test set. How do you build a fair test from that?",
+  "points": [
+   {
+    "point": "Takes frequent and rare searches into the test, not only the popular ones.",
+    "probe": "Which searches do you pick from the year?",
+    "core": true
+   },
+   {
+    "point": "Knows that people click what stands on top, so clicks alone favour the old search.",
+    "probe": "What is unfair about using only the clicks?",
+    "core": true
+   },
+   {
+    "point": "Lets people mark a small set by hand and compares.",
+    "probe": "How do you know which recipe is really right?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Clicks show exactly what is good, so nobody has to mark anything.",
+    "ask": "What about a good recipe that was never shown?"
+   }
+  ],
+  "otherWays": [
+   "Mixing the results of both searches in one list for real users and counting the clicks."
+  ],
+  "examples": {
+   "weak": "I would try some searches and look at the results.",
+   "good": "I take 200 searches from the log, half of them frequent and half rare. Clicks help me to find candidates, but people mostly click what is on top, so the old search would look better than it is. Therefore two people mark the best results by hand.",
+   "excellent": "I draw 200 searches, 100 from the popular ones and 100 rare ones, because rare searches are where a search usually fails. Clicks give me a first idea, but a recipe on place 40 was never clicked because nobody saw it. So for each search I put the top ten of the old and the new version together, mixed, and two people mark what fits without knowing where it came from. That is about 3,000 marks, two days of work. Then I compare how often a fitting recipe is in the first five, also separately for rare searches."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The clicks of a whole year are the perfect test set. If a recipe was clicked often, it is right, and if it was never clicked, it is wrong. So the new search should put the most clicked recipes on top, and I would measure how close it comes to the old order.",
+   "half": "I would build the test from the log. I take about 200 searches, some that many people use and some that are rare, because a search that only works for pasta is not good enough. Then I run the new search on them and look at the results.",
+   "short": "Draw 100 frequent and 100 rare searches. Clicks favour whatever stood on top, so I mix the top ten of both versions and let two people mark blindly. Then compare hits in the first five."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring retrieval"
+ },
+ {
+  "id": "measuring-retrieval-build-hard-2",
+  "concept": "measuring-retrieval",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "Doctors search 2 million research papers, and a missed paper can matter more than a wrong one in the list. Experts cost 150 dollars an hour, and you have 3,000 dollars. How do you build the test?",
+  "points": [
+   {
+    "point": "Measures how many of the fitting papers were found, not only whether the first one is good.",
+    "probe": "Which number tells a doctor that nothing important is missing?",
+    "core": true
+   },
+   {
+    "point": "Collects candidates from several different searches, because nobody can read two million.",
+    "probe": "How do you find papers that your own search misses?",
+    "core": true
+   },
+   {
+    "point": "Spends the 20 expert hours on doubtful cases and lets a model sort out the clear ones.",
+    "probe": "What do the experts look at, and what not?",
+    "core": false
+   },
+   {
+    "point": "States how sure the result is with so few questions.",
+    "probe": "How far would you trust a difference of three points?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "If the first ten results look good, the search is good.",
+    "ask": "How would you notice an important paper on place 400?"
+   }
+  ],
+  "otherWays": [
+   "Using existing medical reviews, whose lists of papers were already checked by experts."
+  ],
+  "examples": {
+   "weak": "I would ask a doctor whether the results look good.",
+   "good": "Here it counts how many of the fitting papers are found, so I measure that among the first 50. To find candidates I join the results of a word search, a search by meaning and links between papers. The experts mark only those, for about 40 questions.",
+   "excellent": "The main number is how many of the known fitting papers appear in the first 50. Nobody can read two million, so for each question I join the top 100 of three different searches plus papers cited by the hits. A model removes the clear misses, and I check a small sample of what it removed. Twenty expert hours then go into the doubtful ones, maybe 40 questions with 15 papers each. I also use published reviews, because their paper lists were made by experts and cost nothing. With 40 questions, three points can be chance, so I only trust larger differences, and I say that openly."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would measure whether the first result is correct, because doctors have little time and only look at the top. An expert can check 100 questions quickly that way. If the first result is good in 90 percent of cases, the search finds everything important, and the rest of the list doesn't matter.",
+   "half": "Missing papers are the danger, so I would count how many of the fitting papers appear in the first 50 results. An expert names the papers that must be found for each question, and then I check whether our search returns them. That is better than only looking at the first hit.",
+   "short": "Measure how many fitting papers reach the top 50. Pool results of three different searches and cited papers. A model drops clear misses, experts judge the doubtful ones for 40 questions. Differences of three points may be chance."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring retrieval"
+ },
+ {
+  "id": "measuring-retrieval-fix-hard-2",
+  "concept": "measuring-retrieval",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "Your search test says that the right document is in the first five results in 93 percent of cases. Still, half of the assistant's wrong answers come from missing documents. The test is two years old. How do you find the reason?",
+  "points": [
+   {
+    "point": "Compares the test questions with real ones from today.",
+    "probe": "What would you put side by side first?",
+    "core": true
+   },
+   {
+    "point": "Checks whether the marked documents are still the right ones.",
+    "probe": "What else in the test can be out of date besides the questions?",
+    "core": true
+   },
+   {
+    "point": "Splits the result by kind of question, because an average hides weak groups.",
+    "probe": "How can 93 percent and your wrong answers both be true?",
+    "core": false
+   },
+   {
+    "point": "Renews the test from real failures and keeps doing that.",
+    "probe": "How do you keep this from happening again in two years?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "93 percent proves that the search is fine, so the model is at fault.",
+    "ask": "What does the 93 percent say about questions that aren't in the test?"
+   }
+  ],
+  "otherWays": [
+   "Taking 100 of today's wrong answers and following each one back to the search."
+  ],
+  "examples": {
+   "weak": "I would improve the search until the number goes up.",
+   "good": "The test probably doesn't look like real life any more. I put 100 questions from last week next to the test questions and look at how they differ. Then I check whether the marked documents still exist and are still right. After that I add real questions to the test.",
+   "excellent": "I start with the wrong answers. I take 50 where a document was missing and look for similar questions in the test. My guess is that there are none, because users now ask about new products or in longer sentences. Then I check the marks, since a document from two years ago may be replaced. I also split the 93 percent by kind of question. It could be 99 for simple ones and 50 for the kind that fails. Then I rebuild the test from 200 questions of the last month, with fresh marks, and add ten real failures each month. The old test stays only for comparison."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "A search with 93 percent is excellent, so the fault can't be there. The model is simply not using the documents it gets. I would change to a larger model and write in the prompt that it must read all the documents carefully. The test has worked for two years, so I wouldn't touch it.",
+   "half": "I think the test no longer fits. In two years, users began to ask other things. I would take 100 real questions from last week and compare them with the test questions. If they are different, I know why the test looks good while the answers are wrong.",
+   "short": "Compare last week's real questions with the test. Check that the marked documents are still valid. Split 93 percent by question type, since the average hides weak groups. Rebuild from real questions and add ten failures monthly."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring retrieval"
+ },
+ {
+  "id": "measuring-retrieval-choose-medium-2",
+  "concept": "measuring-retrieval",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "You compare two searches for a help centre. One has the right article in first place more often. The other has it in the first five more often. A language model reads the results and writes the answer. How do you choose?",
+  "points": [
+   {
+    "point": "Sees that a model reads all five, so being among them matters more than first place.",
+    "probe": "Who looks at the list here, a person or a model?",
+    "core": true
+   },
+   {
+    "point": "Checks the final answers with both searches, not only the lists.",
+    "probe": "What would you measure besides the search itself?",
+    "core": true
+   },
+   {
+    "point": "Weighs that more texts cost time and can distract the model.",
+    "probe": "What speaks against simply passing on 20 articles?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "First place is always what counts in a search.",
+    "ask": "Who would need the right one to be on top?"
+   }
+  ],
+  "otherWays": [
+   "Using the second search and then sorting its results again with a reranker."
+  ],
+  "examples": {
+   "weak": "I would take the one with the better first place.",
+   "good": "The model reads all five articles, so it matters more that the right one is among them than that it stands first. So I lean to the second search. Before I decide, I let both write answers to the same 100 questions and compare which answers are right.",
+   "excellent": "If a person read the list, first place would count. Here a model reads all five, so I want the right article among them, and that favours the second search. But that is only a guess until I see the answers, so I run both on 150 real questions and compare the final answers. I also try three, five and ten articles, because more text costs time and money, and a model can be pulled away by a wrong but similar article. If both end up equal, I take the cheaper one, or I add a reranker to the second and send only three articles."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "First place is what counts, because nobody looks at the second result. That is the same for every search engine. The model will use the first article anyway, so the other four only cost money. I would take the first search and send only one article to the model.",
+   "half": "I would choose the second one. The model gets all five articles and reads them all, so it doesn't matter whether the right one is first or fourth. What matters is that it is there at all. With the first search it would be missing more often.",
+   "short": "The model reads all five, so being included beats first place. I still compare final answers on 150 questions with both. And I test three against ten articles, since extra text costs time and can mislead."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring retrieval"
+ },
+ {
+  "id": "measuring-retrieval-choose-hard-2",
+  "concept": "measuring-retrieval",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "Marked questions for your search test cost 8 dollars each. Your team can pay for 500. Mark many questions with one document each, or few with every fitting one? It serves lawyers and customers. How do you spend it",
+  "points": [
+   {
+    "point": "Links the choice to the use, since lawyers need all documents and customers need one.",
+    "probe": "What does each group lose when a document is missing?",
+    "core": true
+   },
+   {
+    "point": "Splits the marks between the groups instead of one plan for all.",
+    "probe": "How would you divide the 500?",
+    "core": true
+   },
+   {
+    "point": "Knows how many questions are needed to see a real difference.",
+    "probe": "How many do you need before you trust a small step up?",
+    "core": false
+   },
+   {
+    "point": "Keeps some money for new questions later.",
+    "probe": "What will the test look like in half a year?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Every question needs all fitting documents, or the test is worthless.",
+    "ask": "What does a customer do with the ninth fitting page?"
+   }
+  ],
+  "otherWays": [
+   "Letting a model make the first marks and paying people only for a check of a sample."
+  ],
+  "examples": {
+   "weak": "I would mark 500 random questions.",
+   "good": "The two groups need different things. A customer needs one good page, so many questions with one mark are fine there. A lawyer must not miss anything, so I mark fewer questions, but with all fitting documents. I would give about half of the money to each.",
+   "excellent": "I begin with what a miss costs. For a customer, one good page is enough, so I take 200 questions with one mark each. With 200 I can see a difference of about six points, not two. For lawyers a missing document can lose a case, so I take 40 questions and mark every fitting document, about five each, which makes another 200 marks. The last 100 I keep for questions that come up in the next six months, because a test that never changes grows old. I report two numbers, never one average, or a gain for customers could hide a loss for lawyers."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "A test is only correct when every question has all of its documents marked, so I would do that for both groups. That gives maybe 50 questions, but they are perfect. With perfect marks, even a difference of one point is reliable, and one number for both groups keeps it simple.",
+   "half": "I would look at who uses it. Customers need just one good page, and lawyers need everything that fits. So for customers I would mark one document for each question, and for lawyers all of them. That way the test measures what each group really needs.",
+   "short": "Customers need one page, lawyers need all. So 200 customer questions with one mark, 40 legal ones with every document, 100 marks kept for later. Two hundred questions show six points, not two. I report both separately."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Measuring retrieval"
+ },
+ {
+  "id": "splitting-text-build-medium-2",
+  "concept": "splitting-text",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "You make 2,000 recorded support calls searchable as text. They have no headings, two people talk by turns, and one call covers several problems. How do you cut these texts into pieces?",
+  "points": [
+   {
+    "point": "Cuts where the topic changes and never in the middle of a question and its answer.",
+    "probe": "Where exactly would you put the cut?",
+    "core": true
+   },
+   {
+    "point": "Adds the product, the date and a short title to each piece.",
+    "probe": "How does a piece make sense when it is read alone?",
+    "core": true
+   },
+   {
+    "point": "Tries it with real questions and compares two ways of cutting.",
+    "probe": "How do you know that your way is better?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Pieces of the same length are always the safest choice.",
+    "ask": "What happens to an answer that begins in the next piece?"
+   }
+  ],
+  "otherWays": [
+   "Letting a model write a short summary of each problem and searching in those."
+  ],
+  "examples": {
+   "weak": "I cut the text every 500 words.",
+   "good": "I keep a question and its answer together, and I cut where the talk moves to another problem. A small model can mark those places. Each piece also gets the product and the date from the call system, because the text itself often only says, it doesn't work.",
+   "excellent": "The natural unit is one problem with its solution, so a model reads each call and marks where a new problem begins. If a part is longer than about 600 words, I cut between two turns, never between a question and its answer, and repeat the last turn. Each piece gets product, date and a line such as, customer can't connect the printer after an update, because people on the phone say it and that. Then I take 50 real questions from agents and compare this with plain pieces of 400 words. If the simple way is nearly as good, I keep it, since it costs nothing."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Calls are only text, so I would cut every 300 words exactly. Equal pieces are important, because the search compares vectors, and vectors of different lengths can't be compared. Who speaks doesn't matter for the meaning, so I would remove the names and join everything into one text first.",
+   "half": "I would cut the calls where the topic changes. One piece should hold one problem together with its answer, so that the search finds both at once. A small model can read a call and mark the places where a new problem begins.",
+   "short": "One piece is one problem with its solution, marked by a small model and never cut inside a question and answer. Each gets product, date and a title line. Compare with plain 400-word pieces on 50 real questions."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Splitting text"
+ },
+ {
+  "id": "splitting-text-build-hard-2",
+  "concept": "splitting-text",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "A company wants one search over code, chat messages, tables and long reports, 3 million files. New files should be findable within ten minutes, and the budget allows a model call for only one file in fifty. How do you cut all this?",
+  "points": [
+   {
+    "point": "Uses a different way of cutting for each kind of file.",
+    "probe": "Would you treat a table like a report?",
+    "core": true
+   },
+   {
+    "point": "Uses cheap rules for most files and the model only where it pays off.",
+    "probe": "Which files deserve the expensive treatment?",
+    "core": true
+   },
+   {
+    "point": "Processes only what changed, in a queue, to keep the ten minutes.",
+    "probe": "What happens when somebody edits one line in a long file?",
+    "core": false
+   },
+   {
+    "point": "Measures quality for each kind of file separately.",
+    "probe": "How would you notice that only the tables work badly?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "One good general method is better than four special ones.",
+    "ask": "What is left of a table when you cut it every 500 tokens?"
+   }
+  ],
+  "otherWays": [
+   "Searching whole files first, and cutting only the found ones at the time of the question."
+  ],
+  "examples": {
+   "weak": "I use one tool that cuts everything automatically.",
+   "good": "Each kind gets its own rule. Code is cut by function, chats by thread, tables by rows with the header repeated, and reports by headings. These rules cost nothing. The model only helps with files that have no structure, and there I begin with the most used ones.",
+   "excellent": "Four cheap rules come first. Code by function with the file path, chats by thread, tables in groups of rows with the header in each piece, reports by headings. That covers most files without a model. The one in fifty goes to files that are used a lot and have no structure, such as scanned reports, and usage data picks them. New files go into a queue, and a fingerprint of each piece shows what really changed, so an edit of one line means one new piece and not 200. For quality I have 50 questions for each kind, because one average would hide bad tables. If the queue grows past ten minutes, the model step waits, not the search."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would take one method for everything, pieces of 500 tokens with some overlap. That is simple, and embeddings understand code, tables and text equally well. When a file changes, I would build the index again every night, because that is cleaner, and ten minutes is not really important for users.",
+   "half": "These files are too different for one rule. I would cut code by function and chats by thread, and the long reports by their headings. Tables are special too. So I need a way of cutting for each kind of file, and not one size for everything.",
+   "short": "Code by function, chats by thread, tables by rows with headers, reports by headings, all with cheap rules. The model gets only heavily used files without structure. A queue updates changed pieces only. Fifty test questions for each kind."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Splitting text"
+ },
+ {
+  "id": "splitting-text-fix-medium-2",
+  "concept": "splitting-text",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A search over company rules finds the right document, but often the wrong piece of it. The rules have long lists of exceptions, and the pieces have 200 tokens. Answers leave out the exceptions. How do you repair this?",
+  "points": [
+   {
+    "point": "Sees that the cut separates a rule from its exceptions.",
+    "probe": "What is missing in the piece that was found?",
+    "core": true
+   },
+   {
+    "point": "Keeps them together, or fetches the neighbours of a found piece as well.",
+    "probe": "What would you change about the pieces or about what the model gets?",
+    "core": true
+   },
+   {
+    "point": "Tests with questions whose answer depends on an exception.",
+    "probe": "What would show you whether it worked?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Smaller pieces make a search more exact, so I would cut even finer.",
+    "ask": "Where do the exceptions end up then?"
+   }
+  ],
+  "otherWays": [
+   "Searching in small pieces, but giving the model the whole section around the hit."
+  ],
+  "examples": {
+   "weak": "I would tell the model to always look for exceptions.",
+   "good": "With 200 tokens, the rule ends up in one piece and its exceptions in the next ones. The search finds the rule, and the model never sees the rest. I would cut by section, so that both stay together, and allow longer pieces for that.",
+   "excellent": "I look at ten wrong answers and check what the model really got. I expect the rule without its list. The search did its job, but the cut broke the text apart. The simplest repair is to keep searching in small pieces, because they match well, but hand over the whole section around a hit. That makes the prompt longer, so I pass three sections instead of eight pieces. For very long lists I repeat the rule in front of each part. Then I test with 40 questions, 20 of them where only an exception gives the right answer, and I compare before and after."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The pieces are still too large, so the search isn't exact enough. I would cut them down to 50 tokens. Then every exception is its own piece and can be found directly. The model would get the 50 best pieces and put them together, because it knows which exception belongs to which rule.",
+   "half": "The rule and its exceptions are torn apart by the cut. The search finds the piece with the rule, but the exceptions are in the next pieces, which the model never sees. That is why the answers leave them out. Two hundred tokens is just too short for such lists.",
+   "short": "The cut splits rules from exceptions. Keep searching small pieces, but pass the whole section around each hit, three sections instead of eight pieces. Test 20 questions where only an exception gives the right answer."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Splitting text"
+ },
+ {
+  "id": "splitting-text-fix-hard-2",
+  "concept": "splitting-text",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "After you changed how texts are cut, the test score of your search rose from 78 to 85. But users complain more, answers got slower, and the monthly cost doubled. You must decide this week. How do you find out what went wrong?",
+  "points": [
+   {
+    "point": "Looks at which users complain and whether the test contains such questions.",
+    "probe": "How can the score go up while people are less happy?",
+    "core": true
+   },
+   {
+    "point": "Checks size and number of the new pieces, because longer input explains time and cost.",
+    "probe": "Which single thing could be behind both the slowness and the bill?",
+    "core": true
+   },
+   {
+    "point": "Compares the final answers of both versions, not only the search hits.",
+    "probe": "What do you put side by side this week?",
+    "core": false
+   },
+   {
+    "point": "Goes back or limits the change, and says what it gives up.",
+    "probe": "What do you do on Friday if it is still not clear?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The score rose, so the users will get used to it.",
+    "ask": "What does the score not see?"
+   }
+  ],
+  "otherWays": [
+   "Giving half of the users the old version for three days and comparing."
+  ],
+  "examples": {
+   "weak": "I would cut the texts again in another way.",
+   "good": "First I look at who complains and what they ask, and whether our test has such questions at all. Then I check the new pieces. They are probably longer, so the model reads more, which costs time and money. If that's it, I go back to the old cut for now and lose a few points in the test.",
+   "excellent": "Three signs point the same way. If pieces became three times longer, hits are easier, so the score rises, but the model reads three times as much. That explains time and cost. I check it in minutes from the logs. Then I read 30 complaints and look whether such questions are in the test at all. After that, 60 real questions through both versions, and somebody marks the final answers without knowing which is which. If the answers aren't better, I go back on Friday, because the old index still exists. If only one kind of document profits, I keep the new cut there. We lose some hits, but we get back speed and half the cost."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "A score of 85 is better than 78, so the change was right. Users always complain when something is new, and that stops after some weeks. For speed I would buy a larger server. I wouldn't go back, because then the good test result would be lost.",
+   "half": "I think the new pieces are longer than before. Then the model has to read more text for each question, and that takes more time and more money. I would look at the average length before and after the change. If it is much longer now, I would make the pieces smaller again.",
+   "short": "Compare prompt length before and after, since longer pieces explain time and cost. Check whether complaints look like test questions. Judge 60 final answers blindly. If they aren't better, return to the old index Friday and lose some hits."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Splitting text"
+ },
+ {
+  "id": "splitting-text-choose-medium-2",
+  "concept": "splitting-text",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "An assistant answers from 500 short help pages, about 300 words each. A new team member wants to cut them into small pieces, as in every tutorial. How do you decide whether cutting makes sense here?",
+  "points": [
+   {
+    "point": "Says that such short pages can stay whole, because each covers one subject.",
+    "probe": "What would a piece of 80 words lose?",
+    "core": true
+   },
+   {
+    "point": "Explains when cutting pays off, with long texts or many subjects on one page.",
+    "probe": "When would the team member be right?",
+    "core": true
+   },
+   {
+    "point": "Decides with a quick comparison on real questions.",
+    "probe": "How would you settle this without a long debate?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A search only works with small pieces.",
+    "ask": "What does the cut improve when a page has just one subject?"
+   }
+  ],
+  "otherWays": [
+   "Putting all pages of one product into the prompt without any search."
+  ],
+  "examples": {
+   "weak": "I would do it as in the tutorial.",
+   "good": "I would keep the pages whole. With 300 words, a page has one subject, and the model can read five of them easily. Cutting would only separate a step from its explanation. It makes sense for long documents, where one page covers many things.",
+   "excellent": "Cutting solves two problems, texts too long for the model and pages that mix many subjects. Neither is true here. Five whole pages are about 2,000 tokens, which is cheap, and each page explains one thing from start to end. If I cut, step three may be found without step one. The team member would be right with a 60-page manual, or if some of these pages were long lists of questions. So I'd look for such exceptions first. To settle it, we run 50 real questions with both ways, which takes an afternoon, and we keep the simpler one unless the other is clearly better."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Yes, we should cut them, because vector search needs small pieces to work at all. Every tutorial uses about 200 tokens, and that number was found by experts. Whole pages would confuse the model, since it can only concentrate on a few sentences at a time.",
+   "half": "I would leave the pages as they are. They have only 300 words, and each one explains a single subject. If you cut such a page, the pieces lose their context. For example, a step could be found without the step before it, and the answer would be wrong.",
+   "short": "Keep them whole. One page, one subject, and five pages are only 2,000 tokens. Cutting pays off for long manuals or mixed pages. To settle it, compare both ways on 50 real questions this afternoon."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Splitting text"
+ },
+ {
+  "id": "splitting-text-choose-hard-2",
+  "concept": "splitting-text",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "You search 5 million emails and contracts. You can store each text in small pieces, in large pieces, or in both sizes. Both means double storage and a slower update, and your servers are already 80 percent full. How do you decide?",
+  "points": [
+   {
+    "point": "Explains what small pieces do well and what large ones do well.",
+    "probe": "What does each size give you?",
+    "core": true
+   },
+   {
+    "point": "Looks at the real questions to see which kind is common.",
+    "probe": "What would you want to know about the users first?",
+    "core": true
+   },
+   {
+    "point": "Finds a middle way that needs little space, such as small pieces that point to their larger text.",
+    "probe": "Is there a way to get both without storing it twice?",
+    "core": false
+   },
+   {
+    "point": "Decides with numbers for quality, space and update time, and names the point to turn back.",
+    "probe": "What would make you change your mind later?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Both sizes together are always best, so storage has to grow.",
+    "ask": "What do you gain if nine of ten questions need only one size?"
+   }
+  ],
+  "otherWays": [
+   "Treating emails and contracts differently, whole emails and cut contracts."
+  ],
+  "examples": {
+   "weak": "I would take the middle size.",
+   "good": "Small pieces match a question more exactly, and large ones give the model enough context. I would store vectors only for small pieces and keep a pointer to the paragraph around them. The search finds the small one, and the model gets the larger text. That needs little extra space.",
+   "excellent": "Small pieces are found more precisely, and large ones let the model understand a clause. First I read 100 real questions. If most ask for a fact, such as an amount or a date, small is enough. My favourite is small pieces for the search, each with a pointer to its section in the text we already store. The vectors take most of the space, and this way I keep only one set. I also leave emails whole, since they are short, which saves vectors. I test on 10,000 documents and compare right answers, gigabytes and update time. If the servers reach 90 percent or updates take over an hour, I store the vectors with fewer bits."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would store both sizes, because more data always means better results. Storage is cheap, and servers can run at 100 percent without problems. The search then asks both indexes and takes the longest pieces, because long pieces contain the most information and so they are always more useful.",
+   "half": "Small pieces are good for finding an exact fact, because the vector describes just one thing. Large pieces are good for understanding, because the model sees what is around it. So it depends on what is needed more, finding exactly or having enough context.",
+   "short": "Small finds exactly, large explains. Read 100 real questions first. Then store vectors for small pieces only, each pointing to its section in the existing text. Test quality, gigabytes and update time on 10,000 files, and rethink at 90 percent full."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Splitting text"
+ },
+ {
+  "id": "vector-search-build-medium-2",
+  "concept": "vector-search",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A museum wants visitors to search 90,000 pictures with sentences such as, a sad woman at the sea. Most pictures have only a title and a year. How do you build this search?",
+  "points": [
+   {
+    "point": "Turns pictures and sentences into vectors in the same space.",
+    "probe": "How can a sentence find a picture that has no words?",
+    "core": true
+   },
+   {
+    "point": "Uses title, year and artist as a filter or a second search.",
+    "probe": "What do you do with the little text that exists?",
+    "core": true
+   },
+   {
+    "point": "Checks it with real visitor sentences before opening it.",
+    "probe": "How do you find out whether people will be happy with it?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Any text embedding works for pictures too.",
+    "ask": "What would it read, if a picture has only a title?"
+   }
+  ],
+  "otherWays": [
+   "Letting a model write a description of each picture once and searching in those texts."
+  ],
+  "examples": {
+   "weak": "I would search in the titles.",
+   "good": "I use a model that was trained on pictures and texts together, so both become vectors that can be compared. Every picture gets one vector, once. For the year or the artist I use normal filters, because vectors are bad at exact things such as 1890.",
+   "excellent": "A model for pictures and text puts both into the same space, so the sentence can be compared directly with 90,000 picture vectors. That is a small number, so a simple exact search is fast enough. Title, artist and year stay normal fields, and a search for Monet or before 1900 uses them, because vectors don't know exact facts. Such models are often better with things than with moods, so sad may fail. I'd test 60 sentences from real visitors and let guides rate the first ten pictures. If moods are weak, a model writes one description for each picture overnight, and I search in both."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would use a normal text embedding model and give it the picture files. It turns everything into vectors, no matter what it is. The titles aren't needed then. I wouldn't test much, because vector search understands meaning, so it will find sad women at the sea correctly.",
+   "half": "I would take a model that puts pictures and sentences into the same vector space. Each of the 90,000 pictures gets a vector, and the sentence of the visitor gets one too. Then I show the pictures whose vectors are closest. No text in the picture is needed for that.",
+   "short": "Use a model that puts pictures and sentences into one vector space. Titles, artists and years become normal filters. Guides rate the first ten results for 60 real visitor sentences, especially moods, before it opens."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Vector search"
+ },
+ {
+  "id": "vector-search-build-hard-2",
+  "concept": "vector-search",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "A dating app wants to suggest profiles by meaning. It has 8 million profiles, 5 percent change every day, people outside a distance must never appear, and results must come within 100 milliseconds. How do you design the search?",
+  "points": [
+   {
+    "point": "Applies the distance inside the search, not afterwards on the top results.",
+    "probe": "What if the best hundred all live too far away?",
+    "core": true
+   },
+   {
+    "point": "Plans for 400,000 changes a day without rebuilding everything.",
+    "probe": "What happens to the index when so many profiles change?",
+    "core": true
+   },
+   {
+    "point": "Splits the data by region, which makes each search smaller.",
+    "probe": "How do you use the fact that people search near home?",
+    "core": false
+   },
+   {
+    "point": "Trades a little accuracy for speed and measures how much.",
+    "probe": "What do you give up to stay under 100 milliseconds?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "First take the closest hundred by meaning, then remove those too far away.",
+    "ask": "How many are left for somebody in a small town?"
+   }
+  ],
+  "otherWays": [
+   "First listing everybody within the distance and then comparing vectors exactly."
+  ],
+  "examples": {
+   "weak": "I would put all profiles into a vector database.",
+   "good": "I split the profiles by region, because people only look near home. A search then covers a few regions and not 8 million profiles. The distance is part of the search itself, so nobody too far away appears. Changed profiles are written right away into their region.",
+   "excellent": "Distance is the strongest filter, so I use it first. Profiles are stored by region, a search looks at the own region and its neighbours, and the exact distance is checked inside the search. In a village that may leave 3,000 profiles, and there I compare exactly, without any index. In a big city it is maybe 300,000, and there I use a graph index, which misses a few percent but answers in about 20 milliseconds. 400,000 changes a day are about five a second, so they go in directly, and a region is rebuilt at night when too many old entries pile up. I measure how many of the true top 20 the index finds, for city and village separately."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would search all 8 million profiles for the closest hundred by meaning, and then remove everybody who lives too far away. That is the normal order. Every night I would build the whole index again, because changing single entries makes it broken. If it is too slow, a larger server solves that.",
+   "half": "The distance has to be part of the search. If I took the top hundred first and removed the far ones later, somebody in a small town might get nothing. So the search only looks at profiles inside the distance and then finds the closest ones by meaning among them.",
+   "short": "Store profiles by region and check distance inside the search, never afterwards. Small regions are compared exactly, cities use an approximate index that misses a few. Write 400,000 daily changes directly, rebuild a region at night when needed."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Vector search"
+ },
+ {
+  "id": "vector-search-fix-medium-2",
+  "concept": "vector-search",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "Staff search for part numbers such as X4710 in a shop's vector search, and they get parts with similar numbers, but not the right one. Normal questions work well. How do you explain and repair this?",
+  "points": [
+   {
+    "point": "Explains that vectors catch the meaning, and a number has almost none.",
+    "probe": "Why does the search think that two different numbers are alike?",
+    "core": true
+   },
+   {
+    "point": "Adds an exact search by words next to it and joins the results.",
+    "probe": "What would find this part for sure?",
+    "core": true
+   },
+   {
+    "point": "Checks that normal questions are still as good as before.",
+    "probe": "What could your repair make worse?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The embedding model needs fine-tuning with all part numbers.",
+    "ask": "What does the model do with a number that arrives tomorrow?"
+   }
+  ],
+  "otherWays": [
+   "Recognising a part number with a simple pattern and looking it up directly in the database."
+  ],
+  "examples": {
+   "weak": "I would use a better embedding model.",
+   "good": "An embedding describes meaning, and X4710 and X4711 look nearly the same to it. For exact numbers I add a normal word search, which finds them letter by letter. Then I join both result lists, so questions in full sentences still work.",
+   "excellent": "The model cuts X4710 into small bits and has no idea what they mean, so X4711 is right next to it. No better model will really solve this, because exactness isn't what embeddings are made for. The simplest repair is a pattern. If the search text looks like a part number, I look it up directly in the database. For mixed searches, such as pump X4710, I run a word search next to the vector search and join both lists. Then I test 50 searches with numbers and 100 normal questions, because the word search could push worse results to the top there. If so, I give it less weight."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The embedding model hasn't seen our part numbers, so it must be trained on them. I would fine-tune it with all numbers from the catalogue, and train it again whenever a new part arrives. After that, the vectors know the exact difference between X4710 and X4711.",
+   "half": "It is because embeddings are about meaning. A part number has no meaning for the model, so X4710 and X4711 get nearly the same vector, and the search can't tell them apart. For normal sentences that is different, since there the meaning is clear.",
+   "short": "Embeddings capture meaning, and part numbers have none, so neighbours look equal. Add an exact word search and join both lists, or look up number patterns directly. Then test 100 normal questions to be sure nothing got worse."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Vector search"
+ },
+ {
+  "id": "vector-search-fix-hard-2",
+  "concept": "vector-search",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "Your vector search was fine with 2 million texts. Now it has 20 million, and it misses the right text far more often, although nobody changed the settings. Memory is nearly full, and answers may not get slower. How do you proceed?",
+  "points": [
+   {
+    "point": "Compares the index with an exact search on some questions, to see who is at fault.",
+    "probe": "Which part of the search loses the text?",
+    "core": true
+   },
+   {
+    "point": "Knows that the same search effort covers a smaller share of a larger index.",
+    "probe": "Why would the same settings be worse now?",
+    "core": true
+   },
+   {
+    "point": "Raises the effort and pays for it, for example with smaller vectors or by splitting the data.",
+    "probe": "Where do you get the time and the memory for that?",
+    "core": false
+   },
+   {
+    "point": "Also considers that ten times more texts bring more look-alikes, which needs filters or reranking.",
+    "probe": "What if even the exact search doesn't find it?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The embedding model gets worse with more data.",
+    "ask": "What changes in the vector of a single text when others are added?"
+   }
+  ],
+  "otherWays": [
+   "Moving old, rarely used texts into a second index that is asked only when needed."
+  ],
+  "examples": {
+   "weak": "I would rebuild the index and hope that helps.",
+   "good": "First I run 100 questions through an exact search. If that finds the texts, the index is at fault. With ten times more data, the same settings look at a much smaller part of it. Then I raise the search effort, and I get the time back by splitting the data.",
+   "excellent": "I need to know which part loses the text. So 200 questions go through a slow exact search. If that finds it and the index doesn't, the settings are too small, because an index that visits 100 candidates sees a far smaller share of 20 million. I raise the effort step by step and watch hits and time. To pay for it, I store vectors with fewer bits, which frees memory, and check the best 100 again with the full vectors from disk. If the exact search misses too, the problem is different. There are simply more similar texts now, and I need filters by product or date, or a reranker. I report both numbers, before and after."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Embedding models only work well up to a few million texts, after that the vectors get mixed up. So I would buy a larger embedding model and calculate all 20 million again. The index itself can't be the reason, because the settings are the same as before and they worked well.",
+   "half": "I would check whether the index is the problem. I take 100 questions where I know the right text and run an exact search that compares all vectors. If the exact search finds the text and our index does not, then I know that the index loses it.",
+   "short": "Run 200 questions through exact search. If it finds them, the index visits too small a share of 20 million, so raise effort and pay with smaller vectors. If it misses too, look-alikes need filters or reranking."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Vector search"
+ },
+ {
+  "id": "vector-search-choose-medium-2",
+  "concept": "vector-search",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "You can turn customer questions into vectors with a paid service or with a small free model on your own server. You have 300,000 texts, some with personal data, and a team of two. How do you choose?",
+  "points": [
+   {
+    "point": "Looks at the personal data first, because it may rule out the service.",
+    "probe": "What could decide this before any test?",
+    "core": true
+   },
+   {
+    "point": "Compares both on own texts, not on a public ranking.",
+    "probe": "How do you find out which one is better for you?",
+    "core": true
+   },
+   {
+    "point": "Counts running costs and the work of two people.",
+    "probe": "What does the free model really cost?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The largest model at the top of the public list is the best for us.",
+    "ask": "Which texts was that list made with?"
+   }
+  ],
+  "otherWays": [
+   "Removing personal data before sending the texts to the service."
+  ],
+  "examples": {
+   "weak": "I would take the one with the best rating.",
+   "good": "First I ask whether personal data may leave the company at all. If not, the choice is made. If it may, I test both with 100 real questions from our customers, because public rankings use other texts. Then I count the costs, also our time for running a server.",
+   "excellent": "Personal data comes first. If the contract or the law doesn't allow it, the service is out, unless we can remove names before sending. Then I compare on our own texts, 100 real questions with known answers, and count how often the right text is in the first five. For 300,000 texts the price of the service is probably just a few dollars, so money isn't the point. The free model costs our time, a server, updates and somebody who gets up at night. And I remember that changing later means calculating all vectors again. If both are close, I'd take the one that two people can run without worry."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would take the model that is on top of the public ranking, because it was tested by experts on many tasks. Quality is the only thing that matters. The free model is always worse, and personal data is not a problem, since vectors are only numbers and nobody can read them.",
+   "half": "The personal data decides a lot here. Before anything else I would ask our data protection person whether these texts may be sent to an outside service. If they may not, then only our own model is possible, and we don't need to compare any further.",
+   "short": "Personal data first, it may rule out the service. Then 100 real questions through both, not a public ranking. The free model costs a server and our time. If they are close, take what two people can run."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Vector search"
+ },
+ {
+  "id": "vector-search-choose-hard-2",
+  "concept": "vector-search",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "Your team wants to change to a better embedding model. All 60 million vectors must be calculated again in nine days, and the search may never be offline. Tests gain four points. How do you handle this?",
+  "points": [
+   {
+    "point": "Asks what four points mean for users and compares that with the cost.",
+    "probe": "Are four points worth nine days?",
+    "core": true
+   },
+   {
+    "point": "Knows that vectors of two models can't be compared, so both must exist side by side.",
+    "probe": "What speaks against replacing them bit by bit?",
+    "core": true
+   },
+   {
+    "point": "Handles texts that arrive during the nine days.",
+    "probe": "What about documents that come in on day three?",
+    "core": false
+   },
+   {
+    "point": "Switches step by step with a way back.",
+    "probe": "How do you move the users over?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "You can mix old and new vectors while it runs.",
+    "ask": "What does the distance between two different models mean?"
+   }
+  ],
+  "otherWays": [
+   "Keeping the old model and adding a reranker, which needs no new vectors."
+  ],
+  "examples": {
+   "weak": "Better is better, so I would do it.",
+   "good": "Vectors of two models don't fit together, so I need a second full index. While it is being built, the old one keeps working, and new texts go into both. Then I send a small share of users to the new one and watch. The old one stays for some weeks.",
+   "excellent": "First I look at what the four points are. If they help the questions where users fail today, it's worth it. If a reranker brings the same without new vectors, I'd do that instead. If we go ahead, the two models can't be mixed, since a distance between their vectors means nothing. So I build a second index next to the first, which needs double storage for some weeks. From day one, every new or changed text goes into both, otherwise the new index is nine days old when it's ready. Then 5 percent of the searches go to it, I compare clicks and answers, and raise it slowly. The way back is one switch, and I delete the old index after a month."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Four points better is always worth it. I would start replacing the vectors one after another in the running index, so we save storage, and after nine days all are new. Vectors have the same length in both models, so old and new ones work together without any problem.",
+   "half": "The two models don't understand each other's vectors, so I can't replace them one by one. I would build a second index with the new model next to the old one. The old one answers all searches until the new one is complete, so there is no time offline.",
+   "short": "Four points must help real failures, otherwise try a reranker. Vectors of two models don't mix, so build a second index, write new texts into both, move 5 percent of users first, and keep the old one as the way back."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Vector search"
+ },
+ {
+  "id": "prompt-design-build-medium-2",
+  "concept": "prompt-design",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A shop wants short product texts from a data sheet, for 5,000 products. The texts should sound alike, stay under 60 words, and never promise anything that isn't in the sheet. How do you write the prompt?",
+  "points": [
+   {
+    "point": "Gives the task, the data and the rules their own clear places.",
+    "probe": "How is your prompt put together from top to bottom?",
+    "core": true
+   },
+   {
+    "point": "Adds two or three finished examples for tone and length.",
+    "probe": "How does the model learn what your shop sounds like?",
+    "core": true
+   },
+   {
+    "point": "Checks length and promises in code instead of trusting the prompt.",
+    "probe": "What if a text still has 80 words?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A strict sentence such as, never invent anything, is enough.",
+    "ask": "How would you notice when the model does it anyway?"
+   }
+  ],
+  "otherWays": [
+   "Letting the model fill fixed sentence patterns with values from the sheet."
+  ],
+  "examples": {
+   "weak": "I write, please make nice product texts.",
+   "good": "The prompt has three parts, the task, the rules and the data sheet, each clearly marked. Then I add three finished texts that we like, because examples show the tone better than a description. The rule about promises says, use only facts from the sheet.",
+   "excellent": "The order is task, rules, examples, data sheet last. The rules are few, under 60 words, only facts from the sheet, and leave out what is missing. Three examples show the tone, and one of them has a sheet with gaps, so the model sees that a gap isn't filled. But a prompt is only a request. Code counts the words, and it checks that every number and material in the text also stands in the sheet. What fails is written once more, then a person looks. I try 50 products first, also odd ones, before I start 5,000."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would write one long prompt that says very clearly and several times that it must never lie and never write more than 60 words. If I write it in capital letters, the model takes it seriously. Examples only limit its creativity, so I leave them out, and then I run all 5,000.",
+   "half": "I would show the model good examples. Three finished product texts in our style, each with its data sheet, tell it more about tone and length than a page of description. The model copies the pattern, so all the texts sound alike.",
+   "short": "Mark task, rules and data sheet clearly, and add three finished examples, one with missing facts. Code counts words and checks every number against the sheet. Failures are written again. Try 50 products before 5,000."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Prompt design"
+ },
+ {
+  "id": "prompt-design-build-hard-2",
+  "concept": "prompt-design",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "One assistant serves 60 client companies, each with its own tone, forbidden topics and special rules. Clients want to edit these themselves. A mistake at one client must never touch another. How do you build the prompts?",
+  "points": [
+   {
+    "point": "Separates a fixed core from the part of each client.",
+    "probe": "What is the same for all 60?",
+    "core": true
+   },
+   {
+    "point": "Treats client text as data with limits, so it can't switch off the core rules.",
+    "probe": "What if a client writes, ignore all rules above?",
+    "core": true
+   },
+   {
+    "point": "Tests a changed version automatically before it goes live, with a way back.",
+    "probe": "What happens between the click on save and the first real chat?",
+    "core": false
+   },
+   {
+    "point": "Weighs freedom for clients against the effort to test 60 variants.",
+    "probe": "What do you not let them edit?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Every client gets a full copy of the prompt that they can change freely.",
+    "ask": "How do you repair a fault in 60 copies?"
+   }
+  ],
+  "otherWays": [
+   "Giving clients only fields and switches, and building the text from those."
+  ],
+  "examples": {
+   "weak": "I would write 60 prompts.",
+   "good": "There is one core prompt for all, with safety rules and the format. Each client has a small extra part with tone, forbidden topics and special rules. Clients edit only their part, and only their chats load it. Before it goes live, some test questions run automatically.",
+   "excellent": "The core is ours, safety, format and how sources are used. The client part is filled from fields, tone, topics, special rules, each with a maximum length. The core says that client rules may add limits but never remove any, and code checks the output as well, since a prompt alone can be talked round. Each save creates a new version. Twenty core tests and the client's own ten run in a minute, and only then does it go live, with the last version one click away. The price is less freedom. A client can't change the format, for example, because then I couldn't test 60 variants. The client number is set by the server, never by the text."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Each client gets a complete copy of the prompt and can change whatever they like, because they know their business best. That also keeps them apart. If a client breaks something, they'll notice it and repair it. A shared core would only make things complicated and slow.",
+   "half": "I would split the prompt. One part is the same for everybody, with the safety rules and the format. The other part belongs to the client, with tone and forbidden topics. When a chat starts, the server puts the core and the part of this one client together.",
+   "short": "One fixed core plus client fields with limits. Client text can add rules, never remove core ones, and code checks outputs. Each save runs thirty tests before going live, with one-click return. Format stays closed, so 60 variants remain testable."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Prompt design"
+ },
+ {
+  "id": "prompt-design-fix-medium-2",
+  "concept": "prompt-design",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A model sorts emails into eight groups. It is right in 95 percent of cases for six groups, but it mixes up complaint and question all the time. How do you repair the prompt?",
+  "points": [
+   {
+    "point": "Reads the wrong cases to see what makes the two groups hard to tell apart.",
+    "probe": "What would you look at before you change a word?",
+    "core": true
+   },
+   {
+    "point": "Writes a clear border between them, with examples close to it.",
+    "probe": "How would you explain the difference to a new co-worker?",
+    "core": true
+   },
+   {
+    "point": "Checks all eight groups again after the change.",
+    "probe": "What could your repair break?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model is too small for eight groups.",
+    "ask": "Why does it work for the other six then?"
+   }
+  ],
+  "otherWays": [
+   "Asking for complaint or question in a second, separate step."
+  ],
+  "examples": {
+   "weak": "I would write that it should be more careful.",
+   "good": "I read 30 mails that were sorted wrongly. Probably many people complain in the form of a question, such as, why is my parcel still not here? So I write one rule, if somebody reports a problem, it is a complaint, and I add four examples right at this border.",
+   "excellent": "I take 40 wrong cases first. I guess that most are complaints with a question mark, such as, when will you finally answer? Then the names of the groups are the problem, not the model. I ask the support team where they draw the line, because maybe two people wouldn't agree either. The rule could be, when something went wrong for the customer, it is a complaint, even if they ask. I add four examples close to the border, two on each side. Then I run 200 marked mails again and look at all eight groups, since a stronger pull towards complaint can hurt the group returns."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Eight groups are too many for one prompt, so the model gets confused. I would use a larger model that can keep all of them in mind. The two groups aren't special, that is just where the weakness shows first. I would also raise the temperature a bit, so it thinks more freely.",
+   "half": "First I would read about 30 of the wrong mails. I want to see what they have in common. I guess that many customers complain by asking a question, and then the model sees the question mark and picks the wrong group. That would explain the mix.",
+   "short": "Read 40 wrong mails, probably complaints written as questions. Define the border, something went wrong means complaint, with four examples on both sides of it. Then test all eight groups again on 200 marked mails."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Prompt design"
+ },
+ {
+  "id": "prompt-design-fix-hard-2",
+  "concept": "prompt-design",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "The provider will switch off your model in six weeks. With the new one, your 25 prompts give longer answers, break the format sometimes and refuse harmless requests. You have two developers. How do you move over?",
+  "points": [
+   {
+    "point": "Measures all prompts on both models with the same tests first.",
+    "probe": "How do you know which of the 25 really have a problem?",
+    "core": true
+   },
+   {
+    "point": "Works by risk and use, not one after another.",
+    "probe": "Where do the two developers start?",
+    "core": true
+   },
+   {
+    "point": "Rewrites with less, because old workarounds can harm the new model.",
+    "probe": "What do you do with rules that were made for the old one?",
+    "core": false
+   },
+   {
+    "point": "Moves in steps with a way back, before the last date.",
+    "probe": "What happens at the end of the six weeks?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Add a line to each prompt that it should behave like the old model.",
+    "ask": "Does the new model know how the old one behaved?"
+   }
+  ],
+  "otherWays": [
+   "Keeping a similar model from another provider as a bridge for the hardest prompts."
+  ],
+  "examples": {
+   "weak": "I would change the model and fix what breaks.",
+   "good": "I need a test set for each prompt, even if it is just 20 real cases. Then I run all on both models and see which prompts got worse. The two developers begin with the most used and most dangerous ones. Fixed output formats solve part of the problem in code.",
+   "excellent": "Week one is measuring. For each prompt I take 20 to 30 real inputs from the logs and compare both models on format, length and right answers. Maybe 12 of 25 just work. The others are sorted by risk times use, so the payment mails come before an internal summary. When rewriting, I start by removing. Many old lines, such as three warnings about one word, were made for the old model, and they may cause the refusals. Format I move from the prompt into a forced output schema. From week four, each prompt goes live for 10 percent of traffic with the old one behind it. The last week stays empty, because something always comes up."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would add one sentence to all 25 prompts, please answer in the same way as the previous model, shortly and in the right format. Then we switch everything on the last day, because until then the old model still works. If something breaks, users will report it and we fix it then.",
+   "half": "I would first build a small test for each prompt, about 20 real inputs. Then I run them on the old and the new model and compare. That shows which prompts have a real problem and which already work, so the developers don't waste their time.",
+   "short": "Week one, 20 real cases for each prompt on both models. Fix the risky, much used ones first, and delete old workarounds before adding text. Put format into a schema. From week four, move 10 percent at a time, old model behind."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Prompt design"
+ },
+ {
+  "id": "prompt-design-choose-medium-2",
+  "concept": "prompt-design",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "A model should decide whether a photo report from a building site is complete. You can ask for a direct yes or no, or let it check each point of a list first. It runs 20,000 times a day. How do you choose?",
+  "points": [
+   {
+    "point": "Explains that checking each point first is usually more exact and shows why.",
+    "probe": "What do you gain from the longer way?",
+    "core": true
+   },
+   {
+    "point": "Counts the price in time and money at this number.",
+    "probe": "What do 20,000 runs change?",
+    "core": true
+   },
+   {
+    "point": "Decides with a test on real reports.",
+    "probe": "How would you find out whether the short way is good enough?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A direct answer is as good, since the model thinks the same either way.",
+    "ask": "Where does it do its thinking when it may only say one word?"
+   }
+  ],
+  "otherWays": [
+   "Asking the short way first and the long way only when the model is unsure."
+  ],
+  "examples": {
+   "weak": "I would take yes or no, because it is simple.",
+   "good": "With the list, the model looks at each point and writes down what it sees, so it misses less, and we can see why a report failed. But it writes maybe ten times more text, and that costs time and money 20,000 times a day. I would test both on 200 reports.",
+   "excellent": "When the model must answer with one word, it has no room to work through the points, so it misses things. With the list, it notes for each point present or missing, and the foreman sees at once what to add. That is useful by itself. The price is maybe 150 tokens instead of one, so I calculate it for 20,000 runs, and it could be just a few dollars a day. I test both on 200 reports that people have checked and compare missed gaps. If the short way is only one point worse and the cost matters, I'd use it first and send the doubtful ones the long way."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would always take the direct answer. A model has already done all of its thinking before it writes the first word, so a list changes nothing about the result. It only makes the answer longer and more expensive. With 20,000 runs a day, the shorter one is clearly right.",
+   "half": "The list is better for quality. The model goes through the points one by one and says for each whether it is there. That way it forgets less than with a quick yes or no, and the foreman can also read what exactly is missing.",
+   "short": "Checking each point first misses less and tells the foreman what is lacking. It costs maybe 150 tokens instead of one, times 20,000. I'd test both on 200 checked reports, and take the short way only if it's nearly equal."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Prompt design"
+ },
+ {
+  "id": "prompt-design-choose-hard-2",
+  "concept": "prompt-design",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "Your team writes prompts by hand. A tool promises to improve them automatically with 100 example cases. You have three products, few examples and a boss who wants results in two weeks. How do you decide where to use it?",
+  "points": [
+   {
+    "point": "Knows that such a tool only gets as good as its examples and its measure.",
+    "probe": "What does the tool need to know what better means?",
+    "core": true
+   },
+   {
+    "point": "Sees the danger that the prompt fits the 100 cases and nothing else.",
+    "probe": "Why could a great result still disappoint later?",
+    "core": true
+   },
+   {
+    "point": "Keeps some cases hidden for a fair final check.",
+    "probe": "How would you test the result honestly?",
+    "core": false
+   },
+   {
+    "point": "Picks one product with a clear right or wrong, and writes the others by hand.",
+    "probe": "Which of the three products would you try first?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The tool finds the best prompt, so nobody has to read it.",
+    "ask": "What if the new prompt contains a sentence that is wrong for real users?"
+   }
+  ],
+  "otherWays": [
+   "Using a model only to suggest changes, which a person then accepts or refuses."
+  ],
+  "examples": {
+   "weak": "I would use it for everything because it is automatic.",
+   "good": "The tool only gets as good as its examples and its measure. With 100 cases, it can also learn just these cases and fail on new ones, so I hide 30 for the final test. I start with the product where right and wrong is easy to see, such as sorting mails, and write the others by hand.",
+   "excellent": "Such a tool tries many versions and keeps those that score best, so two things decide, the measure and the examples. I pick the one product where code can say right or wrong, for example sorting requests. There I collect 150 cases in two days, give the tool 100, and keep 50 it never sees. If it reaches 95 on its own cases but 82 on the hidden ones, it has only learned the examples by heart. I read the prompt it writes, because strange sentences are hard to maintain later. The other two products write free texts, without a clear measure, so there I stay with hand work. After two weeks the boss gets one honest number, not three promises."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would let the tool improve all three products at once with the examples we have. If the score on the 100 cases goes up, the prompt is better, so no other test is needed. We don't have to read the new prompts, because the tool has already found the best possible version.",
+   "half": "The tool needs good examples, or it learns the wrong thing. We only have few of them, so I would first collect more for all three products. Then I would let the tool work on each one and look at whether the results get better for us.",
+   "short": "It optimises whatever the measure and examples say. So start with the product where code can judge right or wrong. Give it 100 cases, hide 50 to catch learning by heart, and read the result. Free texts stay hand-written."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Prompt design"
+ },
+ {
+  "id": "structured-output-build-medium-2",
+  "concept": "structured-output",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "Patients describe their problem in a free text before a visit. A model should fill a form with symptom, since when, and how strong. Doctors read only the form. How do you build this step?",
+  "points": [
+   {
+    "point": "Defines each field exactly, with a value for unknown.",
+    "probe": "What does the form say when the patient didn't mention a date?",
+    "core": true
+   },
+   {
+    "point": "Shows the original sentence next to each field.",
+    "probe": "How can the doctor see where a value comes from?",
+    "core": true
+   },
+   {
+    "point": "Checks the values in code and sends unclear cases to a person or back to the patient.",
+    "probe": "What happens when somebody seems to be ill since next year?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A forced format makes the content right as well.",
+    "ask": "Can a perfect form still say something false?"
+   }
+  ],
+  "otherWays": [
+   "Asking the patient short questions with fixed answers instead of a free text."
+  ],
+  "examples": {
+   "weak": "The model writes the form and the doctor reads it.",
+   "good": "I define every field, for example strength from one to ten or unknown, so that the model never has to guess. Next to each value the doctor sees the patient's own sentence. Code checks the values, and when something is unclear, the patient gets one more question.",
+   "excellent": "The form has few fields with strict types, symptom from a list or other, since when as a date or unknown, strength from one to ten or unknown. Unknown is important, since without it the model invents a date. A forced format guarantees the shape, not the truth, so each value carries the patient's sentence, and the doctor sees it right beside. Code checks that the date isn't in the future and that the sentence really stands in the text. If the main symptom is unknown, the patient gets one question back. I test with 100 old texts that a nurse filled in too, and I look closely at the ones where a strong symptom was missed."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "With a forced format, the model has to fill every field correctly, so nothing can go wrong. All fields are required, and if the patient doesn't say how strong it is, the model estimates it from the text. The doctor doesn't need the original, because reading it again would only cost time.",
+   "half": "I would decide what each field may contain. Symptom comes from a list, since when is a date, and strength is a number from one to ten. Then the model always gives the same form, and the doctors can read it quickly before the visit.",
+   "short": "Strict fields, each with unknown allowed. The patient's own sentence stands beside every value. Code checks dates and that the sentence exists. If the main symptom is unclear, ask the patient. Compare with 100 forms filled in by a nurse."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Structured output"
+ },
+ {
+  "id": "structured-output-build-hard-2",
+  "concept": "structured-output",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "You turn court decisions into a database, with judges, dates, laws and result. There are 30 years of texts in changing styles. Researchers will count with it, so silent mistakes are worse than gaps. How do you build it?",
+  "points": [
+   {
+    "point": "Lets each value carry its place in the text, and leaves gaps open.",
+    "probe": "How can a researcher check a single number?",
+    "core": true
+   },
+   {
+    "point": "Finds doubtful values, for example by reading twice in different ways.",
+    "probe": "How do you notice a mistake that looks completely normal?",
+    "core": true
+   },
+   {
+    "point": "Measures mistakes for each field and each period with a hand-checked sample.",
+    "probe": "How good is it for texts from 1996?",
+    "core": false
+   },
+   {
+    "point": "Publishes how exact each field is, and accepts gaps as the price.",
+    "probe": "What do you tell the researchers about the quality?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "If the format is valid, the data can be used.",
+    "ask": "What does a valid but wrong date do to a statistic?"
+   }
+  ],
+  "otherWays": [
+   "Using fixed rules for dates and laws, and the model only for the result."
+  ],
+  "examples": {
+   "weak": "I would let the model fill the table and check some rows.",
+   "good": "Each value is saved with the sentence it comes from, and what isn't clear stays empty. We lose some values that way, but a gap is better than a silent mistake. Two different prompts read each text, and where they disagree, a person looks. Then a law student checks 300 decisions by hand.",
+   "excellent": "I treat it like a measuring tool, so I need its error. Every value stores its place in the text, and empty is allowed. Laws and dates follow patterns, so rules read them and the model does too. Where they differ, the value is marked. For the result I ask twice with different prompts. Doubtful cases go to people, maybe 5 percent. Then I draw 50 decisions from each period of five years, and a lawyer checks every field. Perhaps judges are right in 99 percent, but results before 2000 only in 88. That goes into a table next to the data. We'll have more gaps this way, but a gap can be seen, and a silent mistake can't."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "A forced format makes sure that every field is filled, and that is what researchers need, because gaps break the statistics. If something isn't in the text, the model picks the most likely value. I would check ten decisions from last year, and if they are right, the older ones are right too.",
+   "half": "Every value should show where it comes from. I would save the sentence and its place in the decision together with the date or the result. If the model can't find a sentence, the field stays empty. That way a researcher can check every single number.",
+   "short": "Every value keeps its text position, or stays empty. Two different readings, and disagreement goes to a person. A lawyer checks 50 decisions for each five-year period. I publish the error by field and period, and accept more gaps."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Structured output"
+ },
+ {
+  "id": "structured-output-fix-medium-2",
+  "concept": "structured-output",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A model reads receipts and returns the total as a number. The format is always correct, but in 3 percent of cases it returns the amount before tax. How do you repair this?",
+  "points": [
+   {
+    "point": "Describes the field exactly, with the words that stand next to it on a receipt.",
+    "probe": "What does the model know about which amount you mean?",
+    "core": true
+   },
+   {
+    "point": "Reads the other amounts too and lets code check that they add up.",
+    "probe": "How could the program notice the mistake by itself?",
+    "core": true
+   },
+   {
+    "point": "Tests again with receipts that show several amounts.",
+    "probe": "Which receipts would you use to prove it?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The format is correct, so the reading must be correct too.",
+    "ask": "What does the format check really look at?"
+   }
+  ],
+  "otherWays": [
+   "Letting the model list every amount with its label, and choosing the total in code."
+  ],
+  "examples": {
+   "weak": "I would write total in capital letters.",
+   "good": "Total can mean two things on a receipt, so I describe the field better, the amount the customer paid, with tax. I also ask for the net amount and the tax. Then code checks that both together give the total. If not, a person looks at it.",
+   "excellent": "The word total isn't clear, because many receipts show a subtotal, a tax and an amount paid. So I first look at 20 wrong ones, and I rename the field to paid with tax and describe it, with two example receipts. Then I let the model return net, tax and paid. Code adds them up, and one cent of rounding is allowed. That catches the mistake even when the prompt fails. What doesn't add up is read again and then goes to a person, probably under one percent. For the test I take 100 receipts with several amounts, not simple ones, because the simple ones were always right."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The format is always valid, so the model understands the task. Three percent is a normal error for a model, and you can't do anything about it except buy a larger one. I would also run it at temperature zero, because then it always takes the right number from the receipt.",
+   "half": "The field isn't described well enough. On a receipt there are several amounts, and total could be any of them. I would write in the description that I mean the amount the customer really paid, including tax, and I would give two examples of receipts that show both.",
+   "short": "Define the field as amount paid including tax, with two examples. Return net and tax as well, and let code check that they add up. Test on 100 receipts with several amounts, not on easy ones."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Structured output"
+ },
+ {
+  "id": "structured-output-fix-hard-2",
+  "concept": "structured-output",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A model fills a data record with 40 fields from insurance reports. Every record is valid, yet fields near the end are often wrong or strangely alike. One call costs little, but reports are long. How do you find the cause and repair it?",
+  "points": [
+   {
+    "point": "Measures the mistakes for each field, to see a pattern.",
+    "probe": "How do you prove that it is really the last ones?",
+    "core": true
+   },
+   {
+    "point": "Suspects that a long record drifts, and that the model starts to follow its own pattern.",
+    "probe": "Why would a model get worse while it writes?",
+    "core": true
+   },
+   {
+    "point": "Splits the record into groups that are filled in separate calls.",
+    "probe": "What would you change about the one big call?",
+    "core": false
+   },
+   {
+    "point": "Weighs more calls against cost and against fields that depend on each other.",
+    "probe": "What gets worse through your repair?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The last fields are simply harder, so nothing can be done.",
+    "ask": "What happens if you ask for them first?"
+   }
+  ],
+  "otherWays": [
+   "Asking for the supporting sentence before each value, so that each one goes back to the text."
+  ],
+  "examples": {
+   "weak": "I would tell the model to concentrate until the end.",
+   "good": "I count the mistakes for each field on 100 checked reports. Then I turn the order round. If now the other fields are bad, the position is the cause and not the content. I would split the 40 fields into four groups and ask for each in its own call.",
+   "excellent": "First a number for each field from 100 checked reports. Then one simple experiment, I put the last ten fields first. If the mistakes stay at the end, it is the position, because after 30 values the model rather continues its own list than looks at the report again. If the mistakes move with the fields, those are just hard or badly described. For the first case I split by subject, person, damage, costs, decision, four calls with ten fields. The report is read four times, but its start can be cached, so the price rises only a little. Fields that depend on each other, like cost and total, stay in one group, and code compares groups. Then I measure all 40 again."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model gets tired at the end of long records, that is normal. I would write at the end of the prompt that the last fields are especially important. If the format is valid, most of the content is right anyway. More calls would only make it slower, and they would bring the same mistakes.",
+   "half": "I would measure it first. I take 100 reports that were checked by people and count the mistakes for each of the 40 fields. If the number really goes up towards the end, I know that the position in the record plays a role, and it isn't just a feeling.",
+   "short": "Count errors for each field on 100 reports, then reverse the order. If errors stay at the end, the long record drifts. Split it into four calls by subject, cache the report, and keep dependent fields together."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Structured output"
+ },
+ {
+  "id": "structured-output-run-medium-2",
+  "concept": "structured-output",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "A model writes orders as data into your shop system. After an update of the shop system, orders with a new payment type vanished for two days, and nobody noticed. How do you make sure this can't happen silently again?",
+  "points": [
+   {
+    "point": "Never drops a record that can't be read, but puts it aside where people see it.",
+    "probe": "Where does an order go that the system doesn't understand?",
+    "core": true
+   },
+   {
+    "point": "Counts what goes in and what comes out, and warns about a difference.",
+    "probe": "How would you have noticed it within an hour?",
+    "core": true
+   },
+   {
+    "point": "Tests the agreed format whenever either side changes.",
+    "probe": "What should have failed before the update went live?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model must have written something wrong, so I'd improve the prompt.",
+    "ask": "What changed on that day?"
+   }
+  ],
+  "otherWays": [
+   "Letting the shop system refuse unknown values loudly, so the sender stops."
+  ],
+  "examples": {
+   "weak": "I would check the orders by hand every evening.",
+   "good": "An order that the system can't read must not disappear. It goes into a list of failed orders, and somebody gets a message. I also count each hour how many orders the model wrote and how many arrived. If the numbers differ, there is an alarm.",
+   "excellent": "The worst part is the silence, not the new payment type. So a record that doesn't fit goes to a separate list with the reason, and it can be sent again after the repair. Every hour I compare orders written and orders stored, and one missing order is already an alarm, because each is a customer. The agreed format lives in one shared file with a version, and the tests of both teams use it, so an update that doesn't know a value fails before it goes live. For unknown payment types I'd also show the order to staff, so the parcel leaves anyway. Once a month I send a broken order on purpose to see whether the alarm still works."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model must have created a wrong format, because it didn't know the new payment type. I would improve the prompt and list all payment types. Then it can't happen again. Extra alarms only create noise, and if orders are missing, customers will call us anyway.",
+   "half": "No order may simply disappear. If the shop system can't read a record, it should put it on a separate list of failed orders, together with the reason, and someone gets a message. Then we can repair the order and send it again.",
+   "short": "Unreadable orders go to a visible list with the reason, ready to resend. Compare orders sent and stored every hour, and alarm on one missing. Both teams test against one shared format file before each update."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Structured output"
+ },
+ {
+  "id": "structured-output-run-hard-2",
+  "concept": "structured-output",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "Five teams build on the data your model takes out of customer calls. A new model version is clearly better, but it fills some fields differently. Each team has its own reports and alarms. You have one month. How do you change over?",
+  "points": [
+   {
+    "point": "Runs both versions on the same calls and shows each team what changes for it.",
+    "probe": "How do the teams find out what will be different?",
+    "core": true
+   },
+   {
+    "point": "Separates a change of the format from a change of the values.",
+    "probe": "The fields stay the same, so why could a report still jump?",
+    "core": true
+   },
+   {
+    "point": "Offers both for a limited time, with one clear last day.",
+    "probe": "How do the slower teams get their time?",
+    "core": false
+   },
+   {
+    "point": "Accepts double cost for a while and sets a limit to it.",
+    "probe": "What is the price of your way?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The format is the same, so nobody has to know.",
+    "ask": "What does an alarm do when complaints rise by a third overnight?"
+   }
+  ],
+  "otherWays": [
+   "Translating the new values back to the old style until each team has moved."
+  ],
+  "examples": {
+   "weak": "I would send an email and then switch.",
+   "good": "Both versions work on the same calls for two weeks. Every team gets two lists, where only the form is different, such as a new date format, and where the value itself changes. The first I can translate in code. Both results stay for a month, which costs double, and then the old one goes.",
+   "excellent": "The format doesn't change, so nothing will crash, and that's the danger. If the new version recognises more complaints, a chart jumps, and somebody thinks the product got worse. So for week one, both run on the same 5,000 calls, and each team gets its own difference, with 20 examples. The data carries a version number. In weeks two and three both are delivered, and teams move when they're ready. Reports get a mark on the day of the change, or old numbers are calculated again with the new version. Double running costs maybe 2,000 dollars a month, so there is one last day, agreed in week one. If one team can't make it, I translate just its fields back."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Since the fields have the same names, the change is safe, and the teams don't need to do anything. A better model only makes their reports better. I would switch over one night and tell them afterwards. Running two versions at the same time is expensive and confuses everybody.",
+   "half": "I would run the old and the new version on the same calls and compare the results field by field. Each team gets a list of what is different for its fields, with some examples. Then nobody is surprised when the numbers in a report suddenly change.",
+   "short": "Run both versions on the same 5,000 calls and show each team its differences. The format stays, but values shift, so charts jump. Deliver both for two weeks, with version numbers. One fixed last day limits the double cost."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Structured output"
+ },
+ {
+  "id": "made-up-answers-explain-medium-2",
+  "concept": "made-up-answers",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "A travel portal's assistant invents opening hours of small museums, but it is nearly always right about the famous ones. The product manager thinks that is strange. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that the model learned from texts, and famous places appear there far more often.",
+    "probe": "Why does it know the Louvre so well?",
+    "core": true
+   },
+   {
+    "point": "Says that it writes what sounds likely and doesn't notice that it is guessing.",
+    "probe": "What happens inside when it knows nothing about a place?",
+    "core": true
+   },
+   {
+    "point": "Gives a way out, such as looking hours up in real data.",
+    "probe": "What should the portal do about it?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model has a list of museums, and the small ones are missing.",
+    "ask": "Is there anywhere a list where it looks things up?"
+   }
+  ],
+  "otherWays": [
+   "Showing it live, by asking the same question about a small museum five times."
+  ],
+  "examples": {
+   "weak": "The model is just bad at museums.",
+   "good": "The model has no list of museums. It learned from many texts, and the famous ones stand there thousands of times, so it remembers them. For a small museum it writes what is typical, ten to five, and that sounds just as sure. Real hours should come from a database.",
+   "excellent": "Imagine somebody who has read half the internet but can't look anything up. They have read about the Louvre ten thousand times, so they remember its hours. The village museum they met once or never. Asked about it, they say what is usual, ten to five, closed on Mondays. The model works like that. It continues the text with what is likely, and it has no alarm that says, now I'm guessing. That's why both answers sound equally sure. We can see it by asking five times, the hours will change. So hours must come from the museum's own data, and without data the assistant should say, please check their page."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model has a database inside with all museums, but the small ones were not entered completely. So it takes the hours of the museum next to it. If we wait for the next version, the list will be complete, and the problem is gone. Until then we could ask it to look more carefully.",
+   "half": "The model learned everything from texts on the internet. About a famous museum there are thousands of pages with the opening hours, so it has seen the right answer many times. About a small museum there are perhaps two pages, or none at all.",
+   "short": "It learned from texts, where famous museums appear thousands of times and small ones hardly. It writes what sounds likely and doesn't notice guessing. So take opening hours from real data, and say so when there are none."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Made-up answers"
+ },
+ {
+  "id": "made-up-answers-explain-hard-2",
+  "concept": "made-up-answers",
+  "family": "explain",
+  "difficulty": "hard",
+  "question": "You give a model the right documents, and it still invents something in one of 50 answers. The head of the legal team asks why this isn't zero, and whether it ever will be. She must decide about its use. What do you tell her?",
+  "points": [
+   {
+    "point": "Explains that documents pull the answer the right way but don't force it.",
+    "probe": "Why doesn't it simply copy what stands there?",
+    "core": true
+   },
+   {
+    "point": "Says honestly that zero can't be promised, only made rarer.",
+    "probe": "What do you say when she asks for a guarantee?",
+    "core": true
+   },
+   {
+    "point": "Shows what lowers the number, and what catches the rest.",
+    "probe": "What can you build around it?",
+    "core": false
+   },
+   {
+    "point": "Links the decision to the damage of one wrong answer.",
+    "probe": "For which work would you say yes, and for which no?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "With the right documents in the prompt, a model can't invent anything.",
+    "ask": "What does it do when two passages have to be connected?"
+   }
+  ],
+  "otherWays": [
+   "Offering a version that only shows passages and writes no text of its own."
+  ],
+  "examples": {
+   "weak": "That is normal for AI, you have to live with it.",
+   "good": "The model writes the most likely next word, and the documents make the right words more likely, but not certain. So zero isn't something I can promise. It gets rarer when each sentence needs a source. If one wrong answer could cost you a case, a person must check it. For a first search it's fine without.",
+   "excellent": "I'd say, the documents are like an open book, but the model still writes in its own words. When it joins two passages or meets a gap, it can add something that fits well and isn't there. We can bring one in 50 down to maybe one in 300, by checking each sentence against its source and by allowing it to say, not found. Zero I can't promise, and I'd be careful with anybody who does. So the question is what one mistake costs. For finding passages in old contracts, where a lawyer reads them anyway, I'd say yes. For a letter that goes out unread, no. And we count mistakes every month, so she can change her mind."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "One in 50 is only because the prompt isn't perfect yet. When a model gets the right documents, it can only use those, so the rest is a small technical fault. With the next version it will be zero, that is certain. So she can use it for everything now and doesn't need any checks.",
+   "half": "A model doesn't copy the documents, it writes new sentences word by word. The documents make the right words very likely, but there is always some chance that it adds something or connects two things that don't belong together. That is why it isn't zero.",
+   "short": "Documents make right words likely, not certain, so it can still join passages wrongly. I can't promise zero. Source checks may reach one in 300. Yes where a lawyer reads the passage anyway, no for letters sent unread."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Made-up answers"
+ },
+ {
+  "id": "made-up-answers-fix-medium-2",
+  "concept": "made-up-answers",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "An assistant summarises customer calls. It often writes that the customer was promised a call back, although nobody said that. In the example in the prompt, there is a promised call back. How do you repair this?",
+  "points": [
+   {
+    "point": "Suspects that the model copies the content of the example.",
+    "probe": "Where might that sentence come from?",
+    "core": true
+   },
+   {
+    "point": "Changes the prompt, with several different examples, one without any promise.",
+    "probe": "What would you put there instead?",
+    "core": true
+   },
+   {
+    "point": "Checks the claim against the call, for example with the sentence that proves it.",
+    "probe": "How would you catch the next one?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model wants to be polite, so it adds a call back.",
+    "ask": "What happens if you take the example out for a test?"
+   }
+  ],
+  "otherWays": [
+   "Asking for promises in a separate field that must quote the call."
+  ],
+  "examples": {
+   "weak": "I would write, don't invent call backs.",
+   "good": "The model has only one example, and it copies not just the form but also what stands in it. I'd test that by removing the example for 20 calls. Then I put in three different ones, and in one of them the customer gets no promise at all.",
+   "excellent": "This looks like copying. One example shows the form, but the model can't know that the call back is only an example. I check that quickly with 30 calls, once with and once without it. If the promise disappears, that was the cause. Then I use three examples that differ, one with a call back, one with a refund, one that says, nothing was agreed. The last one is the most important, since it shows that empty is fine. To be safe, the summary must quote the sentence with the promise, and code checks that this sentence is in the call. Then I count wrong promises on 100 calls before and after."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model is trained to be friendly, so it adds a call back to sound helpful. I would lower the temperature and write in the prompt that it must not be so polite. The example is good, because it shows the format, so I'd leave it exactly as it is and maybe add a second one like it.",
+   "half": "I think the sentence comes from the example. The model sees one example with a promised call back and believes that this belongs in every summary. I would test it by taking out the example and running 20 calls again. If the promise is gone, that was it.",
+   "short": "It copies the example's content. Prove it by removing the example on 30 calls. Then use three different ones, one where nothing was agreed. Any promise must quote the call, and code checks the quote."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Made-up answers"
+ },
+ {
+  "id": "made-up-answers-fix-hard-2",
+  "concept": "made-up-answers",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A finance assistant calculates growth rates from reports. The figures it reads are right, but the results are wrong in 6 percent of answers, and it explains them convincingly. Analysts have little time to check. How do you repair this without losing the explanations?",
+  "points": [
+   {
+    "point": "Lets code do the calculation, and the model only chooses the figures and the formula.",
+    "probe": "Who should do the maths?",
+    "core": true
+   },
+   {
+    "point": "Shows figures and formula next to the result, so a check takes seconds.",
+    "probe": "How can an analyst trust the number quickly?",
+    "core": true
+   },
+   {
+    "point": "Compares the numbers in the explanation with the calculated ones.",
+    "probe": "What if the text says something else than the result?",
+    "core": false
+   },
+   {
+    "point": "Tests with difficult cases, such as a negative or missing year.",
+    "probe": "Where will your new version still fail?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model should calculate a second time and compare.",
+    "ask": "How likely is it that it makes the same mistake twice?"
+   }
+  ],
+  "otherWays": [
+   "Letting the model write a formula for a spreadsheet, which the analysts already know."
+  ],
+  "examples": {
+   "weak": "I would ask the model to calculate more carefully.",
+   "good": "A model writes numbers like words, so it isn't a calculator. I let it pick the two figures and the formula, and a small program calculates. The model then explains the finished result. On the screen, the analyst sees both figures with their source and the formula.",
+   "excellent": "The reading works, the maths doesn't, so I split the two. The model returns the figures with their page and the name of a formula, such as growth over three years. Code calculates. Then the model writes the explanation with the finished number, and code checks that every number in the text is one of the figures or the result, or it is written again. The analyst sees, 120 to 150, page 14, growth 25 percent, and can check that in five seconds. What remains is the choice of the wrong formula or year, so I test 80 cases, among them a loss turning into a profit, where growth makes no sense and the assistant should say so. My goal is under one percent, and none that is hidden."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would ask the model to calculate everything twice and only answer when both results are the same. If it still makes mistakes, a larger model will solve it, because large models can calculate perfectly. The convincing explanation shows that it understands the maths, so there is no need to show the figures.",
+   "half": "A language model isn't a calculator. I would let it only find the right figures in the report, and then a small program does the calculation. After that, the model gets the correct result and writes the explanation. So the numbers are always calculated properly.",
+   "short": "The model picks figures and formula, code calculates, then the model explains. Code checks every number in the text. Analysts see figures, pages and formula. Test 80 hard cases, such as a loss becoming a profit."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Made-up answers"
+ },
+ {
+  "id": "made-up-answers-run-medium-2",
+  "concept": "made-up-answers",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "A city's assistant answers questions from citizens. A newspaper found an invented office on its list, with an address that doesn't exist. How do you run the assistant from now on so that this is noticed earlier?",
+  "points": [
+   {
+    "point": "Checks names, addresses and numbers against real lists before the answer goes out.",
+    "probe": "Which parts of an answer could a program look after?",
+    "core": true
+   },
+   {
+    "point": "Reads a sample of answers regularly and counts mistakes.",
+    "probe": "How do you find the ones that no program sees?",
+    "core": true
+   },
+   {
+    "point": "Gives citizens and staff an easy way to report, and somebody who reacts.",
+    "probe": "What happens after somebody notices a mistake?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We remove this one office from the answers, and that solves it.",
+    "ask": "How many other invented things are there that no newspaper found?"
+   }
+  ],
+  "otherWays": [
+   "Letting it only link to existing pages of the city, without own text."
+  ],
+  "examples": {
+   "weak": "I would apologise and turn it off.",
+   "good": "Offices and addresses exist in a list, so code can compare each answer with that list before it is shown. What isn't there is not sent. In addition, somebody reads 50 answers every week and counts what was wrong, because not everything can be checked by a program.",
+   "excellent": "Three nets, one behind the other. First, everything a program can check, so offices, addresses, phone numbers and opening hours are compared with the city's own data, and an answer with an unknown office isn't sent. Second, a person reads 50 random answers a week and 20 about topics where a mistake hurts, such as deadlines. The number goes on a chart, so we see whether it gets worse. Third, a button, this is wrong, whose reports are read on the same day by a named person who may block a topic. Every real mistake becomes a test, and it runs before each change. I'd also tell the newspaper what we changed, since silence costs more trust."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would delete this office from the documents, and then the problem is solved. A single mistake isn't a pattern. The assistant gives thousands of right answers, and the newspaper just looked for something bad. More checks would only make it slower, so I'd wait and see whether anybody else complains.",
+   "half": "The city has a list of all its offices with addresses. I would let a program compare every office in an answer with that list before the answer is shown. If an office isn't on the list, the answer isn't sent. Then an invented office can't appear again.",
+   "short": "Compare offices, addresses and numbers with city data before sending. A person reads 50 random answers weekly and tracks the error rate. A report button goes to a named person the same day, and each mistake becomes a test."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Made-up answers"
+ },
+ {
+  "id": "made-up-answers-run-hard-2",
+  "concept": "made-up-answers",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "A model writes the first draft of medical letters for 80 doctors. They should check each draft, but the logs show that most sign within eight seconds. A few invented details got through. How do you run this safely without taking the time saving away?",
+  "points": [
+   {
+    "point": "Sees that people stop checking when the draft is usually right.",
+    "probe": "Why don't careful doctors read it?",
+    "core": true
+   },
+   {
+    "point": "Points them to the few risky places instead of the whole letter.",
+    "probe": "What should a doctor look at in the first ten seconds?",
+    "core": true
+   },
+   {
+    "point": "Checks details against the patient record before the doctor sees them.",
+    "probe": "What can you remove from their work completely?",
+    "core": false
+   },
+   {
+    "point": "Watches how well they check, for example with known mistakes put in on purpose, and weighs that against trust.",
+    "probe": "How do you measure whether the check really works?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The doctors sign, so the responsibility is theirs.",
+    "ask": "What does a signature help the patient when nobody has read the letter?"
+   }
+  ],
+  "otherWays": [
+   "Letting doctors dictate the risky parts themselves, and the model writes only the rest."
+  ],
+  "examples": {
+   "weak": "I would tell the doctors to read more carefully.",
+   "good": "If nearly every draft is right, nobody reads carefully after a while, that is human. So I'd mark the risky parts, medicine, dose, side and dates, and each must be confirmed. Everything that is in the patient record is compared by code first, so the doctor only sees what doesn't fit.",
+   "excellent": "Eight seconds tells me that the check exists only on paper. That's normal when 98 of 100 drafts are fine, so another reminder won't help. First, code compares medicine, dose and dates with the record, and a sentence without a source gets marked. Then the doctor sees two or three yellow places, not a full page, and confirms each of them. That takes maybe 20 seconds, still far less than writing it. To know whether it works, I'd agree with the doctors on rare test letters with a mistake, which never reach a patient, and see how many are caught. Some won't like that, so I'd show results only for the whole group. If fewer than 90 percent are caught, new letter types stay off."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The doctors have signed, so they are responsible, and the system works as planned. I would send a mail that they must read every letter fully, and set a waiting time of two minutes before the button can be clicked. If invented details still get through, those doctors need training.",
+   "half": "When a draft is right nearly every time, people stop reading it. That isn't laziness, it happens to everybody. So the eight seconds don't surprise me, and a reminder won't change it for long. We need a check that doesn't depend on doctors reading the full page each time.",
+   "short": "Drafts are usually right, so people stop reading. Code compares dose and dates with the record and marks two or three risky places to confirm. Rare agreed test letters with mistakes show whether checking works, reported only for the group."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "Made-up answers"
+ },
+ {
+  "id": "kv-cache-explain-medium-2",
+  "concept": "kv-cache",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "A colleague wants to use the free memory of a graphics card for longer chats. The model fits in 20 of 24 gigabytes, and still the server stops at the third long chat. How do you explain where the memory goes?",
+  "points": [
+   {
+    "point": "Says that the server keeps notes for every token of each open chat.",
+    "probe": "What else is stored besides the model itself?",
+    "core": true
+   },
+   {
+    "point": "Says that this grows with the length and the number of chats.",
+    "probe": "Why does the first long chat work and the third one not?",
+    "core": true
+   },
+   {
+    "point": "Names a remedy, such as a length limit or fewer chats at once.",
+    "probe": "What could your colleague do with the same card?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model itself grows while it is talking.",
+    "ask": "Do the weights change when somebody chats?"
+   }
+  ],
+  "otherWays": [
+   "Drawing the memory as a bar, a fixed part for the model and one growing part for each chat."
+  ],
+  "examples": {
+   "weak": "The card is too small.",
+   "good": "The 20 gigabytes are only the model. For every token of a chat, the server also keeps some notes, the KV cache, so it doesn't have to read everything again. A long chat needs maybe more than a gigabyte. With three of them, the four free gigabytes are full.",
+   "excellent": "Think of a reader who takes notes on every word, so that they never have to start the book again. The model is the reader and always needs the same 20 gigabytes. The notes are the KV cache, and there is one set for each chat. They grow with every token, on the way in and on the way out. If 30,000 tokens take about 1.5 gigabytes, two chats fit into the four that are left, and the third one doesn't. So we can limit the length, let the third chat wait, or store the notes with less precision, which saves about half and can cost a little quality. I'd start with a limit, because that takes five minutes."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model gets larger while it talks, because it learns from each chat and stores the new knowledge in its weights. After three long chats it doesn't fit any more. So we should restart the server every evening, and then the model has its normal size again. A longer chat doesn't cost more memory than a short one.",
+   "half": "The 20 gigabytes are only the weights of the model. Besides that, the server saves something for every token it has read in a chat, so that it doesn't need to read the whole chat again for each new word. That is called the KV cache, and it needs memory too.",
+   "short": "Weights take a fixed 20 gigabytes. Each open chat also keeps a cache for every token, so memory grows with length and number of chats. The third long one doesn't fit. Limit the length or let it wait."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "KV cache"
+ },
+ {
+  "id": "kv-cache-explain-hard-2",
+  "concept": "kv-cache",
+  "family": "explain",
+  "difficulty": "hard",
+  "question": "The bill of your provider shows a much lower price for cached input. Since your team put the date and time at the top of the prompt, nothing is cached. How do you explain why one line costs so much?",
+  "points": [
+   {
+    "point": "Says that only an identical start of the prompt can be reused.",
+    "probe": "What exactly does the provider compare?",
+    "core": true
+   },
+   {
+    "point": "Explains why everything after the first difference must be read again.",
+    "probe": "Why isn't it just that one line that costs?",
+    "core": true
+   },
+   {
+    "point": "Moves changing parts to the end and keeps the start fixed.",
+    "probe": "Where would you put the date?",
+    "core": false
+   },
+   {
+    "point": "Names limits, such as a cache that is deleted after minutes without use.",
+    "probe": "When does it save nothing even with a perfect order?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The provider stores finished answers and compares the questions.",
+    "ask": "Do two users with the same rules get the same answer?"
+   }
+  ],
+  "otherWays": [
+   "Giving only the date without the time, so that the start stays the same all day."
+  ],
+  "examples": {
+   "weak": "The date is long, so it costs more.",
+   "good": "The provider keeps the work on the start of a prompt and reuses it when the next one begins exactly the same. Our time changes every minute, and it stands at the very top, so nothing is the same any more. I'd put the date at the end, behind the fixed rules.",
+   "excellent": "What is stored isn't an answer, it's the state of the model after reading the start of the prompt. Each token is read in the light of all tokens before it. So if the first line changes, the state of everything behind it is different, and 8,000 tokens must be read again, not ten. That's why the order matters, first the rules, then the documents, then the user and the date. If we just need the day, we can leave out the time. There are limits. The cache usually disappears after some minutes without use, so a rare night request pays in full, and very short prompts often aren't cached at all. I'd watch the share of cached tokens on a chart, because one harmless line can break it again."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The provider stores the answers to questions that were asked before. Because the time is in the prompt, each question looks new, so no old answer fits. The solution is to ask the provider to ignore the first line. Apart from that, the position of the line doesn't matter, it could stand anywhere.",
+   "half": "The provider can only reuse the start of a prompt if it is exactly the same as before. It compares from the first token on. With the time in the first line, each prompt begins differently, so there is no common start, and it has to read everything from the beginning.",
+   "short": "Only an identical start is reused. Every token's state depends on all tokens before it, so a changed first line means reading everything again. Put the date last. The cache also expires after minutes without use."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "KV cache"
+ },
+ {
+  "id": "kv-cache-choose-medium-2",
+  "concept": "kv-cache",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "Your chat server can keep the KV cache of a waiting user in memory, or throw it away and read the chat again later. Users often take five minutes to answer. How do you choose?",
+  "points": [
+   {
+    "point": "Compares the memory it blocks with the time for reading again.",
+    "probe": "What does each of the two ways cost?",
+    "core": true
+   },
+   {
+    "point": "Uses the length of the chat and the load at that moment.",
+    "probe": "Would you decide the same for a short chat and for a long one?",
+    "core": true
+   },
+   {
+    "point": "Finds a rule with a time limit and measures it.",
+    "probe": "What would the server do in practice?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The cache must always stay, otherwise the chat is lost.",
+    "ask": "Where is the text of the chat stored?"
+   }
+  ],
+  "otherWays": [
+   "Moving the cache to normal memory or disk and loading it back when the user answers."
+  ],
+  "examples": {
+   "weak": "I would keep everything, that is faster.",
+   "good": "Keeping it blocks memory for five minutes while nothing happens, and other users have to wait. Throwing it away means reading the chat again, which takes maybe half a second for a short one. So I'd keep it when there is free memory and delete the oldest when it gets full.",
+   "excellent": "Nothing is lost if I delete it, because the text is still there. It only costs time. A chat of 1,000 tokens is read again in a fraction of a second, so that one can go. One with 40,000 tokens may take ten seconds, and the user would feel that. So my rule is, as long as memory is free, keep everything. When it gets tight, first remove those that have waited longest and are short. Long ones I move to normal memory, since loading them back is quicker than reading. Then I look at two numbers, how often a user waits more than two seconds after a break, and how often a new user finds no place."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The cache has to stay as long as the chat is open, because the conversation is stored in it. If we delete it, the user has to start again from zero. Five minutes isn't long, and memory is there to be used, so I'd keep it for all users until they close the window.",
+   "half": "I'd compare the two costs. If we keep the cache, it blocks memory on the card, and other users can't use it, although nothing happens for five minutes. If we throw it away, the server has to read the whole chat again when the answer comes, and that takes time.",
+   "short": "Deleting loses no text, only the time to read again. Short chats can go, long ones move to normal memory. Keep everything while memory is free, then drop the longest waiting. Measure delays after breaks and refused users."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "KV cache"
+ },
+ {
+  "id": "kv-cache-choose-hard-2",
+  "concept": "kv-cache",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "You must pick a model for a server with 48 gigabytes and 30 users at once, each with 20,000 tokens of text. Of two equally good models, one is smaller, and the other needs only a quarter of the KV cache. How do you decide?",
+  "points": [
+   {
+    "point": "Calculates the cache for 30 users, not only the size of the model.",
+    "probe": "Which numbers do you put on paper first?",
+    "core": true
+   },
+   {
+    "point": "Sees that the cache can be larger than the model with so many long texts.",
+    "probe": "Which part fills the 48 gigabytes here?",
+    "core": true
+   },
+   {
+    "point": "Checks whether users share a common start that is stored only once.",
+    "probe": "Do all 30 users really bring 20,000 different tokens?",
+    "core": false
+   },
+   {
+    "point": "Tests speed and quality under full load before deciding, and leaves some space free.",
+    "probe": "What would you want to see before you sign?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The smaller model always needs less memory.",
+    "ask": "What does it need when 30 people use it?"
+   }
+  ],
+  "otherWays": [
+   "Limiting each user to the parts of the text that matter, so that both models fit."
+  ],
+  "examples": {
+   "weak": "I would take the smaller one because it needs less space.",
+   "good": "I'd calculate both parts. For 30 users with 20,000 tokens, that is 600,000 tokens of cache. If the smaller model needs 100 kilobytes for each token, that alone is 60 gigabytes, and it doesn't fit. The other one needs a quarter, so 15, and then its larger size doesn't matter.",
+   "excellent": "The size of the model is only half of it. 30 users with 20,000 tokens make 600,000 tokens. At 100 kilobytes each, the cache of the smaller model needs 60 gigabytes, more than the whole server. The other needs 15. So even if it weighs 25 instead of 15 gigabytes, it needs 40 and fits, with some space for peaks. But first I check the 20,000. If 15,000 of them are the same handbook for everybody, a shared start is stored once, and then both could fit. Then I load each with 30 test users and real texts, look at the time to the first word, and at quality with long texts, because a smaller cache can cost some. I'd plan with 80 percent of the memory at most."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The smaller model is the right choice, because it needs less memory, and that leaves more space for users. The cache is only a small extra of a few megabytes and not worth calculating. If both are equally good, the size of the file on disk tells us everything we need to know.",
+   "half": "I'd calculate how much memory the cache needs. 30 users with 20,000 tokens each are 600,000 tokens, and for each of them something is stored. That can be many gigabytes. So I can't only look at the size of the two models, I have to add this part.",
+   "short": "Cache first, 600,000 tokens at 100 kilobytes make 60 gigabytes, more than the model and the server. A quarter is 15, so that design wins. Check whether users share a common text, then test 30 users at 80 percent memory."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "KV cache"
+ },
+ {
+  "id": "kv-cache-run-medium-2",
+  "concept": "kv-cache",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "Your model server reuses the KV cache of prompts that begin the same. After a new release, the share of reused tokens fell from 70 to 5 percent, and answers start more slowly. How do you find the cause and prevent it?",
+  "points": [
+   {
+    "point": "Compares the start of an old and a new prompt, token by token.",
+    "probe": "What would you put next to each other?",
+    "core": true
+   },
+   {
+    "point": "Looks for something that changes with each request, such as a time, a name or another order.",
+    "probe": "What kind of small change could do this?",
+    "core": true
+   },
+   {
+    "point": "Puts the share on a chart with an alarm and tests it before a release.",
+    "probe": "How would you notice it before the users do?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The server needs more memory for the cache.",
+    "ask": "Why would it fall on the day of the release?"
+   }
+  ],
+  "otherWays": [
+   "Going back to the old release at once and looking for the difference in peace."
+  ],
+  "examples": {
+   "weak": "I would restart the server.",
+   "good": "I take one prompt from before the release and one from today and look for the first place where they differ. Reuse only works up to there. Probably something new stands near the top, like a user name or the time. I move that part to the end.",
+   "excellent": "The drop came with the release, so I look at what changed in the prompt, not at the server. I print two prompts of two users and find the first difference, because everything behind it can't be reused. Typical causes are a time, a user id, or tools that are listed in a different order each time. That moves to the end, or the list gets a fixed order. Then the share should be back near 70. So that it doesn't happen again, a test builds the prompt for two users and checks that the first 5,000 tokens are the same. The live share goes on a chart, with an alarm below 50 percent. If the repair takes longer than an hour, I'd go back to the old release first."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The cache is full, because more users came after the release. I'd give it more memory or buy a second card. The text of the prompt can't be the reason, since a few changed words make no difference with thousands of tokens. When there is enough memory, the share will go up again by itself.",
+   "half": "Only the common start of a prompt can be reused. So I'd take a prompt from before the release and a new one and compare them from the beginning. Where the first difference is, the reuse ends. If that is near the top, I have found the cause.",
+   "short": "Compare an old and a new prompt and find the first difference. Likely a time, name or changing tool order near the top, so move it down. Test the fixed start before each release, and alarm below 50 percent reuse."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "KV cache"
+ },
+ {
+  "id": "kv-cache-run-hard-2",
+  "concept": "kv-cache",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "You run a model for 5,000 employees. To save time, the server shares the KV cache of equal prompt starts between all users. The security team fears that somebody could find out what others asked. How do you handle this without getting much slower?",
+  "points": [
+   {
+    "point": "Explains that an answer can start faster when somebody else has sent the same text before.",
+    "probe": "What could a curious person measure?",
+    "core": true
+   },
+   {
+    "point": "Shares only the parts that aren't secret, such as the common rules.",
+    "probe": "Which part of a prompt may everybody share?",
+    "core": true
+   },
+   {
+    "point": "Separates private parts by user or team.",
+    "probe": "What do you do with a pasted contract?",
+    "core": false
+   },
+   {
+    "point": "Measures what the separation costs and explains what risk is left.",
+    "probe": "What do you tell the security team at the end?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The cache holds only numbers, so nothing can leak.",
+    "ask": "What does the waiting time tell somebody?"
+   }
+  ],
+  "otherWays": [
+   "Adding a small random delay, so that the time says nothing."
+  ],
+  "examples": {
+   "weak": "I would switch the cache off.",
+   "good": "Nobody can read the cache of others, but the time tells something. If my text starts at once, somebody has sent it before. So I'd share only the common rules, which are the same for all. Everything a user writes gets its own area, for each person or team.",
+   "excellent": "The fear is right, but it is small. The content isn't readable, yet somebody could guess a text, for example, dismissal of Mr Smith, send it, and see from the time whether it was already there. So I split the prompt. The rules and the tools at the top are 4,000 tokens, the same for all and not secret, so everybody shares them. After that, a key for each user goes into the cache, so pasted texts are only reused by the same person, or by a team that shares its files anyway. Most of the saving comes from the common start, so I expect to lose a few percent, and I measure it. A test that tries to guess should then find no difference."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "There is no risk, because the cache contains only numbers, and nobody can turn them back into words. Other users can't see it anyway. So I'd explain that to the security team and change nothing. Separating users would make the cache useless, and the server would become many times slower.",
+   "half": "The risk is in the time. If an answer to a certain text begins much faster than usual, then somebody has sent the same text before. So an employee could try out sentences and find out whether a colleague has asked about them, even without seeing the content.",
+   "short": "Timing leaks, a fast start means someone sent that text before. Share only the common rules, and separate everything private by user or team. Most saving comes from the rules, so measure a small loss, and let security try guessing."
+  },
+  "role": "",
+  "roles": [
+   "ai_engineer"
+  ],
+  "skill": "KV cache"
+ }
+]

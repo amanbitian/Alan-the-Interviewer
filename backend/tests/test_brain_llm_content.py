@@ -666,3 +666,8 @@ def test_vision_calls_fall_back_to_the_vision_model_when_the_prompt_row_pins_non
     assert client._require_model(None, "m5_scorer") == "text-model"
     assert client._require_model(None, "m4_evaluator_fast") == "fast-model"
     assert client._require_model(None, "m5_location_extractor") == "text-model"
+
+
+def test_nobody_waits_longer_than_five_seconds_for_either_model():
+    client = client_module.BrainLlmClient.__new__(client_module.BrainLlmClient)
+    assert client._live_path_budget_s("m4_blueprint") == client._live_path_budget_s("m4_blueprint_backup") == 5
