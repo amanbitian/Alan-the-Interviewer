@@ -180,6 +180,23 @@ def topics() -> list[dict[str, Any]]:
     return [topic for topic in listed if any(topic["counts"].values())]
 
 
+def by_id(question_id: str) -> list[Stage]:
+    """The parts of one chosen question. [] when it has no full solution: those are too short for a design round."""
+    return _stages(question_id) if any(q["id"] == question_id for q in _index()) else []
+
+
+def setup_for(question_id: str) -> Optional[dict[str, Any]]:
+    """The interview about one question of the Design pages, or None for a short question."""
+    found = next((q for q in _index() if q["id"] == question_id), None)
+    if not found:
+        return None
+    return {
+        "mode": "practice", "inputCase": "role", "role": "other", "topic": design_interview.load_question(question_id)["title"],
+        "level": "mid", "durationMinutes": 45, "difficulty": found["difficulty"], "designId": question_id,
+        "sections": [{"section": "design", "difficulty": found["difficulty"], "choice": found["topic"]}],
+    }
+
+
 def _wishes(topic: Optional[str], company: Optional[str], role: Optional[str]) -> Iterator[Any]:
     """What to prefer, most important first. A wish that leaves nothing over is ignored."""
     if topic is None:

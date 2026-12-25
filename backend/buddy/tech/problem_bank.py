@@ -14,7 +14,9 @@ chosen after a weak warm-up can never inflate a hire decision.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
+from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from sqlalchemy import func, select
@@ -185,6 +187,7 @@ def seed_problem_bank() -> int:
     """Idempotent: inserts missing seed problems and refreshes seed problems
     whose content changed, but never touches a problem an admin edited
     (`extra.source != "seed"`)."""
+    from buddy.tech.bank.ai_coding import AI_CODING_PROBLEMS
     from buddy.tech.bank.blind import BLIND_PROBLEMS
     from buddy.tech.bank.coding import CODING_PROBLEMS
     from buddy.tech.bank.conversational import BEHAVIORAL_PROBLEMS, DESIGN_PROBLEMS, DISCUSSION_PROBLEMS
@@ -195,9 +198,12 @@ def seed_problem_bank() -> int:
 
     changed = 0
     problems = [*CODING_PROBLEMS, *ROLE_CODING_PROBLEMS, *SQL_CODING_PROBLEMS, *TOPIC_CODING_PROBLEMS, *DESIGN_PROBLEMS, *BEHAVIORAL_PROBLEMS,
-                *DISCUSSION_PROBLEMS, *BLIND_PROBLEMS, *SQL_INTERVIEW_PROBLEMS]
+                *DISCUSSION_PROBLEMS, *BLIND_PROBLEMS, *SQL_INTERVIEW_PROBLEMS, *AI_CODING_PROBLEMS]
+    # More hidden tests for the problems that had fewer than six.
+    more = json.loads(Path(__file__).with_name("bank").joinpath("more_tests.json").read_text(encoding="utf-8"))
+    problems = [{**p, "tests": [*p["tests"], *more[p["id"]]]} if p["id"] in more else p for p in problems]
     # No person has read these texts yet, so only the new interview uses them (blueprint/coding_bank.py).
-    blueprint_only = {p["id"] for p in (*BLIND_PROBLEMS, *SQL_INTERVIEW_PROBLEMS)}
+    blueprint_only = {p["id"] for p in (*BLIND_PROBLEMS, *SQL_INTERVIEW_PROBLEMS, *AI_CODING_PROBLEMS)}
     with db_session() as s:
         existing = dict(s.execute(
             select(TechProblem.id, TechProblem.extra).where(TechProblem.id.in_([p["id"] for p in problems]))

@@ -180,7 +180,7 @@ export const PracticeDashboard: React.FC<{
       <div style={{ textAlign: 'right' }}>
         <Popconfirm
           title="Reset your progress in this section?"
-          description="Solved marks, notes and saved code in this browser will be cleared."
+          description="Solved marks, notes and saved code will be cleared."
           okText="Reset"
           okButtonProps={{ danger: true }}
           onConfirm={() => reset(all.map((q) => q.id))}

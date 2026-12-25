@@ -884,6 +884,7 @@ class OrchestratorService:
                 "ttsPlaybackEndedAt": _parse_client_date(timing.get("ttsPlaybackEndedAt")),
                 "answersTurnId": timing.get("answersTurnId"),
                 "clientAcknowledged": bool(timing.get("clientAcknowledged")),
+                "heardText": timing.get("heardText"),
                 "continuation": superseded_previous_answer,
                 **({"mockSupersedesTurnId": supersedes_turn_id} if is_mock and supersedes_turn_id else {}),
             },
@@ -1118,6 +1119,7 @@ class OrchestratorService:
                 "ttsPlaybackEndedAt": _parse_client_date(timing.get("ttsPlaybackEndedAt")),
                 "answersTurnId": timing.get("answersTurnId"),
                 "clientAcknowledged": bool(timing.get("clientAcknowledged")),
+                "heardText": timing.get("heardText"),
             },
         )
 
@@ -1313,6 +1315,7 @@ class OrchestratorService:
                     # prepends candidate_turn itself when assembling the tail.
                     "preloadedRecentTurns": recent_turns_desc,
                     "clientAcknowledged": bool(input.get("clientAcknowledged")),
+                    "heardText": input.get("heardText"),
                 }
             )
             # Record before the persist txn so the INSERT includes the duration.

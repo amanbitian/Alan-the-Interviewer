@@ -11,3 +11,8 @@ from datetime import datetime, timezone
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def local_time(at: datetime) -> datetime:
+    """A stored UTC time on this computer's clock. Days ("missed on 25 December", "due today") are the person's days."""
+    return at.replace(tzinfo=timezone.utc).astimezone().replace(tzinfo=None)

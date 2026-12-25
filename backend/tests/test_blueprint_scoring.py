@@ -47,8 +47,10 @@ def entry(number, *answers, first=1, hints=0, explanations=0, code=None, buddy=(
 
 def judgement(quote, score=4, *, items=5, points=2, status="demonstrated", section_items=None, proof=None, **more):
     section_items = section_items or [score] * items
+    # A 3 means that something important is missing, so then the last point is not proved.
+    whole = 3 not in section_items or points < 2
     return scoring.Judgement(**{
-        "unclear": [], "points": [{"point": i, "quote": proof or quote, "proved": True} for i in range(1, points + 1)],
+        "unclear": [], "points": [{"point": i, "quote": proof or quote, "proved": whole or i < points} for i in range(1, points + 1)],
         "items": [{"item": i, "quote": quote, "reason": "You gave a reason.", "score": s} for i, s in enumerate(section_items, 1)],
         "skills": [{"skill": 1, "quote": proof or quote, "status": status}], "contradictions": [], **more})
 
@@ -263,7 +265,7 @@ def test_the_price_of_help():
     assert points(0, 1) == [3.25, 3.25, 3.25, 4]
     assert points(2, 3) == [2.5, 2.5, 2.5, 4]     # at most 1.5 for one question
     low = one(entry(1, KAFKA, hints=9), judgement("the nightly batch lost data", 1, items=4))
-    assert [i["score"] for i in low["items"]] == [1, 1, 1, 1]
+    assert [i["score"] for i in low["items"]] == [1, 1, None, 1]     # nobody asked about trade-offs
 
 
 def test_help_is_limited_per_question_not_per_part():
@@ -464,6 +466,7 @@ def test_an_interview_without_answers_calls_no_model():
 
 def test_fixes_come_in_the_order_of_what_they_gain():
     bp, record, replies = talk()
+    replies["When is Kafka wrong?"].points[-1].proved = False
     for item, value in zip(replies["When is Kafka wrong?"].items, (1, 3, 1, 4)):  # knowledge, real use, trade-offs, communication
         item.score = value
     report = scoring.score(bp, record, Fake(replies))
@@ -627,6 +630,14 @@ def test_what_nobody_asked_for_costs_nothing():
     assert trade_offs["score"] is None and trade_offs["reason"] == "Buddy did not ask about this."
     assert sections[0]["score"] == 4 and abs(sum(scoring.item_weights(bp, sections).values()) - 1) < 1e-9
     assert all(part["score"] is not None for part in scoring.part_scores(bp, sections))  # not "not enough evidence"
+    # The model says "asked" for everything. A low mark counts only when somebody really gave a reason to weigh something.
+    assert run(True)[1][0]["score"] == 4
+    for given in ({"question": "When would you choose Kafka, and when a plain table?"}, {"payload": {"family": "choose"}},
+                  {"points": [{"point": "Says what it costs to run.", "probe": "What does it cost?", "hint": ""}]}):
+        bp["stages"][0] = {**stage(1), **given}
+        assert run(True)[1][0]["score"] < 4
+    bp["stages"][0] = stage(1)
+    record[0]["lines"].append({"buddy": "And what do you lose with that?", "move": "follow_up"})
     assert run(True)[1][0]["score"] < 4
 
 

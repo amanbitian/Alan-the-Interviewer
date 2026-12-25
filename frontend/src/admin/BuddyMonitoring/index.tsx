@@ -10,6 +10,7 @@ import {
   Space,
   Statistic,
   Table,
+  Tabs,
   Tag,
   Tooltip,
   Typography,
@@ -23,6 +24,7 @@ import {
   usePostApiAdminBuddyMonitoringOverview,
   MonitoringOverviewResponseDtoData,
 } from '@/api/compat';
+import QualityTab from '@/pages/rooms/QualityTab';
 
 Chart.register(CategoryScale);
 
@@ -1237,4 +1239,14 @@ const FeedbackSection: React.FC<{
   );
 };
 
-export default BuddyMonitoring;
+const MonitoringTabs: React.FC = () => (
+  <Tabs
+    tabBarStyle={{ padding: '0 24px', marginBottom: 0 }}
+    items={[
+      { key: 'overview', label: 'Overview', children: <BuddyMonitoring /> },
+      { key: 'quality', label: 'Quality', children: <QualityTab /> },
+    ]}
+  />
+);
+
+export default MonitoringTabs;

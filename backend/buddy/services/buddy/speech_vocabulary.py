@@ -27,7 +27,7 @@ import json
 import logging
 import re
 from collections import Counter
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from buddy.config import get_properties
 
@@ -86,6 +86,14 @@ _PROPER_CASE = {
 }
 # Placeholder and test-data words.
 _NOT_TERMS_IMPROVED = frozenset({"fictional", "actualtool", "handson"})
+
+
+def _known_names() -> dict[str, str]:
+    """Technical in any case: a résumé writes "nginx" and "kubectl" in small letters, and recognition gets exactly those
+    wrong. The list is the one Buddy's voice uses (coach/pronounce.py)."""
+    from buddy.services.buddy.coach.pronounce import known_names
+
+    return {name.lower(): name for name in known_names()}
 
 
 def _improved() -> bool:
@@ -152,11 +160,12 @@ def extract_terms(plan: Any, *, limit: int = MAX_TERMS, max_chars: int = MAX_CHA
     capitalised: Counter[str] = Counter()
     mid_sentence: set[str] = set()
     spelling: dict[str, str] = {}  # lower-case → the form first seen
+    known = _known_names() if _improved() else {}
     for text in texts:
         for match in _TOKEN.finditer(text):
             token = match.group(0)
             lowered = token.lower()
-            kind = _kind(token)
+            kind = 1 if lowered in known else _kind(token)
             if kind == 0 or lowered in name_parts:
                 continue
             if _improved() and (lowered in _NOT_TERMS_IMPROVED or _is_identifier(token)):
@@ -171,12 +180,12 @@ def extract_terms(plan: Any, *, limit: int = MAX_TERMS, max_chars: int = MAX_CHA
                 capitalised[lowered] += 1
                 if not _starts_a_sentence(text, match.start()):
                     mid_sentence.add(lowered)
-            spelling.setdefault(lowered, token)
+            spelling.setdefault(lowered, known.get(lowered, token))
 
     if _improved():
         # Settings store languages in lower case ("python"); Whisper copies the
         # hint's casing, so give it the names as they are written.
-        tools = [_PROPER_CASE.get(t.lower(), t[0].upper() + t[1:] if t.islower() else t) for t in tools]
+        tools = [known.get(t.lower()) or _PROPER_CASE.get(t.lower(), t[0].upper() + t[1:] if t.islower() else t) for t in tools]
         for key in list(spelling):
             if spelling[key].islower() and key in _PROPER_CASE:
                 spelling[key] = _PROPER_CASE[key]
@@ -213,9 +222,17 @@ def extract_terms(plan: Any, *, limit: int = MAX_TERMS, max_chars: int = MAX_CHA
     return terms
 
 
-def vocabulary_hint(plan: Any) -> Optional[str]:
-    """The hint as Whisper takes it (comma-separated), or None when there is nothing to say."""
-    terms = extract_terms(plan)
+def vocabulary_hint(plan: Any, own: Iterable[str] = ()) -> Optional[str]:
+    """The hint as Whisper takes it (comma-separated), or None when there is nothing to say.
+    `own`: names the person added themselves (settings `words`); they come first and may use a third of the room."""
+    first: list[str] = []
+    for name in own:
+        if len(", ".join([*first, name])) <= MAX_CHARS // 3 and name.lower() not in {f.lower() for f in first}:
+            first.append(name)
+    taken = {name.lower() for name in first}
+    room = MAX_CHARS - sum(len(name) + 2 for name in first)
+    rest = extract_terms(plan, limit=MAX_TERMS - len(first), max_chars=room)
+    terms = [*first, *(term for term in rest if term.lower() not in taken)]
     if not terms:
         return None
     # A list with no full stop taught small.en to leave them all out (1 of 4 test
@@ -242,7 +259,9 @@ def _load_plan(session_id: str) -> Any:
 def session_plan_vocabulary(session_id: str) -> Optional[str]:
     """The hint a session's plan gives, whatever the setting says. For
     `scripts.check_speech`, which exists to try the hint before switching it on."""
-    return vocabulary_hint(_load_plan(session_id))
+    from buddy.services.buddy.coach.pronounce import words_of_session
+
+    return vocabulary_hint(_load_plan(session_id), [write for write, _ in words_of_session(session_id)])
 
 
 def vocabulary_for_session(session_id: Optional[str]) -> Optional[str]:

@@ -1,0 +1,1016 @@
+[
+ {
+  "id": "api-design-explain-easy-1",
+  "concept": "api-design",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "Your API sends the code for success with every answer, even when an order does not exist. The team that uses it complains. How do you explain what would be better?",
+  "points": [
+   {
+    "point": "Says that programs read the code first, so a wrong code makes them treat an error as a result.",
+    "probe": "What does the other side look at before the text?",
+    "core": true
+   },
+   {
+    "point": "Uses different codes for a mistake of the caller and for a failure on your own side.",
+    "probe": "An order number is wrong, or your database is down. Should both look the same?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The error is in the text, so that is enough.",
+    "ask": "Who reads that text at three in the morning?"
+   }
+  ],
+  "otherWays": [
+   "Agreeing with the other team on a short list of codes before changing anything."
+  ],
+  "examples": {
+   "weak": "They should just read our answer more carefully.",
+   "good": "I would send the code for not found when the order does not exist. Then the other program knows at once that something is wrong, and it doesn't have to search in the text of the answer.",
+   "excellent": "The other program looks at the code first. If it says success, the program goes on and tries to show an order that isn't there. So the code must tell the truth. I would use 404 when the order doesn't exist and 400 when the order number has the wrong form. Those are things the caller can correct. If our database is down, that's 500 or 503, and then it makes sense to try again later. A short text with the reason comes with it, for the person who looks for the error. Since other teams already use the API, I tell them before I change it, because their code may count on the old way."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I think that the way we do it is fine. The request did arrive and the server did answer, so that's a success. The other team can look into the text to see if there's an order in it. One code for everything is simpler, and nobody has to learn a list of numbers.",
+   "half": "If the order doesn't exist, we should send the code for not found. The other program checks the code first, and at the moment it thinks that everything worked. Then it tries to show an empty order. With the right code, it could show a good message.",
+   "short": "Programs check the code first, so success with a missing order leads them wrong. I'd send 404 when the caller asks for something that isn't there, and 500 when our side fails, because only then trying again helps."
+  }
+ },
+ {
+  "id": "api-design-build-easy-1",
+  "concept": "api-design",
+  "family": "build",
+  "difficulty": "easy",
+  "question": "A sign-up form sends new customers to your API. Sometimes the mail address is missing, or the phone number contains letters. How do you build the part that receives this data?",
+  "points": [
+   {
+    "point": "Checks every field on the server before saving, even if the form checks it too.",
+    "probe": "The browser already looks at everything. Is that enough?",
+    "core": true
+   },
+   {
+    "point": "Answers with a message that names the wrong field and what is expected.",
+    "probe": "What does the person see who typed a letter by mistake?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The form checks it, so the server can trust the data.",
+    "ask": "What if somebody calls your API without the form?"
+   }
+  ],
+  "otherWays": [
+   "Using a ready library where you describe the fields and their rules once."
+  ],
+  "examples": {
+   "weak": "I save it and correct it later.",
+   "good": "I would check the data on the server. The mail address must be there, and the phone number may only have digits. If something is wrong, I don't save it and send back an error.",
+   "excellent": "I check on the server, because anybody can call the API without our form. For each field, there's a simple rule. The mail address must be there and look like one, and the phone number may contain digits, spaces and a plus sign. If a rule is broken, nothing is saved. The answer has the code 400 and says which field is wrong and why, for example, phone, only digits are allowed. If two fields are wrong, I name both at once, so the person doesn't have to try twice. I would keep the rules mild, though. If I'm too strict with names or foreign phone numbers, I lose real customers."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would do the check in the form in the browser, because that's quick and the user sees it at once. The server can then save everything as it comes, since only our form sends data to it. If something is still wrong, we'll notice it in the database, and somebody can clean it up at the end of the month.",
+   "half": "The server must check the data before it saves anything, because somebody could also call the API without the form. So I look if the mail address is there and if the phone number has only digits. If that's not the case, the request is refused.",
+   "short": "The server checks each field before saving, because anyone can call it without the form. If something is wrong, nothing is saved, and the answer names the field and the rule, like phone, only digits, so people can correct it."
+  }
+ },
+ {
+  "id": "databases-indexes-explain-easy-1",
+  "concept": "databases-indexes",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "Finding a customer by mail address is slow. An index on that column makes it fast. Now a colleague wants an index on every column of the table. What do you explain to them?",
+  "points": [
+   {
+    "point": "Says that an index lets the database jump to the row, not read the whole table.",
+    "probe": "Why did the first one help so much?",
+    "core": true
+   },
+   {
+    "point": "Says that each index must be updated with every new or changed row, and takes space.",
+    "probe": "What has to happen when a new customer is saved?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "More indexes make everything faster.",
+    "ask": "What does the database have to do for each of them when you save something?"
+   }
+  ],
+  "otherWays": [
+   "Looking at the slow queries first, and adding only what they need."
+  ],
+  "examples": {
+   "weak": "Good idea, then everything is fast.",
+   "good": "An index is like the list of words at the end of a book. You find the page without reading everything. But if the book changes, the list must change too. So I would only add an index where we really search.",
+   "excellent": "Think of a phone book. Because it's sorted by name, I find a name in seconds and don't read every page. An index on the mail address does the same for our table. But it's a second list that has to be kept up to date. With one index, a new customer means writing two things. With fifteen, it means sixteen, and all of them need space on the disk. So saving gets slower, and most of these lists would never be used. I'd look at which searches really happen, for example by mail address and by customer number, and give those an index. For a table with 200 rows, I wouldn't add any."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "That's a good idea. An index makes the database faster, so with an index on every column, every query will be fast, and we never have to think about it again. It costs nothing, because the database does it by itself in the background. I would do this for all of our tables from the beginning.",
+   "half": "An index works like the list at the end of a book. The database looks there and goes directly to the right row, and doesn't have to read the whole table. That's why the search for the mail address is quick now. For other columns, I would wait until somebody needs them.",
+   "short": "An index is like a phone book, so the database jumps to the row without reading everything. But each index must be updated with every new customer and takes space, so I add them only for searches that really happen."
+  }
+ },
+ {
+  "id": "databases-indexes-build-easy-1",
+  "concept": "databases-indexes",
+  "family": "build",
+  "difficulty": "easy",
+  "question": "A small town library wants to store its members, its books and all loans. How do you build the tables for this?",
+  "points": [
+   {
+    "point": "Makes one table for members, one for books and one for loans that points to both.",
+    "probe": "Where do you write down that a person took a book home?",
+    "core": true
+   },
+   {
+    "point": "Stores each name or title only once, so a change is made in a single place.",
+    "probe": "A member gets a new phone number. How many rows do you touch?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "One big table is easier, with everything in each row.",
+    "ask": "What happens when a member with thirty loans moves house?"
+   }
+  ],
+  "otherWays": [
+   "Drawing the things and their connections on paper first and asking the librarian."
+  ],
+  "examples": {
+   "weak": "One table with all the information in it.",
+   "good": "I would make three tables, members, books and loans. Each member and each book has a number. In the loans table I save the number of the member, the number of the book and the date.",
+   "excellent": "I see two things and one event. The things are members and books, and each gets a table with its own number. The event is a loan, and that's the third table. It holds the member's number, the book's number, the date it was taken and the date it came back. The name of the member isn't in there again. So if somebody gets a new phone number, I change one row, and all old loans still fit. If the return date is empty, the book is still out, and that gives the librarian a list of open loans easily. If they own several copies of a title, each copy needs its own number."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would make one table with a row for each loan. In it are the name of the member, the address, the phone number, the title, the author and the date. Then all the information is in one place, and you never have to connect anything. That is the simplest way, and it's also the fastest for a small library.",
+   "half": "I'd use three tables, one for the members, one for the books and one for the loans. Then everything has its own place. In the loans I write down the names, the title and the date, so I can read directly who has which book.",
+   "short": "Three tables, members, books and loans. A loan holds only the member's number, the book's number and the dates. Names and titles are stored once, so a new phone number means changing one single row, not thirty loans."
+  }
+ },
+ {
+  "id": "caching-explain-easy-1",
+  "concept": "caching",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A bank app loads its logo and the customer's balance each time it opens. A colleague wants to keep copies of both for an hour, so that it starts faster. What do you explain to them?",
+  "points": [
+   {
+    "point": "Says that the logo is a good case, because it rarely changes and is the same for everyone.",
+    "probe": "Which of the two would you copy without worry?",
+    "core": true
+   },
+   {
+    "point": "Says that an old balance is harmful, because people decide with it.",
+    "probe": "What could go wrong if the other one is forty minutes old?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A copy is always good, because it is faster.",
+    "ask": "What does a customer do who sees money that is already spent?"
+   }
+  ],
+  "otherWays": [
+   "Showing the old balance with its time while the new one is loading."
+  ],
+  "examples": {
+   "weak": "Good idea, both will be faster.",
+   "good": "The logo is no problem, because it almost never changes. The balance is different. If the customer has just paid something, the old number would be wrong. So I would always load the balance fresh.",
+   "excellent": "I ask two things about each piece of data. How often does it change, and what happens if somebody sees an old one? The logo changes maybe once in five years, and it's the same for everybody. We can keep it for a month, not only for an hour, and nothing bad happens. The balance can change each minute. If I pay rent at noon and still see the old amount at half past, I may spend money I don't have. It also belongs to one person, so a mix-up between customers would be terrible. So I load it fresh. If that takes two seconds, I'd rather show the rest of the page first."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I'd say that this is a good plan. Loading from a copy is always faster, and an hour isn't long. The balance doesn't change that often, and customers can close the app and open it again if they want the newest number. To be consistent, I would treat all of the data in the app the same way.",
+   "half": "Keeping the logo makes sense. It's the same picture for everyone and practically never changes, so there's no reason to load it again each time. We could even keep it for longer than an hour. That alone makes the start a bit faster, and it's easy to do.",
+   "short": "The logo is the same for everyone and hardly changes, so a copy can live for weeks. The balance changes any minute, and people spend money because of it, so an old number does harm. That's loaded fresh."
+  }
+ },
+ {
+  "id": "caching-build-easy-1",
+  "concept": "caching",
+  "family": "build",
+  "difficulty": "easy",
+  "question": "The start page of a book shop shows the ten best sellers. The query behind it takes two seconds, and the list changes once a day. How do you add a cache here?",
+  "points": [
+   {
+    "point": "Looks in the cache first, and asks the database only if nothing is there, then saves the result.",
+    "probe": "A visitor opens the page. What happens step by step?",
+    "core": true
+   },
+   {
+    "point": "Gives the entry an end, such as a time limit or a renewal when the list changes.",
+    "probe": "Tomorrow there is a new list. How does the page find out?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Once it is in the cache, the work is done.",
+    "ask": "What will visitors see next week?"
+   }
+  ],
+  "otherWays": [
+   "Letting a nightly job write the finished list into the cache before anyone asks."
+  ],
+  "examples": {
+   "weak": "I make the database server bigger.",
+   "good": "I would save the list in the cache after the first query. The next visitors get it from there, and that takes only a few milliseconds. After some hours it's deleted, and then the query runs again.",
+   "excellent": "When the page opens, my code asks the cache for the entry best sellers. If it's there, I use it, and that takes about a millisecond. If not, I run the query, save the ten books in the cache and show them. So only the first visitor waits two seconds. Then I decide how long it may live. The list changes once a day, so one hour is a good time. An old list for an hour hurts nobody. If the cache is down, the page simply asks the database, slower, but it works. I wouldn't do this for the number of copies in stock."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would load the list into the cache when the server starts and always read it from there. Then the slow query never runs again, and the page is always fast. As the best sellers are always more or less the same books, nothing else is needed. The database isn't used for this page any more.",
+   "half": "The page first asks the cache if the list is there. If yes, it's shown at once. If not, the query runs, and the result is saved in the cache, so the next visitor doesn't have to wait for two seconds. That makes the page fast for nearly everyone.",
+   "short": "The page asks the cache first. Only if it's empty, the query runs, and its result is saved, so one visitor waits and the others don't. The entry ends after an hour, because the list changes daily."
+  }
+ },
+ {
+  "id": "testing-explain-easy-1",
+  "concept": "testing",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "Before each release, two people click through the whole app by hand for a day. A manager asks why you want to write automatic tests. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that they run in minutes after each change, so an error is found while it is still fresh.",
+    "probe": "When does the team hear about a mistake today, and when would it then?",
+    "core": true
+   },
+   {
+    "point": "Says that people are still needed for new things and for how it feels to use.",
+    "probe": "Can the two people then do something else completely?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Automatic tests find all errors, so nobody has to look any more.",
+    "ask": "Who notices that a button is hard to find?"
+   }
+  ],
+  "otherWays": [
+   "Beginning with the five paths that earn the money, such as log in and pay."
+  ],
+  "examples": {
+   "weak": "Automatic tests are more modern.",
+   "good": "Automatic tests are much faster. A computer can check the same things in a few minutes, and it never gets tired. So we can test after each change and not only before a release. Then errors are found earlier.",
+   "excellent": "Today, somebody changes a line on Monday, and we hear on Friday that log in is broken. By then, twenty other changes are in, and we have to search. Automatic tests run after each change, in maybe five minutes. The person who broke it hears it at once and still knows what they did. With two releases a month, clicking also costs 48 days a year. They aren't out of work then. A test only checks what somebody thought of before. That a new page is confusing, only a person notices. So people look at new things, and the computer repeats the old ones. Writing the tests costs time first, so I'd start with log in and payment."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "With automatic tests we don't need any people for testing, because the computer finds every error by itself. The app will then have no more mistakes, and the two people can move to another team. It's also done only once, since a test that is written never needs to be touched again. That's why I would do it.",
+   "half": "The computer can repeat the same clicks in a few minutes, and it doesn't get tired or forget a step. So we could run the tests after every change and not just once before a release. If something breaks, we know it on the same day and can repair it quickly.",
+   "short": "They run in five minutes after every change, so whoever broke something hears it at once and still remembers why. People stay important, because only they notice that a new page is confusing."
+  }
+ },
+ {
+  "id": "testing-build-easy-1",
+  "concept": "testing",
+  "family": "build",
+  "difficulty": "easy",
+  "question": "A function decides if delivery is free. The rule is that orders from 50 dollars on pay nothing. How do you choose the tests for this function?",
+  "points": [
+   {
+    "point": "Tests just below, exactly at and just above the limit.",
+    "probe": "Where would a small typing error in the rule hide?",
+    "core": true
+   },
+   {
+    "point": "Tests unusual input too, such as an empty order or a negative amount.",
+    "probe": "What could arrive that nobody planned for?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "One test with 100 dollars shows that it works.",
+    "ask": "Would that notice if the rule only starts after 50?"
+   }
+  ],
+  "otherWays": [
+   "Writing the tests before the function, straight from the rule."
+  ],
+  "examples": {
+   "weak": "I try it once with 100 dollars.",
+   "good": "I would test with a small amount, like 20 dollars, and a large one, like 80. Then I test exactly 50, because that is the point where mistakes happen. It must be free there.",
+   "excellent": "The rule changes at one place, so I look there first. I test 49 dollars 99, which pays, 50, which is free, and 50 dollars 1 cent, which is free too. If somebody wrote greater than and not greater or equal, only the test with exactly 50 notices it. Next, input that is strange. An empty order with zero dollars should not get free delivery by accident, and a negative amount, for example after a return, should give a clear error. Then I ask one question. Does the limit count before or after a discount? I write a test for the answer, so the next person sees the rule. That's six short tests, and 51 adds nothing."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would test it with 100 dollars, and if the delivery is free, the function works. It's just one simple line of code, so more tests are a waste of time. If you want to be very careful, you can also try 200 and 300 dollars. In the shop, we'd see quickly if something were wrong.",
+   "half": "Mistakes happen at the border, so I'd test 49 dollars 99, exactly 50, and a bit more than 50. At 50, the delivery must already be free. If somebody has written the comparison in the wrong way, this test finds it. With these three tests, the rule is well covered.",
+   "short": "Mistakes sit at the limit, so I test 49 dollars 99, exactly 50 and a cent more. Then strange input, an empty order and a negative amount, because nobody planned for those."
+  }
+ },
+ {
+  "id": "queues-explain-easy-1",
+  "concept": "queues",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "When somebody uploads a holiday photo, your app makes five smaller versions, and the person waits ten seconds. A colleague asks what a queue would change. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that the app only notes the job and answers at once, while a worker does it later.",
+    "probe": "What does the person see after one second?",
+    "core": true
+   },
+   {
+    "point": "Says that jobs wait safely in line when many come at once, or when a worker stops.",
+    "probe": "On Sunday evening, a thousand photos arrive. What happens?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "With a queue, the photos are made faster.",
+    "ask": "How long does the work itself take then?"
+   }
+  ],
+  "otherWays": [
+   "Comparing it with a restaurant, where the waiter doesn't cook but hangs up the order."
+  ],
+  "examples": {
+   "weak": "A queue makes the computer faster.",
+   "good": "With a queue, the app saves the photo and puts a small note in the line. The user gets an answer right away. Another program takes the note and makes the small versions a bit later.",
+   "excellent": "Think of a restaurant. The waiter hangs up the order and goes to the next table. In our app, the photo is saved, a note goes into the queue, and the person sees after one second, your photo is there. A worker takes the note and makes the five versions. The work still takes ten seconds, but nobody waits for it. On Sunday evening, when a thousand photos come, the line just gets longer, and nothing is lost. If a worker stops in the middle, the note goes back, and another one takes it. The price is that the small versions come a little late, so the page needs a picture for the time in between."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "A queue makes the processor work faster, because the jobs are sorted. The ten seconds would become about two. The person still waits on the page until all of the versions are done, but it's so quick that it doesn't matter. If many photos arrive at the same time, the queue refuses them, so that the server stays fast for the others.",
+   "half": "The app wouldn't make the small versions itself any more. It saves the photo, writes a job into the queue and tells the person that the upload worked. Another program takes the job and does the slow part in the background. So the person waits for one second and not for ten.",
+   "short": "The app saves the photo, puts a job in the queue and answers after one second, and a worker makes the versions later. If a thousand arrive or a worker stops, jobs wait in line, so nothing is lost."
+  }
+ },
+ {
+  "id": "release-rollback-build-easy-1",
+  "concept": "release-rollback",
+  "family": "build",
+  "difficulty": "easy",
+  "question": "You bring a small website live by copying the files by hand. Last week one file was forgotten, and the site was down for an hour. How do you build a better way?",
+  "points": [
+   {
+    "point": "Lets one script do all steps in the same order each time, with the tests before.",
+    "probe": "How do you make sure that nobody forgets anything again?",
+    "core": true
+   },
+   {
+    "point": "Keeps the last version ready, so that going back takes a minute.",
+    "probe": "The site is broken after a release anyway. What do you do first?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We need a longer checklist for the person who copies.",
+    "ask": "What happens on a day when that person is in a hurry?"
+   }
+  ],
+  "otherWays": [
+   "Trying each new version on a second, hidden copy of the site first."
+  ],
+  "examples": {
+   "weak": "Next time I copy more carefully.",
+   "good": "I would write a script that copies everything. Then no file can be forgotten. Before that, it runs the tests. If they fail, nothing goes live, and the old site stays as it is.",
+   "excellent": "People forget things, so a person shouldn't do the copying. I write one script. It takes the code from the shared repository, runs the tests, builds the site and copies it into a new folder. Only when everything is there, the server switches to that folder. So there's never a half copied site. The old folder stays. If the new version is broken, I switch back, and that takes a few seconds, not an hour of searching. Then I can look for the mistake calmly. Changes to the database are the difficult part, because they don't go back that easily, so I would do those in a separate step."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would write a checklist with all the files, and a second person has to watch when we copy. Then nothing can be forgotten. If something does go wrong, we repair it directly on the live server, because that's the fastest way. A script would take days to write, and for a small website that isn't worth it.",
+   "half": "A script should do the work. It runs the tests and then copies all the files in the same way each time, so no file can be forgotten. Everyone in the team starts it with one command. That takes an hour to write, and it saves us from the mistake of last week.",
+   "short": "One script tests the site and copies everything in the same order each time, so no file is forgotten. It uses a new folder, and the old one stays, so I can switch back within a minute."
+  }
+ },
+ {
+  "id": "transactions-explain-easy-1",
+  "concept": "transactions",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A program moves 100 dollars from one account to another. It takes the money from the first and then adds it to the second. The computer could crash in between. How do you explain what a database transaction does here?",
+  "points": [
+   {
+    "point": "Says that both steps belong together, so either both count or neither does.",
+    "probe": "Which results are possible at the end?",
+    "core": true
+   },
+   {
+    "point": "Says that after a crash the database undoes the half finished work by itself.",
+    "probe": "The power fails after the first step. What do you find when it is back?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A transaction means that the program can't crash.",
+    "ask": "What does it do if it crashes anyway?"
+   }
+  ],
+  "otherWays": [
+   "Drawing both accounts before, in the middle and after, and crossing out the middle."
+  ],
+  "examples": {
+   "weak": "It makes the transfer safe and fast.",
+   "good": "A transaction puts the two steps in one package. Both must work, or nothing is changed. So it can't happen that the money is gone from the first account but doesn't arrive at the second.",
+   "excellent": "I'd compare it with a handover. Either I give you the money and you have it, or nothing has happened. There's no moment when it's on the floor. The program says begin, takes 100 from the first account, adds 100 to the second and says commit. Only with the commit do both changes count, together. If the power fails after the first step, there was no commit. When the database starts again, it sees that and undoes the first step. So the 100 dollars are back, and I can simply try again. It only covers what's in this database, though. A mail that was sent in between can't be called back."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "A transaction saves each step at once, one after the other, so nothing gets lost. If the computer crashes after the first step, the money is taken away, and the program has to remember that and add it later. The transaction is mainly a kind of list, where you can look up afterwards which step was the last one.",
+   "half": "The two steps are put together into one. That means that both happen or none of them. It's not possible that only the first account has changed. In a bank that's very important, because otherwise money could disappear. The program marks the start and the end, and what is between them belongs together.",
+   "short": "Both steps become one unit, so either both count or none does. If the power fails after taking the 100 dollars, there was no commit, so the database undoes that step when it restarts, and the money is back."
+  }
+ },
+ {
+  "id": "concurrency-explain-easy-1",
+  "concept": "concurrency",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "Two parts of a program run at the same time, and each adds one to the same counter a thousand times. The result should be 2,000, but it is 1,870. How do you explain this to a colleague?",
+  "points": [
+   {
+    "point": "Says that adding is really read, add and write, so both can read the same old number.",
+    "probe": "What does the computer do in detail when it adds one?",
+    "core": true
+   },
+   {
+    "point": "Repairs it with a lock or a ready counter that does the whole step at once.",
+    "probe": "How do you get exactly 2,000 each time?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The computer has miscounted, so we run it again.",
+    "ask": "Would the next result be right, or just another one?"
+   }
+  ],
+  "otherWays": [
+   "Letting each part count for itself and adding the two results at the end."
+  ],
+  "examples": {
+   "weak": "That's a rounding error.",
+   "good": "Both parts use the counter at the same time. One reads 5 and the other one also reads 5. Both write 6, and so one step is lost. This happens again and again, so the result is too small.",
+   "excellent": "Adding one looks like a single step, but it's three. Read the number, add one, write it back. Say the counter is at 5. The first part reads 5, and before it writes, the second part reads 5 too. Both write 6. Two additions, but the counter went up only once. That happened 130 times here, and next time it will be another number, so it's hard to find in a test. The repair is that nobody may come in between. With a lock, one part does all three steps while the other one waits. Many languages also have a counter that does it in one go, and I'd use that here."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "This can happen when the computer is too busy, then it skips some of the steps. I would put a short pause after each addition, so that it can keep up. With a faster processor, you wouldn't see this at all. If the result is still wrong after that, I'd run it three times and take the highest number.",
+   "half": "Adding isn't one step for the computer. It reads the number, adds one and writes it back. If both parts read the same number before one of them has written, both write the same result, and one addition is lost. That's what happened here 130 times. It's a typical mistake with things that run at the same time.",
+   "short": "Adding means read, add and write. If both read 5, both write 6, and one addition is lost. With a lock, or a counter that does all three in one go, nobody comes in between, so it's 2,000."
+  }
+ },
+ {
+  "id": "scaling-out-explain-easy-1",
+  "concept": "scaling-out",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A shop runs on one server. The owner asks why you suggest two servers with a load balancer in front, although one is fast enough today. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that when one fails or is updated, the other keeps the shop open.",
+    "probe": "What happens on a Saturday when the only one stops?",
+    "core": true
+   },
+   {
+    "point": "Says that carts and log-ins must be kept in a shared place, since each click may land on another server.",
+    "probe": "A customer fills the cart on the first and pays on the second. What do they see?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Two servers make each page twice as fast.",
+    "ask": "Does one visitor use both of them for one page?"
+   }
+  ],
+  "otherWays": [
+   "Starting with one server and a plan to replace it within ten minutes, if the shop is very small."
+  ],
+  "examples": {
+   "weak": "Two are always better than one.",
+   "good": "If one server breaks, the shop still works with the other. The load balancer sends the visitors to the server that is healthy. It also helps on busy days, because the visitors are divided between two.",
+   "excellent": "Speed isn't the reason, safety is. Today, if the server stops on a Saturday, the shop is closed until somebody repairs it. With two, the load balancer checks every few seconds if both answer. If one doesn't, everybody goes to the other. I can also update them one after the other, without closing the shop. One thing has to change first. If the cart is stored on server one, and the next click goes to server two, the cart is empty. So carts and log-ins go into the database, which both can read. It costs perhaps 60 dollars more a month. If an hour of closed shop costs less than that, one server is enough."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "With two servers, each page loads in half the time, because both work on it together. That's the main reason. You don't have to change anything in the program, the load balancer copies everything between them automatically. If one of them breaks, though, the shop stands still, because each has only half of the data. So you need a good contract for repairs.",
+   "half": "The main reason is safety. When the only server breaks down, the shop is closed. With two, the load balancer sees that one doesn't answer any more and sends all the visitors to the other one. So the customers notice nothing, and we can repair the broken one without stress.",
+   "short": "If one server fails or is updated, the balancer sends everyone to the other, and the shop stays open. Because clicks may land on either one, carts and log-ins must sit in a shared database, or they seem lost."
+  }
+ },
+ {
+  "id": "prompt-design-build-easy-1",
+  "concept": "prompt-design",
+  "family": "build",
+  "difficulty": "easy",
+  "question": "A model should turn the notes of a meeting into a list of tasks. Each time the list looks different, and sometimes it makes up who does what. How do you write the prompt?",
+  "points": [
+   {
+    "point": "Describes the exact form of each line, such as the task, the person and the date, with a short example.",
+    "probe": "How would two lists from two meetings look the same?",
+    "core": true
+   },
+   {
+    "point": "Says what to write when a name or date is missing, so nothing is invented.",
+    "probe": "The notes say, somebody should call the printer. What should come out?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I write, please be careful and make no mistakes.",
+    "ask": "What exactly should it do when a name is missing?"
+   }
+  ],
+  "otherWays": [
+   "Asking three co-workers how a useful list looks for them, and copying that form."
+  ],
+  "examples": {
+   "weak": "I ask it to make a good list.",
+   "good": "I would describe the form clearly. Each line has the task, the person and the date. I would also add one example, so that the model sees how it should look. Then the lists are always similar.",
+   "excellent": "The model can't guess what I mean by a list, so I show it. The prompt says, write one line for each task, with the task, the person and the date, and nothing else. Then comes one short example from an old meeting. Next, the gaps. If the notes don't say who does it, write open. Never choose a name yourself. Without that rule, the model fills the hole with a likely name, because it always tries to give a complete answer. I test this with ten old notes, and three of them have missing names on purpose. If open appears where it should, I'm happy. Somebody from the meeting reads the list before it goes out."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would write that the model is a very experienced assistant and must work with great care. I add that it's important for my job, and that mistakes are forbidden. Then it takes more time and the names will be right. The form doesn't matter so much, because people understand any list. If one comes out badly, I simply run it again.",
+   "half": "I would tell the model exactly how the list should look. Each line has the task first, then the person, then the date. I'd also put an example into the prompt, because a model copies an example very well. After that, all of the lists should have the same form, and everyone can read them quickly.",
+   "short": "Each line has task, person and date, and one example shows it, so all lists look the same. If the notes name nobody, it must write open and never choose a name, or it fills gaps with guesses."
+  }
+ },
+ {
+  "id": "tool-calling-explain-easy-1",
+  "concept": "tool-calling",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A travel assistant should translate a menu, tell today's exchange rate and add up a bill with forty items. A colleague asks for which of these it needs a tool. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that the exchange rate needs one, because the model only knows what it learned in the past.",
+    "probe": "Which of the three can't it know at all?",
+    "core": true
+   },
+   {
+    "point": "Says that code should add up the bill, because a model guesses the digits, while translating is something it does well itself.",
+    "probe": "Which of the others would you trust it with, and which not?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model knows everything, so it needs no tools.",
+    "ask": "How does it know a number from this morning?"
+   }
+  ],
+  "otherWays": [
+   "Trying each of the three ten times without a tool and counting the errors."
+  ],
+  "examples": {
+   "weak": "It needs tools for all three.",
+   "good": "The exchange rate changes every day, so the model can't know it. It needs a tool that asks for the current number. The menu it can translate alone, because it has learned languages very well.",
+   "excellent": "I ask two things. Does the model know it, and can it do it safely? Today's exchange rate came into the world after its training. Without a tool, it would name an old number. So it needs a tool that asks a bank service. Adding up forty items is different. It knows how adding works, but it writes the result digit by digit and can be wrong by a few dollars. A small calculator in code is always right and costs nearly nothing. Translating a menu is exactly what it learned, so a tool would only make it slower. I wouldn't build tools just in case, because each one is one more thing that it can choose wrongly."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "It doesn't need a tool for any of them. A modern model has read the whole internet, so it knows the exchange rate, and mathematics is the easiest thing for a computer. The most difficult part is the menu, because dishes have strange names. For that, I would connect a dictionary, and the rest it does alone.",
+   "half": "The exchange rate needs a tool, that's clear. The model was trained some time ago, so it can't know what the rate is today. If you ask it anyway, it will tell you an old number. With a tool, it can ask a service for the current one and use that in its answer.",
+   "short": "The exchange rate needs a tool, because the model only knows the past. The bill needs one too, since a model guesses digits and code really calculates. The menu it can translate alone, because language is what it learned."
+  }
+ },
+ {
+  "id": "guardrails-build-easy-1",
+  "concept": "guardrails",
+  "family": "build",
+  "difficulty": "easy",
+  "question": "A school puts a homework helper with a language model online for pupils. Some type insults, others ask for things that are not for children. How do you build a simple protection?",
+  "points": [
+   {
+    "point": "Checks the question before the model sees it, and the answer before the pupil sees it.",
+    "probe": "At which moments can you still stop something?",
+    "core": true
+   },
+   {
+    "point": "Gives a short, friendly refusal and shows a way on, such as back to homework or to a teacher.",
+    "probe": "What does the pupil read when something was stopped?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I write in the prompt that it must be polite, and that's enough.",
+    "ask": "What if a pupil talks it out of that?"
+   }
+  ],
+  "otherWays": [
+   "Allowing only school topics, and sending everything else back with a friendly line."
+  ],
+  "examples": {
+   "weak": "I write rules for the pupils.",
+   "good": "I would check every question first. If there are insults or dangerous topics, it doesn't go to the model. I would also check the answer, because the model can say something wrong too. Only then the pupil sees it.",
+   "excellent": "There are two doors, and I put a check at each. The question goes through a small filter that knows insults, violence and other topics that aren't for children. If it's stopped there, the model never sees it. But a harmless question can also get a bad answer, so the answer goes through the same filter before it's shown. Then I think about the text. I'd write, I can't help with that, but we can go on with your homework. If it sounds as if a child is in trouble, it names the teacher or a phone number for help. I'd test it with 100 typical sentences, also harmless ones, since a history question about war must still work."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model is already trained to be polite, so I would only add a sentence to the prompt that it talks to children. Then it knows how to behave. Checks before and after would make the helper slow. If a pupil writes something bad, the account is blocked for a week, and that teaches them not to do it.",
+   "half": "I would check at two places. First, the question is looked at before it goes to the model, and bad ones are stopped. Then the answer is checked too, because even a normal question can lead to something that isn't good for children. Only when both are fine, the text appears on the screen.",
+   "short": "A filter checks the question before the model gets it, and the answer before the pupil sees it, because both can go wrong. If something is stopped, a friendly line leads back to homework or names a teacher."
+  }
+ },
+ {
+  "id": "grounding-explain-easy-1",
+  "concept": "grounding",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A museum wants an assistant that tells visitors this week's opening hours. A colleague asks why you can't just let the language model answer from what it knows. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that the model learned from old texts, so it can't know this week and may invent an answer.",
+    "probe": "What will it say if you ask it without anything else?",
+    "core": true
+   },
+   {
+    "point": "Says that you look up the right page first and give it to the model with the question.",
+    "probe": "How does the current information reach it?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We train the model again each week with the new hours.",
+    "ask": "How long does that take, compared with reading one page?"
+   }
+  ],
+  "otherWays": [
+   "Showing the hours directly from the calendar, without any model, if that's the only question."
+  ],
+  "examples": {
+   "weak": "The model isn't good enough yet.",
+   "good": "The model learned some time ago, so it doesn't know what is open this week. It could name old hours. So we give it the current page of the museum with the question, and then it can answer correctly.",
+   "excellent": "I'd compare it with a clever guide who has been away for a year. They know a lot about art, but not that the museum is closed this Thursday. The bad thing is, the guide doesn't say, I don't know. They say, open until six, in a friendly voice, because that was often true. So before each answer, we hand over the right piece of paper. The program looks for the page with the opening hours, and puts it next to the visitor's question. The model only has to read and answer from it. It's only as good as the page, though. If nobody updates that, the assistant is wrong too."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model does know the hours, because the website of the museum is on the internet, and it has read that. It only needs a good prompt which says that it should give the current hours. If it makes a mistake, you ask again, and then it looks more carefully. So I'd tell the colleague that they're right.",
+   "half": "The model has learned from texts that are months or years old. This week's hours aren't in there. If you ask anyway, it will probably still name some hours that sound right, and then visitors stand in front of a closed door. So you can't rely on what it knows for this kind of question.",
+   "short": "The model learned from old texts, so this week isn't in there, and it would name hours that only sound right. So we look up the current page and give it to the model with the question."
+  }
+ },
+ {
+  "id": "grounding-build-easy-1",
+  "concept": "grounding",
+  "family": "build",
+  "difficulty": "easy",
+  "question": "A company has 40 pages of rules for its staff. You want a small assistant that answers questions about holidays and travel costs from them. How do you build it?",
+  "points": [
+   {
+    "point": "Finds the parts that fit the question, and gives them to the model together with it.",
+    "probe": "How does the right rule get where it is needed?",
+    "core": true
+   },
+   {
+    "point": "Tells it to answer only from these parts, to name the page, and to say when nothing is there.",
+    "probe": "Somebody asks about parking, which is in none of the 40 pages. What happens?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I train the model with the 40 pages.",
+    "ask": "What do you do when one rule changes next week?"
+   }
+  ],
+  "otherWays": [
+   "Giving it all 40 pages with each question, because that still fits, and searching only when it grows."
+  ],
+  "examples": {
+   "weak": "I copy the rules into a chat.",
+   "good": "I would cut the rules into parts and make them searchable. For each question, I take the best parts and send them to the model with the question. Then it writes an answer from them.",
+   "excellent": "It has two steps, find and answer. For finding, I cut the 40 pages at their headings, so that each part holds one rule, and save them in a search. When somebody asks how many days they can carry over, I take the three best parts. For answering, the model gets those parts and the question, with a clear order. Use only this text, name the page, and if the answer isn't there, say so and name the staff office. I try it with 30 real questions, and five of them have no answer in the rules. By the way, 40 pages would even fit into one prompt, so for few users I might start without a search."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would train a model with the 40 pages, then it knows the rules by heart and can answer everything. That is safer than a search, because a search could find the wrong page. If somebody asks about something that isn't in the rules, the model uses its general knowledge, so there's always an answer. New rules come in once a year.",
+   "half": "First I'd cut the rules into small parts, for example one for each heading, and put them into a search. When a question comes in, the search finds the best parts, and the model gets them with the question. So it can use the real rules of the company for its answer, and not something general.",
+   "short": "A search finds the rules that fit, and the model gets them with the question. It may use only that text and names the page for checking. If nothing fits, it says so and names the staff office."
+  }
+ },
+ {
+  "id": "splitting-text-explain-easy-1",
+  "concept": "splitting-text",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "You make a 200 page manual for a washing machine searchable for an assistant. A new colleague asks why you cut it into small pieces and don't use it as a whole. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that a small piece is about one thing, so the search can find exactly the right place.",
+    "probe": "What would a search return if the manual were one single block?",
+    "core": true
+   },
+   {
+    "point": "Says that the model then reads only a little, which is cheaper and distracts it less.",
+    "probe": "What does it have to read for one question about a filter?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The pieces should be as small as possible, one sentence each.",
+    "ask": "What does the sentence, then turn it to the left, tell you alone?"
+   }
+  ],
+  "otherWays": [
+   "Cutting along the chapters and steps that the manual already has."
+  ],
+  "examples": {
+   "weak": "Long texts don't work with computers.",
+   "good": "If the manual is one block, the search can only say, it's somewhere in there. With small pieces, it finds the part about the filter. Then the model gets only this part and can answer the question well.",
+   "excellent": "Imagine that somebody asks how to clean the filter. If the manual is one block, the search has only one answer, the whole manual, and that's no help. If I cut it by topic, one piece is about the filter, one about the door, one about error codes. Then the search can point to the one that fits. The second reason is the reading. 200 pages for each question cost maybe a hundred times more than two pieces, and between all the other pages the model misses the important line more easily. But I don't cut too small. A sentence like, then turn it to the left, is useless alone. So a piece is usually one section, with its heading."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The computer can't open such large files, that's why we have to cut them. The pieces should all have the same length, for example 100 letters, because then the search is the fastest. What stands in them isn't important. In the end, the model gets all of the pieces anyway and puts the manual together again by itself.",
+   "half": "With small pieces, the search can find the right place. If someone asks about the filter, it returns the piece about the filter and not the whole manual. When everything is in one block, all the topics are mixed, and the search can't see which part fits to the question.",
+   "short": "Each piece is about one thing, so a question about the filter finds exactly that part, not just the whole manual. The model then reads one page, not 200, which costs less and leaves fewer other lines to confuse it."
+  }
+ },
+ {
+  "id": "vector-search-explain-easy-1",
+  "concept": "vector-search",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "Somebody types cheap holiday into a travel site. The best offer is called low-cost trip, and the search by meaning still finds it. A colleague asks how that works. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that each text becomes a list of numbers, and texts with a similar meaning get similar lists.",
+    "probe": "The two have no word in common. What is compared then?",
+    "core": true
+   },
+   {
+    "point": "Says where it is weak, such as exact codes or names, where a search for the word is better.",
+    "probe": "Somebody types the booking number A 4471. Would you still use it?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "There is a list of all words that mean the same.",
+    "ask": "Who would write that list for each new expression?"
+   }
+  ],
+  "otherWays": [
+   "Drawing a map on paper, where beach and sea are close together and tax is far away."
+  ],
+  "examples": {
+   "weak": "The computer understands the language.",
+   "good": "A model turns every text into numbers. Texts that mean something similar get similar numbers. So cheap holiday and low-cost trip are close to each other, although the words are different. The search takes the offers that are the closest.",
+   "excellent": "I'd draw a map. Every text gets a place on it, and a model decides where. It has read so much that it puts texts with a similar meaning close together. Cheap holiday and low-cost trip are neighbours, and tax form is far away. The place is written as a list of numbers, just like on a real map, only with hundreds of them and not two. When somebody types something, it gets a place too, and the search takes the nearest offers. It's not good at everything. For the booking number A 4471, it finds other numbers that look similar, and that's useless. There I want the exact match, so a normal word search is better."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The search has a big dictionary with words that mean the same. When somebody types cheap, it also looks for low-cost, and for holiday it also looks for trip. So it's a normal search with more words. It works for everything, also for numbers and names, and because of this, you can throw the old word search away.",
+   "half": "Each text is turned into a long list of numbers by a model. If two texts mean nearly the same, their numbers are similar too. The search turns the words of the visitor into numbers and looks for the closest offers. That's why it finds low-cost trip, although nobody typed those words.",
+   "short": "A model turns each text into numbers, and similar meanings get similar numbers, so cheap holiday lies near low-cost trip. For a booking number it's weak, because only the exact match helps, so I'd use word search."
+  }
+ },
+ {
+  "id": "measuring-answers-build-easy-1",
+  "concept": "measuring-answers",
+  "family": "build",
+  "difficulty": "easy",
+  "question": "A recipe assistant goes live in two weeks, and you want a first list of test questions for it. How do you put this list together?",
+  "points": [
+   {
+    "point": "Collects real questions from users, including difficult ones and some it must refuse.",
+    "probe": "Where do the questions come from?",
+    "core": true
+   },
+   {
+    "point": "Writes down for each what a right answer must contain, before looking at the assistant's answers.",
+    "probe": "How do two people come to the same verdict?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I think of twenty questions that it can surely answer.",
+    "ask": "What would you learn from a test that it can only pass?"
+   }
+  ],
+  "otherWays": [
+   "Asking five friends to cook with it for an evening and noting everything they type."
+  ],
+  "examples": {
+   "weak": "I try a few questions on the last day.",
+   "good": "I would collect about fifty questions that people really ask, for example from mails or from a small group of testers. Easy and difficult ones should be in it. Then I let the assistant answer them and look at the results.",
+   "excellent": "I'd like about fifty questions, and I don't invent them all myself, because I'd only think of nice ones. I ask ten people to write what they'd type while cooking. So I get spelling mistakes, half sentences and things like, can I use oil. Then I add difficult ones, a nut allergy, twelve guests, and five that it should refuse, for example a diet against an illness. For each question I write down in one or two lines what must be in the answer. I do this before I see any answer, or I'd find everything quite good. Then two of us judge, and we run the same list after each change."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would write twenty questions that show what the assistant can do, such as a recipe for pancakes. If the answers read well, it's ready. Writing down the right answers isn't necessary, since you notice while reading if something is good. Difficult questions would only make the result look worse than it is, and users will understand small mistakes.",
+   "half": "I'd ask some future users what they would type in, and take those as test questions. That's better than inventing them myself, because real people write differently, with mistakes and half sentences. I'd also add some difficult ones, like allergies, and some that it shouldn't answer. With around fifty questions, we have a good start.",
+   "short": "Ten people write what they'd really type, and I add difficult cases, like allergies, and some it must refuse. For each question, I note first what a right answer must contain, so everyone judges the same way."
+  }
+ },
+ {
+  "id": "measuring-retrieval-build-easy-1",
+  "concept": "measuring-retrieval",
+  "family": "build",
+  "difficulty": "easy",
+  "question": "A phone shop has a new search for its 500 help pages. You have one afternoon to find out if it finds the right ones. How do you do that?",
+  "points": [
+   {
+    "point": "Writes about thirty real questions and notes for each which page is the right one.",
+    "probe": "What do you need before you can say right or wrong?",
+    "core": true
+   },
+   {
+    "point": "Counts how often this page is among the first few results, and looks at the misses.",
+    "probe": "What number do you have in the evening?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I try some searches, and if the results look good, it works.",
+    "ask": "How would you notice tomorrow that it has become worse?"
+   }
+  ],
+  "otherWays": [
+   "Taking the questions from the last hundred mails to the support team."
+  ],
+  "examples": {
+   "weak": "I type in a few words and look.",
+   "good": "I would write thirty questions that customers ask, and find the right page for each. Then I run the search and count how often the right page is at the top. That gives me a number.",
+   "excellent": "First I need the truth. I take thirty questions from support mails, in the words of the customers, and look up the right page for each by hand. That takes about two hours. Then a small script asks the search all thirty and checks if that page is among the first five results. Say it is in 24 of 30, so 80 percent. The six misses are the interesting part. Perhaps customers write broken glass, while our page says display damage. Then I know what to repair, and I run the same thirty again after the change. Thirty is a small number, so I wouldn't argue about one question more or less. But it's much better than a feeling."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would type in five or six words that are on the pages and look if something comes back. If each search shows results, it works. A search that always finds something is a good search. More isn't possible in one afternoon, because you'd have to read all 500 pages to judge it. Later, the customers will tell us.",
+   "half": "I would take around thirty questions from real customers and note the page with the right answer for each of them. That's a bit of work, but you need it, because otherwise you can't say if a result is right. Then I'd try them in the search and get a feeling for how well it does.",
+   "short": "I take thirty real questions from support mails and note the right page for each, or I can't say what's right. Then I count how often it's among the first five, say 24 of 30, and read the six misses."
+  }
+ },
+ {
+  "id": "response-time-explain-easy-1",
+  "concept": "response-time",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A chat assistant shows nothing for eight seconds, and then the whole answer appears. A colleague proposes showing the words as they are written. How do you explain what that changes?",
+  "points": [
+   {
+    "point": "Says that the first words appear after about a second, though the whole answer takes just as long.",
+    "probe": "Does the assistant work faster then?",
+    "core": true
+   },
+   {
+    "point": "Names a price, such as that text can't be checked as a whole before people see it.",
+    "probe": "What gets harder when half a sentence is already on the screen?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The answer is finished in one second then.",
+    "ask": "When does the last word arrive?"
+   }
+  ],
+  "otherWays": [
+   "Showing a short line about what it is doing, such as looking through your orders."
+  ],
+  "examples": {
+   "weak": "Then the assistant is eight times faster.",
+   "good": "The answer doesn't really get faster. But the user sees the first words after about one second and can begin to read. That feels much better than looking at an empty page for eight seconds. I would do it.",
+   "excellent": "The model writes word by word anyway. At the moment, we collect everything and show it at the end. If we pass each word on, the first one is there after maybe one second, and the last one still after eight. People read about as quickly as it writes, so for them it feels nearly immediate. They can also stop it early if it goes in the wrong direction. The price is control. If we check the whole answer for forbidden content, half of it is already on the screen when we find something. So I'd check sentence by sentence and then show it. If another program reads the answer, and not a person, it brings nothing."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "This makes the model faster, because it doesn't have to think about the whole answer at once. The eight seconds become one second. It also has no disadvantages, that's why everyone does it. I'd switch it on everywhere, also for reports that go to other programs, since they get their data earlier and are finished sooner as well.",
+   "half": "The model writes its answer one word after the other. When we show these words directly, the user sees something after one second and can start to read. The complete answer still needs eight seconds. So it doesn't get faster, but it feels faster, because nobody looks at an empty screen any more.",
+   "short": "The first words appear after one second, while the whole answer still takes eight, so only the empty waiting gets shorter. The price is that we can't check the full text before people see it, so I'd check each sentence."
+  }
+ },
+ {
+  "id": "release-rollback-explain-easy-1",
+  "concept": "release-rollback",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A new version of your spam filter did better in the tests. A colleague wants to give it to all customers at once. How do you explain why you start with a small group?",
+  "points": [
+   {
+    "point": "Says that tests never show everything, so a mistake then hits only a few people.",
+    "probe": "What could go wrong although the tests were good?",
+    "core": true
+   },
+   {
+    "point": "Says that both versions run side by side, so you can compare them and go back quickly.",
+    "probe": "What do you do during the days with the small group?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The tests were good, so nothing can happen.",
+    "ask": "Do the mails in the tests look like the ones from this morning?"
+   }
+  ],
+  "otherWays": [
+   "Letting the new one judge all mails silently first, without moving any."
+  ],
+  "examples": {
+   "weak": "Being careful is always better.",
+   "good": "The tests were made with old mails. In real life, there may be mails that we didn't think of. If we start with five percent of the customers, a mistake only hurts a few, and we can still repair it.",
+   "excellent": "The tests contain mails from last year. Today's mails are different, and perhaps the new version throws away invoices from one bank. For all customers, that's a disaster. So I give it to five percent for three days. The old version works for all the others, so I can compare. How many mails go to spam, how many do people take out again? If the new one is as good or better, I go to 25 percent and then to everyone. If not, I send the five percent back to the old one, and that takes a minute. Rare mistakes may stay hidden in a small group, so I keep looking."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I think that the colleague is right. We test exactly so that we can be sure afterwards. If the new version was better there, it's better for all customers too, and with a small group, most people have the worse filter for longer than necessary. If somebody complains, we can train a new version and bring it out next month.",
+   "half": "The tests only show the mails that we already had. In real life, new kinds of mails come in every day, and there the new version could make a mistake. With a small group, that would hit only a few customers, and not everybody on the same day. That's why I'd start with about five percent.",
+   "short": "Tests use old mails, so new mistakes can still appear, and with five percent of customers they hurt only a few. The old version runs beside it, so I can compare both and switch back in a minute."
+  }
+ },
+ {
+  "id": "drift-explain-easy-1",
+  "concept": "drift",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A model tells a clothes shop how many jackets to order. It was good for two years. Now it gets worse, although nobody has changed it. The owner asks how that can be. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that the world has changed, while the model still knows only the past it learned from.",
+    "probe": "If it is the same as before, what is different?",
+    "core": true
+   },
+   {
+    "point": "Compares its numbers with the real sales regularly, and trains it again with newer ones.",
+    "probe": "What do you do so that it stays good?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The program has worn out, so we have to install it again.",
+    "ask": "What exactly would be different after that?"
+   }
+  ],
+  "otherWays": [
+   "Asking the staff in the shop what customers want now that they didn't want last year."
+  ],
+  "examples": {
+   "weak": "Models get old, that is normal.",
+   "good": "The model learned from sales of the past. But the customers have changed, for example because of fashion or prices. The model doesn't know this. So we have to train it again with new data from the last months.",
+   "excellent": "I'd say, the model is like somebody who learned the shop by heart two years ago and has been in a room without windows since then. They still answer the same way. But outside, a cheap competitor has opened, winters are warmer, and people buy light jackets. So we do two things. Each week, we lay its number next to what was really sold. If it was off by 10 percent before and is now off by 25, we see that early. And we train it again with the newest sales, maybe every three months. A single bad week isn't a reason, because that can be the weather."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "A program changes over time, because small errors collect in the memory. After two years, there are so many that the results are wrong. I would restart it and install the original version again, then it's as good as on the first day. To be safe, I'd do this every six months from now on, without looking at the sales.",
+   "half": "The model hasn't changed, but the world has. It learned from the sales of two years ago, and at that time people bought other jackets. Perhaps there's a new shop close by, or the fashion is different. The model can't know about that, so it still orders as if everything were the same as before.",
+   "short": "The model stayed the same, but customers changed, and it only knows sales from two years ago. So each week we compare its numbers with real sales, and when the gap grows, we train it again with the newest ones."
+  }
+ },
+ {
+  "id": "watching-system-explain-easy-1",
+  "concept": "watching-system",
+  "family": "explain",
+  "difficulty": "easy",
+  "question": "A model predicts free parking spaces for a city app. The monitoring shows green all day, but since morning each car park gets the same number. A colleague asks how that can happen. How do you explain it?",
+  "points": [
+   {
+    "point": "Says that green only means that the server answers, not that the answers make sense.",
+    "probe": "What exactly does the green light check?",
+    "core": true
+   },
+   {
+    "point": "Watches the predictions too, such as how much they vary and how they compare with a normal day.",
+    "probe": "What would have rung the bell at eight in the morning?",
+    "core": true
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The monitoring is broken, so we need a new tool.",
+    "ask": "Did the server answer or not?"
+   }
+  ],
+  "otherWays": [
+   "Letting it predict one well known car park every ten minutes and checking that number."
+  ],
+  "examples": {
+   "weak": "Probably the internet was slow.",
+   "good": "The monitoring only looks if the server is running and answers quickly. It doesn't look at the numbers. So the server can be fine while the model gives nonsense. We should also check if the predictions look normal.",
+   "excellent": "The light is green because the server answers in time and without an error. For the server, 50 free spaces everywhere is a perfectly good answer. It's like a clock that has stopped. Probably the sensor data stopped this morning, and the model gets the same empty input for each car park. So we need a second light for the content. Every ten minutes, I'd check how different the predictions are. If 80 car parks get the same number, that never happens on a normal day, so it should ring. I'd also check how old the input is. I wouldn't ring for each odd number, since a football game makes strange but real ones."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "If the monitoring is green, the system is fine. Then the numbers are probably right, and all the car parks really have the same number of free spaces today. That can happen, for example on a holiday. If users complain, I'd restart the server once, because that solves most problems. More monitoring would only bring more false alarms.",
+   "half": "The green light only tells us that the server is running and sends an answer. It doesn't know if this answer is right. So the model can send the same number for each car park, and for the monitoring everything is in order. It checks the machine and not the content, and that's the difference here.",
+   "short": "Green only means that the server answers, not that the numbers make sense. So I'd also watch the predictions themselves. If 80 car parks get the same number, which never happens on a normal day, an alarm should ring."
+  }
+ }
+]

@@ -86,6 +86,7 @@ from buddy.db import db_session
 from buddy.errors import BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError
 from buddy.services.buddy import reconnect
 from buddy.services.buddy import design_interview
+from buddy.services.buddy.blueprint import builder, design_bank
 from buddy.services.buddy.blueprint import live as blueprint_live
 from buddy.services.buddy.blueprint import sessions as blueprint_sessions
 from buddy.services.buddy.mock_interview import (
@@ -212,9 +213,14 @@ class CreateDesignInterviewBody(BaseModel):
 
 @router.post("/buddy/design-interviews")
 def create_design_interview(body: CreateDesignInterviewBody, user: dict = Depends(get_current_user)):
-    """A mock interview about one question of Design practice (design_interview.py)."""
+    """An interview about one question of Design practice. Questions with a full solution use the full interview. The short
+    ones keep the small talk of design_interview.py, because a design round needs at least 30 minutes."""
     if not body.consentSigned:
         raise BadRequestError("Consent is required to start the interview.")
+    design_interview.load_question(body.questionId)     # 404 for an unknown one
+    if full := design_bank.setup_for(body.questionId):
+        saved = blueprint_sessions.mock_setup(full, builder.title_of(full), None)
+        return respond_raw({"sessionId": create_mock(require_user_id(user), str(body.launchId), saved).id})
     setup = MockSetup.model_validate(design_interview.setup_for(body.questionId))
     return respond_raw({"sessionId": create_mock(require_user_id(user), str(body.launchId), setup).id})
 
@@ -813,6 +819,7 @@ def submit_buddy_turn(
             "candidateResponseStartedAt": body.candidateResponseStartedAt,
             "answersTurnId": body.answersTurnId,
             "clientAcknowledged": bool(body.clientAcknowledged),
+            "heardText": body.heardText,
         },
     )
     if body.inputMode == "typed":
@@ -886,6 +893,7 @@ def submit_buddy_utterance(
             "candidateResponseStartedAt": body.candidateResponseStartedAt,
             "answersTurnId": body.answersTurnId,
             "clientAcknowledged": bool(body.clientAcknowledged),
+            "heardText": body.heardText,
             "captureId": body.captureId,
             "earlySeq": body.earlySeq,
         },
@@ -1149,6 +1157,9 @@ def stream_buddy_turn_tts(
         # Browser-side speech synthesis: nothing to stream.
         return Response(status_code=204)
 
+    from buddy.services.buddy.coach import pronounce
+
+    pronounce.use_words_of(session_id)
     if getattr(tts, "streams_audio", False):
         # Local addition: the cloned voice is streamed sentence by sentence, so
         # the candidate hears the first sentence while the rest is being made.

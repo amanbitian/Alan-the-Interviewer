@@ -99,6 +99,24 @@ def _point_problems(stage: dict[str, Any]) -> list[str]:
     return problems
 
 
+def invented(stage: dict[str, Any], known: str) -> str:
+    """Something the question says about the candidate that nobody told Buddy. `known` = the resume and the job description.
+    Only questions about their own resume may speak about their past, and only with names and numbers from it."""
+    from buddy.services.buddy.blueprint.report import _unknown_name
+    from buddy.services.buddy.questions.quality import invented_past
+
+    if stage["section"] not in ("projects", "skills") or stage["payload"].get("bankId"):
+        return ""  # a written question is a situation with its own numbers
+    question = str(stage["question"])
+    if stage["source"]["type"] != "resume":
+        return "says the candidate did something nobody mentioned" if invented_past(question) else ""
+    texts = f"{known} {stage['source']['ref']} {stage.get('skill') or ''}"
+    if set(re.findall(r"\d+", question)) - set(re.findall(r"\d+", texts)):
+        return "has a number that is not in the resume"
+    name = _unknown_name(question, texts)
+    return f"names {name}, which is not in the resume" if name else ""
+
+
 def check_question(stage: dict[str, Any], blueprint: dict[str, Any], asked: Iterable[str]) -> list[str]:
     """Problems of one worded question. `asked` = the other questions of this interview and recent ones.
     `check_blueprint` compares the difficulty with the section, because an extra round has a difficulty of its own."""
@@ -167,7 +185,7 @@ def check_blueprint(bp: dict[str, Any]) -> list[str]:
         question = x["question"] or ""
         if section not in planned:
             problems.append(f"{where} belongs to {section}, which is not planned")
-        elif planned[section]["difficulty"] != difficulty:
+        elif planned[section]["difficulty"] != difficulty and not x["payload"].get("otherLevel"):
             problems.append(f"{where} is {difficulty} and its section is {planned[section]['difficulty']}")
         if x["minutes"] < 1:
             problems.append(f"{where} has no time")
@@ -180,7 +198,7 @@ def check_blueprint(bp: dict[str, Any]) -> list[str]:
         if not question:
             if section not in ("projects", "skills"):
                 problems.append(f"{where} has no question")
-            key = (section, x["skill"], x["source"]["ref"], str(x["payload"].get("angle")))
+            key = (section, x["skill"], x["source"]["ref"], str(x["payload"].get("angle")), difficulty)
             if key in seen:
                 problems.append(f"{where} asks the same thing about the same line as another question")
             seen.add(key)

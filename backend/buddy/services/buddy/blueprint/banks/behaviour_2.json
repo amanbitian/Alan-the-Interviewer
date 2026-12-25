@@ -1,0 +1,1603 @@
+[
+ {
+  "id": "ownership-story-easy-1",
+  "concept": "ownership",
+  "difficulty": "easy",
+  "values": [
+   "Ownership",
+   "Deliver Results",
+   "Impact"
+  ],
+  "question": "Tell me about a piece of work that you looked after from the first idea until people used it.",
+  "points": [
+   {
+    "point": "Names their own steps on the way, not only what the team did.",
+    "probe": "Which part would not exist without you?"
+   },
+   {
+    "point": "Says how it went once it was in use, with a number or a reaction.",
+    "probe": "How do you know that it was worth it?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We did it all together, everyone did a bit.",
+    "ask": "What was on your own list?"
+   }
+  ],
+  "otherWays": [
+   "A small thing, such as a form or a checklist, if people really use it."
+  ],
+  "examples": {
+   "weak": "I always finish what I start.",
+   "good": "I made a new form for travel costs. I asked five colleagues, built it and showed it to the team. Now most people use it.",
+   "excellent": "Our travel costs were sent by mail, and accounting typed everything again. I asked five colleagues what annoyed them, drew a form with six fields and built it in two weeks. In the first week people left the date empty, so I made that field fill itself. After a month, 80 of 90 colleagues used it, and accounting told me they save about a day each week."
+  },
+  "notes": "Listen for the time after the start. Many stories end on the day of the launch.",
+  "tests": {
+   "wrong": "I'm a person who takes full responsibility from beginning to end. Finishing things is in my nature, and everybody knows that. In our team we always bring projects over the line, because we're motivated and we communicate well. If something isn't used later, that's mostly because the users don't want to learn.",
+   "half": "I had the idea for a new form for travel costs. I asked five colleagues what they need, drew the form and built it myself in about two weeks. Then I showed it in the team meeting and put the link on our page.",
+   "short": "I noticed that accounting typed all travel costs twice. I asked five colleagues, built a form with six fields and fixed the date after the first week. Now 80 of 90 people use it, and accounting saves a day a week."
+  }
+ },
+ {
+  "id": "ownership-story-medium-1",
+  "concept": "ownership",
+  "difficulty": "medium",
+  "values": [
+   "Ownership",
+   "Earn Trust",
+   "Working together"
+  ],
+  "question": "Tell me about a time when you handed your work over to somebody else. How did you make sure that it kept going?",
+  "points": [
+   {
+    "point": "Passed on the reasons and the traps, not only files and passwords.",
+    "probe": "What did the new person learn from you that was written nowhere?"
+   },
+   {
+    "point": "Let the other one do it alone while they were still there to help.",
+    "probe": "How did you find out if they were ready?"
+   },
+   {
+    "point": "Says how it was going some weeks later.",
+    "probe": "What did you hear about it afterwards?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I wrote a long document, so everything was clear.",
+    "ask": "How did you notice whether anybody understood it?"
+   }
+  ],
+  "otherWays": [
+   "Taking over work from someone else, and what was missing then."
+  ],
+  "examples": {
+   "weak": "I wrote a document and sent it to my colleague.",
+   "good": "I gave my weekly report to a new colleague. I explained each step and wrote down where the numbers come from. Then she made it once while I sat next to her.",
+   "excellent": "I had made the weekly sales report for two years, and Priya took it over. First I wrote down why things are the way they are, for example that the Spanish shop always reports a day late, so you must not run it before Tuesday. Then we changed roles. She made the next two reports, and I only watched and said nothing unless she asked. She got stuck twice, and those two places went into the guide. I stayed reachable for a month. Six weeks later she had sent every report on time and had even cut one page that nobody read. I would start earlier next time, because two weeks was tight."
+  },
+  "notes": "The key is whether they tested the handover while they could still help.",
+  "tests": {
+   "wrong": "A handover is simple if you're organised. I always document everything, so anybody could take over my work at any moment. If something doesn't work after that, the other person hasn't read the document properly. I can't look after old tasks for ever, because I have new ones, and at some point people have to stand on their own feet.",
+   "half": "When I changed teams, I gave my weekly sales report to a colleague. I didn't only send the files. I explained why we do certain steps, for example that one shop always reports late. I also told her which mistakes I had made in the beginning, so that she wouldn't make them again.",
+   "short": "I told Priya why the Spanish shop breaks the report before Tuesday, because no file says that. She made two reports alone while I just watched, and we added what was unclear. Six weeks later all of them had come on time."
+  }
+ },
+ {
+  "id": "ownership-story-medium-2",
+  "concept": "ownership",
+  "difficulty": "medium",
+  "values": [
+   "Earn Trust",
+   "Honesty",
+   "Deliver Results",
+   "Judgment"
+  ],
+  "question": "Tell me about a promise at work that turned out to be hard to keep. What did you do?",
+  "points": [
+   {
+    "point": "Says what they promised, to whom, and why it became difficult.",
+    "probe": "What had you not known when you said yes?"
+   },
+   {
+    "point": "Told the other side early, with a new date or a choice.",
+    "probe": "When did they hear about it, and from whom?"
+   },
+   {
+    "point": "Draws a lesson for the next promise, such as asking or checking first.",
+    "probe": "How do you say yes to such a request today?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I always keep my promises, whatever it costs.",
+    "ask": "Who paid for it in the end?"
+   }
+  ],
+  "otherWays": [
+   "A promise that was kept only by leaving something else, if the person says what."
+  ],
+  "examples": {
+   "weak": "I always keep my promises.",
+   "good": "I promised a partner a data export by Friday, but the data was messier than I thought. On Wednesday I called and offered them half on Friday and the rest on Tuesday. They were fine with that.",
+   "excellent": "I promised a partner an export of all their customers by Friday. I had looked at ten rows and thought it was easy. On Wednesday I saw that a third of the addresses were in the wrong country. I called them the same afternoon, not on Friday, and gave them two choices. Everything on Tuesday, or the clean two thirds on Friday and the rest later. They took the second, because they only needed Germany for their mailing. I sent the rest on Monday evening. Since then I look at a real sample of 200 rows before I name a date, and I say what it depends on. It costs me an hour, and I haven't had to move a date since."
+  },
+  "notes": "An early call is worth more than a rescued date. Ask for the day if it stays unclear.",
+  "tests": {
+   "wrong": "If I promise something, I keep it, there are no exceptions for me. People can count on my word. When it gets difficult, it's usually because others don't deliver, and then I tell them clearly that it's their fault. I think you should never tell a customer about problems, because it makes you look weak. In the end it always worked out somehow.",
+   "half": "I had promised a partner an export of their customer data by Friday. When I began, I saw that many addresses were wrong, so it took much longer than I had thought. I worked late on two evenings, but it wasn't enough. On Friday I had to tell them that they would get it on Tuesday.",
+   "short": "I promised a partner an export by Friday, but a third of the addresses were wrong. I called on Wednesday and offered the clean part on time and the rest on Tuesday. Now I check 200 rows before I name a date."
+  }
+ },
+ {
+  "id": "ownership-story-hard-1",
+  "concept": "ownership",
+  "difficulty": "hard",
+  "values": [
+   "Ownership",
+   "Leadership",
+   "Deliver Results",
+   "Impact"
+  ],
+  "question": "Tell me about a result that you had to answer for, although a large part of it was out of your hands.",
+  "points": [
+   {
+    "point": "Separates what they could control from what they could not.",
+    "probe": "Which part of it could you really move?"
+   },
+   {
+    "point": "Built in an early warning, so that trouble at the other side was visible in time.",
+    "probe": "How did you notice that something was going wrong over there?"
+   },
+   {
+    "point": "Had a second way ready, or gave something up on purpose.",
+    "probe": "What would you have done if they had not delivered?"
+   },
+   {
+    "point": "Takes the result on themselves, without blaming the others.",
+    "probe": "How did you explain the outcome to your boss?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The supplier was late, so it wasn't my fault.",
+    "ask": "What did your boss need from you at that moment?"
+   }
+  ],
+  "otherWays": [
+   "A story that ended badly, if the person shows what they could have moved."
+  ],
+  "examples": {
+   "weak": "The supplier was late, so we were late too.",
+   "good": "I was responsible for our stand at a fair, but an agency built it. I asked for photos every week. When the wall was late, I rented a simple one. The stand was ready, only less nice than planned.",
+   "excellent": "I answered for our stand at a trade fair, and an outside agency built it. I made two lists. The talks, the people and the invitations were mine. The building was theirs, and there I could only watch closely. So I asked for a photo every Friday, not for a promise. In week five the photo showed no wall. I had already reserved a rented wall for 400 dollars, and I took it that same day. It looked plain, and I told my boss before the fair that this was my choice, because I had picked the agency without checking their other orders. We had 130 good talks, our goal was 120. Today I ask an agency first how many stands they build in that week."
+  },
+  "notes": "Listen for the word they. Strong people speak about their own choices, also when others failed.",
+  "tests": {
+   "wrong": "I'm often responsible for things that others do, and that's difficult, because you depend on people who work badly. In one case the agency simply failed. I had told them many times what I wanted, so I can't be blamed. I explained to my boss that it was the agency's fault, and he saw it the same way. You just can't get good suppliers today.",
+   "half": "I was responsible for our stand at a fair, and an agency built it. I couldn't control the building, but I could control the talks and the invitations, so I put my energy there. With the agency I talked on the phone from time to time. In the end the stand was open on time, and my boss was happy.",
+   "short": "The talks were mine, the building was the agency's. Weekly photos showed in week five that the wall was missing, so I took one I had reserved. I told my boss it was my choice of agency. We had 130 talks instead of 120."
+  }
+ },
+ {
+  "id": "conflict-story-easy-1",
+  "concept": "conflict",
+  "difficulty": "easy",
+  "values": [
+   "Handling conflict",
+   "Communication",
+   "Collaboration"
+  ],
+  "question": "Tell me about a time when a misunderstanding with somebody at work caused trouble. How did you clear it up?",
+  "points": [
+   {
+    "point": "Says what each side had understood, also their own share in it.",
+    "probe": "What had the other person thought you meant?"
+   },
+   {
+    "point": "Talked to the person directly and changed something, so that it doesn't happen again.",
+    "probe": "What is different between you two since then?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The other one didn't listen properly.",
+    "ask": "What could you have said more clearly?"
+   }
+  ],
+  "otherWays": [],
+  "examples": {
+   "weak": "He didn't read my mail, so it went wrong.",
+   "good": "I asked a colleague for the numbers by the end of the week. I meant Friday noon, he sent them on Sunday. I called him, and we agreed to always write a day and an hour.",
+   "excellent": "I asked a designer for a draft and got a finished page, and he had spent four days on it. I wanted a quick sketch to talk about. At first I was annoyed, then I read my own message, and it only said, please make a draft. I went to his desk, said that my message was unclear, and asked what the word means for him. Since then I write how much time something should take, for example a sketch of an hour. We haven't had that again in a year, and other people in the team do it too."
+  },
+  "notes": "Small stories are fine here. The share of the person is the point.",
+  "tests": {
+   "wrong": "Misunderstandings happen because people don't read properly. I always write very clearly, but some colleagues are simply not careful. In such a case I send the same mail again and put the manager in copy, so that it's proven who made the mistake. That usually helps. I don't think I have to change something, since my messages are complete.",
+   "half": "I asked a designer for a draft, and he made a complete page and worked four days on it. I had only wanted a quick sketch. When I read my message again, I saw that it was unclear and that he couldn't know it. So part of it was my fault.",
+   "short": "I wrote draft and meant a sketch, the designer understood a finished page and lost four days. My message was unclear, and I told him so at his desk. Since then I write how long something should take, and it hasn't happened again."
+  }
+ },
+ {
+  "id": "conflict-story-medium-1",
+  "concept": "conflict",
+  "difficulty": "medium",
+  "values": [
+   "Handling conflict",
+   "Judgment",
+   "Communication",
+   "Focus on impact"
+  ],
+  "question": "Tell me about a time when two people or teams wanted opposite things from you at the same moment.",
+  "points": [
+   {
+    "point": "Found out what each side needed behind the demand.",
+    "probe": "Why did they want it so badly?"
+   },
+   {
+    "point": "Brought the two together, or made the choice open to them, instead of promising both.",
+    "probe": "What did each of them know about the other?"
+   },
+   {
+    "point": "Gives the decision with its reason, and how the losing side took it.",
+    "probe": "Who was unhappy at the end?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I did both by working at the weekend.",
+    "ask": "What happens the next time they both come?"
+   }
+  ],
+  "otherWays": [
+   "Handing the decision to the right person, with both sides written on one page."
+  ],
+  "examples": {
+   "weak": "I just did what my manager said.",
+   "good": "Sales wanted a new report, and support wanted a repair, both by Friday. I asked them why. Sales had a customer meeting, support could wait. So I did the report first and told support the reason.",
+   "excellent": "I was the only analyst, and on a Monday sales wanted a new price report by Thursday, while the warehouse wanted me to repair their stock list. Both said it was urgent. I asked each of them what happens if it comes a week later. Sales would lose nothing, they just wanted it for a nice presentation. The warehouse was sending wrong parcels, about 30 a day. I put both leaders into one short call and showed these two answers. Then it was quickly clear, first the warehouse. The head of sales wasn't happy, so I gave her a simple table for Thursday, which took me one hour. She got the full report nine days later and said that the table would have been enough. Since then all requests go on one list that both can see."
+  },
+  "notes": "Very common for analysts and product people. Working at the weekend is not a solution here.",
+  "tests": {
+   "wrong": "That happens to me all the time, because everyone in our company thinks only about themselves. I tell both that I will do it, and then I look at who complains louder. Usually you can work longer in the evening and do both. I don't talk with them about each other, because that would only make a fight. It's really the managers who should organise this better.",
+   "half": "Sales wanted a report from me and the warehouse wanted a repair, both in the same week. I asked each side what happens if it's done later. With sales it was only for a presentation, but the warehouse was sending wrong parcels every day. That's how I understood which of the two was really urgent.",
+   "short": "Sales needed a report for a presentation, while the warehouse sent 30 wrong parcels a day. I showed both leaders these facts in one call, and we took the warehouse first, because it cost real money. Sales was annoyed, but got a simple table on time."
+  }
+ },
+ {
+  "id": "conflict-story-medium-2",
+  "concept": "conflict",
+  "difficulty": "medium",
+  "values": [
+   "Courage",
+   "Candor",
+   "Customer focus",
+   "Handling conflict"
+  ],
+  "question": "Tell me about a time when you had to say no to somebody who was important for your work.",
+  "points": [
+   {
+    "point": "Explains why no was right, and what yes would have cost.",
+    "probe": "What would have happened if you had agreed?"
+   },
+   {
+    "point": "Said it personally and clearly, and offered another way.",
+    "probe": "Which words did you use?"
+   },
+   {
+    "point": "Shows what became of the relationship.",
+    "probe": "How do you two get along since then?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I said maybe, and hoped that they would forget it.",
+    "ask": "What did the person plan with your maybe?"
+   }
+  ],
+  "otherWays": [
+   "A no that turned out to be wrong, if the person says how they noticed."
+  ],
+  "examples": {
+   "weak": "I don't like to say no, so I try to avoid it.",
+   "good": "Our largest customer wanted a special button only for them. I said no, because we would have to look after it for ever. I showed them how to reach the same with a filter. They were satisfied.",
+   "excellent": "Our largest customer, a chain of gyms, wanted their own version of our booking screen, in three weeks. I'm the product manager, and their contract is a fifth of our income. But one more version means that each later change takes twice the work, for 200 other customers too. I didn't write a mail. I called their director and said, no, we won't build your own version, and here is why. Then I asked what they wanted to reach. They wanted fewer calls about opening hours. We could solve that with one line of text in the settings, in two days. She wasn't pleased on the phone. But the calls went down by a third, and at the next renewal she said that she trusts our yes, because she has heard our no."
+  },
+  "notes": "Watch for a real no. A hidden maybe is a warning sign.",
+  "tests": {
+   "wrong": "I think you can never say no to an important person, that's the most important rule in business. When a big customer wants something, we do it, even if it's nonsense. If it can't be done, I say that we'll look into it, and most of the time they forget it. If they ask again, I explain that the developers are too slow. That protects the relationship.",
+   "half": "Our largest customer wanted their own version of our booking screen. I had to say no, because then every later change would mean double work, and 200 other customers would wait longer. That wasn't easy, since they bring a fifth of our income. But I was sure that it was right for the product.",
+   "short": "A big customer wanted their own version of our screen, which would have doubled our work on each change. I called the director, said no, and offered a line of text that solved her real problem. Calls fell by a third, and she renewed."
+  }
+ },
+ {
+  "id": "conflict-story-hard-1",
+  "concept": "conflict",
+  "difficulty": "hard",
+  "values": [
+   "Handling conflict",
+   "Earn Trust",
+   "Customer Obsession",
+   "Honesty"
+  ],
+  "question": "Tell me about a time when a customer or a partner was angry with your team, and both sides had made mistakes.",
+  "points": [
+   {
+    "point": "Listened to the whole complaint before explaining anything.",
+    "probe": "What did you say in the first five minutes?"
+   },
+   {
+    "point": "Admitted their own mistakes exactly and first.",
+    "probe": "What did you put on your side of the table?"
+   },
+   {
+    "point": "Named the other side's share as well, without making it an attack.",
+    "probe": "How did they learn that a part of it came from them?"
+   },
+   {
+    "point": "Agreed on a change on both sides, and checked later if it held.",
+    "probe": "What does the work with them look like today?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I said sorry for everything, to keep the peace.",
+    "ask": "What happens when the same thing comes up again?"
+   }
+  ],
+  "otherWays": [
+   "A partner that they lost in the end, if the reasons are told fairly."
+  ],
+  "examples": {
+   "weak": "The customer was unfair, so we ended it.",
+   "good": "A hotel was angry because its new system started late. We had planned badly, but they had also sent us their data three weeks late. I said sorry for our part, and we made a common plan with dates for both.",
+   "excellent": "A hotel group shouted at us, because their system started a month late. I led the project. In the call I only asked questions for 20 minutes and wrote down seven points. Then I said what was ours. We had planned no time for tests, and we told them about the delay too late, ten days after we knew it. I didn't add a but. The next day I sent a time line with all dates, and there everybody could see that their room list had come three weeks late. I asked how we could make that easier for them. It turned out that one person did it alone, next to the reception. So they gave us a second contact, and we started a call of 15 minutes each Tuesday. The next two hotels opened on the day. The director still jokes about the first one."
+  },
+  "notes": "The order matters, first listening, then the own mistakes, then the rest.",
+  "tests": {
+   "wrong": "The customer was angry, but honestly it was their own fault, since they sent us everything too late. I proved it to them with the mails in the first meeting. Of course nobody's perfect on our side either, but you shouldn't admit that, because they could use it against you. They calmed down when my manager gave them a discount. Some customers are just difficult, and you have to live with that.",
+   "half": "A hotel group was very angry, because we started a month late. I let them speak first and only wrote everything down, for about 20 minutes. Then I said openly what we had done wrong. We had no time for tests in our plan, and we told them too late. After that the talk became much calmer.",
+   "short": "I let the hotel speak for 20 minutes. Then I named our mistakes, no test time and a late warning. A shared time line showed their list was late too. They named a second contact, we call weekly, and two hotels opened on time."
+  }
+ },
+ {
+  "id": "convincing-story-easy-1",
+  "concept": "convincing",
+  "difficulty": "easy",
+  "values": [
+   "Data-driven",
+   "Bias for Action",
+   "Communication",
+   "Influence"
+  ],
+  "question": "Tell me about a time when you used a small test or an example to show somebody that an idea works.",
+  "points": [
+   {
+    "point": "Describes the test itself, and why it was enough to convince.",
+    "probe": "What exactly did people get to see?"
+   },
+   {
+    "point": "Says what the other person did after that.",
+    "probe": "What happened with the idea later?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I explained it again and again until they agreed.",
+    "ask": "What did they see that they had not seen before?"
+   }
+  ],
+  "otherWays": [
+   "A test that proved the own idea wrong."
+  ],
+  "examples": {
+   "weak": "I explained it well, and then they believed me.",
+   "good": "My boss didn't believe that shorter mails work better. I sent a short one to 500 customers and the usual one to 500 others. The short one got more answers, so we changed it.",
+   "excellent": "I thought that our reminder mails were too long, but my boss liked them, because she had written them. So I asked for one week and 1,000 customers. Half got the old mail with 300 words, half got three sentences. After a week, 60 people from the old group had paid and 95 from the new one. I showed her just these two numbers and both mails side by side. She laughed and changed all the reminders the same day. She even asked me to test the invoices next."
+  },
+  "notes": "The idea can be tiny. Listen for something that others could see.",
+  "tests": {
+   "wrong": "I'm good at convincing people, because I speak with energy and don't give up. If somebody doesn't believe in an idea, I explain it once more, with better arguments. A test would only cost time, and I know from experience what works. In the end most people say yes, also because they want to finish the discussion.",
+   "half": "My boss didn't believe that shorter reminder mails work. So I made a small test. For one week, 500 customers got the old long mail and 500 got a new one with three sentences. That way we could compare them directly, and it wasn't just my opinion against hers.",
+   "short": "Five hundred customers got the long reminder and 500 a short one. After a week, 60 against 95 had paid, and that was clearer than any argument. My boss changed all reminders the same day and asked for the next test."
+  }
+ },
+ {
+  "id": "convincing-story-medium-1",
+  "concept": "convincing",
+  "difficulty": "medium",
+  "values": [
+   "Influence",
+   "Impact",
+   "Judgment",
+   "Deliver Results"
+  ],
+  "question": "Tell me about a time when you asked for money, people or more time, and first got a no.",
+  "points": [
+   {
+    "point": "Found out the real reason behind the no.",
+    "probe": "What was the other side afraid of?"
+   },
+   {
+    "point": "Came back with something different, such as a smaller request or new facts.",
+    "probe": "What did you change before you asked the second time?"
+   },
+   {
+    "point": "Tells the outcome, and says honestly if the request was worth it.",
+    "probe": "Looking back, did you need it?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I went to a higher boss, and he said yes.",
+    "ask": "How did the first person feel about that?"
+   }
+  ],
+  "otherWays": [
+   "Accepting the no and reaching the goal without the money."
+  ],
+  "examples": {
+   "weak": "They said no, so we couldn't do it.",
+   "good": "I wanted a second tester, and my boss said there's no money. I asked what would convince him. Then I showed him what the errors of the last three months had cost. After that I got somebody for half a year.",
+   "excellent": "I asked for a second tester, and my director said no in one sentence. I didn't argue. I asked her what would have to be true for a yes. She said that the last three teams who got a person never showed what it brought. So it wasn't the money, it was trust. I went through our errors of one quarter and found eleven that customers had seen, with about 25,000 dollars in refunds. Then I asked for something smaller, a tester for three months, with one number that we both watch. She agreed. Errors that reached customers fell from eleven to four. I say honestly that some of it came from better planning, not only from the tester. We kept the person, but only for three days a week."
+  },
+  "notes": "The second request should be another one, not the same one said louder.",
+  "tests": {
+   "wrong": "In our company you never get money, because the managers don't understand technical work. I asked once for a second tester and got a no. I explained the same thing again in the next meeting, only louder, since I was right. If they don't want to listen, the bad quality is their responsibility. I have written it down, so nobody can blame me for it later.",
+   "half": "I asked for a second tester and got a no. I asked my director for the reason, and it wasn't the money. Other teams had got people before and never showed what it brought. So I understood that she needed to see a result and not just hear a wish.",
+   "short": "The no came from distrust, since earlier teams never showed results. So I came back smaller, one tester for three months, with 25,000 dollars of refunds as my reason. Customer errors fell from eleven to four, though better planning helped too."
+  }
+ },
+ {
+  "id": "convincing-story-medium-2",
+  "concept": "convincing",
+  "difficulty": "medium",
+  "values": [
+   "Data-driven",
+   "Courage",
+   "Candor",
+   "Clear thinking"
+  ],
+  "question": "Tell me about a time when you showed numbers that the listeners did not want to believe.",
+  "points": [
+   {
+    "point": "Checked the numbers again before the talk, and knew their weak side.",
+    "probe": "How sure were you yourself?"
+   },
+   {
+    "point": "Took the doubts seriously and answered one with something people could check.",
+    "probe": "What was the best argument against you?"
+   },
+   {
+    "point": "Says what was decided because of it.",
+    "probe": "What did they do on the next day?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Numbers don't lie, so there was nothing to discuss.",
+    "ask": "How could a number be right and still mislead?"
+   }
+  ],
+  "otherWays": [
+   "A case in which the listeners were right to doubt."
+  ],
+  "examples": {
+   "weak": "I told them that the data is clear.",
+   "good": "I showed that our new app page brought fewer orders. The team didn't believe it. I had checked it twice, and I let them pick ten customers to look at themselves. Then they agreed to change the page.",
+   "excellent": "I'm a product analyst, and I had to tell a team that their new start page cost us orders, about six percent. They had worked on it for four months. Before the meeting I tried to break my own result. I took out the holiday week and one large customer, and it became four percent, so that's what I said. The designer asked if new visitors were different, and that was a fair point I hadn't looked at. I didn't defend myself, we opened the table together in the meeting. New visitors did like the page, but regular customers no longer found the search. So nobody had to be wrong. They kept the page and brought the search box back to the top. Three weeks later orders were one percent above the old value."
+  },
+  "notes": "A strong person knows the hole in the own numbers.",
+  "tests": {
+   "wrong": "I presented numbers that people didn't like, and they reacted emotionally, as always. But data is data, there's nothing to discuss. I told them that they should learn more about statistics. Of course they looked for excuses, like holidays and other visitors, but I didn't go into that, since it would have made my result look weak. If they don't want to hear it, I can't help them.",
+   "half": "I had to show a team that their new start page brought fewer orders. I knew it would be hard, because they had worked on it for months. So I checked everything twice before the meeting and took out a holiday week that could have disturbed the result. After that it was four percent instead of six.",
+   "short": "I removed the holiday week first, so my six percent became four. Their best doubt was about new visitors, and we checked it together in the table. It showed that only regular customers missed the search, so the team put it back."
+  }
+ },
+ {
+  "id": "convincing-story-hard-1",
+  "concept": "convincing",
+  "difficulty": "hard",
+  "values": [
+   "Courage",
+   "Influence",
+   "Judgment",
+   "Leadership"
+  ],
+  "question": "Tell me about a time when you got people to change a plan that they had already agreed on.",
+  "points": [
+   {
+    "point": "Says what they saw that the others had missed, and how sure they were.",
+    "probe": "Why did nobody else bring it up?"
+   },
+   {
+    "point": "Spoke first with the one or two people who decided or had most to lose.",
+    "probe": "Who heard it before the big meeting?"
+   },
+   {
+    "point": "Offered a finished way out, with its price.",
+    "probe": "What did your proposal cost?"
+   },
+   {
+    "point": "Made it easy for others to change their mind without looking bad.",
+    "probe": "How did the person feel whose plan it was?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I stood up in the meeting and said that the plan is wrong.",
+    "ask": "How easy was it for them to agree with you in front of everybody?"
+   }
+  ],
+  "otherWays": [
+   "A plan that wasn't changed, and what the person learned about timing."
+  ],
+  "examples": {
+   "weak": "I told them it's wrong, and later they saw it.",
+   "good": "We wanted to move all customers to a new system in December. I saw that this is the busiest month. I talked with the project leader first and proposed February. She agreed, and we changed the plan together.",
+   "excellent": "All leaders had signed a plan to move our 300 shops to new tills in November. I worked with the shops and saw that the training fell into the weeks before Christmas. I called eight shops, and six had no hours left. I was sure about the problem, not about the solution. First I went to Marta, whose plan it was, alone, with a coffee and not in the meeting. I said, your plan was right in June, but the sale has moved since then. She was angry for a day. Then we worked out a second version together. Twenty shops in November to learn, all the others in February. It cost 40,000 dollars, because the old contract ran three months longer, and we said that openly. Marta presented it, not me. The 20 shops found nine errors, and February was quiet."
+  },
+  "notes": "Being right is not enough here. Listen for how the others could say yes.",
+  "tests": {
+   "wrong": "Everybody had agreed on a plan, but I saw at once that it was wrong. So I said it in front of all of them in the big meeting, because honesty is important to me. The project leader was embarrassed, but that's her problem. They didn't listen to me, and later it went exactly as I had said. I sent them my old mail then. People simply don't like to hear the truth.",
+   "half": "All leaders had agreed to change the tills of 300 shops in November. I called eight shops and heard that six had no time for the training before Christmas. The others had not asked the shops. I didn't bring it up in the big meeting but went to the project leader first, because it was her plan.",
+   "short": "I called eight shops, and six had no training hours before Christmas. I went to Marta first, since it was her plan. Our new version, 20 shops now and the rest in February, cost 40,000 dollars. She presented it herself, so nobody lost face."
+  }
+ },
+ {
+  "id": "learning-failure-story-easy-1",
+  "concept": "learning-failure",
+  "difficulty": "easy",
+  "values": [
+   "Growth mindset",
+   "Candor",
+   "Learning fast",
+   "Failure"
+  ],
+  "question": "Tell me about a way of working that you changed after something had gone wrong.",
+  "points": [
+   {
+    "point": "Says what went wrong, and what their own part in it was.",
+    "probe": "What did you do or forget at that time?"
+   },
+   {
+    "point": "Describes the new way exactly, and that they still do it.",
+    "probe": "What would I see if I watched you on a normal Monday?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Since then I'm more careful.",
+    "ask": "What do you do now that you did not do before?"
+   }
+  ],
+  "otherWays": [],
+  "examples": {
+   "weak": "I learned to be more careful.",
+   "good": "I once sent a price list to the wrong customer, because I was in a hurry. Now I wait and read the address again before I send anything with prices. It hasn't happened again.",
+   "excellent": "I sent a price list with special discounts to the wrong customer. The mail program had filled in the address by itself, and I hadn't looked, because I was in a hurry. I had to call both customers. Since then files with prices never go out as an attachment. I send a link that only the right company can open, and I add the address last, after the text. I've done it like this for three years, and two colleagues have copied it. Last spring I typed a wrong name again, and nothing happened, because the link didn't open for them."
+  },
+  "notes": "More careful is not an answer. Ask what they do today.",
+  "tests": {
+   "wrong": "I have learned a lot from mistakes in my life, that's normal. Everyone makes them, and what counts is that you stay positive. Once something with a customer went wrong, but it was the mail program's fault. Since then I'm more careful in general and I pay more attention to details. I also tell others that they should be more careful.",
+   "half": "I once sent a price list to the wrong customer. The mail program had completed the address, and I didn't check it, because I was in a hurry. That was clearly my mistake. I had to call both customers and explain it, and one of them was quite upset about it. Since then I'm more careful with addresses when I send a mail.",
+   "short": "In a hurry I sent discount prices to the wrong customer, because I hadn't checked the address. Since then prices only go out as a protected link, and I type the address last. I have done it that way for three years."
+  }
+ },
+ {
+  "id": "learning-failure-story-medium-1",
+  "concept": "learning-failure",
+  "difficulty": "medium",
+  "values": [
+   "Growth mindset",
+   "Customer Obsession",
+   "Data-driven",
+   "Honesty"
+  ],
+  "question": "Tell me about a guess about customers or users that you were sure of, and that turned out to be wrong.",
+  "points": [
+   {
+    "point": "Says what they had believed, and on what it was built.",
+    "probe": "Why were you so sure at that time?"
+   },
+   {
+    "point": "Names the moment or the fact that proved it false.",
+    "probe": "What opened your eyes?"
+   },
+   {
+    "point": "Changed the product or the plan, and now tests such beliefs earlier.",
+    "probe": "What do you do today before you build on such an idea?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The users didn't understand the feature.",
+    "ask": "What did they want to do instead?"
+   }
+  ],
+  "otherWays": [
+   "A wrong guess that was found before anything was built."
+  ],
+  "examples": {
+   "weak": "I usually know my customers well.",
+   "good": "I thought our customers wanted more reports, because two of them asked for it. We built five, and hardly anybody opened them. Now I first show a drawing to some customers before we build something.",
+   "excellent": "I was sure that small shops wanted more statistics in our app. Two owners had asked for it, and I like numbers myself, so I believed it at once. We spent six weeks on a page with 12 charts. After a month, nine of 400 shops had opened it twice. I visited three of them. One owner told me that she looks at the app while she stands at the till, with one hand. She wanted a single sentence, was today better than last Tuesday. So we took the page away and sent that sentence every evening, and 260 shops read it. Since then I write each belief down with the question, what would prove me wrong, and I show a paper version to five customers first. That takes three days and not six weeks."
+  },
+  "notes": "Blaming the users is the warning sign.",
+  "tests": {
+   "wrong": "I was sure that our customers need more statistics, and I still think that it's right. They just didn't use it, because most shop owners don't understand numbers. We should have trained them better, and the marketing team didn't explain it well. You can't ask customers what they want anyway, because they don't know it themselves. So I trust my experience, and it's usually correct.",
+   "half": "I was sure that small shops wanted more statistics in our app. Two owners had asked for them, and I thought all the others were the same. So we built a page with charts. Later it turned out that hardly anybody used it. That surprised me, and we talked about it in the team.",
+   "short": "Two owners asked for statistics, so I believed all 400 shops wanted them. After six weeks of work only nine used the page. We replaced it with one sentence each evening. Now I show a paper version to five customers before we build."
+  }
+ },
+ {
+  "id": "learning-failure-story-medium-2",
+  "concept": "learning-failure",
+  "difficulty": "medium",
+  "values": [
+   "Honesty",
+   "Earn Trust",
+   "Attention to detail",
+   "Failure"
+  ],
+  "question": "Tell me about a time when you found an error in your own work after other people had already used it.",
+  "points": [
+   {
+    "point": "Told the people concerned quickly and by themselves.",
+    "probe": "How did they hear about it?"
+   },
+   {
+    "point": "Found out how far the damage went, and corrected it.",
+    "probe": "Which decisions had been built on it?"
+   },
+   {
+    "point": "Built in a check that would catch the same kind of error.",
+    "probe": "What would happen today if you made it again?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I corrected it quietly, and nobody noticed.",
+    "ask": "What if somebody had compared the two versions?"
+   }
+  ],
+  "otherWays": [
+   "An error that did no harm, if the person still told others."
+  ],
+  "examples": {
+   "weak": "I corrected it, and nobody noticed anything.",
+   "good": "I had counted returned goods as sales in a report. I wrote to everyone who had received it on the same day and sent the right version. After that I added a check of the total against accounting.",
+   "excellent": "On a Thursday I saw that my monthly report had counted returned goods as sales. The number was seven percent too high, and I had sent it out on Monday. I called my manager within the hour, before I knew all the details. Then I wrote to the 14 people on the list, with the wrong number, the right one and one sentence on why. Next I asked who had used it already. The buying team had ordered 600 jackets too many because of it, and we could still stop 450 of them. Now the report compares its total with accounting before it goes out, and it stops if the difference is over one percent. In August it did stop, and rightly so, because the sales of one shop were in there twice."
+  },
+  "notes": "Speed and openness count more than the size of the error.",
+  "tests": {
+   "wrong": "Of course small errors happen sometimes, but usually they come from the data that I get from others. I once found something wrong in a report that had already been sent. I corrected the file and said nothing, because it would only make people nervous and hurt my reputation. Nobody asked about it, so it wasn't important. If the data from the other team were better, this would never happen.",
+   "half": "I noticed that my monthly report had counted returned goods as sales, so the number was too high. I told my manager about it the same day. The next month I sent a correct report. That was unpleasant, but such things can happen when there is a lot to do.",
+   "short": "My report was seven percent too high, and I told all 14 readers the same day. The buyers had ordered 600 jackets on it, and we stopped 450. Now the report compares itself with accounting and stops when they differ by one percent."
+  }
+ },
+ {
+  "id": "learning-failure-story-hard-1",
+  "concept": "learning-failure",
+  "difficulty": "hard",
+  "values": [
+   "Dive Deep",
+   "Growth mindset",
+   "Problem solving",
+   "Honesty"
+  ],
+  "question": "Tell me about a problem that came back, although you thought it was solved.",
+  "points": [
+   {
+    "point": "Says why the first repair looked good, and what it had left out.",
+    "probe": "Why were you satisfied the first time?"
+   },
+   {
+    "point": "Searched deeper the second time, by looking at how the cases are connected.",
+    "probe": "How did you go about it when it came back?"
+   },
+   {
+    "point": "Changed the cause, and not again only what one could see.",
+    "probe": "What was it really about?"
+   },
+   {
+    "point": "Watched long enough to be sure, with a number.",
+    "probe": "When did you dare to say that it is over?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The second time I repaired it properly.",
+    "ask": "How did you know that it was proper this time?"
+   }
+  ],
+  "otherWays": [
+   "A problem that is still not solved, if the person knows why."
+  ],
+  "examples": {
+   "weak": "I repaired it again, and then it was fine.",
+   "good": "Parcels came back because of wrong addresses. We corrected them by hand, but new ones came. Then I saw that they were all from our phone orders. We changed the form there, and after that it stopped.",
+   "excellent": "Every week about 40 parcels came back because of a wrong address. I had a colleague correct them, the number fell to five, and I told everybody it was solved. In March it was 45 again. The first time I had only cleaned up what was there, and never asked where they come from. So I laid all 45 next to each other, with time, shop and the way of ordering. Forty of them were phone orders from the evening. I listened to some calls with the team leader. The evening team was new, and the form allowed them to skip the house number. We made the field required, and they now read the address back to the customer. I looked at the number each Monday for three months, and it stayed under four. I also told the others that my first report had been wrong."
+  },
+  "notes": "The best answers admit that the first success was reported too early.",
+  "tests": {
+   "wrong": "Some problems just come back, that's life. I had solved it correctly the first time, but then the other department made the same mistakes again. So I solved it a second time in the same way. I think the people there don't care enough. If everybody worked as carefully as I do, it wouldn't come back. I told their boss that he should talk to them, and since then it's no longer my problem.",
+   "half": "We had about 40 parcels a week with wrong addresses. We corrected them by hand, the number went down, and I thought it was done. But I had only cleaned up the old cases. When it came back, I put all cases next to each other and compared time and shop. So I saw that nearly all came from phone orders.",
+   "short": "First we only corrected 40 wrong addresses, so new ones kept coming. Then I compared all the cases, and nearly all were evening phone orders. The form let people skip the house number. We made it required, and three months of Mondays under four proved it."
+  }
+ },
+ {
+  "id": "pressure-story-easy-1",
+  "concept": "pressure",
+  "difficulty": "easy",
+  "values": [
+   "Deliver Results",
+   "Move fast",
+   "Judgment"
+  ],
+  "question": "Tell me about a day at work when several urgent things came in at once.",
+  "points": [
+   {
+    "point": "Sorted them by what happens if it waits, and says the order.",
+    "probe": "Which one did you take first, and for what reason?"
+   },
+   {
+    "point": "Told those who had to wait when it would be their turn.",
+    "probe": "What did the others hear from you?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I did everything at the same time.",
+    "ask": "How many of them were finished at noon?"
+   }
+  ],
+  "otherWays": [
+   "Asking the team lead for the order when two things were equally urgent."
+  ],
+  "examples": {
+   "weak": "I stay calm and do one thing after the other.",
+   "good": "One Monday the till was broken, a customer wanted an offer, and my boss needed a table. I started with the till, because nobody could pay. The customer got a call that the offer comes at three.",
+   "excellent": "One Monday at nine, the till in one shop was dead, a customer wanted an offer, and my boss asked for a table for a meeting on Wednesday. I took two minutes and wrote down what happens if each of them waits. Without the till the shop loses about 300 dollars an hour, so that came first. I called the customer and said that the offer comes at three o'clock, and that was fine for them. My boss got one line, tomorrow at noon. The till worked again at half past ten, and the offer went out at half past two. All three were done in time, and I didn't have to rush."
+  },
+  "notes": "Working faster is not an order. Listen for the reason behind the first choice.",
+  "tests": {
+   "wrong": "I'm very good under stress, I really need the pressure. When many things come in, I simply work faster and do them in parallel. I don't lose time with lists. People see that I'm busy, so they understand that they have to wait. In our company everything is urgent all the time, because the planning is bad.",
+   "half": "On a Monday three things came in at nine. A till was broken, a customer wanted an offer, and my boss needed a table for Wednesday. I thought about what happens if each of them waits. With the broken till the shop couldn't sell anything, so I took that first. After that I made the offer.",
+   "short": "The broken till came first, because the shop lost 300 dollars an hour. I told the customer that the offer comes at three, and my boss got his table a day later, since the meeting was on Wednesday. All were in time."
+  }
+ },
+ {
+  "id": "pressure-story-medium-1",
+  "concept": "pressure",
+  "difficulty": "medium",
+  "values": [
+   "Honesty",
+   "Earn Trust",
+   "Judgment",
+   "Deliver Results"
+  ],
+  "question": "Tell me about a time when you saw early that a date could not be kept.",
+  "points": [
+   {
+    "point": "Names the sign that made it clear, before others saw it.",
+    "probe": "What did you notice, and when?"
+   },
+   {
+    "point": "Went to the people who counted on the date, with choices and not only with the bad news.",
+    "probe": "What did you bring with you to that talk?"
+   },
+   {
+    "point": "Says what was delivered on the day, and what came later.",
+    "probe": "What was in people's hands at the end?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I hoped that we could still catch up.",
+    "ask": "What did that hope cost the others?"
+   }
+  ],
+  "otherWays": [
+   "A date that was kept in the end because of the early warning."
+  ],
+  "examples": {
+   "weak": "We were late, but everybody was late.",
+   "good": "After two of six weeks we had done only a fifth of the work. I told our customer in week three that the date won't work. I offered them the most important part on time, and the rest two weeks later. They agreed.",
+   "excellent": "I ran a move of 90 customer accounts to a new system, planned for six weeks. After two weeks we had done twelve. Everybody said that it gets faster later. I calculated that even at double speed we'd reach 60. So in week three I went to the head of sales and brought three choices. All accounts three weeks late, the 50 largest on time, or two more people from Monday. I also said which one I'd take, the second one, because those 50 bring most of the income. He took it. On the day, 52 were moved, and the small ones came over the next month. The hard part was saying it in week three, when nobody could see a problem yet. In week five it would have been much more expensive."
+  },
+  "notes": "The week of the warning matters most. Ask for it.",
+  "tests": {
+   "wrong": "In projects dates are never realistic, everyone knows that. I saw that we wouldn't make it, but it's not my job to give the bad news, that's what the project leader is for. I hoped that we could catch up at the end with some long evenings. When we were late, nobody was surprised. The people who set such dates should just ask us before.",
+   "half": "We had to move 90 customer accounts in six weeks. After two weeks only twelve were done. The others thought that it would get faster, but I calculated it and saw that we would reach 60 at most. So I was sure in week three that the date was not possible, and I told the head of sales about it.",
+   "short": "Twelve of 90 accounts after two of six weeks told me that we'd miss the date. In week three I brought sales three choices, and they took the 50 largest on time. We delivered 52 on the day and the rest a month later."
+  }
+ },
+ {
+  "id": "pressure-story-medium-2",
+  "concept": "pressure",
+  "difficulty": "medium",
+  "values": [
+   "Customer focus",
+   "Communication",
+   "Honesty",
+   "Bias for Action"
+  ],
+  "question": "Tell me about a time when somebody important was waiting for an answer, and you did not have one yet.",
+  "points": [
+   {
+    "point": "Said openly what was known, what was not, and when the next news comes.",
+    "probe": "What did you say in the first call?"
+   },
+   {
+    "point": "Kept that time, even without a solution.",
+    "probe": "What did they hear from you two hours later?"
+   },
+   {
+    "point": "Found the answer in a clear way, and did not guess.",
+    "probe": "How did you get to the truth in the meantime?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I said that it will be fine, to calm them.",
+    "ask": "What if it had not been fine?"
+   }
+  ],
+  "otherWays": [
+   "Saying a first guess, if it was clearly called a guess."
+  ],
+  "examples": {
+   "weak": "I told them that we're looking into it.",
+   "good": "A customer's director wanted to know if data was lost. I said that I don't know yet and that I'd call at four. At four I called, although I only knew a part. At six we had the answer, and nothing was lost.",
+   "excellent": "I was at a customer, a chain of pharmacies, when their stock numbers looked wrong. Their director asked me in front of six people, is our data gone. I said, I don't know that yet. I know that today's numbers are wrong and yesterday's are right, and at four o'clock you'll hear from me again. Then I took ten products and compared the shelf with the system. At four I still had no cause, but I called anyway and told her that all ten were wrong by the same factor. That calmed her more than a nice sentence. At half past five it was clear. A supplier had started to send boxes and not pieces. Nothing was lost. She told me later that she remembers the call at four, because others would have waited until they had good news."
+  },
+  "notes": "Common in customer work. A calm lie is the warning sign.",
+  "tests": {
+   "wrong": "The most important thing is to look sure. When a director asks something, I never say that I don't know, because then they lose trust. I say that everything is under control and that it's only a small thing. Most of the time that's true in the end. If it isn't, I can still explain that the situation has changed. Customers want to be calmed, not informed.",
+   "half": "The director of a customer asked me if their data was lost, and I didn't know it. I told her honestly that I can't say it yet. I told her what I did know, that yesterday's numbers were right, and that I would call her again at four o'clock. She was not happy, but she accepted it.",
+   "short": "I told the director that yesterday's data was right, today's cause was unknown, and I'd call at four. I called at four without a solution. Comparing ten products by hand showed the cause, boxes counted as pieces, so I never had to guess."
+  }
+ },
+ {
+  "id": "pressure-story-hard-1",
+  "concept": "pressure",
+  "difficulty": "hard",
+  "values": [
+   "Leadership",
+   "Working together",
+   "Judgment",
+   "Courage"
+  ],
+  "question": "Tell me about a long stretch of hard work under pressure, in which you also had to look after other people.",
+  "points": [
+   {
+    "point": "Saw signs that people were getting tired, and names one.",
+    "probe": "How did you notice that it was too much for somebody?"
+   },
+   {
+    "point": "Took work away or moved a date, and did not only cheer.",
+    "probe": "What did you remove from the list?"
+   },
+   {
+    "point": "Stood up for the team towards the people above.",
+    "probe": "Who had to hear something unpleasant because of that?"
+   },
+   {
+    "point": "Says what it cost, and what they would do differently from the start.",
+    "probe": "What would the first week look like if you did it again?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We ordered pizza, and the mood was great.",
+    "ask": "Which task did not have to be done because of you?"
+   }
+  ],
+  "otherWays": [
+   "Looking after one colleague only, without being the boss."
+  ],
+  "examples": {
+   "weak": "We all worked hard, and at the end we had a party.",
+   "good": "We had ten weeks of work before a launch. A colleague started to make mistakes and became very quiet. I took two tasks off her list and asked our boss to drop one feature. We launched with less, but everyone was still there.",
+   "excellent": "Our support team had to answer twice as many tickets for three months, because we had bought another company. I led five people. In week four Jonas, who is always early, answered a customer rudely, and two others wrote to me at midnight. I asked each one alone, what should we stop doing. Then I took away the weekly report and all answers to praise, which saved about six hours a week. That wasn't enough. So I went to our director and said that we'll answer in two days and not in one, or I'll lose somebody. She didn't like it, because she had promised one day. She agreed for eight weeks. Our rating fell from 4.6 to 4.3 in that time. Nobody left. Today I'd ask for the two days in week one, because I waited four weeks for a sign that I could have expected."
+  },
+  "notes": "Pizza is not care. Listen for work that was really taken away.",
+  "tests": {
+   "wrong": "Pressure is a part of the job, and I think a good team can take it. We worked twelve hours a day for three months, and I motivated everyone with pizza and jokes. One person was not strong enough and left, but that happens. I didn't tell the director that it was too much, because that would look as if I couldn't lead. At the end we were proud, and that's what people remember.",
+   "half": "We had twice as many tickets as normal for three months, and I led a team of five. In the fourth week a very friendly colleague was suddenly rude to a customer. That was a sign for me. I talked with each of them alone, told them that it would be over soon, and brought cake on Fridays. We got through it together.",
+   "short": "In week four a calm colleague got rude, so I knew. I dropped our weekly report and told the director that answers will take two days, though she had promised one. Our rating fell slightly, but nobody left. Next time I'd ask in week one."
+  }
+ },
+ {
+  "id": "unclear-problems-story-easy-1",
+  "concept": "unclear-problems",
+  "difficulty": "easy",
+  "values": [
+   "Clear thinking",
+   "Communication",
+   "Problem solving"
+  ],
+  "question": "Tell me about a task that was described so loosely that you first had to find out what was wanted.",
+  "points": [
+   {
+    "point": "Asked a few good questions, or showed a first sketch, before starting.",
+    "probe": "What was your very first step?"
+   },
+   {
+    "point": "Says how the task was understood in the end, and that the result fitted.",
+    "probe": "How did the person react to what you delivered?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I just started and hoped that it was right.",
+    "ask": "How much of it did you have to do again?"
+   }
+  ],
+  "otherWays": [],
+  "examples": {
+   "weak": "I did what I thought was right.",
+   "good": "My boss said, make something about our customers. I asked who will read it and what they want to decide. It was for a meeting about prices, so I made one page with the prices. She used it directly.",
+   "excellent": "My boss said in the lift, can you make something about our customers for Thursday. I could have spent three days on it. I asked two questions, who will read it, and what should they decide after that. It was for the owners, and they wanted to know if we can raise prices. So I drew one page by hand with three boxes and showed it to her the same afternoon. She crossed out one box and added a question about the largest ten customers. Then I made the real page in four hours. The owners decided in that meeting, and she said that she had expected 20 slides and was glad about the one."
+  },
+  "notes": "Two good questions are enough. Listen for the moment before the work began.",
+  "tests": {
+   "wrong": "Many bosses can't explain what they want, that's a common problem. In such a case I use my experience and simply start, because asking looks as if you don't understand your job. If it's wrong, they'll say so. Once I had to do a thing three times because the description was so bad. That was annoying, but it wasn't my mistake.",
+   "half": "My boss asked me to make something about our customers. That could have been anything. So I asked her who would read it and what these people have to decide afterwards. She said that it's for the owners and that they are thinking about higher prices. That made the task much clearer for me.",
+   "short": "I asked who would read it and what they had to decide. It was about raising prices, so I sketched one page and showed it the same day. My boss changed one box, and the owners decided with that page on Thursday."
+  }
+ },
+ {
+  "id": "unclear-problems-story-medium-1",
+  "concept": "unclear-problems",
+  "difficulty": "medium",
+  "values": [
+   "Problem solving",
+   "Customer focus",
+   "Clear thinking",
+   "Dive Deep"
+  ],
+  "question": "Tell me about a time when somebody asked you for one thing, but really needed something else.",
+  "points": [
+   {
+    "point": "Asked about the purpose, or watched the work, and did not just take the order.",
+    "probe": "What made you suspicious?"
+   },
+   {
+    "point": "Describes the difference between the wish and the need in one clear sentence.",
+    "probe": "How would you explain the misfit to me in ten seconds?"
+   },
+   {
+    "point": "Won the person for the other solution, and says what it brought.",
+    "probe": "How did they react when you came with something else?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I built what they ordered, so I did my job.",
+    "ask": "Did they use it?"
+   }
+  ],
+  "otherWays": [
+   "Finding out that the first wish was right after all."
+  ],
+  "examples": {
+   "weak": "The customer didn't know what they wanted.",
+   "good": "The warehouse asked me for a faster printer. I went there and saw that they print each list twice, because the first one is sorted wrongly. We changed the sorting, and they didn't need a new printer any more.",
+   "excellent": "As a business analyst I got a request from the warehouse, a report with 14 columns, every hour. I asked what they do with it, and the answer was, we check it. That told me nothing, so I stood there for a morning. A man printed the list, took a yellow pen and marked the orders with express shipping that had been lying for more than two hours. He needed four lines and not 14 columns, and he needed them before it was too late. So I proposed a screen above the packing table that shows only those orders, in red. He didn't trust it at first and kept the printed list for a week next to it. Then he stopped by himself. Late express parcels went from about 20 a day to three. And it was less work for us than the report."
+  },
+  "notes": "Good analysts go and look. Deciding for the customer without asking is the opposite.",
+  "tests": {
+   "wrong": "Customers often don't know what they want, so I decide it for them. In one case the warehouse wanted a big report, and I knew right away that this was nonsense. I built something better and gave it to them without a long discussion. They didn't use it much, because people don't like changes. But the solution was good, and at some point they'll understand that.",
+   "half": "The warehouse wanted a report with 14 columns every hour. I didn't understand what for, so I went there and watched for a morning. One man printed the list and marked only the express orders that were late. So he didn't need the big report at all, he only needed these few lines.",
+   "short": "The warehouse ordered a report with 14 columns, so I watched them for a morning. They only needed the late express orders. I put a small screen beside their printout for a week. They dropped the paper, and late parcels fell from 20 to three."
+  }
+ },
+ {
+  "id": "unclear-problems-story-medium-2",
+  "concept": "unclear-problems",
+  "difficulty": "medium",
+  "values": [
+   "Attention to detail",
+   "Clear thinking",
+   "Data-driven",
+   "Communication"
+  ],
+  "question": "Tell me about a time when people used the same word or number, but each of them meant something different.",
+  "points": [
+   {
+    "point": "Shows how the difference came to light, with the two meanings.",
+    "probe": "What did each of them have in mind?"
+   },
+   {
+    "point": "Got everybody to agree on one meaning, or on two names.",
+    "probe": "Who decided in the end?"
+   },
+   {
+    "point": "Wrote it down where people use it, and says what became easier.",
+    "probe": "How would a new colleague learn about it today?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I explained to them which one is right.",
+    "ask": "Were both perhaps right for their own work?"
+   }
+  ],
+  "otherWays": [],
+  "examples": {
+   "weak": "People should just use the right words.",
+   "good": "Sales and finance had different numbers of customers. Sales counted everyone with a contract, finance only those who had paid. We agreed on two names, signed customers and paying customers, and wrote them into the report.",
+   "excellent": "In a meeting, sales said that we have 1,200 active customers, and the product team said 700. They argued for half an hour about whose system was broken. I asked both to write down who exactly they count. For sales it was everybody with a contract. For product it was everybody who had logged in during the last 30 days. Both were right. I brought it to the two leaders with three examples of customers, and one of them had a contract but hadn't logged in for a year. That one made it clear that we need both numbers. We called them contract customers and monthly users. The words went into the report itself, with one line under each number. And it brought more than peace. The 500 in between became a list that sales now calls each month."
+  },
+  "notes": "Typical for analysts. The best stories find that both sides were right.",
+  "tests": {
+   "wrong": "In our company everybody talks about active customers, and each one understands something else, it's a mess. I told them in the meeting that my number is the right one, because it comes from the database. The others simply used a wrong definition. I sent a mail with the correct one, but they still use their own. You can't force people to be precise, so I stopped caring.",
+   "half": "Sales said we have 1,200 active customers, and the product team said 700. I asked both to write down whom they count. It turned out that sales counts every contract, but the product team counts only people who logged in within the last 30 days. So nobody had made a mistake, it was just the same word for two things.",
+   "short": "Sales counted 1,200 active customers by contract, product 700 by login. Both leaders agreed on two names, contract customers and monthly users. The definitions now stand under the numbers in the report, so nobody argues, and sales calls the 500 in between."
+  }
+ },
+ {
+  "id": "unclear-problems-story-hard-1",
+  "concept": "unclear-problems",
+  "difficulty": "hard",
+  "values": [
+   "Judgment",
+   "Focus on impact",
+   "Data-driven",
+   "Impact"
+  ],
+  "question": "Tell me about a time when there were several problems, and you had to choose which one was worth solving first.",
+  "points": [
+   {
+    "point": "Compared them by the same measure, such as people hit, money or time.",
+    "probe": "How did you put them side by side?"
+   },
+   {
+    "point": "Says how sure the figures were, and tested the most doubtful one cheaply.",
+    "probe": "Which of your estimates did you trust the least?"
+   },
+   {
+    "point": "Names what was left aside, and who was unhappy about it.",
+    "probe": "Who did not get what they had hoped for?"
+   },
+   {
+    "point": "Looked back later to see if the choice was right.",
+    "probe": "Would you choose the same again, knowing the result?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We did the one that the boss liked best.",
+    "ask": "How much would that problem have cost if it had stayed?"
+   }
+  ],
+  "otherWays": [
+   "A choice that was wrong, if the person found out how."
+  ],
+  "examples": {
+   "weak": "I always start with the most important one.",
+   "good": "We had three problems in our app, a slow search, a hard sign up and missing languages. I estimated how many customers each one costs us. The sign up was the worst, so we did that first, and the languages had to wait.",
+   "excellent": "I was the product manager of a booking app, and we had room for one large thing. The candidates were a slow search, a difficult sign up and a missing Spanish version. I put them in one table, customers lost per month. For the search I had good data, about 200. For the sign up 500, also measured. Spanish was a wish of the sales team, and they said 2,000. I didn't trust that number, so we ran an advert in Spanish for 300 dollars that led to a simple page. It brought 40 people in two weeks. So we took the sign up. The sales leader was disappointed, and I told him myself and showed him the 40. After three months we lost 280 and not 500. It was right, but smaller than I'd said, because some leave for the price."
+  },
+  "notes": "For product jobs this is a core story. Ask for the number behind the order.",
+  "tests": {
+   "wrong": "When there are many problems, you have to trust your feeling, and mine is usually good. Numbers can be turned in any direction anyway. We took the topic that our boss liked best, because then you have support. The other teams complained, as always, but you can't make everybody happy. I haven't looked at the result in detail, because we already had the next project. I'm sure that it was the right choice.",
+   "half": "I had three possible topics, a slow search, a difficult sign up and a Spanish version. I estimated for each how many customers we lose per month because of it. So I could compare them with one number. The sign up was at the top with 500. The sales team wanted Spanish and was disappointed, but I explained it to them.",
+   "short": "I compared three problems by customers lost per month. Sales claimed 2,000 for Spanish, which I doubted, and a 300 dollar advert brought only 40. So sign up came first, and sales was disappointed. Losses fell from 500 to 280, less than hoped, but right."
+  }
+ },
+ {
+  "id": "unclear-problems-story-hard-2",
+  "concept": "unclear-problems",
+  "difficulty": "hard",
+  "values": [
+   "Clear thinking",
+   "Leadership",
+   "Judgment",
+   "Learning fast"
+  ],
+  "question": "Tell me about a time when the goal itself changed in the middle of the work.",
+  "points": [
+   {
+    "point": "Asked for the reason of the change before turning around.",
+    "probe": "What had happened behind the scenes?"
+   },
+   {
+    "point": "Sorted what could still be used and what had to be thrown away.",
+    "probe": "What did you do with the finished half?"
+   },
+   {
+    "point": "Explained it to the others so that they could go on with energy.",
+    "probe": "How did your colleagues take it?"
+   },
+   {
+    "point": "Changed the way of working, for example with shorter steps.",
+    "probe": "What did you do to be ready for the next turn?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The bosses change their minds all the time.",
+    "ask": "What did they know that you did not?"
+   }
+  ],
+  "otherWays": [
+   "Speaking against the change with good reasons, and the result."
+  ],
+  "examples": {
+   "weak": "We had to start again, that was frustrating.",
+   "good": "We were building an app for restaurants, and then the goal was hotels. I asked why, and our investor saw more money there. We could still use half. I explained the reason to the team, and we went on in smaller steps.",
+   "excellent": "We had worked for three months on an ordering app for restaurants when our founders said, now it's for hotels. My first feeling was anger. I asked for half an hour and wanted to know what they had seen. Of 40 restaurants only two would pay, while three hotels had asked by themselves. That was a good reason. Then I made two lists with the developers. Payment, menu and login stayed, the table plan went, about five weeks of work. The colleague who had made the table plan took it hard. So I showed the team the two of 40, and we said goodbye to the plan properly, with a demo. From then on we worked in blocks of two weeks and showed each one to a real hotel. The goal changed once more in the autumn, and that time we lost only four days."
+  },
+  "notes": "Complaining about the bosses is common here. Ask what the person found out.",
+  "tests": {
+   "wrong": "That happens often, because our management has no plan. We had worked for months, and suddenly everything was different. I did what they said, but I showed clearly that I wasn't happy. It makes no sense to ask for reasons, since they decide it anyway. The team was frustrated, and I could understand that. We threw everything away and started from zero, and of course it took longer, but that was the fault of the management.",
+   "half": "We were working on an app for restaurants, and after three months the founders wanted it for hotels. I asked them for the reason, and they showed me that hardly any restaurant wanted to pay. That convinced me. Then I looked with the developers at what we could still use. The payment and the login stayed, but the table plan had to go.",
+   "short": "Only two of 40 restaurants would pay, the founders told me when I asked. We kept payment and login and dropped the table plan. I showed the team those two of 40, so they saw the sense. Since then we show hotels something every two weeks."
+  }
+ },
+ {
+  "id": "customers-story-easy-1",
+  "concept": "customers",
+  "difficulty": "easy",
+  "values": [
+   "Customer Obsession",
+   "Customer focus",
+   "Earn Trust"
+  ],
+  "question": "Tell me about a time when a customer or a user complained. What did you do?",
+  "points": [
+   {
+    "point": "Let the person tell it, and found out what really bothered them.",
+    "probe": "What was behind the anger?"
+   },
+   {
+    "point": "Solved the case, and says what the person said or did afterwards.",
+    "probe": "Did you hear from them again?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I explained to them that they had done it wrong.",
+    "ask": "How did they feel after that call?"
+   }
+  ],
+  "otherWays": [
+   "A user inside the own company who complained."
+  ],
+  "examples": {
+   "weak": "I said sorry and passed it on.",
+   "good": "A customer complained that our app is bad. I called her and asked what she wanted to do. She couldn't find her old bills. I sent them to her and showed her the place. She thanked me.",
+   "excellent": "A dentist wrote us one line, your program is useless. I called him and asked what he had tried to do that morning. He told me that a patient stood in front of him, and he couldn't find an old bill for four minutes. So it wasn't the program, it was that he looked bad in front of a patient. I found the bill with him in ten seconds, by the day of the visit, and he hadn't known that this works. Then I asked our team to write name or day of visit into the search box, which took an hour. He got a short message when it was online. Two weeks later he wrote back that his assistant uses it all day, and he took a second licence."
+  },
+  "notes": "The first complaint is rarely the real one.",
+  "tests": {
+   "wrong": "Customers always complain, most of the time about small things. I stay polite and explain to them how it works, because usually they've just not read the instructions. If they get loud, I tell them to write a mail. You can't take everything personally. Our product is good, and most people have no problems with it, so I don't worry too much.",
+   "half": "A dentist wrote that our program is useless. I called him and let him tell me what had happened that morning. A patient stood in front of him, and he couldn't find an old bill. So he wasn't angry about the whole program. He was angry because he had looked bad in front of his patient.",
+   "short": "I let the dentist talk. He couldn't find a bill while a patient waited, and that embarrassed him. I showed him the search by visit day and had the box labelled better. Two weeks later he bought a second licence."
+  }
+ },
+ {
+  "id": "customers-story-medium-1",
+  "concept": "customers",
+  "difficulty": "medium",
+  "values": [
+   "Customer Obsession",
+   "Customer focus",
+   "Learning fast",
+   "Data-driven"
+  ],
+  "question": "Tell me about something that you learned by watching or talking to customers, and that changed your plan.",
+  "points": [
+   {
+    "point": "Describes a concrete moment with one customer.",
+    "probe": "Who was it, and where were you?"
+   },
+   {
+    "point": "Checked if it is true for others too, before changing everything.",
+    "probe": "How did you know that it was more than one person's taste?"
+   },
+   {
+    "point": "Says which part of the plan was changed, and what came of it.",
+    "probe": "What did you build in a different way because of this?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We ask our customers in a survey each year.",
+    "ask": "What did you see that no survey would tell you?"
+   }
+  ],
+  "otherWays": [],
+  "examples": {
+   "weak": "We often talk to our customers, that's important.",
+   "good": "I watched a nurse use our app with gloves on, and she couldn't hit the small buttons. I asked four others, and they had the same problem. So we made the buttons bigger before we built anything new.",
+   "excellent": "We planned a new calendar for home nurses, and I went along with one of them for a day. In the third flat she took out her phone, still with a glove on her hand, and pressed the wrong patient twice. Then she wrote the time on her arm with a pen. I had never thought about gloves. But one nurse is one nurse. So I asked our support for old complaints and called six others. Five of them write on paper first and type it in at night. That changed the plan. We moved the calendar back by a month and first built two big buttons, arrived and left, that work with gloves. After six weeks, 70 percent of the times were entered on the spot, before it was 20. The calendar came later and became smaller, because half of it wasn't needed any more."
+  },
+  "notes": "One concrete person is worth more than ten surveys in this story.",
+  "tests": {
+   "wrong": "I know our customers very well, because I've been in this business for ten years. Talking to them is important, and we do a survey each year. They usually say that they're satisfied and want lower prices. That confirmed our plan, so we didn't need to change much. Watching people at work would be a bit strange, and they behave differently then anyway.",
+   "half": "I went with a home nurse for a day, because we were planning a new calendar for her job. In one flat she wanted to use our app with a glove on, and she hit the wrong patient twice. Then she wrote the time on her arm. I had never thought about gloves, and it impressed me a lot.",
+   "short": "A home nurse pressed the wrong patient twice because she wore a glove. I called six others, and five had the same trouble. So we moved the calendar back and built two big buttons first. Times entered on the spot rose from 20 to 70 percent."
+  }
+ },
+ {
+  "id": "customers-story-medium-2",
+  "concept": "customers",
+  "difficulty": "medium",
+  "values": [
+   "Earn Trust",
+   "Customer Obsession",
+   "Honesty",
+   "Deliver Results"
+  ],
+  "question": "Tell me about a time when you had to win back the trust of a customer.",
+  "points": [
+   {
+    "point": "Says plainly how the trust was lost.",
+    "probe": "What had they been promised, and what did they get?"
+   },
+   {
+    "point": "Did small, visible things on time, and not one big promise.",
+    "probe": "What did they see from you in the first two weeks?"
+   },
+   {
+    "point": "Shows a sign that the trust came back.",
+    "probe": "How did you know that you were out of the woods?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We gave them a discount, and then it was fine.",
+    "ask": "Did they rely on you again after that?"
+   }
+  ],
+  "otherWays": [
+   "A customer who left anyway, if the person says what came too late."
+  ],
+  "examples": {
+   "weak": "We gave them a discount, and they stayed.",
+   "good": "Our delivery was late three times, and the customer wanted to leave. I called him each Friday and told him where his things were. After two months without a delay, he stopped asking and ordered again.",
+   "excellent": "A chain of cafes had three wrong coffee deliveries from us in one month, and each time we had said that it won't happen again. The owner told me, I don't want to hear any more sentences. She was right. So I promised only one thing, a photo of her pallet every Tuesday before the truck leaves. It takes the warehouse two minutes. In the second week the photo showed that one box was missing. I called her before she could notice, and the box came the same day by car. After that, something changed in her voice. In week seven she wrote that I can stop the photos. And in the spring she asked us to deliver to her two new cafes as well. We still make the photos for ourselves, by the way, since they find an error about once a month."
+  },
+  "notes": "A discount is not trust. Listen for something the customer could see.",
+  "tests": {
+   "wrong": "Trust is the most important thing with customers. When one is unhappy, I invite them for a nice dinner and give them a discount, that nearly always works. In this case the mistake was with the driver, and I told the customer that. I promised her that from now on everything will be perfect. Some customers are very sensitive, but if you're charming, they come back.",
+   "half": "A chain of cafes got three wrong deliveries from us in one month, and each time we had promised that it was the last. So the owner didn't believe us any more, and I could understand that. I stopped promising big things. Every Tuesday I sent her a photo of her pallet before the truck left.",
+   "short": "After three wrong deliveries and empty promises, a cafe owner didn't believe us. So I sent her a photo of the pallet each Tuesday, and once I reported a missing box before she noticed. In week seven she stopped the photos and later ordered more."
+  }
+ },
+ {
+  "id": "customers-story-hard-1",
+  "concept": "customers",
+  "difficulty": "hard",
+  "values": [
+   "Customer Obsession",
+   "Judgment",
+   "Focus on impact",
+   "Honesty"
+  ],
+  "question": "Tell me about a time when two customers needed things that could not both be done.",
+  "points": [
+   {
+    "point": "Understood both needs well enough to explain them.",
+    "probe": "What would each of them have lost?"
+   },
+   {
+    "point": "Decided by a rule that can be defended, and not by who was louder.",
+    "probe": "How would you explain your choice to a third customer?"
+   },
+   {
+    "point": "Told the one who came second personally, with something that helps them.",
+    "probe": "How did that call go?"
+   },
+   {
+    "point": "Thought about what it means for the product or for later cases.",
+    "probe": "What did you change so that this doesn't happen each month?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The bigger customer goes first, that's clear.",
+    "ask": "Would you say that sentence to the smaller one?"
+   }
+  ],
+  "otherWays": [
+   "Finding a way to serve both, if the price of it is named."
+  ],
+  "examples": {
+   "weak": "The bigger customer went first, of course.",
+   "good": "Two customers wanted our only technician in the same week. One clinic couldn't work without us, and the other only wanted to start a new shop earlier. I sent him to the clinic and offered the shop the Monday after.",
+   "excellent": "I had one engineer for the last week of March and two customers. A clinic needed its lab connected, because its old system was switched off on the first of April. A shop chain wanted its start moved forward because of a trade fair, and it pays us four times as much. I visited one and called the other, until I could explain both cases. My rule was, who has harm that can't be repaired. For the clinic it was lab results on paper, for the shops a weaker show. So the clinic came first, and I told my boss the reason before I told anyone else. I called the head of the shops myself. She was angry, and I didn't talk around it. I offered a demo for the fair, and she took it. Now we ask every customer for fixed dates in the first meeting."
+  },
+  "notes": "The lie to the smaller customer is the trap. Ask what exactly was said.",
+  "tests": {
+   "wrong": "In business that's simple, the customer who pays more goes first. The small one has to wait, and I'd tell them that we have technical problems, so they don't feel bad. I have done it like that a few times, and mostly it worked. You can't discuss such things with customers, since each of them thinks only about themselves. Next time it would be the same, because we just have too few people.",
+   "half": "A clinic and a shop chain both needed our only engineer in the last week of March. The clinic's old lab system was going to be switched off, and the shops wanted to be ready for a fair. I decided for the clinic, because their harm could not have been repaired later. The shops paid more, but that wasn't the point for me.",
+   "short": "The clinic would lose its lab system, the shops only a nicer fair. I chose by harm that can't be repaired, although the shops pay four times more. I called their head myself and offered a demo. Now we ask for fixed dates at the start."
+  }
+ },
+ {
+  "id": "customers-story-hard-2",
+  "concept": "customers",
+  "difficulty": "hard",
+  "values": [
+   "Customer focus",
+   "Influence",
+   "Working together",
+   "Mission"
+  ],
+  "question": "Tell me about a time when you brought something new to people at a customer who were afraid of it or against it.",
+  "points": [
+   {
+    "point": "Found out what the fear was really about.",
+    "probe": "What did people say when their boss had left the room?"
+   },
+   {
+    "point": "Let some of them take part in shaping it.",
+    "probe": "Whose idea is in the final version?"
+   },
+   {
+    "point": "Was honest about what gets worse, not only what gets better.",
+    "probe": "What did you tell them that was not nice to hear?"
+   },
+   {
+    "point": "Shows that people used it later without being pushed.",
+    "probe": "What happened there after you had gone?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Their boss ordered them to use it.",
+    "ask": "What did they do when the boss was on holiday?"
+   }
+  ],
+  "otherWays": [
+   "A rollout that was stopped, and what the resistance had been right about."
+  ],
+  "examples": {
+   "weak": "People don't like change, so you need patience.",
+   "good": "In a warehouse people didn't want our new scanners. I asked them why, and they were afraid of being watched. I explained what we save, and one of them helped to choose the screens. After some weeks they used it normally.",
+   "excellent": "I brought a planning tool to a bus company, and the seven planners were against it. In the official meeting they said that it's too slow. In the kitchen one of them told me the truth. She thought that two of them would lose their jobs. I asked their director, and he put in writing that nobody will be let go for two years. Then I sat with the oldest planner for three days. He knew that line 14 needs ten more minutes when there's a football match. We built that in, and it still carries his name. I also said openly that the first month will be slower and that they lose their own private tables. It was slower, for five weeks. In the summer I came back without notice. All seven worked with it, and one was showing it to a new colleague. The old tables were closed."
+  },
+  "notes": "The heart of customer engineering. An order from the boss is not acceptance.",
+  "tests": {
+   "wrong": "People are always afraid of new things, that's human nature. I explained the advantages to them in a long presentation, and their boss made it clear that everyone must use it. Some complained, but you can't take care of each feeling, otherwise you never finish. I told them that there are no disadvantages. After the start I left for the next customer, and I haven't heard anything, so I think that it runs well.",
+   "half": "The planners of a bus company were against our tool. Officially they said that it's too slow, but one of them told me in the kitchen that they feared for their jobs. I took this to the director, and he promised in writing that nobody has to go. Then I let the oldest planner help me, and some rules in the tool come from him.",
+   "short": "In the kitchen I learned that the planners feared for their jobs, and the director ruled that out in writing. Their oldest planner shaped our rules. I admitted that the first month would be slower. In summer all seven used it, and nobody made them."
+  }
+ },
+ {
+  "id": "explaining-simply-story-easy-1",
+  "concept": "explaining-simply",
+  "difficulty": "easy",
+  "values": [
+   "Communication",
+   "Collaboration",
+   "Craft"
+  ],
+  "question": "Tell me about a guide, a text or a drawing that you made so that others could do something without you.",
+  "points": [
+   {
+    "point": "Says who it was for, and what these people did not know.",
+    "probe": "Whom did you have in mind while you made it?"
+   },
+   {
+    "point": "Tried it out with somebody, or saw that it was used.",
+    "probe": "How do you know that it works?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I wrote down everything in detail, 20 pages.",
+    "ask": "Who has read page 20?"
+   }
+  ],
+  "otherWays": [
+   "A short video or a sign on a machine."
+  ],
+  "examples": {
+   "weak": "I write good documentation for everything.",
+   "good": "New colleagues often asked me how to book a trip. I made one page with pictures of each step. I gave it to a new colleague, and she booked her trip without asking me.",
+   "excellent": "In our office everybody came to me when the big printer was stuck, about three times a week. Most of them were people from sales who had never opened such a machine. So I took five photos with my phone, drew a red arrow on each and hung them above the printer. Then I asked Nadia, who had been here for two days, to try it while I stood behind her and kept quiet. She stopped at photo three, because the green handle wasn't in the picture. I made that one new. After that I was called perhaps once in two months. The office in Lyon asked for a copy too."
+  },
+  "notes": "Short and tested beats long and complete.",
+  "tests": {
+   "wrong": "I document everything I do very carefully, that's important to me. My guides are complete and professional, often 20 pages or more, so that no question stays open. Unfortunately people don't read. They still come and ask me, although everything is written down. I then tell them the page number. I can't do more than write it down, the rest is up to them.",
+   "half": "Our big printer was stuck about three times a week, and everybody came to me. Most of them work in sales and had never opened such a machine. So I took photos of the five steps, drew red arrows on them and hung them on the wall above it. I didn't use any technical words.",
+   "short": "It was for sales people who had never opened a printer. I hung up five photos with arrows and watched a new colleague try it. She got stuck at photo three, so I made it again. Now I'm called once in two months, not weekly."
+  }
+ },
+ {
+  "id": "explaining-simply-story-medium-1",
+  "concept": "explaining-simply",
+  "difficulty": "medium",
+  "values": [
+   "Communication",
+   "Growth mindset",
+   "Working together",
+   "Earn Trust"
+  ],
+  "question": "Tell me about a time when you explained something and noticed that the other person did not follow.",
+  "points": [
+   {
+    "point": "Names the sign that showed it.",
+    "probe": "How could you tell, if they didn't say so?"
+   },
+   {
+    "point": "Tried another way, such as a picture, an example or their own words.",
+    "probe": "What did you do differently on the second try?"
+   },
+   {
+    "point": "Checked that it was understood, by letting the person use it.",
+    "probe": "How did you know that it had landed?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I explained it again, a bit slower.",
+    "ask": "What was new in the second round?"
+   }
+  ],
+  "otherWays": [
+   "Being the one who did not follow, and what helped."
+  ],
+  "examples": {
+   "weak": "I explained it again until they understood.",
+   "good": "I explained our price model to a new seller, and she only nodded. So I took a real customer and calculated the price with her. Then she did the next one alone, and it was correct.",
+   "excellent": "I explained to a shop owner how our forecast works, with averages and ranges. He nodded, and then he asked, so will I sell 40 cakes or not. That showed me that nothing had arrived. I stopped and asked him how he decides today. He said, I look at the weather and at last Saturday. So I took a paper and drew ten Saturdays as ten dots, most between 30 and 50, one at 70. I said, the program does the same as you, only with 100 Saturdays. Then I didn't ask if he had understood, because everybody says yes. I asked how many he would bake if running out is worse for him than throwing two away. He said 48, and explained it to me correctly. I now begin with dots and leave the word average out."
+  },
+  "notes": "Slower and louder is not another way. Ask what was new the second time.",
+  "tests": {
+   "wrong": "I can explain things very well, people often tell me that. If someone doesn't follow, it's mostly because they don't have the basic knowledge. Then I explain it once more, slowly and with all the details, so that nothing is missing. I ask if everything is clear, and they say yes. If they ask the same thing a week later, they weren't listening. Not everyone is made for technical topics.",
+   "half": "I explained our forecast to a shop owner. He nodded all the time, but then he asked a question that showed me that he hadn't understood it. So I stopped and tried something else. I took a paper and drew his last ten Saturdays as dots. With this picture it became much easier for both of us.",
+   "short": "He nodded, but then asked if he'd sell 40 cakes or not, so I knew he was lost. I drew his last ten Saturdays as dots, with no statistics. Then I let him choose a number for the next one, and his reasoning was right."
+  }
+ },
+ {
+  "id": "explaining-simply-story-medium-2",
+  "concept": "explaining-simply",
+  "difficulty": "medium",
+  "values": [
+   "Communication",
+   "Focus on impact",
+   "Clear thinking",
+   "Influence"
+  ],
+  "question": "Tell me about a time when you had to present a complex result to people who had only a few minutes.",
+  "points": [
+   {
+    "point": "Began with the message or the decision, and not with the method.",
+    "probe": "Which words did you open with?"
+   },
+   {
+    "point": "Left things out on purpose, and had them ready for questions.",
+    "probe": "What was hard to cut?"
+   },
+   {
+    "point": "Says what the listeners did with it.",
+    "probe": "What happened when you had finished?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I spoke faster, so that everything fitted in.",
+    "ask": "What did they remember the next day?"
+   }
+  ],
+  "otherWays": [
+   "Sending one page before the meeting, so that the minutes were free for questions."
+  ],
+  "examples": {
+   "weak": "I made nice slides and spoke quickly.",
+   "good": "I had five minutes with the board about a study of our customers. I started with, we lose most people in the second month. The method was on a page that I didn't show. They gave us money for a welcome program.",
+   "excellent": "I had worked for six weeks on why customers leave us, and I got five minutes with the board, between two other topics. My first version had 18 slides, beginning with the data. A friend asked me, what should they do after that. So I started with, call every new customer in week five, and we keep about 300 of them a year. Then one picture, the line that falls in the second month. Then the price, one person half time. That was all, three minutes. The hardest cut was my model, because I was proud of it. It was on a sheet in my folder. The finance director asked how sure the 300 is, and I could show that it's between 200 and 400. They said yes to a test with 500 customers before the next topic began."
+  },
+  "notes": "Ask for the first sentence, word for word. It shows nearly everything.",
+  "tests": {
+   "wrong": "I always prepare myself perfectly, and I had about 30 slides with all the details, since a board needs to see how much work is behind it. As I only had five minutes, I spoke very fast and left nothing out. I began with the method, because otherwise the result can't be understood. They looked a bit tired and asked no questions, so everything was clear. What they did with it I don't know, that's their job.",
+   "half": "I had only five minutes with the board to show the result of six weeks of work. So I didn't start with the data, but with the most important sentence. Call every new customer in week five, and we keep about 300 a year. After that I showed one picture. The board listened well, and I was finished in time.",
+   "short": "My first sentence was, call new customers in week five and we keep 300 a year. I left my model out, though I was proud of it, and showed it only when finance asked. They approved a test with 500 customers right there."
+  }
+ },
+ {
+  "id": "explaining-simply-story-medium-3",
+  "concept": "explaining-simply",
+  "difficulty": "medium",
+  "values": [
+   "Collaboration",
+   "Communication",
+   "Role knowledge",
+   "Customer focus"
+  ],
+  "question": "Tell me about a time when you had to translate between technical people and business people.",
+  "points": [
+   {
+    "point": "Shows what each side cared about, and in which words.",
+    "probe": "Which sentence was heard wrongly, and by whom?"
+   },
+   {
+    "point": "Turned the technical problem into a consequence, such as money, time or risk.",
+    "probe": "How did you put it so that it mattered to them?"
+   },
+   {
+    "point": "Also carried something back to the technical side, and names the decision that followed.",
+    "probe": "What did the developers learn from you that day?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I told the business people that it's too technical for them.",
+    "ask": "What did they decide without knowing it?"
+   }
+  ],
+  "otherWays": [
+   "Letting one person from each side spend an hour at the other's desk."
+  ],
+  "examples": {
+   "weak": "I'm good with both sides, that's my strength.",
+   "good": "The developers wanted to renew an old part, and sales saw no use in it. I calculated that each new offer takes nine days because of this part, and could take two. Then sales wanted it too, and we did it in the spring.",
+   "excellent": "Our developers said, we have technical debt in the price module. Sales heard, they want to play for three months. I sat between them as a business analyst. I asked the developers for one example. To add a new kind of discount, they must change eleven places, and that takes nine days. That was the sentence I needed. I told sales, today a new discount takes nine days, after the repair it takes two, and you've asked for 14 discounts this year. Nobody said debt any more. But I took something back as well. Sales had one fixed date, the spring fair, and until then nothing may break. The developers hadn't known that, and they cut the work into three parts, with the risky one after the fair. Both leaders agreed to it within 20 minutes. New discounts take two to three days now."
+  },
+  "notes": "The way back is often missing. Ask what the technical side learned.",
+  "tests": {
+   "wrong": "The developers and the sales people don't understand each other, because they are just very different types. I was always the one in the middle. I told sales that it's too technical for them and that they have to trust us. And I told the developers that sales has no idea. That way everyone had their peace. In the end management decided, and I think they didn't really understand it either.",
+   "half": "Our developers talked about technical debt, and sales thought that they only wanted to play. So I asked the developers for an example. A new discount takes them nine days, because they have to change eleven places. I told sales exactly that, nine days today and two days after the repair. Then they understood why it is important.",
+   "short": "Developers said technical debt, sales heard wasted months. I translated it, a new discount takes nine days, afterwards two. From sales I brought back the fair in spring, when nothing may break. So the risky part moved behind it, and both leaders agreed."
+  }
+ },
+ {
+  "id": "explaining-simply-story-hard-1",
+  "concept": "explaining-simply",
+  "difficulty": "hard",
+  "values": [
+   "Honesty",
+   "Safety",
+   "Communication",
+   "Courage"
+  ],
+  "question": "Tell me about a time when you had to explain a risk that was hard to put into numbers to people who had to decide.",
+  "points": [
+   {
+    "point": "Described what could happen as a concrete event, in plain words.",
+    "probe": "What picture did you give them?"
+   },
+   {
+    "point": "Said openly how unsure they were, and what would make them surer.",
+    "probe": "Which question could you not answer?"
+   },
+   {
+    "point": "Offered steps of different size with their price.",
+    "probe": "What could they choose from?"
+   },
+   {
+    "point": "Accepted or questioned the decision, and followed up on it.",
+    "probe": "What did you do after they had decided?"
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I said that it's very dangerous, so that they do something.",
+    "ask": "What will they think the next time you say that?"
+   }
+  ],
+  "otherWays": [
+   "A risk that never happened, if the person still judges the choice fairly."
+  ],
+  "examples": {
+   "weak": "I warned them, but nobody listened to me.",
+   "good": "Only one person knew how our salary program works. I told the board, if he's ill in the last week of a month, 300 people get no money. I couldn't say how likely it is. They paid for a second person to learn it.",
+   "excellent": "Our salary program was 20 years old, and only one man understood it. I had written high risk in a report twice, and nothing had happened. So for the board I told it as a story. It's the 27th, he's in hospital, the program stops, and 300 people get no money before the weekend. Someone asked how likely that is. I said, I can't tell you honestly. To know more, we'd need a test in which he isn't allowed to help. Then I put down three steps. A colleague learns it, 8,000 dollars. A test month with an outside firm, 30,000. A new program, 400,000. They took the first. I would have taken the first two, and I said so once and then organised it. After four months the colleague ran the salaries alone, and I reported that."
+  },
+  "notes": "Fear without honesty is the trap. Listen for the sentence, I don't know.",
+  "tests": {
+   "wrong": "You have to make it dramatic, otherwise managers don't react. I told them that the system will certainly fail this year and that it'll cost millions. I didn't have numbers for that, but I said it with conviction. When they asked, I told them that I have a lot of experience with such things. They did nothing anyway, because they never listen to experts. If something happens now, I have at least warned them, and it's in writing.",
+   "half": "Only one man understood our old salary program. In my report I had written high risk, and nobody reacted. So I told the board what could really happen. He is ill on the 27th, the program stops, and 300 people get no salary. When they asked how likely it is, I said honestly that I don't know it.",
+   "short": "I said, if one man is ill on the 27th, 300 people get no salary. How likely, I couldn't tell without a test. I offered steps for 8,000, 30,000 and 400,000 dollars. They took the smallest, and I checked after four months that it worked."
+  }
+ }
+]

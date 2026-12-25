@@ -50,6 +50,8 @@ from buddy.models.buddy.buddy_report_version import BuddyReportVersion
 from buddy.models.buddy.buddy_deletion_log import BuddyDeletionLog
 from buddy.models.buddy.buddy_invite import BuddyInvite
 from buddy.models.buddy.buddy_expert_rating import BuddyExpertRating
+from buddy.models.buddy.buddy_learner import (
+    BuddyCandidateFact, BuddyLearnerEvent, BuddyLearnerNote, BuddyPrepPlan, BuddyProfile, BuddyQuestionCheck)
 from buddy.models.buddy.buddy_local_credential import BuddyLocalCredential
 
 from buddy.services.buddy.types.enums import (
@@ -114,6 +116,7 @@ __all__ = [
     "BuddyDeletionLog",
     "BuddyInvite",
     "BuddyExpertRating",
+    "BuddyCandidateFact", "BuddyLearnerEvent", "BuddyLearnerNote", "BuddyPrepPlan", "BuddyProfile", "BuddyQuestionCheck",
     "BuddyLocalCredential",
     "ClaimCategory",
     "ClaimImportance",

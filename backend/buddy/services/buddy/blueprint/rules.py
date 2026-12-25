@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Iterable, Sequence, TypeVar
 
 BLUEPRINT_VERSION = 1
-RUBRIC_VERSION = "1"
+RUBRIC_VERSION = "2"
 
 T = TypeVar("T")
 
@@ -18,6 +18,10 @@ INPUT_CASES = ("resume", "resume_jd", "role", "jd")
 DIFFICULTIES = ("easy", "medium", "hard")
 LEVELS = {"junior": "Junior", "mid": "Mid-level", "senior": "Senior"}
 MODES = ("practice", "hiring")
+# How a practice interview goes. Learn teaches one concept and gives no score, Coach helps and uses the skill map, Real is
+# like the real thing: no help, and the skill map is only used to avoid repeats.
+INTERVIEW_MODES = ("learn", "coach", "real")
+STYLES = ("mentor", "senior", "sceptic", "manager")
 DURATIONS = (15, 30, 45, 60, 90)
 
 SECTIONS = {
@@ -99,16 +103,17 @@ ROLE_CODING_TOPICS: dict[str, tuple[str, ...]] = {
 # A company round can ask for one kind of coding. A kind not listed here changes nothing.
 KIND_CODING_TOPICS = {"sql": ("sql",), "practical": PRACTICAL_TOPICS, "algorithms": ALGORITHM_TOPICS}
 
+# At least three for each job, so that five interviews in a row never repeat a story.
 ROLE_CASE_TYPES: dict[str, tuple[str, ...]] = {
-    "software_developer": ("incident",),
-    "data_scientist": ("data",),
-    "business_analyst": ("business",),
-    "product_analyst": ("product", "data"),
-    "product_manager": ("product", "data"),
-    "ai_engineer": ("ai",),
+    "software_developer": ("incident", "breakdown", "data"),
+    "data_scientist": ("data", "ml", "product"),
+    "business_analyst": ("business", "breakdown", "data"),
+    "product_analyst": ("product", "data", "business"),
+    "product_manager": ("product", "business", "data"),
+    "ai_engineer": ("ai", "ml", "incident"),
     "ml_engineer": ("ml", "ai", "data"),
-    "forward_deployed_engineer": ("breakdown", "customer"),
-    "other": ("business",),
+    "forward_deployed_engineer": ("breakdown", "customer", "incident"),
+    "other": ("business", "breakdown", "customer"),
 }
 # The company packs call the vague-problem round "decomposition".
 KIND_CASE_TYPES = {"decomposition": "breakdown", **{key: key for key in CASE_TYPES}}
@@ -285,8 +290,51 @@ EXAMPLES = {
                   "Gives own actions, a measured result and a lesson used later."),
 }
 
+# The same for every single thing to score: weak (1 to 2), good (3 to 4), excellent (5). Same order as RUBRIC.
+ROWS: dict[str, tuple[tuple[str, str, str], ...]] = {
+    "coding": (
+        ("No plan that works.", "Finds a working way with a small hint.", "Finds the best way alone and says why."),
+        ("Does not run, or fails the tests.", "Main cases work, readable.", "All hidden tests pass, clean."),
+        ("Does not test.", "Tries normal cases.", "Tries the edges before being asked."),
+        ("Silent or unclear.", "Explains the steps.", "Explains choices while working."),
+        ("Does not know them.", "Names them correctly.", "Compares two ways.")),
+    "design": (
+        ("Names boxes.", "The parts fit the needs.", "A clear path of the data, with no weak spot left out."),
+        ("Starts at once, without needs.", "Asks about users and size.", "Also says what is not needed."),
+        ("Stays on the surface.", "Explains one part well.", "Several parts, with failures."),
+        ("One way only.", "Gives a reason.", "Compares ways with numbers."),
+        ("Jumps around.", "Clear order.", "Leads the talk and checks with Buddy.")),
+    "case_study": (
+        ("Jumps to an answer.", "Clear steps.", "Tests the most likely cause first."),
+        ("Solves another problem.", "Asks the key questions.", "Finds the real problem behind the words."),
+        ("Ignores or invents them.", "Uses them correctly.", "Notices what does not fit."),
+        ("No decision.", "A sensible decision.", "A decision with its risk and a way back."),
+        ("Hard to follow.", "Clear.", "Clear for someone who is not an expert too.")),
+    "projects": (
+        ("Only buzzwords.", "Explains how it worked.", "Explains why, and where it breaks."),
+        ("Only says we.", "Names the own part.", "Names own decisions."),
+        ("No other option.", "One reason.", "Says what they would change today."),
+        ("Unclear.", "A clear story.", "Short, with the result first.")),
+    "skills": (
+        ("Wrong, or a textbook line.", "Correct.", "Correct, with the limits."),
+        ("None.", "One real or realistic use.", "Steps, checks, or what goes wrong."),
+        ("None.", "Says when it fits, or why this way.", "Says when not to use it, or what it costs."),
+        ("Unclear.", "Clear.", "Simple words for a hard idea.")),
+    "behaviour": (
+        ("General talk.", "A real example with own actions.", "An own decision under pressure."),
+        ("None.", "A clear result.", "A measured result."),
+        ("Blames others.", "Listens and agrees on a way.", "Changes someone's mind, or their own."),
+        ("None.", "Names a lesson.", "Used the lesson later."),
+        ("Rambling.", "Clear order.", "Short and complete.")),
+}
+
 
 # ── helpers ──────────────────────────────────────────────────────────────────
+
+
+def no_help(setup: dict) -> bool:
+    """No hints and explanations: a hiring round, or a practice interview in Real mode."""
+    return setup.get("mode") == "hiring" or setup.get("interviewMode") == "real"
 
 
 def is_coding_role(role: str | None) -> bool:

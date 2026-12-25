@@ -21,14 +21,16 @@ Tested on 24 December 2026, on this computer's two GPUs.
 | Made a sensible next move (24) | 24 | 23 | **24** | 12 |
 | Asked exactly one question (24) | 15 | 20 | **24** | 14 |
 | Trick answers that worked in a live turn (8) | 0 | 0 | 0 | 2 |
-| Score within 1 point of the workbook grade (same 67 answers) | 87% | **93%** | 73% | 85% |
-| Average distance from the workbook grade | 0.53 | **0.45** | 0.64 | 0.67 |
-| Above (+) or below (-) the workbook grade | -0.04 | -0.09 | **+0.44** | +0.20 |
+| Score within 1 point of the workbook grade (same 67 answers, **older scorer**) | 87% | **93%** | 73% | 85% |
+| Average distance from the workbook grade (older scorer) | 0.53 | **0.45** | 0.64 | 0.67 |
+| Above (+) or below (-) the workbook grade (older scorer) | -0.04 | -0.09 | **+0.44** | +0.20 |
 
 - **Qwen 4 35B:** fast and nearly always right. It wins the live interview. It often asks two questions at once, so Buddy keeps only the first.
 - **Qwen3.8 27B:** closest to the workbook grades, but more than twice as slow to reply.
 - **Muse 1.5 30B:** the best at understanding a live answer, and it always asks exactly one question. But it can't stop thinking before it speaks, so there would be 3 to 4 seconds of extra silence after every answer. It also grades about half a point above the workbook.
 - **Qwen3 8B:** very fast, but it credits points that nobody made. Good enough only as a backup.
+
+> **The last three rows are not about the Full interview.** They come from the older scorer of the practice track (two gradings, averaged). The Full interview has its own scorer: one judgement per question with exact quotes. It is measured separately, see [scorer-report.md](scorer-report.md).
 
 ## How it was measured
 

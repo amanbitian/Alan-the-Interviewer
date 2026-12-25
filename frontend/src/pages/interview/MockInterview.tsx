@@ -4,9 +4,10 @@ import { AudioOutlined } from '@ant-design/icons';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, errorMessage } from '@/api/client';
 import type { BuddyTurn, DesignPartScore, MockFeedbackPoint, MockInterviewStatus, MockTranscriptTurn } from '@/api/types';
-import type { BlueprintReport } from '@/api/blueprint';
+import type { BlueprintReport, LearnReport as Lesson } from '@/api/blueprint';
 import { setBrowserRecognitionAllowed } from '@/lib/answerCapture';
 import { Lobby } from '@/pages/blueprint/Lobby';
+import { LearnReport } from '@/pages/blueprint/LearnReport';
 import { BlueprintReportView } from '@/pages/blueprint/Report';
 import { InterviewRoom } from './Room';
 import { SpeechCheck, type SpeechCheckStatus } from './Screens';
@@ -315,7 +316,8 @@ function MockSession({ sessionId }: { sessionId: string }) {
         {report && (
           <>
             <Text type="secondary">{report.answerCount} spoken {report.answerCount === 1 ? 'response' : 'responses'}</Text>
-            <BlueprintReportView sessionId={sessionId} report={report} />
+            {(report as unknown as Lesson).mode === 'learn' ? <LearnReport report={report as unknown as Lesson} />
+              : <BlueprintReportView sessionId={sessionId} report={report} />}
           </>
         )}
         {feedback && (

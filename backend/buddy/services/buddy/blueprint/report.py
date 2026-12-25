@@ -13,11 +13,12 @@ import logging
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any, Collection, Iterable, Optional
 
 from pydantic import BaseModel, Field, StringConstraints
 
 from buddy.services.buddy.blueprint import rules, scoring
+from buddy.services.buddy.coach import concepts
 from buddy.services.buddy.transcript_check import _BIG, _ONES, _TENS, words as heard_words
 
 logger = logging.getLogger(__name__)
@@ -430,8 +431,194 @@ def progress_row(session_id: str, at: Optional[str], report: dict) -> dict:
             "sections": {section["section"]: section["score"] for section in report["sections"] if section["score"] is not None}}
 
 
+# ── each question, for the replay and the skill map ──────────────────────────
+GOOD = 3.5                    # a good answer (plan section 6), with at most one hint and no explanation
+
+
+def concept_of(item: dict) -> tuple[Optional[str], str]:
+    """(concept, family) of a question, exactly as the skill map files it. `item` needs its section, question and stages."""
+    from buddy.services.buddy.coach.store import _concept_of
+
+    return _concept_of(item)
+
+
+def bank_ref(stage: dict) -> str:
+    """The id of a written question, or "" for one that was made for this interview."""
+    source, payload = stage.get("source") or {}, stage.get("payload") or {}
+    return payload.get("bankId") or (source.get("ref") if source.get("type") == "bank" else "") or ""
+
+
+def lesson_links(item: dict) -> list[dict]:
+    """Pages to read about one question: those of the report, then those of its concept."""
+    links, (concept, _) = study_links(item["stages"]), concept_of(item)
+    known = _site()["design"]
+    for lesson in concepts.lessons(concept) if concept else []:
+        if lesson["path"] not in [link["path"] for link in links]:
+            page = lesson["page"]
+            links.append({"label": known[page][0] if page in known else page.replace("-", " ").capitalize(), "path": lesson["path"]})
+    return links[:4]
+
+
+def _core_flags(item: dict) -> list[bool]:
+    """For each point of the question: is it a main one? Older questions do not say, so all of theirs are."""
+    return [bool(point.get("core", True)) for stage in item["stages"] for point in stage.get("points") or []]
+
+
+def question_row(item: dict) -> dict:
+    """What the report keeps of one checked question (`scoring.checked`)."""
+    stage = item["stages"][0]
+    concept, family = concept_of(item)
+    points = sorted(zip(item["points"], _core_flags(item)), key=lambda pair: not pair[1])
+    return {
+        "id": item["group"], "ref": bank_ref(stage), "section": item["section"], "difficulty": item["difficulty"], "question": item["question"],
+        "skill": stage.get("skill") or "", "concept": concept, "conceptLabel": concepts.label(concept) if concept else stage.get("skill") or "",
+        "family": family, "familyLabel": concepts.FAMILIES.get(family, ""), "reason": (stage.get("payload") or {}).get("reason") or "",
+        "state": item["state"], "score": item["score"], "hints": item["hints"], "explanations": item["explanations"], "repeats": item["repeats"],
+        "items": [{key: mark[key] for key in ("label", "score", "quote", "reason", "asked")} for mark in item["items"]],
+        "right": [{"point": p["point"], "quote": p["quote"], "answerId": p["answerId"], "core": core} for p, core in points if p["proved"]],
+        "missing": [p["point"] for p, _ in points if not p["proved"]], "wrong": item.get("wrong") or [], "unclear": item["unclear"],
+        "lessons": lesson_links(item),
+    }
+
+
+# ── the four answers on top ──────────────────────────────────────────────────
+MAX_ANSWER_ITEMS = 3
+
+
+def is_good(row: dict) -> bool:
+    return (row["score"] or 0) >= GOOD and not row["explanations"] and row["hints"] <= 1
+
+
+def four_answers(rows: list[dict], skills: list[dict]) -> list[dict]:
+    """What do I know, what do I only think I know, what is next, and can I use it on something new?"""
+    rows = [row for row in rows if row["repeats"] is None]
+    scored = [row for row in rows if row["score"] is not None]
+    good = sorted((row for row in scored if is_good(row)), key=lambda row: -row["score"])
+    weak = sorted((row for row in scored if not is_good(row)), key=lambda row: row["score"])
+
+    def one(row: dict, text: str, quote: str = "", links: Iterable[dict] = ()) -> dict:
+        return {"label": row["conceptLabel"], "text": text, "quote": quote, "questionId": row["id"], "links": list(links)}
+
+    def unique(items: list[dict]) -> list[dict]:
+        return list({item["label"].casefold(): item for item in reversed(items)}.values())[::-1][:MAX_ANSWER_ITEMS]
+
+    know = unique([one(row, row["right"][0]["point"] if row["right"] else "", row["right"][0]["quote"] if row["right"] else "") for row in good])
+    think = [one(row, claim["why"], claim["quote"]) for row in scored for claim in sorted(row["wrong"], key=lambda c: not c["core"])[:1]]
+    shown = {row["conceptLabel"].casefold() for row in good}
+    think += [{"label": skill["skill"], "text": "You said you know this. No answer showed how it works.", "quote": skill["quote"], "questionId": None, "links": []}
+              for skill in skills if skill["status"] == "claimed" and skill["skill"].casefold() not in shown]
+    think = unique(think)
+    learn = unique([one(row, row["missing"][0] if row["missing"] else "Answer this one without help next time.", "", row["lessons"][:2]) for row in weak])
+    new = unique([one(row, "") for row in [*good, *weak] if row["section"] == "skills" and row["concept"]])
+    nothing = "No answer could be scored, so there is nothing to say yet."
+    return [
+        {"key": "know", "question": "What do I really know?", "items": know,
+         "text": "You showed this in your own words." if know else "Nothing is fully proved yet." if scored else nothing},
+        {"key": "think", "question": "What do I think I know, but could not show?", "items": think,
+         "text": "This sounded sure, but it did not hold up." if think else "Nothing stood out." if scored else nothing},
+        {"key": "learn", "question": "What should I learn next?", "items": learn,
+         "text": "Start at the top." if learn else "Nothing urgent. Go one level harder." if scored else "Take an interview and answer at least one question."},
+        {"key": "new", "question": "Can I use it on a problem I have never seen?", "items": new,
+         "text": "Not tested yet. Open a question below and choose \"New question\"." if new else "Not tested in this interview."},
+    ]
+
+
+# ── three signs: how far can this result be trusted? ─────────────────────────
+MIN_ANSWERS = {15: 3, 30: 5}  # scored answers for a green or yellow Coverage sign; longer interviews need 8
+
+
+def _sign(level: str, value: Optional[float], text: str, offer: str = "", **more: Any) -> dict:
+    return {"level": level, "value": value, "text": text, "offer": offer, **more}
+
+
+def coverage_sign(blueprint: dict, asked: list[dict], skills: list[dict]) -> dict:
+    """Was enough asked? Main points of the plan that a question with an answer was about."""
+    def core(stages: Iterable[dict]) -> int:
+        return sum(sum(bool(p.get("core", True)) for p in s["points"]) or len(s["points"]) for s in stages if s.get("points"))
+
+    heard = {stage["id"]: stage for item in asked if item["state"] != "no_answer" for stage in item["stages"]}
+    planned = {**{s["id"]: s for s in blueprint["stages"] if s["section"] in rules.RUBRIC}, **heard}
+    whole = core(planned.values())
+    if not whole:
+        return _sign("grey", None, "This interview had no list of points to compare with.")
+    value = 100 * core(heard.values()) // whole
+    answered = len({n for item in asked if item["repeats"] is None for n in item["scoredAnswers"]})
+    minutes = blueprint["setup"].get("durationMinutes") or 45
+    least = 1 if scoring.own_rubric(s["section"] for s in planned.values()) else MIN_ANSWERS.get(minutes, scoring.FULL_RESULT_ANSWERS)
+    open_musts = [skill["skill"] for skill in skills if skill["mustHave"] and skill["status"] == "not_assessed"]
+    text = f"{value}% of the main points came up, and {answered} {'answer was' if answered == 1 else 'answers were'} scored."
+    if open_musts:
+        text += f" Not asked: {rules.join_words(open_musts[:3])}."
+    level = "red" if value < 60 or open_musts or answered < least else "yellow" if value < 80 else "green"
+    names = [s for s in dict.fromkeys([*open_musts, *(s.get("skill") or "" for key, s in planned.items() if key not in heard)]) if s][:2]
+    offer = ("10 more minutes on " + (rules.join_words(names) if names else "two topics") + " would make this clearer.") if level == "red" else ""
+    return _sign(level, value, text, offer)
+
+
+def agreement_sign(blueprint: dict, asked: list[dict], sections: list[dict], outcome: dict, looks: Optional[dict[str, list[float]]]) -> dict:
+    """Do two looks at the same answers agree? `looks` = {group: [first score, second score, ...]}."""
+    seen = {item["group"]: (item, [score for score in (looks or {}).get(item["group"]) or [] if score is not None]) for item in asked}
+    seen = {group: pair for group, pair in seen.items() if len(pair[1]) > 1}
+    if not seen:
+        return _sign("grey", None, "Every answer was scored once, so there is nothing to compare.")
+    spread = {group: scoring.round2(max(scores) - min(scores)) for group, (_, scores) in seen.items()}
+    worst = max(spread, key=lambda group: spread[group])
+    value, performance = spread[worst], outcome.get("performance")
+    low = high = performance
+    if performance is not None:
+        weights, counted = scoring.item_weights(blueprint, sections), [item for item in asked if item["repeats"] is None and item["score"] is not None]
+        for item, scores in seen.values():
+            if item not in counted:
+                continue
+            mates = sum(other["section"] == item["section"] for other in counted)
+            share = sum(weights.get((item["section"], mark["label"]), 0) for mark in item["items"] if mark["score"] is not None) / mates
+            low, high = low + share * min(0, min(scores) - item["score"]), high + share * max(0, max(scores) - item["score"])
+        low, high = scoring.round2(low), scoring.round2(high)
+    marks = [blueprint["frozen"].get("borderlineMark", rules.BORDERLINE_MARK), blueprint["frozen"].get("passMark", rules.PASS_MARK)]
+    same = performance is None or sum(low >= mark for mark in marks) == sum(high >= mark for mark in marks)
+    level = "green" if same and value <= 0.3 else "yellow" if same and value <= 0.6 else "red"
+    between = [low, high] if level != "green" and performance is not None and low != high else None
+    text = ("Two looks at your answers agree." if level == "green" else
+            f"Two looks at one answer differ by {value:g}: \"{seen[worst][0]['question']}\"")
+    offer = f"Read the result as {low:g} to {high:g}." if level == "red" and between else ""
+    return _sign(level, value, text, offer, range=between, questionId=worst if level != "green" else None)
+
+
+def transcript_sign(asked: list[dict], doubtful: Collection[int] = ()) -> dict:
+    """Did Buddy hear you well? `doubtful` = answers where a second listen to the recording heard something else."""
+    answers = [answer["answerId"] for item in asked for answer in item["answers"]]
+    if not answers:
+        return _sign("grey", None, "There was no answer to listen to.", check=[], provisional=False)
+    unclear = {number for item in asked for number in item["unclear"]}
+    bad = [number for number in answers if number in unclear or number in doubtful]
+    value = 100 * (len(answers) - len(bad)) // len(answers)
+    level, check = "green" if value >= 95 else "yellow" if value >= 85 else "red", bad[:3]
+    offer = "" if level != "red" else "Please check this sentence first." if len(check) == 1 else f"Please check these {['two', 'three'][len(check) - 2]} sentences first."
+    return _sign(level, value, f"Buddy heard {len(answers) - len(bad)} of {len(answers)} answers clearly.", offer, check=check, provisional=level == "red")
+
+
+# ── corrected transcripts ────────────────────────────────────────────────────
+# What a new score of the same interview must not lose.
+KEPT = ("corrections", "first", "after")
+
+
+def with_corrections(record: list[dict], report: Optional[dict]) -> list[dict]:
+    """The record with the words the person corrected. The database keeps what was heard."""
+    fixed = {entry["answerId"]: entry["after"] for entry in (report or {}).get("corrections") or []}
+    if not fixed:
+        return record
+    return [{**entry, "lines": [{**line, "candidate": fixed[line["answerId"]], "unclear": False} if line.get("answerId") in fixed else line
+                                for line in entry["lines"]]} for entry in record]
+
+
+def keep_from(before: Optional[dict], report: dict) -> dict:
+    return {**report, **{key: before[key] for key in KEPT if (before or {}).get(key)}}
+
+
 # ── the report ───────────────────────────────────────────────────────────────
-def build(blueprint: dict, asked: list[dict], sections: list[dict], skills: list[dict], outcome: dict, ask: scoring.Ask) -> dict:
+def build(blueprint: dict, asked: list[dict], sections: list[dict], skills: list[dict], outcome: dict, ask: scoring.Ask,
+          looks: Optional[dict[str, list[float]]] = None, doubtful: Collection[int] = ()) -> dict:
+    """`looks` = the scores of a second look, `doubtful` = answers a second listen understood differently. Both are optional."""
     fixes = top_fixes(blueprint, asked, sections)
     draft: Optional[ReportText] = None
     if any(item["score"] is not None and item["scoredAnswers"] for item in asked):
@@ -481,6 +668,7 @@ def build(blueprint: dict, asked: list[dict], sections: list[dict], skills: list
         f"Practise this first: {fixes[0]['label'].lower()}. Then take the next interview." if fixes else
         "Take the next interview one level harder." if any(item["score"] is not None for item in asked) else
         "Try again and answer at least one question to get a score.")
+    rows = [question_row(item) for item in asked]
     return {
         "kind": "blueprint", "title": blueprint["title"], "difficulty": blueprint["setup"].get("difficulty") or (main or {}).get("difficulty"),
         "answerCount": sum(len(item["answers"]) for item in asked), "result": {**outcome, "why": why},
@@ -494,4 +682,8 @@ def build(blueprint: dict, asked: list[dict], sections: list[dict], skills: list
         "notAssessed": list(dict.fromkeys([*(s["skill"] for s in skills if s["mustHave"] and s["status"] == "not_assessed"),
                                            *(s["label"] for s in sections if not s["answered"] and not s["failed"])])),
         "truthNotes": truth, "nextStep": step,
+        "mode": "real" if rules.no_help(blueprint["setup"]) else blueprint["setup"].get("interviewMode") or "coach",
+        "answers": four_answers(rows, skills), "questions": rows,
+        "indicators": {"coverage": coverage_sign(blueprint, asked, skills), "transcript": transcript_sign(asked, doubtful),
+                       "agreement": agreement_sign(blueprint, asked, sections, outcome, looks)},
     }

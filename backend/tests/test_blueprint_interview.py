@@ -15,7 +15,7 @@ from buddy import db
 from buddy.api.auth import generate_token
 from buddy.container import Container
 from buddy.main import app
-from buddy.models.buddy import BuddyInterviewPlan, BuddyInterviewSession, BuddyInterviewTurn
+from buddy.models.buddy import BuddyInterviewPlan, BuddyInterviewSession, BuddyInterviewState, BuddyInterviewTurn
 from buddy.queues import BUDDY_CLAIM_EXTRACTION_JOB_QUEUE, run_pending
 from buddy.services.buddy.blueprint import live, prepare, scoring, sessions, workspace
 from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
@@ -142,13 +142,32 @@ def test_a_follow_up_that_gives_the_answer_away_is_replaced(world):
     assert asked["contentText"] == "What happens to old data in case 1?"
 
 
-def test_the_small_model_and_then_the_prepared_follow_ups_take_over(world):
+def test_without_the_main_model_the_prepared_follow_ups_take_over(world):
     room = world.start(blueprint(stage(1), stage(2)))
-    asked = room.say("I use a dictionary.", RuntimeError("gone"), turn("follow_up", "How long do you keep a value?", [], 1))
-    assert asked["contentText"] == "How long do you keep a value?" and world.calls[-1].callType == "m4_blueprint_backup"
+    asked = room.say("I use a dictionary.", RuntimeError("gone"))
+    assert asked["contentText"] == "What happens to old data in case 1?" and [c.callType for c in world.calls] == ["m4_blueprint"]
     asked = room.say("As long as the process lives.")
     assert asked["contentText"].startswith("And when somebody saves a change")
     assert room.say("I am not sure about that one, it just works.")["contentText"].endswith("Question 2, how does your cache stay fresh?")
+
+
+def test_the_small_model_only_answers_questions_of_the_candidate(world):
+    room = world.start(blueprint(stage(1), stage(2)))
+    # It says that point 1 is proved and that Buddy should go on. Neither counts.
+    asked = room.say("I use a dictionary. How many users are there?", RuntimeError("gone"), turn("next", "Great.", [1, 2]))
+    assert asked["contentText"] == "What happens to old data in case 1?" and world.calls[-1].callType == "m4_blueprint_backup"
+    asked = room.say("Is it one server?", RuntimeError("gone"), turn("answer", "Yes, assume one server. How would you go on?", [1, 2]))
+    assert asked["contentText"] == "Yes, assume one server. How would you go on?"
+    with db.db_session() as s:
+        kept = s.query(BuddyInterviewState).filter_by(session_id=room.sid).one().followup_per_stage
+    assert kept["practice_1"]["said"] == [] and kept["without_model"] == {"now": 0, "total": 1, "told": False}
+
+
+def test_after_three_turns_without_a_model_buddy_says_so_once(world):
+    stages = [stage(n) for n in range(1, 5)]
+    room = world.start(blueprint(*stages))
+    said = [room.say(f"This is my answer number {n} about the cache.")["contentText"] for n in range(6)]
+    assert [("slow on my side" in line) for line in said].count(True) == 1
 
 
 def test_requests_and_help_are_kept_for_the_score(world):
@@ -272,7 +291,7 @@ def test_the_report_and_the_extra_round(world):
     room.say("I keep values for five minutes.", turn("next", "Okay.", [1]))
     seen = []
 
-    def score(plan, record, ask, judged=None):
+    def score(plan, record, ask, judged=None, second_look=False):
         seen.append((len(plan["stages"]), len(record)))
         return {"kind": "blueprint", "answerCount": len(record), "result": {"verdict": "borderline", "performance": 3.3},
                 "sections": [], "extraRound": {"available": True, "skill": "Caching", "done": False}}
@@ -306,3 +325,22 @@ def test_blueprint_calls_always_carry_the_trick_rule():
 
     args = BrainCallArgs(model="m", system="Judge.", user="x", maxTokens=10, sessionId=None, callType="m5_blueprint")
     assert answer_guard.RULE in answer_guard.protect(args).system
+
+
+def test_an_asked_reserve_question_does_not_come_back_in_the_next_interview(world):
+    bank = lambda name: {"source": {"type": "bank", "ref": f"skill:{name}"}, "payload": {"bankId": f"skill:{name}"}}  # noqa: E731
+    room = world.start(blueprint(stage(1, **bank("a")), reserve=[stage(8, **bank("b")), stage(9, **bank("c"))]))
+    room.say("Skip this question.")
+    assert "Question 8" in room.turn["contentText"]
+    room.say("Every entry expires after five minutes.", turn("follow_up", "And when somebody saves a change?", [1], 2))
+    used, spoken = prepare.history(601, "another one")
+    assert used == {"skill:a", "skill:b"} and len(spoken) == 2
+
+
+def test_nobody_gets_help_without_asking(world):
+    for mode, answer, helped in (("real", "I'm stuck, I think the cache just expires at some point.", 0), ("coach", "The cache just expires at some point.", 0),
+                                 ("coach", "I'm stuck, I think the cache just expires at some point.", 1)):
+        room = world.start(blueprint(stage(1), stage(2), interviewMode=mode))
+        room.say(answer, turn("hint", "Think about what happens after a change. What would you do?", [1], 2))
+        _, record = sessions.record_of(room.sid)
+        assert record[0]["hints"] + record[0]["explanations"] == helped, mode

@@ -7,6 +7,7 @@ import { CheatsheetView } from './CheatsheetView';
 import { ProgressRing } from './components';
 import { QuestionExplorer } from './QuestionExplorer';
 import { usePracticeProgress } from './progress';
+import { useLessonRead } from '@/pages/coach/useLessonRead';
 import type { PracticeTopic, TopicMeta } from './types';
 
 export const TopicView: React.FC<{
@@ -22,6 +23,7 @@ export const TopicView: React.FC<{
   const { map } = usePracticeProgress();
 
   const tab = search.get('tab') === 'questions' ? 'questions' : 'cheatsheet';
+  useLessonRead(tab === 'cheatsheet' && topic ? meta.id : undefined);
   const setTab = (key: string) => setSearch(key === 'questions' ? { tab: 'questions' } : {}, { replace: true });
   const labels = useMemo(() => ({ [meta.id]: meta.label }), [meta]);
   const qs = topic?.questions ?? [];

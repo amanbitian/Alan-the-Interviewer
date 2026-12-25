@@ -134,6 +134,7 @@ const Solve: React.FC<{ topic: SqlTopic; index: number; dataset: Dataset }> = ({
   };
 
   const showSolution = () => {
+    update(q.id, { solutionOpened: true });
     sqlApi.solution(q.id).then(setSolution, (e: unknown) => void message.error(errorMessage(e)));
   };
 
@@ -195,11 +196,11 @@ const Solve: React.FC<{ topic: SqlTopic; index: number; dataset: Dataset }> = ({
           {showHint && <div className="pr-hintbox">{q.hint}</div>}
           <Space wrap style={{ marginTop: showHint ? 10 : 0 }}>
             {!showHint && (
-              <Button icon={<BulbOutlined />} onClick={() => setShowHint(true)}>
+              <Button icon={<BulbOutlined />} onClick={() => { setShowHint(true); update(q.id, { hints: 1 }); }}>
                 Show a hint
               </Button>
             )}
-            <Button icon={<ReadOutlined />} aria-expanded={showGuide} onClick={() => setShowGuide(!showGuide)}>
+            <Button icon={<ReadOutlined />} aria-expanded={showGuide} onClick={() => { if (!showGuide) update(q.id, { solutionOpened: true }); setShowGuide(!showGuide); }}>
               {showGuide ? 'Hide the full walkthrough' : 'Show the full walkthrough'}
             </Button>
           </Space>

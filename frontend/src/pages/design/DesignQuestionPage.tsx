@@ -201,7 +201,7 @@ const Answer: React.FC<{ topic: DesignTopic; index: number }> = ({ topic, index 
             value={text}
             aria-label="Your answer"
             autoSize={{ minRows: 8, maxRows: 24 }}
-            placeholder="Write a few key points, or say your answer out loud first. It is saved in this browser."
+            placeholder="Write a few key points, or say your answer out loud first. It is saved for you."
             onChange={(e) => {
               const notes = e.target.value;
               setText(notes);

@@ -14,7 +14,7 @@ from buddy.tech.models import BuddyCodeRun, BuddyCodeSnapshot
 from buddy.tech.sandbox import RunResult, Sandbox
 
 
-def _open_stage(session_id: str) -> Optional[dict]:
+def _stage(session_id: str) -> Optional[dict]:
     from buddy.services.buddy.blueprint.live import all_stages
 
     with db_session() as s:
@@ -24,8 +24,12 @@ def _open_stage(session_id: str) -> Optional[dict]:
             .where(BuddyInterviewPlan.session_id == session_id)).one_or_none()
     if row is None:
         return None
-    stage = all_stages(row[0])[row[1]]
-    return stage if stage["section"] == "coding" else None
+    return all_stages(row[0])[row[1]]
+
+
+def _open_stage(session_id: str) -> Optional[dict]:
+    stage = _stage(session_id)
+    return stage if stage and stage["section"] == "coding" else None
 
 
 def latest(session_id: str, stage: dict) -> dict:
@@ -42,14 +46,16 @@ def latest(session_id: str, stage: dict) -> dict:
 
 
 def view(session_id: str) -> dict[str, Any]:
-    stage = _open_stage(session_id)
+    now = _stage(session_id)
+    section = now["section"] if now else None      # the room cuts in on long answers only in talk sections
+    stage = now if section == "coding" else None
     problem = problem_bank.load_problem(stage["payload"]["problemId"]) if stage else None
     if problem is None:
-        return {"active": False, "problem": None, "language": "python", "code": "", "lastRun": None}
+        return {"active": False, "section": section, "problem": None, "language": "python", "code": "", "lastRun": None}
     public = problem_bank.public_problem(problem)
     saved = latest(session_id, stage)
     language = saved["language"] if saved["code"] else public["languages"][0]
-    return {"active": True, **saved, "language": language, "problem": {
+    return {"active": True, "section": section, **saved, "language": language, "problem": {
         key: public[key] for key in ("id", "title", "statement", "constraints", "examples", "functionName", "params",
                                      "languages", "starterCode", "schema")}}
 

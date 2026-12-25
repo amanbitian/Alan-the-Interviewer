@@ -2,19 +2,20 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Alert, Button, Card, Checkbox, Col, Collapse, ConfigProvider, Form, Input, Radio, Row, Segmented, Select, Space, Spin, Tag, Typography } from 'antd';
 import { AudioOutlined, CalendarOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '@/api/client';
 import {
   blueprintApi, type BlueprintPreview, type BlueprintSetup, type InputCase, type SectionChoice,
 } from '@/api/blueprint';
+import { useFeature } from '@/lib/features';
 import { ensureCandidate } from '@/pages/local/practiceCandidate';
 import { DocumentInput } from './DocumentInput';
 import { PreviewCard } from './PreviewCard';
 import { SectionsEditor } from './SectionsEditor';
 import { TimeInput } from './Upcoming';
 import {
-  DIFFICULTIES, hasJd, hasResume, lastSetup, LEVELS, prefill, rememberSession, rememberSetup, sectionChoice,
-  TIME_ZONE, timeProblem, toIso,
+  asLesson, DIFFICULTIES, focusLabel, hasJd, hasResume, isFullSetup, lastSetup, LEVELS, MODES, prefill, rememberSession,
+  rememberSetup, sectionChoice, STYLES, TIME_ZONE, timeProblem, toIso,
 } from './setup';
 
 const { Text } = Typography;
@@ -64,8 +65,13 @@ const siteName = (url: string) => {
   }
 };
 
-export function StartForm({ suggested }: { suggested?: Partial<BlueprintSetup> }) {
+/** `suggested`, or `location.state.setup` from the Skill map and Pre Buddy, fills in the form. */
+export function StartForm({ suggested: given }: { suggested?: Partial<BlueprintSetup> }) {
   const navigate = useNavigate();
+  const { state: from } = useLocation();
+  const suggested = given ?? (isFullSetup(from?.setup) ? from.setup : undefined);
+  const styles = useFeature('styles');
+  const memory = useFeature('memory');
   const options = useQuery(['blueprint-options'], blueprintApi.options, { staleTime: 5 * 60_000 });
   const [setup, setSetup] = useState<BlueprintSetup>(() => (suggested ? prefill(suggested) : lastSetup()));
   const [custom, setCustom] = useState(setup.sections.length > 0);
@@ -85,15 +91,19 @@ export function StartForm({ suggested }: { suggested?: Partial<BlueprintSetup> }
   const onBusy = useCallback((on: boolean) => setReading((n) => n + (on ? 1 : -1)), []);
 
   // Text that belongs to another choice stays in its box but is not sent.
-  const sent = useMemo<BlueprintSetup>(() => ({
-    ...setup,
-    resumeText: hasResume(setup) ? setup.resumeText.slice(0, MAX_TEXT) : '',
-    jdText: hasJd(setup) ? setup.jdText.slice(0, MAX_TEXT) : '',
-    topic: setup.inputCase === 'role' ? setup.topic.trim() : '',
-    roleTitle: setup.role === OTHER ? setup.roleTitle.trim() : '',
-    companyName: setup.companyName.trim(),
-  }), [setup]);
-  const allOff = custom && setup.sections.length === 0;
+  const lesson = setup.interviewMode === 'learn';
+  const sent = useMemo<BlueprintSetup>(() => {
+    const one: BlueprintSetup = lesson ? asLesson(setup) : setup;
+    return {
+      ...one,
+      resumeText: hasResume(one) ? one.resumeText.slice(0, MAX_TEXT) : '',
+      jdText: hasJd(one) ? one.jdText.slice(0, MAX_TEXT) : '',
+      topic: one.inputCase === 'role' ? one.topic.trim() : '',
+      roleTitle: one.role === OTHER ? one.roleTitle.trim() : '',
+      companyName: one.companyName.trim(),
+    };
+  }, [lesson, setup]);
+  const allOff = !lesson && custom && setup.sections.length === 0;
   const { preview, failed, current, loading, retry } = usePreview(sent, allOff || reading > 0);
 
   const counts = useQuery(['blueprint-counts', setup.company], () => blueprintApi.counts(setup.company),
@@ -172,7 +182,7 @@ export function StartForm({ suggested }: { suggested?: Partial<BlueprintSetup> }
       const key = JSON.stringify([candidate.userId, sent, startAt]);
       if (launch.current?.key !== key) launch.current = { key, id: crypto.randomUUID() };
       const { sessionId, warning } = await blueprintApi.create({ launchId: launch.current.id, consentSigned: true, setup: sent, startAt });
-      rememberSetup(sent);
+      rememberSetup(lesson ? setup : sent);
       rememberSession(candidate.userId, sessionId);
       navigate(`/interview/mock/${sessionId}`, { state: { warning } });
     } catch (e) {
@@ -190,22 +200,45 @@ export function StartForm({ suggested }: { suggested?: Partial<BlueprintSetup> }
       <Col xs={24} lg={15}>
         <Card>
           <Form layout="vertical" disabled={busy}>
-            {suggested && (hasResume(setup) || hasJd(setup)) && !setup.resumeText && !setup.jdText && (
+            <Form.Item label="How do you want to practise?">
+              <Radio.Group value={setup.interviewMode} onChange={(e) => change({ interviewMode: e.target.value })}>
+                <Space direction="vertical" size={4}>
+                  {MODES.map((m) => (
+                    <Radio key={m.value} value={m.value}>
+                      <Text strong>{m.label}</Text> <Text type="secondary">{m.help}</Text>
+                    </Radio>
+                  ))}
+                </Space>
+              </Radio.Group>
+            </Form.Item>
+            {setup.focus.length > 0 && (
+              <Form.Item label="Buddy asks about">
+                <Space wrap size={[4, 4]}>
+                  {setup.focus.map((topic, index) => (
+                    <Tag key={`${topic.concept}-${topic.family}-${index}`} closable={!busy} title={topic.reason || undefined}
+                      onClose={(e) => { e.preventDefault(); change({ focus: setup.focus.filter((_, i) => i !== index) }); }}>
+                      {focusLabel(topic)}
+                    </Tag>
+                  ))}
+                </Space>
+              </Form.Item>
+            )}
+            {!lesson && suggested && (hasResume(setup) || hasJd(setup)) && !setup.resumeText && !setup.jdText && (
               <Alert type="info" showIcon style={{ marginBottom: 16 }}
                 message="Your choices are filled in. Add your resume or job description again, because this browser does not keep them." />
             )}
-            <Form.Item label="What do you have?">
+            {!lesson && <Form.Item label="What do you have?">
               <Radio.Group value={setup.inputCase} onChange={(e) => change({ inputCase: e.target.value })}>
                 <Space wrap size={[16, 4]}>
                   {INPUT_CASES.map((c) => <Radio key={c.value} value={c.value}>{c.label}</Radio>)}
                 </Space>
               </Radio.Group>
-            </Form.Item>
-            {hasResume(setup) && (
+            </Form.Item>}
+            {!lesson && hasResume(setup) && (
               <DocumentInput label="Resume" value={setup.resumeText} problem={problemAt('resume')} onBusy={onBusy}
                 placeholder="Paste your resume here" onChange={(resumeText) => change({ resumeText })} />
             )}
-            {hasJd(setup) && (
+            {!lesson && hasJd(setup) && (
               <DocumentInput label="Job description" value={setup.jdText} problem={problemAt('jd')} onBusy={onBusy}
                 placeholder="Paste the job description here" onChange={(jdText) => change({ jdText })} />
             )}
@@ -241,15 +274,16 @@ export function StartForm({ suggested }: { suggested?: Partial<BlueprintSetup> }
                     onChange={(e) => change({ roleTitle: e.target.value })} />
                 </Form.Item>
               )}
-              {setup.inputCase === 'role' && (
+              {(lesson ? setup.focus.length === 0 : setup.inputCase === 'role') && (
                 <Col span={24}>
-                  <Form.Item label="Topic (optional)" {...beside('topic')}>
-                    <Input value={setup.topic} maxLength={200} placeholder="e.g. PostgreSQL indexing"
+                  <Form.Item label={lesson ? 'What do you want to learn?' : 'Topic (optional)'} {...beside('topic')}>
+                    <Input value={setup.topic} maxLength={200}
+                      placeholder={lesson ? 'e.g. Caching. Leave it empty and Buddy picks something for your role.' : 'e.g. PostgreSQL indexing'}
                       onChange={(e) => change({ topic: e.target.value })} />
                   </Form.Item>
                 </Col>
               )}
-              <Col span={24}>
+              {!lesson && <Col span={24}>
                 <Form.Item label="Company" {...beside('company')}
                   extra={preview?.basis && (
                     <Space wrap size={[8, 4]} style={{ marginTop: 4 }}>
@@ -270,26 +304,26 @@ export function StartForm({ suggested }: { suggested?: Partial<BlueprintSetup> }
                       { value: OTHER, label: 'Another company' },
                     ]} />
                 </Form.Item>
-              </Col>
-              {otherCompany && half(
+              </Col>}
+              {!lesson && otherCompany && half(
                 <Form.Item label="Company name">
                   <Input value={setup.companyName} maxLength={80} onChange={(e) => change({ companyName: e.target.value })} />
                 </Form.Item>
               )}
-              {otherCompany && half(
+              {!lesson && otherCompany && half(
                 <Form.Item label="Kind of company">
                   <Select value={setup.companyGroup || undefined} placeholder="Not sure" allowClear
                     options={opts.groups.map((g) => ({ value: g.key, label: g.label }))}
                     onChange={(companyGroup) => change({ companyGroup: companyGroup ?? '' })} />
                 </Form.Item>
               )}
-              {half(
+              {!lesson && half(
                 <Form.Item label="Length in minutes" {...beside('duration')}>
                   <Segmented block value={setup.durationMinutes} options={opts.durations} disabled={busy}
                     onChange={(value) => change({ durationMinutes: Number(value) })} />
                 </Form.Item>
               )}
-              {half(
+              {!lesson && half(
                 <Form.Item label="Difficulty" {...beside('difficulty')}>
                   <ConfigProvider theme={{ components: { Segmented: { controlPaddingHorizontal: 6 } } }}>
                     <Segmented block style={{ fontSize: 13 }} value={setup.difficulty} options={DIFFICULTIES} disabled={busy}
@@ -310,16 +344,31 @@ export function StartForm({ suggested }: { suggested?: Partial<BlueprintSetup> }
                   </Space>
                 </Form.Item>
               )}
-              {half(
-                <Form.Item label="Mode" extra={!opts.hiring && 'Hiring comes later. Its scores must be checked with more people first.'}>
+              {styles && setup.interviewMode === 'coach' && half(
+                <Form.Item label="Interviewer" extra="Changes how Buddy asks, not what is scored.">
+                  <Select value={setup.interviewerStyle} options={STYLES} aria-label="Interviewer style"
+                    onChange={(interviewerStyle) => change({ interviewerStyle })} />
+                </Form.Item>
+              )}
+              {opts.hiring && !lesson && half(
+                <Form.Item label="Use">
                   <Radio.Group value={setup.mode} onChange={(e) => change({ mode: e.target.value })} options={[
                     { label: 'Practice', value: 'practice' },
-                    { label: 'Hiring', value: 'hiring', disabled: !opts.hiring },
+                    { label: 'Hiring', value: 'hiring' },
                   ]} />
                 </Form.Item>
               )}
+              {memory && (
+                <Col span={24}>
+                  <Form.Item>
+                    <Checkbox checked={setup.noMemory} onChange={(e) => change({ noMemory: e.target.checked })}>
+                      Practise without memory <Text type="secondary">Buddy uses nothing from before and keeps nothing.</Text>
+                    </Checkbox>
+                  </Form.Item>
+                </Col>
+              )}
             </Row>
-            <Collapse size="small" items={[{
+            {!lesson && <Collapse size="small" items={[{
               key: 'sections',
               label: 'Change sections',
               // Without Buddy's suggestion the switches would all look off.
@@ -327,14 +376,14 @@ export function StartForm({ suggested }: { suggested?: Partial<BlueprintSetup> }
                 <SectionsEditor options={opts} setup={setup} sections={sections} custom={custom} counts={topicCounts}
                   onSections={setSections} onReset={() => { setCustom(false); change({ sections: [] }); }} onChange={change} />
               ),
-            }]} />
+            }]} />}
             {sectionProblem && <Text type="danger" style={{ display: 'block', marginTop: 4 }}>{sectionProblem}</Text>}
           </Form>
         </Card>
       </Col>
       <Col xs={24} lg={9}>
         <PreviewCard preview={allOff ? undefined : preview} loading={loading} failed={failed} onRetry={retry}
-          problems={elsewhere} aiRule={company?.aiRule}>
+          problems={elsewhere} aiRule={lesson ? undefined : company?.aiRule} lesson={lesson}>
           <div>
             <Checkbox checked={consent} disabled={busy} onChange={(e) => { setConsent(e.target.checked); setAskConsent(false); }}>
               I agree to an AI practice interview and to having my voice recorded and transcribed for feedback.
@@ -344,7 +393,7 @@ export function StartForm({ suggested }: { suggested?: Partial<BlueprintSetup> }
           {error && <Alert type="error" showIcon message={error} />}
           <Button type="primary" block icon={later ? <CalendarOutlined /> : <AudioOutlined />} loading={busy}
             disabled={blocked} onClick={() => void submit()}>
-            {later ? 'Schedule interview' : 'Prepare interview'}
+            {later ? (lesson ? 'Schedule lesson' : 'Schedule interview') : lesson ? 'Prepare lesson' : 'Prepare interview'}
           </Button>
           {blocked && !loading && !failed && (
             <Text type="secondary">

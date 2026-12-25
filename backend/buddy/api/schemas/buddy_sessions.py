@@ -352,6 +352,8 @@ class SubmitBuddyTurnBody(RequestModel):
     answersTurnId: joi_string(guid=True) = None
     # Local addition: the browser already played a neutral acknowledgement.
     clientAcknowledged: Optional[bool] = None
+    # Local addition: the part of Buddy's turn that was heard, when it was interrupted.
+    heardText: joi_string(allow_empty=True, max=2000) = None
     # Local addition: "typed" when the candidate typed this answer (voice unavailable or unsuitable).
     inputMode: Optional[Literal["voice", "typed"]] = None
 
@@ -396,6 +398,8 @@ class SubmitBuddyUtteranceBody(RequestModel):
     answersTurnId: joi_string(guid=True) = None
     # Local addition: the browser already played a neutral acknowledgement.
     clientAcknowledged: Optional[bool] = None
+    # Local addition: the part of Buddy's turn that was heard, when it was interrupted.
+    heardText: joi_string(allow_empty=True, max=2000) = None
     # Local addition: the capture this answer came from, and the early
     # transcript request that covered everything the room heard (if any).
     captureId: joi_string(guid=True) = None

@@ -180,15 +180,16 @@ def _spoken(line: str) -> str:
 # ── what to ask about ────────────────────────────────────────────────────────
 
 
-def _role_skills(role: str) -> list[str]:
-    """Usual skills of the job. The question bank's own list comes first, because those have reviewed questions."""
+def _role_skills(s: Setup) -> list[str]:
+    """Usual skills of the job. Those with a written question at this difficulty come first."""
     try:
         from buddy.services.buddy.blueprint import talk_bank
 
-        banked = list(talk_bank.skill_counts(role))
+        difficulty = next((x["difficulty"] for x in s["sections"] if x["section"] == "skills"), s["difficulty"])
+        banked = talk_bank.topics(s["role"], s["level"], difficulty)
     except ImportError:
         banked = []
-    return list(dict.fromkeys([*banked, *rules.ROLE_SKILLS[role]]))
+    return list(dict.fromkeys([*banked, *rules.ROLE_SKILLS[s["role"]]]))
 
 
 def _material(s: Setup, match: Optional[dict[str, Any]]) -> dict[str, list[Item]]:
@@ -204,7 +205,9 @@ def _material(s: Setup, match: Optional[dict[str, Any]]) -> dict[str, list[Item]
             found[kind].append({"kind": kind, "skill": skill, "mustHave": must, "source": {"type": source, "ref": ref}})
 
     def line_skill(line: str) -> str:
-        return (inputs.skills_in(line) or [inputs._short_name(" ".join(_spoken(line).split()[:5]))])[0]
+        words = _spoken(line).rstrip(".").split()
+        # "Page load went" is no name. The start of the sentence shows at least which one is meant.
+        return (inputs.skills_in(line) or [" ".join(words[:7]) + ("…" if len(words) > 7 else "")])[0]
 
     if resume:
         wanted = {name for line in inputs.requirement_lines(jd) for name in inputs.skills_in(line)}
@@ -237,11 +240,11 @@ def _material(s: Setup, match: Optional[dict[str, Any]]) -> dict[str, list[Item]
         if len(jd_lines) < 3:
             # A one-line job description: what it says first, then the usual topics for the job.
             have = {x["skill"].lower() for x in found["must"] + found["both"] + found["missing"]}
-            for name in _role_skills(s["role"]):
+            for name in _role_skills(s):
                 if name.lower() not in have:
                     add("missing" if resume else "must", name, "topic", name)
     if not any(found[k] for k in rules.SHARES[s["inputCase"]] if k in rules.SECTION_KINDS["skills"]):
-        for name in inputs.topics_of(s["topic"]) or _role_skills(s["role"]):
+        for name in inputs.topics_of(s["topic"]) or _role_skills(s):
             add("topic", name, "topic", name)
     return found
 
@@ -294,10 +297,31 @@ def _choose(section: str, s: Setup, material: dict[str, list[Item]], count: int,
     skills.sort(key=lambda x: not x["mustHave"])
     main = (skills * count)[:left]  # a second question goes to a must-have skill first
     main.sort(key=lambda x: not x["mustHave"])
+    if focus := _focus(s, count):
+        # A Pre Buddy task asks its own questions only: a task of 10 minutes stays one of 10 minutes.
+        main, duties = focus if s.get("prepTask") else _with_focus(focus, main + duties, count), []
     chosen = skills + duties
     others = sorted((x for _, items in named for x in items if x not in chosen), key=lambda x: not x["mustHave"])
     others += [x for x in pools["duty"] if x not in chosen] if duties else []
     return _with_angles(section, main + duties, extra, others + chosen, rng)
+
+
+def _focus(s: Setup, count: int) -> list[Item]:
+    """What the skill map or the Pre Buddy plan wants asked. A job description keeps half of the questions."""
+    from buddy.services.buddy.coach import concepts
+
+    needs = concepts.job_needs(s["role"], s["level"])
+    wanted = [x for x in s["focus"] if x.get("concept") in concepts.all_concepts()]
+    return [{"kind": "focus", "skill": concepts.label(x["concept"]), "mustHave": False, "source": {"type": "topic", "ref": concepts.label(x["concept"])},
+             "concept": x["concept"], "family": x.get("family") or next(iter(needs.get(x["concept"], ())), ""), "reason": x.get("reason") or ""}
+            for x in wanted[: max(1, count // 2) if s["jdText"] else count]]
+
+
+def _with_focus(focus: list[Item], others: list[Item], count: int) -> list[Item]:
+    from buddy.services.buddy.coach import concepts
+
+    there = {x["concept"] for x in focus}
+    return (focus + [x for x in others if concepts.find(x["skill"]) not in there])[:count]
 
 
 def _with_angles(section: str, main: list[Item], extra: int, spare: list[Item], rng: random.Random) -> tuple[list[Item], list[Item]]:
@@ -350,7 +374,8 @@ def _worded_by_model(item: Item, section: str, difficulty: str) -> Stage:
     aim = _angles(section, kind)[angle][rules.DIFFICULTIES.index(difficulty)]
     return _complete({
         "skill": item["skill"], "mustHave": item["mustHave"], "points": _points(section, kind, angle, difficulty),
-        "notes": f"What to find out: {aim}", "source": dict(item["source"]), "payload": {"angle": angle, "kind": kind},
+        "notes": f"What to find out: {aim}", "source": dict(item["source"]),
+        "payload": {"angle": angle, "kind": kind, **{key: item[key] for key in ("concept", "family", "reason") if item.get(key)}},
     }, section, difficulty)
 
 
@@ -399,6 +424,8 @@ def _coding(s: Setup, section: dict[str, Any], minutes: int, rng: random.Random,
 def _design(s: Setup, section: dict[str, Any], minutes: int, rng: random.Random, exclude: frozenset[str], notes: list[str]) -> list[list[Stage]]:
     from buddy.services.buddy.blueprint import design_bank
 
+    if s["designId"] and (chosen := design_bank.by_id(s["designId"])):
+        return [chosen]     # picked on its own page, so it may come again
     topics = {t["id"] for t in design_bank.topics()}
     kinds = sorted(inputs.section_kinds(s, "design"))
     usual = next((rules.KIND_DESIGN_TOPIC[k] for k in kinds if k in rules.KIND_DESIGN_TOPIC), rules.ROLE_DESIGN_TOPIC.get(s["role"]))
@@ -489,6 +516,8 @@ def text_free(setup: Setup) -> Setup:
 def title_of(setup: Setup) -> str:
     """The title of the interview, also before the plan exists: "Software developer at Amazon"."""
     s = inputs.normalise(setup)
+    if s["designId"] and s["topic"]:
+        return s["topic"]
     named = inputs.jd_titles(s["jdText"])
     name = (s["roleTitle"] or (rules.ROLES[s["role"]] if s["role"] != "other" else "") or s["topic"]
             or (named[0] if named else "Practice interview"))
@@ -574,6 +603,8 @@ def _assemble(setup: Setup, s: Setup, sections: list[dict[str, Any]], dropped: l
         for i, x in enumerate(extra, 1):
             reserve.append({**_complete(x, name, difficulty), "group": f"{name}-extra-{i}", "minutes": max(3, minutes // len(groups))})
         frozen_sections.append({"section": name, "difficulty": difficulty, "minutes": minutes})
+    if s["interviewMode"] == "coach":
+        reserve += _other_levels(s, frozen_sections, stages, reserve, rng, exclude)
     for prefix, group in (("s", stages), ("r", reserve)):
         for i, x in enumerate(group, 1):
             x["id"] = f"{prefix}{i}"
@@ -591,7 +622,7 @@ def _assemble(setup: Setup, s: Setup, sections: list[dict[str, Any]], dropped: l
     if pack and pack["basis"]["key"] == "estimate":
         notes.append(f"The rounds for this job at {pack['name']} are Buddy's estimate.")
     kept = ("inputCase", "mode", "role", "level", "company", "companyGroup", "durationMinutes", "questionSource", "codingTopics",
-            "difficulty", "sections")
+            "difficulty", "sections", "interviewMode", "interviewerStyle", "noMemory")
     return {
         "blueprint": rules.BLUEPRINT_VERSION,
         "title": title_of(setup),
@@ -624,6 +655,32 @@ def _assemble(setup: Setup, s: Setup, sections: list[dict[str, Any]], dropped: l
     }, empty
 
 
+def _other_levels(s: Setup, sections: list[dict[str, Any]], stages: list[Stage], reserve: list[Stage], rng: random.Random,
+                  exclude: frozenset[str]) -> list[Stage]:
+    """Coach mode: one easier and one harder reserve question for skills and behaviour. `live.py` uses one only after two
+    clearly missed or two clearly good answers in a row, and never as an ordinary reserve question."""
+    out: list[Stage] = []
+    for part in sections:
+        name, planned = part["section"], rules.DIFFICULTIES.index(part["difficulty"])
+        mine = [x for x in stages if x["section"] == name]
+        if name not in ("skills", "behaviour") or len(mine) < 3:
+            continue        # two answers come first, and a third question must be there to give way
+        for difficulty in rules.DIFFICULTIES[max(0, planned - 1): planned + 2]:
+            if difficulty == part["difficulty"]:
+                continue
+            if name == "behaviour":
+                used = {x["source"]["ref"] for x in [*stages, *reserve, *out]}
+                found = _behaviour(s, {**part, "difficulty": difficulty}, 1, rng, exclude | used, [])
+            else:
+                like = next((x for x in mine[2:] if not x["mustHave"]), mine[-1])       # the first one that can give way
+                found = [_worded_by_model({**like["payload"], "skill": like["skill"], "mustHave": False, "source": like["source"]}, name, difficulty)]
+            for x in found:
+                x = {**_complete(x, name, difficulty), "group": f"{name}-{difficulty}", "minutes": mine[-1]["minutes"]}
+                x["payload"] = {**x["payload"], "otherLevel": True}
+                out.append(x)
+    return out
+
+
 # ── fallback question ────────────────────────────────────────────────────────
 
 
@@ -642,6 +699,56 @@ def _lead_in(stage: Stage) -> str:
     return f"Let's talk about {skill}."
 
 
+def _used_refs(stage: Stage, blueprint: dict[str, Any]) -> set[str]:
+    others = [x for x in blueprint["stages"] + blueprint["reserve"] if x["id"] != stage["id"]]
+    return {x["source"]["ref"] for x in others} | {x["payload"].get("bankId", "") for x in others}
+
+
+def from_bank(stage: Stage, blueprint: dict[str, Any], rng: random.Random, exclude: Iterable[str] = frozenset(),
+              asked: Iterable[str] = ()) -> Optional[Stage]:
+    """The stage with a written question about the same concept, or None. A resume or job line keeps its place: it is
+    named first, and then the situation follows. When the person chose no topic of their own, a topic without a
+    question gives way to another one the job needs. What the skill map or the plan asked for never does."""
+    from buddy.services.buddy.blueprint import talk_bank
+    from buddy.services.buddy.coach import concepts
+
+    if stage["section"] != "skills" or stage["payload"].get("kind") == "duty":
+        return None
+    setup, source, difficulty = blueprint["setup"], stage["source"], stage["difficulty"]
+    needs = concepts.job_needs(setup.get("role") or "other", setup.get("level") or "mid")
+    used, topic = _used_refs(stage, blueprint) | set(exclude), source["type"] == "topic"
+    wanted = stage["payload"].get("concept") or concepts.find(stage["skill"]) or (None if topic else concepts.find(source["ref"]))
+    options = [wanted] if wanted else []
+    first = stage["payload"].get("family")   # the skill map asked for this family
+    chosen = stage["payload"].get("kind") == "focus" or str(setup.get("topic") or "").strip()
+    if topic and not chosen and blueprint["setup"].get("extraRoundOf") is None:
+        here = {x["payload"].get("concept") for x in blueprint["stages"] + blueprint["reserve"]}
+        options += [c for c in needs if c != wanted and c not in here]
+    heard = [x["question"] for x in blueprint["stages"] + blueprint["reserve"] if x["question"] and x["id"] != stage["id"]] + list(asked)
+    # Learn has no score, so a checked question of another level is better than an unchecked one of this level.
+    levels = [difficulty, *(d for d in ("easy", "medium", "hard") if d != difficulty)] if setup.get("interviewMode") == "learn" else [difficulty]
+    for concept, level in ((c, d) for c in options for d in levels):
+        tried = set(used)
+        while found := talk_bank.pick_concept(rng, setup.get("role") or "other", concept, [*([first] if first and concept == wanted else []), *needs.get(concept, ())],
+                                                level, exclude=tried):
+            tried.add(found["source"]["ref"])
+            filled = {**copy.deepcopy(stage), **{k: copy.deepcopy(found[k]) for k in ("question", "points", "examples", "notes")}}
+            filled["payload"] = {**stage["payload"], **copy.deepcopy(found["payload"]), "bankId": found["source"]["ref"]}
+            if level != difficulty:
+                filled["difficulty"], filled["payload"]["otherLevel"] = level, True
+            if topic:
+                filled.update(source=dict(found["source"]), skill=stage["skill"] if concept == wanted else found["skill"])
+            else:
+                filled["question"] = f"{_lead_in(stage)} {'Here is a situation. ' if _is_situation(found['question']) else ''}{found['question']}"
+            if not checks.check_question(filled, blueprint, heard):
+                return filled
+    return None
+
+
+def _is_situation(question: str) -> bool:
+    return len(re.split(r"(?<=[.!?])\s+", question.strip())) > 1
+
+
 def fill_from_bank(stage: Stage, blueprint: dict[str, Any], rng: random.Random, exclude: Iterable[str] = frozenset()) -> Stage:
     """A copy of the stage with a question that passes the checks, without a model: a reviewed bank question on the
     same skill when there is one, else a prepared question about the same line. `exclude` = bank ids, and the text of
@@ -655,17 +762,20 @@ def fill_from_bank(stage: Stage, blueprint: dict[str, Any], rng: random.Random, 
     kind, angle = stage["payload"].get("kind", ""), stage["payload"].get("angle", "")
     others = [x for x in blueprint["stages"] + blueprint["reserve"] if x["id"] != stage["id"]]
     asked = [x["question"] for x in others if x["question"]]
+    if written := from_bank(stage, blueprint, rng, exclude):
+        return written
     if section == "skills":
-        used = {x["source"]["ref"] for x in others} | {x["payload"].get("bankId", "") for x in others}
-        if found := _bank_skill(stage, blueprint, rng, exclude | used):
+        if found := _bank_skill(stage, blueprint, rng, exclude | _used_refs(stage, blueprint)):
             reviewed = {**filled, **{k: copy.deepcopy(found[k]) for k in ("question", "points", "examples", "facts", "notes") if found.get(k)}}
-            reviewed["payload"] = {**filled["payload"], "bankId": found["source"]["ref"]}
+            reviewed["payload"] = {**filled["payload"], **found["payload"], "bankId": found["source"]["ref"]}
             if stage["source"]["type"] == "topic":
                 reviewed["source"] = dict(found["source"])
             if not checks.check_question(reviewed, blueprint, asked):
                 return reviewed
     angles = _angles(section, kind, stage["skill"])
     lead, level = _lead_in(stage), rules.DIFFICULTIES.index(difficulty)
+    if project := blueprint["setup"].get("projectName"):    # the lines come from its README and notes (coach/project.py)
+        lead = lead.replace("Your resume says", f"Your notes on {project} say", 1)
     # Its own angle first, unless this person has heard exactly that question before.
     for name in sorted(angles, key=lambda n: (f"{lead} {angles[n][level]}" in exclude, n != angle)):
         filled.update(question=f"{lead} {angles[name][level]}", points=_points(section, kind, name, difficulty))

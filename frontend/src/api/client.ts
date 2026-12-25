@@ -22,6 +22,9 @@ const AUTH_KEYS: Record<AuthRole, string> = {
   candidate: 'alan.auth.candidate',
 };
 
+/** An interview keeps the profile it was opened with, also when another one is picked in a second tab. */
+const INTERVIEW_KEY = 'alan.auth.interview';
+
 export interface AuthInfo {
   token: string;
   userId: number;
@@ -38,7 +41,14 @@ export function currentRole(): AuthRole {
 
 export function getAuth(role: AuthRole = currentRole()): AuthInfo | null {
   try {
-    const raw = localStorage.getItem(AUTH_KEYS[role]);
+    let raw = localStorage.getItem(AUTH_KEYS[role]);
+    if (role === 'candidate') {
+      if (currentRole() !== 'candidate') sessionStorage.removeItem(INTERVIEW_KEY);
+      else {
+        raw = sessionStorage.getItem(INTERVIEW_KEY) ?? raw;
+        if (raw) sessionStorage.setItem(INTERVIEW_KEY, raw);
+      }
+    }
     return raw ? (JSON.parse(raw) as AuthInfo) : null;
   } catch {
     return null;
@@ -53,6 +63,7 @@ export function setAuth(auth: AuthInfo | null, role: AuthRole = currentRole()): 
   try {
     if (!auth) localStorage.removeItem(AUTH_KEYS[role]);
     else localStorage.setItem(AUTH_KEYS[role], JSON.stringify(auth));
+    if (role === 'candidate') sessionStorage.removeItem(INTERVIEW_KEY);
   } catch {
     /* storage unavailable */
   }

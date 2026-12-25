@@ -1,0 +1,1055 @@
+{
+ "version": 1,
+ "areas": [
+  {
+   "id": "llm",
+   "label": "How LLMs work"
+  },
+  {
+   "id": "rag",
+   "label": "RAG"
+  },
+  {
+   "id": "agents",
+   "label": "Agents"
+  },
+  {
+   "id": "llm_production",
+   "label": "LLMs in production"
+  },
+  {
+   "id": "training",
+   "label": "Training and models"
+  },
+  {
+   "id": "data",
+   "label": "Data and statistics"
+  },
+  {
+   "id": "sql",
+   "label": "SQL"
+  },
+  {
+   "id": "backend",
+   "label": "Backend"
+  },
+  {
+   "id": "design",
+   "label": "System design"
+  },
+  {
+   "id": "coding",
+   "label": "Coding"
+  },
+  {
+   "id": "product",
+   "label": "Product and business"
+  },
+  {
+   "id": "people",
+   "label": "People and work"
+  }
+ ],
+ "concepts": [
+  {
+   "id": "tokens",
+   "area": "llm",
+   "label": "Tokens and context",
+   "needs": [],
+   "words": ["tokens?\\b", "context (?:window|length|size)"],
+   "lessons": ["llm-basics"]
+  },
+  {
+   "id": "embeddings",
+   "area": "llm",
+   "label": "Embeddings",
+   "needs": [],
+   "words": ["embeddings?"],
+   "lessons": ["llm-basics"]
+  },
+  {
+   "id": "attention",
+   "area": "llm",
+   "label": "Attention",
+   "needs": ["tokens"],
+   "words": ["attention", "transformers?\\b"],
+   "lessons": ["llm-basics"]
+  },
+  {
+   "id": "sampling",
+   "area": "llm",
+   "label": "Sampling",
+   "needs": ["tokens"],
+   "words": ["sampling", "temperature", "top.?[pk]\\b"],
+   "lessons": ["llm-basics"]
+  },
+  {
+   "id": "kv-cache",
+   "area": "llm",
+   "label": "KV cache",
+   "needs": ["attention"],
+   "words": ["kv.?cache", "prompt cach"],
+   "lessons": ["llm-production", "llm-basics"]
+  },
+  {
+   "id": "made-up-answers",
+   "area": "llm",
+   "label": "Made-up answers",
+   "needs": ["tokens"],
+   "words": ["hallucinat", "made.?up answers", "invents? (?:a|an|facts)"],
+   "lessons": ["llm-basics", "llm-rag"]
+  },
+  {
+   "id": "prompt-design",
+   "area": "llm",
+   "label": "Prompt design",
+   "needs": ["tokens"],
+   "words": ["prompt (?:design|engineering)", "prompts?\\b", "few.?shot", "chain of thought"],
+   "lessons": ["llm-rag"]
+  },
+  {
+   "id": "structured-output",
+   "area": "llm",
+   "label": "Structured output",
+   "needs": ["prompt-design"],
+   "words": ["structured output", "json (?:mode|schema|output)", "function schema"],
+   "lessons": ["llm-agents", "llm-rag"]
+  },
+  {
+   "id": "splitting-text",
+   "area": "rag",
+   "label": "Splitting text",
+   "needs": ["tokens"],
+   "words": ["chunk", "splitting (?:text|documents)"],
+   "lessons": ["llm-rag"]
+  },
+  {
+   "id": "vector-search",
+   "area": "rag",
+   "label": "Vector search",
+   "needs": ["embeddings", "splitting-text"],
+   "words": ["vector (?:search|database|db|store|index)", "faiss", "pinecone", "pgvector", "semantic search", "embeddings and search"],
+   "lessons": ["llm-rag"]
+  },
+  {
+   "id": "mixed-search",
+   "area": "rag",
+   "label": "Keyword and mixed search",
+   "needs": ["vector-search"],
+   "words": ["hybrid search", "bm25", "keyword search", "mixed search", "elasticsearch", "opensearch"],
+   "lessons": ["llm-rag"]
+  },
+  {
+   "id": "reranking",
+   "area": "rag",
+   "label": "Reranking",
+   "needs": ["vector-search"],
+   "words": ["re.?rank"],
+   "lessons": ["llm-rag"]
+  },
+  {
+   "id": "grounding",
+   "area": "rag",
+   "label": "Grounding",
+   "needs": ["vector-search", "made-up-answers"],
+   "words": ["ground(?:ing|ed)", "rag\\b", "retrieval.augmented", "citations?"],
+   "lessons": ["llm-rag"]
+  },
+  {
+   "id": "measuring-retrieval",
+   "area": "rag",
+   "label": "Measuring retrieval",
+   "needs": ["vector-search"],
+   "words": ["(?:measur|evaluat)\\w* (?:retrieval|search)", "recall at", "retrieval (?:quality|metrics|evaluation)"],
+   "lessons": ["llm-rag"]
+  },
+  {
+   "id": "fresh-documents",
+   "area": "rag",
+   "label": "Fresh documents",
+   "needs": ["vector-search"],
+   "words": ["fresh documents", "re.?index", "stale (?:documents|index)"],
+   "lessons": ["llm-rag"]
+  },
+  {
+   "id": "untrusted-documents",
+   "area": "rag",
+   "label": "Untrusted documents",
+   "needs": ["grounding"],
+   "words": ["prompt injection", "untrusted (?:documents|text|input)"],
+   "lessons": ["llm-production", "llm-agents"]
+  },
+  {
+   "id": "tool-calling",
+   "area": "agents",
+   "label": "Tool calling",
+   "needs": ["structured-output"],
+   "words": ["tool (?:calling|use)", "function calling", "agents? and tools", "\\bmcp\\b"],
+   "lessons": ["llm-agents"]
+  },
+  {
+   "id": "loops-stopping",
+   "area": "agents",
+   "label": "Loops and stopping",
+   "needs": ["tool-calling"],
+   "words": ["agent loops?", "stopping", "\\bagents?\\b", "agentic", "langgraph"],
+   "lessons": ["llm-agents"]
+  },
+  {
+   "id": "planning",
+   "area": "agents",
+   "label": "Planning",
+   "needs": ["loops-stopping"],
+   "words": ["(?:agent|task) planning", "task decomposition"],
+   "lessons": ["llm-agents"]
+  },
+  {
+   "id": "agent-memory",
+   "area": "agents",
+   "label": "Agent memory",
+   "needs": ["loops-stopping", "tokens"],
+   "words": ["agent memory", "long.term memory", "conversation memory"],
+   "lessons": ["llm-agents"]
+  },
+  {
+   "id": "retries-recovery",
+   "area": "agents",
+   "label": "Retries and recovery",
+   "needs": ["tool-calling"],
+   "words": ["retr(?:y|ies)", "recover(?:y|ing)", "backoff"],
+   "lessons": ["llm-agents", "design-reliability"]
+  },
+  {
+   "id": "permissions",
+   "area": "agents",
+   "label": "Permissions",
+   "needs": ["tool-calling"],
+   "words": ["permissions?", "approval step", "least privilege", "human in the loop"],
+   "lessons": ["llm-agents"]
+  },
+  {
+   "id": "several-agents",
+   "area": "agents",
+   "label": "Several agents",
+   "needs": ["loops-stopping"],
+   "words": ["multi.?agent", "several agents", "orchestrat"],
+   "lessons": ["llm-agents"]
+  },
+  {
+   "id": "measuring-agents",
+   "area": "agents",
+   "label": "Measuring agents",
+   "needs": ["loops-stopping", "measuring-answers"],
+   "words": ["(?:measur|evaluat|test)\\w* agents?", "agent evaluation"],
+   "lessons": ["llm-agents"]
+  },
+  {
+   "id": "measuring-answers",
+   "area": "llm_production",
+   "label": "Measuring answers",
+   "needs": ["prompt-design"],
+   "words": ["llm evaluation", "evaluat\\w* (?:llm|model|ai|answers)", "golden set", "evals?\\b", "measuring answers"],
+   "lessons": ["llm-production"]
+  },
+  {
+   "id": "model-as-judge",
+   "area": "llm_production",
+   "label": "Model as judge",
+   "needs": ["measuring-answers"],
+   "words": ["llm.as.(?:a.)?judge", "model as judge", "judge model"],
+   "lessons": ["llm-production"]
+  },
+  {
+   "id": "response-time",
+   "area": "llm_production",
+   "label": "Response time",
+   "needs": ["tokens"],
+   "words": ["latency", "response time", "time to first token", "streaming answers", "inference speed"],
+   "lessons": ["llm-production", "design-reliability"]
+  },
+  {
+   "id": "model-cost",
+   "area": "llm_production",
+   "label": "Cost",
+   "needs": ["tokens"],
+   "words": ["(?:llm|model|token|inference) costs?", "cost (?:and|control|reduction)", "finops"],
+   "lessons": ["llm-production"]
+  },
+  {
+   "id": "batching",
+   "area": "llm_production",
+   "label": "Batching",
+   "needs": ["kv-cache"],
+   "words": ["batching", "continuous batch", "vllm", "model serving", "throughput", "inference server"],
+   "lessons": ["llm-production"]
+  },
+  {
+   "id": "guardrails",
+   "area": "llm_production",
+   "label": "Guardrails",
+   "needs": ["prompt-design"],
+   "words": ["guardrails?", "content (?:filter|moderation)", "ai safety", "jailbreak"],
+   "lessons": ["llm-production"]
+  },
+  {
+   "id": "watching-quality",
+   "area": "llm_production",
+   "label": "Watching quality",
+   "needs": ["measuring-answers"],
+   "words": ["watching quality", "llm (?:monitoring|observability)", "quality monitoring"],
+   "lessons": ["llm-production"]
+  },
+  {
+   "id": "changing-models",
+   "area": "llm_production",
+   "label": "Changing models",
+   "needs": ["measuring-answers"],
+   "words": ["(?:chang|switch|migrat|upgrad)\\w* models?", "model (?:versions?|upgrade|migration|selection)"],
+   "lessons": ["llm-production"]
+  },
+  {
+   "id": "voice-ai",
+   "area": "llm_production",
+   "label": "Voice AI",
+   "needs": ["response-time"],
+   "words": ["voice (?:ai|agent|bot|assistant)", "speech (?:recognition|to text)", "text to speech", "whisper", "\\basr\\b", "\\btts\\b"],
+   "lessons": ["voice-ai"]
+  },
+  {
+   "id": "data-labels",
+   "area": "training",
+   "label": "Data and labels",
+   "needs": [],
+   "words": ["labell?ing", "labels?\\b", "annotat", "training data"],
+   "lessons": ["design-ml"]
+  },
+  {
+   "id": "test-split-leaks",
+   "area": "training",
+   "label": "Test split and leaks",
+   "needs": ["data-labels"],
+   "words": ["data leak", "leakage", "train.test split", "cross.?validation", "test split"],
+   "lessons": ["design-ml"]
+  },
+  {
+   "id": "overfitting",
+   "area": "training",
+   "label": "Overfitting",
+   "needs": ["test-split-leaks"],
+   "words": ["overfit", "regulari[sz]ation", "model training", "training (?:models|pipelines?)", "machine learning"],
+   "lessons": ["design-ml"]
+  },
+  {
+   "id": "model-measures",
+   "area": "training",
+   "label": "Model measures",
+   "needs": ["test-split-leaks"],
+   "words": ["precision", "f1\\b", "\\bauc\\b", "roc\\b", "model evaluation", "evaluating models", "confusion matrix"],
+   "lessons": ["design-ml"]
+  },
+  {
+   "id": "feature-pipelines",
+   "area": "training",
+   "label": "Feature pipelines",
+   "needs": ["data-labels"],
+   "words": ["feature (?:pipelines?|store|engineering)", "recommend(?:ation|er) systems?", "\\betl\\b", "data pipelines?", "airflow", "spark"],
+   "lessons": ["design-ml"]
+  },
+  {
+   "id": "fine-tuning",
+   "area": "training",
+   "label": "Fine-tuning",
+   "needs": ["data-labels", "overfitting"],
+   "words": ["fine.?tun", "\\bq?lora\\b", "\\brlhf\\b", "\\bdpo\\b"],
+   "lessons": ["llm-production", "llm-basics"]
+  },
+  {
+   "id": "quantisation",
+   "area": "training",
+   "label": "Quantisation",
+   "needs": [],
+   "words": ["quanti[sz]ation", "quanti[sz]ed", "\\bgguf\\b", "int8", "4.bit"],
+   "lessons": ["llm-production"]
+  },
+  {
+   "id": "drift",
+   "area": "training",
+   "label": "Drift",
+   "needs": ["model-measures"],
+   "words": ["drift", "model monitoring", "monitoring models"],
+   "lessons": ["design-ml"]
+  },
+  {
+   "id": "many-gpus",
+   "area": "training",
+   "label": "Many GPUs",
+   "needs": ["batching"],
+   "words": ["many gpus", "multi.?gpu", "distributed (?:training|inference)", "deepspeed", "\\bfsdp\\b", "\\bcuda\\b", "\\bgpus?\\b"],
+   "lessons": ["llm-production"]
+  },
+  {
+   "id": "experiment-design",
+   "area": "data",
+   "label": "Experiment design",
+   "needs": [],
+   "words": ["a.?b test", "experiments?\\b", "experimentation"],
+   "lessons": ["sql-analytics", "design-ml"]
+  },
+  {
+   "id": "sample-size",
+   "area": "data",
+   "label": "Sample size",
+   "needs": ["experiment-design"],
+   "words": ["sample size", "statistical power", "sampling and bias"],
+   "lessons": ["design-ml"]
+  },
+  {
+   "id": "reading-results",
+   "area": "data",
+   "label": "Reading results",
+   "needs": ["experiment-design"],
+   "words": ["significan", "p.?values?", "confidence intervals?", "reading results", "statistics", "explaining results"],
+   "lessons": ["design-ml"]
+  },
+  {
+   "id": "cause-coincidence",
+   "area": "data",
+   "label": "Cause or coincidence",
+   "needs": ["reading-results"],
+   "words": ["causal", "correlation", "cause or coincidence", "root cause analysis"],
+   "lessons": ["design-ml"]
+  },
+  {
+   "id": "product-numbers",
+   "area": "data",
+   "label": "Product numbers",
+   "needs": [],
+   "words": ["product (?:metrics|numbers|analytics)", "funnel", "conversion", "north star", "choosing metrics"],
+   "lessons": ["sql-analytics"]
+  },
+  {
+   "id": "users-over-time",
+   "area": "data",
+   "label": "Users over time",
+   "needs": ["product-numbers"],
+   "words": ["retention", "cohorts?", "churn", "user segmentation"],
+   "lessons": ["sql-analytics"]
+  },
+  {
+   "id": "forecasting",
+   "area": "data",
+   "label": "Forecasting",
+   "needs": ["reading-results"],
+   "words": ["forecast", "time series", "demand planning"],
+   "lessons": ["design-ml"]
+  },
+  {
+   "id": "data-cleaning",
+   "area": "data",
+   "label": "Data cleaning",
+   "needs": [],
+   "words": ["data (?:cleaning|quality|wrangling)", "missing values", "pandas", "event tracking"],
+   "lessons": ["data", "sql-strings"]
+  },
+  {
+   "id": "sql-basics",
+   "area": "sql",
+   "label": "SQL basics and conditions",
+   "needs": [],
+   "words": ["\\bsql\\b", "mysql", "select statements?"],
+   "lessons": ["sql-basics", "sql-case"]
+  },
+  {
+   "id": "sql-joins",
+   "area": "sql",
+   "label": "SQL joins and sets",
+   "needs": ["sql-basics"],
+   "words": ["sql joins?", "left join"],
+   "lessons": ["sql-joins", "sql-sets"]
+  },
+  {
+   "id": "sql-groups",
+   "area": "sql",
+   "label": "SQL groups and totals",
+   "needs": ["sql-basics"],
+   "words": ["group by", "aggregat"],
+   "lessons": ["sql-aggregation", "sql-analytics"]
+  },
+  {
+   "id": "sql-subqueries",
+   "area": "sql",
+   "label": "SQL subqueries and WITH",
+   "needs": ["sql-joins"],
+   "words": ["subquer", "\\bctes?\\b", "recursive quer"],
+   "lessons": ["sql-subqueries", "sql-cte"]
+  },
+  {
+   "id": "sql-windows",
+   "area": "sql",
+   "label": "SQL ranking and running totals",
+   "needs": ["sql-groups"],
+   "words": ["window functions?", "row_number", "running totals?"],
+   "lessons": ["sql-ranking", "sql-running"]
+  },
+  {
+   "id": "sql-dates-text",
+   "area": "sql",
+   "label": "SQL dates and text",
+   "needs": ["sql-basics"],
+   "words": ["sql (?:dates|strings)", "date functions"],
+   "lessons": ["sql-dates", "sql-strings"]
+  },
+  {
+   "id": "api-design",
+   "area": "backend",
+   "label": "API design",
+   "needs": [],
+   "words": ["\\bapis?\\b", "rest(?:ful)?\\b", "graphql", "grpc", "fastapi", "django", "flask", "spring"],
+   "lessons": ["design-basics"]
+  },
+  {
+   "id": "databases-indexes",
+   "area": "backend",
+   "label": "Databases and indexes",
+   "needs": [],
+   "words": ["databases?", "index(?:es|ing)", "postgres", "mongo", "dynamodb", "cassandra", "oracle"],
+   "lessons": ["design-data"]
+  },
+  {
+   "id": "caching",
+   "area": "backend",
+   "label": "Caching",
+   "needs": ["databases-indexes"],
+   "words": ["caching", "\\bcaches?\\b", "redis", "memcached", "\\bcdn\\b"],
+   "lessons": ["design-data"]
+  },
+  {
+   "id": "queues",
+   "area": "backend",
+   "label": "Queues",
+   "needs": [],
+   "words": ["queues?\\b", "kafka", "rabbitmq", "pub.?sub", "event.driven", "sqs\\b", "message brokers?"],
+   "lessons": ["design-reliability"]
+  },
+  {
+   "id": "only-once",
+   "area": "backend",
+   "label": "Doing things only once",
+   "needs": ["queues"],
+   "words": ["idempoten", "exactly once", "only once", "duplicate (?:payments|messages|requests)"],
+   "lessons": ["design-reliability", "design-orders"]
+  },
+  {
+   "id": "transactions",
+   "area": "backend",
+   "label": "Transactions",
+   "needs": ["databases-indexes"],
+   "words": ["transactions?", "isolation levels?", "\\bacid\\b"],
+   "lessons": ["design-data"]
+  },
+  {
+   "id": "concurrency",
+   "area": "backend",
+   "label": "Concurrency",
+   "needs": ["transactions"],
+   "words": ["concurren", "threads?\\b", "async(?:io)?\\b", "race conditions?", "locks?\\b", "parallel programming"],
+   "lessons": ["design-reliability"]
+  },
+  {
+   "id": "testing",
+   "area": "backend",
+   "label": "Testing",
+   "needs": [],
+   "words": ["testing", "unit tests?", "integration tests?", "\\btdd\\b", "code review", "debugging", "quality code"],
+   "lessons": ["oop"]
+  },
+  {
+   "id": "needs-estimates",
+   "area": "design",
+   "label": "Needs and estimates",
+   "needs": [],
+   "words": ["capacity (?:planning|estimates?)", "requirements? (?:analysis|for a system)", "system design"],
+   "lessons": ["design-basics"]
+  },
+  {
+   "id": "scaling-out",
+   "area": "design",
+   "label": "Scaling out",
+   "needs": ["needs-estimates"],
+   "words": ["scal(?:ing|able|ability)", "load balanc", "kubernetes", "docker", "horizontal"],
+   "lessons": ["design-basics", "design-reliability"]
+  },
+  {
+   "id": "shards-copies",
+   "area": "design",
+   "label": "Shards and copies",
+   "needs": ["databases-indexes", "scaling-out"],
+   "words": ["shard", "replica(?:tion|s)", "partition(?:ing|s)"],
+   "lessons": ["design-data", "design-infra"]
+  },
+  {
+   "id": "consistency",
+   "area": "design",
+   "label": "Consistency",
+   "needs": ["shards-copies"],
+   "words": ["consistency", "cap theorem", "distributed systems?"],
+   "lessons": ["design-basics", "design-data"]
+  },
+  {
+   "id": "load-limits",
+   "area": "design",
+   "label": "Load and limits",
+   "needs": ["scaling-out"],
+   "words": ["rate limit", "back.?pressure", "load shedding", "throttl"],
+   "lessons": ["design-infra"]
+  },
+  {
+   "id": "failures",
+   "area": "design",
+   "label": "Failures",
+   "needs": ["scaling-out"],
+   "words": ["failover", "fault toleran", "resilien", "reliability", "disaster recovery", "incident"],
+   "lessons": ["design-reliability"]
+  },
+  {
+   "id": "watching-system",
+   "area": "design",
+   "label": "Watching a system",
+   "needs": ["failures"],
+   "words": ["monitoring", "observab", "alerting", "logging", "prometheus", "grafana", "tracing"],
+   "lessons": ["design-reliability"]
+  },
+  {
+   "id": "release-rollback",
+   "area": "design",
+   "label": "Release and rollback",
+   "needs": ["testing"],
+   "words": ["ci.?cd", "deploy(?:ment|ing)?", "rollback", "canary", "feature flags?", "release"],
+   "lessons": ["design-reliability"]
+  },
+  {
+   "id": "python-basics",
+   "area": "coding",
+   "label": "Python basics",
+   "needs": [],
+   "words": ["python", "loops?\\b", "strings?\\b", "programming", "javascript", "typescript", "java\\b", "golang"],
+   "lessons": ["loops", "strings", "data"]
+  },
+  {
+   "id": "classes-structures",
+   "area": "coding",
+   "label": "Classes and own data structures",
+   "needs": ["python-basics"],
+   "words": ["object.oriented", "\\boop\\b", "classes", "solid principles", "design patterns"],
+   "lessons": ["oop"]
+  },
+  {
+   "id": "arrays-hashing",
+   "area": "coding",
+   "label": "Arrays and hashing",
+   "needs": ["python-basics"],
+   "words": ["arrays?", "hash(?:ing|map|maps| maps?)", "dictionar"],
+   "lessons": ["arrays", "data"]
+  },
+  {
+   "id": "pointers-windows",
+   "area": "coding",
+   "label": "Two pointers and windows",
+   "needs": ["arrays-hashing"],
+   "words": ["two pointers", "sliding window"],
+   "lessons": ["two-pointers"]
+  },
+  {
+   "id": "stacks-queues",
+   "area": "coding",
+   "label": "Stacks and queues",
+   "needs": ["arrays-hashing"],
+   "words": ["stacks?\\b", "monotonic"],
+   "lessons": ["stacks-queues"]
+  },
+  {
+   "id": "linked-lists",
+   "area": "coding",
+   "label": "Linked lists",
+   "needs": ["classes-structures"],
+   "words": ["linked lists?"],
+   "lessons": ["linked-list"]
+  },
+  {
+   "id": "trees",
+   "area": "coding",
+   "label": "Trees",
+   "needs": ["linked-lists"],
+   "words": ["\\btrees?\\b", "\\bbst\\b", "tries\\b"],
+   "lessons": ["trees"]
+  },
+  {
+   "id": "graphs",
+   "area": "coding",
+   "label": "Graphs",
+   "needs": ["trees", "stacks-queues"],
+   "words": ["graphs?\\b", "\\bbfs\\b", "\\bdfs\\b", "topological"],
+   "lessons": ["graphs"]
+  },
+  {
+   "id": "heaps-sorting",
+   "area": "coding",
+   "label": "Heaps and sorting",
+   "needs": ["arrays-hashing"],
+   "words": ["heaps?\\b", "sorting", "priority queue", "top k"],
+   "lessons": ["heaps", "sorting"]
+  },
+  {
+   "id": "binary-search",
+   "area": "coding",
+   "label": "Binary search",
+   "needs": ["arrays-hashing"],
+   "words": ["binary search"],
+   "lessons": ["binary-search"]
+  },
+  {
+   "id": "dynamic-programming",
+   "area": "coding",
+   "label": "Dynamic programming",
+   "needs": ["arrays-hashing"],
+   "words": ["dynamic programming", "memoi[sz]ation"],
+   "lessons": ["dp"]
+  },
+  {
+   "id": "backtracking",
+   "area": "coding",
+   "label": "Backtracking",
+   "needs": ["trees"],
+   "words": ["backtracking", "recursion"],
+   "lessons": ["backtracking"]
+  },
+  {
+   "id": "greedy-intervals",
+   "area": "coding",
+   "label": "Greedy and intervals",
+   "needs": ["heaps-sorting"],
+   "words": ["greedy", "intervals?\\b"],
+   "lessons": ["greedy", "sorting"]
+  },
+  {
+   "id": "maths-bits",
+   "area": "coding",
+   "label": "Maths and bits",
+   "needs": ["python-basics"],
+   "words": ["bit manipulation", "number theory", "maths?\\b"],
+   "lessons": ["bits-math"]
+  },
+  {
+   "id": "understanding-users",
+   "area": "product",
+   "label": "Understanding users",
+   "needs": [],
+   "words": ["user (?:research|interviews?)", "understanding users", "usability", "customer discovery"],
+   "lessons": []
+  },
+  {
+   "id": "real-need",
+   "area": "product",
+   "label": "Finding the real need",
+   "needs": ["understanding-users"],
+   "words": ["requirements? gathering", "real need", "scoping", "stakeholders?"],
+   "lessons": []
+  },
+  {
+   "id": "priorities",
+   "area": "product",
+   "label": "Priorities",
+   "needs": ["real-need"],
+   "words": ["priorit"],
+   "lessons": []
+  },
+  {
+   "id": "roadmap-launch",
+   "area": "product",
+   "label": "Roadmap and launch",
+   "needs": ["priorities"],
+   "words": ["roadmap", "launch", "product strategy", "go to market", "pilot"],
+   "lessons": []
+  },
+  {
+   "id": "price-value",
+   "area": "product",
+   "label": "Price and value",
+   "needs": ["real-need"],
+   "words": ["pricing", "price", "business case", "return on investment", "\\broi\\b", "cost and data analysis", "competitor"],
+   "lessons": []
+  },
+  {
+   "id": "processes",
+   "area": "product",
+   "label": "Processes",
+   "needs": [],
+   "words": ["process(?:es| mapping| improvement)?\\b", "change management", "improving a process"],
+   "lessons": []
+  },
+  {
+   "id": "key-figures",
+   "area": "product",
+   "label": "Key figures and reports",
+   "needs": [],
+   "words": ["kpis?", "dashboards?", "reporting", "key figures", "excel", "tableau", "power bi"],
+   "lessons": ["sql-analytics"]
+  },
+  {
+   "id": "recommendation",
+   "area": "product",
+   "label": "Making a recommendation",
+   "needs": ["key-figures"],
+   "words": ["recommendations?", "business advice", "executive summar"],
+   "lessons": []
+  },
+  {
+   "id": "ownership",
+   "area": "people",
+   "label": "Ownership",
+   "needs": [],
+   "words": ["ownership", "leadership", "planning (?:your )?work", "working independently", "initiative"],
+   "lessons": []
+  },
+  {
+   "id": "conflict",
+   "area": "people",
+   "label": "Conflict",
+   "needs": [],
+   "words": ["conflict", "disagree", "difficult (?:people|colleagues)"],
+   "lessons": []
+  },
+  {
+   "id": "convincing",
+   "area": "people",
+   "label": "Convincing others",
+   "needs": [],
+   "words": ["convinc", "influenc", "persua", "negotiat"],
+   "lessons": []
+  },
+  {
+   "id": "learning-failure",
+   "area": "people",
+   "label": "Learning from failure",
+   "needs": [],
+   "words": ["failure", "feedback", "growth mindset", "learning a new skill", "mistakes?\\b"],
+   "lessons": []
+  },
+  {
+   "id": "pressure",
+   "area": "people",
+   "label": "Pressure and deadlines",
+   "needs": [],
+   "words": ["deadlines?", "pressure", "time management"],
+   "lessons": []
+  },
+  {
+   "id": "unclear-problems",
+   "area": "people",
+   "label": "Unclear problems",
+   "needs": [],
+   "words": ["ambigu", "unclear", "vague", "solving a hard problem", "making decisions"],
+   "lessons": []
+  },
+  {
+   "id": "customers",
+   "area": "people",
+   "label": "Customers",
+   "needs": [],
+   "words": ["customers?\\b", "client(?:s| facing)", "support cases?"],
+   "lessons": []
+  },
+  {
+   "id": "explaining-simply",
+   "area": "people",
+   "label": "Explaining simply",
+   "needs": [],
+   "words": ["explaining (?:simply|technical)", "communicat", "presentations?", "documentation"],
+   "lessons": []
+  }
+ ],
+ "jobs": {
+  "ai_engineer": {
+   "grounding": ["build", "fix", "run"],
+   "measuring-answers": ["build", "fix", "choose"],
+   "tool-calling": ["build", "fix", "run"],
+   "splitting-text": ["build", "fix", "choose"],
+   "vector-search": ["build", "fix", "choose"],
+   "measuring-retrieval": ["build", "fix", "choose"],
+   "loops-stopping": ["build", "fix", "run"],
+   "retries-recovery": ["build", "fix", "run"],
+   "prompt-design": ["build", "fix", "choose"],
+   "structured-output": ["build", "fix", "run"],
+   "made-up-answers": ["explain", "fix", "run"],
+   "response-time": ["fix", "choose", "run"],
+   "guardrails": ["build", "fix", "run"],
+   "measuring-agents": ["build", "fix", "choose"],
+   "kv-cache": ["explain", "choose", "run"],
+   "batching": ["explain", "choose", "run"],
+   "python-basics": ["build", "fix"],
+   "many-gpus": ["explain", "fix", "run"],
+   "ownership": ["story"],
+   "failures": ["choose", "run"]
+  },
+  "ml_engineer": {
+   "model-measures": ["build", "fix", "choose"],
+   "feature-pipelines": ["build", "fix", "run"],
+   "test-split-leaks": ["build", "fix", "choose"],
+   "overfitting": ["explain", "fix", "choose"],
+   "data-labels": ["build", "fix", "choose"],
+   "drift": ["build", "fix", "run"],
+   "many-gpus": ["explain", "fix", "run"],
+   "release-rollback": ["build", "choose", "run"],
+   "response-time": ["fix", "choose", "run"],
+   "batching": ["explain", "choose", "run"],
+   "python-basics": ["build", "fix"],
+   "arrays-hashing": ["build"],
+   "experiment-design": ["build", "fix", "choose"],
+   "fine-tuning": ["build", "fix", "choose"],
+   "quantisation": ["explain", "choose"],
+   "watching-system": ["build", "run"],
+   "failures": ["choose", "run"],
+   "needs-estimates": ["build", "choose"],
+   "ownership": ["story"],
+   "explaining-simply": ["story"]
+  },
+  "software_developer": {
+   "arrays-hashing": ["build"],
+   "pointers-windows": ["build"],
+   "trees": ["build"],
+   "graphs": ["build"],
+   "heaps-sorting": ["build"],
+   "dynamic-programming": ["build"],
+   "databases-indexes": ["build", "fix", "choose"],
+   "api-design": ["build", "choose"],
+   "caching": ["build", "fix", "choose"],
+   "queues": ["build", "fix", "choose"],
+   "only-once": ["build", "fix", "run"],
+   "transactions": ["explain", "fix", "choose"],
+   "concurrency": ["explain", "fix"],
+   "testing": ["build", "fix"],
+   "needs-estimates": ["build", "choose"],
+   "scaling-out": ["choose", "run"],
+   "failures": ["fix", "run"],
+   "release-rollback": ["build", "run"],
+   "ownership": ["story"],
+   "conflict": ["story"]
+  },
+  "data_scientist": {
+   "sql-joins": ["build"],
+   "sql-groups": ["build"],
+   "sql-windows": ["build"],
+   "experiment-design": ["build", "fix", "choose"],
+   "sample-size": ["explain", "choose"],
+   "reading-results": ["explain", "fix", "choose"],
+   "cause-coincidence": ["explain", "fix", "choose"],
+   "model-measures": ["build", "fix", "choose"],
+   "test-split-leaks": ["build", "fix", "choose"],
+   "overfitting": ["explain", "fix", "choose"],
+   "data-cleaning": ["build", "fix"],
+   "forecasting": ["build", "fix", "choose"],
+   "product-numbers": ["build", "choose"],
+   "users-over-time": ["build", "fix"],
+   "data-labels": ["build", "fix"],
+   "drift": ["fix", "run"],
+   "python-basics": ["build", "fix"],
+   "recommendation": ["build", "choose"],
+   "explaining-simply": ["story"],
+   "ownership": ["story"]
+  },
+  "product_analyst": {
+   "sql-joins": ["build"],
+   "sql-groups": ["build"],
+   "sql-subqueries": ["build"],
+   "sql-windows": ["build"],
+   "sql-dates-text": ["build"],
+   "product-numbers": ["build", "fix", "choose"],
+   "users-over-time": ["build", "fix", "choose"],
+   "experiment-design": ["build", "fix", "choose"],
+   "sample-size": ["explain", "choose"],
+   "reading-results": ["explain", "fix", "choose"],
+   "cause-coincidence": ["explain", "fix", "choose"],
+   "data-cleaning": ["build", "fix"],
+   "key-figures": ["build", "fix", "choose"],
+   "recommendation": ["build", "choose"],
+   "understanding-users": ["build", "choose"],
+   "priorities": ["choose"],
+   "explaining-simply": ["story"],
+   "convincing": ["story"]
+  },
+  "business_analyst": {
+   "real-need": ["build", "fix", "choose"],
+   "processes": ["build", "fix", "choose"],
+   "key-figures": ["build", "fix", "choose"],
+   "recommendation": ["build", "fix", "choose"],
+   "price-value": ["build", "fix", "choose"],
+   "sql-basics": ["build"],
+   "sql-joins": ["build"],
+   "sql-groups": ["build"],
+   "data-cleaning": ["build", "fix"],
+   "cause-coincidence": ["explain", "fix"],
+   "priorities": ["build", "choose"],
+   "understanding-users": ["build", "choose"],
+   "roadmap-launch": ["build", "run"],
+   "conflict": ["story"],
+   "explaining-simply": ["story"],
+   "convincing": ["story"],
+   "unclear-problems": ["story"]
+  },
+  "product_manager": {
+   "understanding-users": ["build", "fix", "choose"],
+   "real-need": ["build", "fix", "choose"],
+   "priorities": ["build", "fix", "choose"],
+   "roadmap-launch": ["build", "fix", "run"],
+   "price-value": ["build", "fix", "choose"],
+   "product-numbers": ["build", "fix", "choose"],
+   "users-over-time": ["explain", "fix"],
+   "experiment-design": ["build", "choose"],
+   "reading-results": ["explain", "choose"],
+   "recommendation": ["build", "choose"],
+   "key-figures": ["build", "choose"],
+   "processes": ["fix"],
+   "convincing": ["story"],
+   "conflict": ["story"],
+   "learning-failure": ["story"],
+   "ownership": ["story"],
+   "unclear-problems": ["story"],
+   "customers": ["story"]
+  },
+  "forward_deployed_engineer": {
+   "real-need": ["build", "fix", "choose"],
+   "understanding-users": ["build", "choose"],
+   "api-design": ["build", "fix", "choose"],
+   "databases-indexes": ["build", "fix"],
+   "data-cleaning": ["build", "fix"],
+   "sql-joins": ["build"],
+   "sql-groups": ["build"],
+   "python-basics": ["build", "fix"],
+   "tool-calling": ["build", "fix"],
+   "grounding": ["build", "fix"],
+   "roadmap-launch": ["build", "run"],
+   "failures": ["fix", "run"],
+   "release-rollback": ["build", "run"],
+   "watching-system": ["fix", "run"],
+   "testing": ["build", "fix"],
+   "customers": ["story"],
+   "explaining-simply": ["story"],
+   "pressure": ["story"],
+   "conflict": ["story"],
+   "unclear-problems": ["story"]
+  },
+  "other": {
+   "ownership": ["story"],
+   "conflict": ["story"],
+   "convincing": ["story"],
+   "learning-failure": ["story"],
+   "pressure": ["story"],
+   "unclear-problems": ["story"],
+   "customers": ["story"],
+   "explaining-simply": ["story"],
+   "priorities": ["build", "choose"],
+   "processes": ["build", "fix"],
+   "recommendation": ["build", "choose"]
+  }
+ }
+}

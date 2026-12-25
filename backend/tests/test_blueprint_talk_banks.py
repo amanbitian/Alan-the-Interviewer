@@ -13,7 +13,8 @@ from buddy.services.buddy.blueprint import checks, design_bank, rules, talk_bank
 
 PACKS = json.loads((Path(__file__).resolve().parents[2] / "docs" / "company-packs.json").read_text(encoding="utf-8"))
 JOBS = [role for role in rules.ROLES if role != "other"]
-CASES, BEHAVIOUR, SKILLS = (talk_bank._bank(name) for name in ("cases", "behaviour", "skills"))
+# The first files, written and reviewed by hand. New questions are checked in test_question_factory.py.
+CASES, BEHAVIOUR, SKILLS = (talk_bank._read(talk_bank.BANKS / f"{name}.json") for name in ("cases", "behaviour", "skills"))
 PARTS = [(case, name, part) for case in CASES for name, part in case["parts"].items()]
 # Words that say nothing about the answer, so a follow-up may share them with its point.
 _EMPTY = set("""what which would your does this that more from them they with when have been tell could about first make need know
@@ -83,8 +84,9 @@ def test_ids_and_questions_are_unique():
 
 
 # ── case study ───────────────────────────────────────────────────────────────
-def test_one_case_for_each_type_and_difficulty():
-    assert talk_bank.case_counts() == {t: {"easy": 1, "medium": 1, "hard": 1} for t in rules.CASE_TYPES}
+def test_at_least_one_case_for_each_type_and_difficulty():
+    counts = talk_bank.case_counts()
+    assert set(counts) == set(rules.CASE_TYPES) and all(n >= 1 for c in counts.values() for n in c.values())
     for case in CASES:
         assert list(case["parts"]) == list(talk_bank.CASE_PARTS)
         assert 6 <= len(case["facts"]) <= 12
@@ -124,9 +126,10 @@ def test_pick_case_gives_five_parts_with_the_same_facts():
     stages = talk_bank.pick_case(random.Random(3), "product", "medium")
     assert [s["part"] for s in stages] == ["situation", "approach", "details", "twist", "decision"]
     assert sum(s["minutes"] for s in stages) == 20
-    assert {s["group"] for s in stages} == {"case:product-medium-1"} == {s["source"]["ref"] for s in stages}
+    assert len({s["group"] for s in stages}) == 1 and {s["group"] for s in stages} == {s["source"]["ref"] for s in stages}
     assert all(s["facts"] == stages[0]["facts"] and s["maxFollowups"] == 2 for s in stages)
-    assert talk_bank.pick_case(random.Random(3), "product", "medium", exclude={"case:product-medium-1"}) == []
+    every = {f"case:{c['id']}" for c in talk_bank._bank("cases")}
+    assert talk_bank.pick_case(random.Random(3), "product", "medium", exclude=every) == []
     # What one interview changes must not reach the next one.
     stages[0]["facts"].clear()
     stages[0]["points"][0]["point"] = "changed"
@@ -150,14 +153,14 @@ def test_pick_behaviour():
     seen = set()
     while stage := talk_bank.pick_behaviour(random.Random(1), "easy", exclude=seen):
         seen.add(stage["source"]["ref"])
-    assert len(seen) == sum(r["difficulty"] == "easy" for r in BEHAVIOUR)
+    assert len(seen) == sum(r["difficulty"] == "easy" for r in talk_bank._bank("behaviour"))
     assert talk_bank.pick_behaviour(random.Random(1), "easy", value="Nothing") is None
 
 
 def test_fifteen_skill_questions_for_each_job():
     for role in JOBS:
         counts = talk_bank.skill_counts(role)
-        assert len(counts) == 5 and all(c == {"easy": 1, "medium": 1, "hard": 1} for c in counts.values()), role
+        assert sum(c["easy"] >= 1 and c["medium"] >= 1 and c["hard"] >= 1 for c in counts.values()) >= 5, role
     assert sum(sum(c.values()) for c in talk_bank.skill_counts("other").values()) >= 6
 
 

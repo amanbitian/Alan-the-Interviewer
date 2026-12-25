@@ -21,7 +21,7 @@ Status: plan only, nothing built. Updated 24 December 2026.
 | # | Question | Short answer | More in |
 |---|---|---|---|
 | 1 | Why Qwen 3.8, not Qwen 4? | Buddy's tests were run on 30 November, before Qwen 4 came out. **Move to Qwen 4 after it passes Buddy's own tests** | 3 |
-| 2 | Is the 8B a good judge? | Good for technical answers (93%), weak for PM and HR style answers (75%). The small Qwen 4 is too slow on the 9070 XT | 3 |
+| 2 | Is the 8B a good judge? | With the older scorer: good for technical answers (93%), weak for PM and HR style answers (75%). The small Qwen 4 is too slow on the 9070 XT | 3 |
 | 3 | How does the role affect questions? | Today, hardly at all. In this plan it sets the rounds, topics, case type and scoring | 6 |
 | 4 | How close to a real company? | Real rounds, timing, style and AI rules from the company pack | 7 |
 | 5 | Latency and languages | Target 2 seconds. English only today, Hindi later | 5 |
@@ -78,7 +78,7 @@ It should have been in the plan. It came out in early December, after Buddy's mo
 
 ### Is the 8B a good judge?
 
-| Test on saved answers | 8B | 27B |
+| Test on saved answers (older scorer, not the one of the Full interview) | 8B | 27B |
 |---|--:|--:|
 | Exactly the workbook grade (1–5) | 41% | 45% |
 | Within 1 point | 85% | 93% |

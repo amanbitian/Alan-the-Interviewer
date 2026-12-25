@@ -132,3 +132,12 @@ export function adaptiveQuietNeeded(
   }
   return { ...originalQuietNeeded(s), kind: 'unsure' };
 }
+
+/** Somebody who has just interrupted Buddy ("wait, one question") often breathes before the rest. */
+export function afterInterruption(cfg: AdaptiveEndConfig | null): AdaptiveEndConfig | null {
+  return cfg && {
+    ...cfg,
+    completeQuietMs: Math.max(cfg.completeQuietMs, 1600),
+    transcribedQuietMs: Math.max(cfg.transcribedQuietMs ?? cfg.micOnlyQuietMs, 1800),
+  };
+}

@@ -403,7 +403,8 @@ def normalise(setup: dict[str, Any]) -> dict[str, Any]:
     s = {
         "mode": "practice", "inputCase": "role", "resumeText": "", "jdText": "", "role": "", "roleTitle": "", "topic": "",
         "level": "mid", "company": None, "companyName": "", "companyGroup": "", "durationMinutes": 45, "questionSource": "random",
-        "codingTopics": [], "difficulty": "medium", "sections": [],
+        "codingTopics": [], "difficulty": "medium", "sections": [], "interviewMode": "coach", "interviewerStyle": "", "focus": [],
+        "noMemory": False, "designId": "",
     }
     s.update({k: v for k, v in setup.items() if v is not None})
     case = s["inputCase"] if s["inputCase"] in rules.INPUT_CASES else "role"
@@ -424,6 +425,10 @@ def normalise(setup: dict[str, Any]) -> dict[str, Any]:
     s["codingTopics"] = [t for t in s["codingTopics"] if t in rules.CODING_TOPICS]
     if s["questionSource"] not in rules.SOURCES or (s["questionSource"] == "company" and not s["company"]):
         s["questionSource"] = "random"
+    if s["interviewMode"] not in rules.INTERVIEW_MODES:
+        s["interviewMode"] = "coach"
+    if s["interviewerStyle"] not in rules.STYLES:
+        s["interviewerStyle"] = ""
     if s["questionSource"] == "random":
         s["codingTopics"] = []  # Random means every topic
     s["sections"] = [

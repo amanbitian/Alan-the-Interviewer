@@ -4,7 +4,9 @@
   their interviews (every table keyed by `session_id`, found from the schema,
   so a new table is covered without a change here), the session media folders
   (recordings, Buddy's audio, face snapshots), assignments and their settings,
-  profile snapshots, login credentials, the uploaded résumé and avatar,
+  profile snapshots, login credentials, the uploaded résumé and avatar, what
+  Buddy remembers (profile, events, facts, notes, Pre Buddy plans), the résumé
+  workspace,
   cached interview plans that name them, and the candidate record itself.
 * `purge_expired()` runs once a day (queues janitor):
     BUDDY_RETENTION_MEDIA_DAYS      recordings, audio and snapshots of interviews
@@ -130,7 +132,10 @@ def _log(kind: str, subject: str, counts: dict[str, int], actor: Optional[int], 
 def delete_candidate(user_id: int, actor_user_id: Optional[int] = None) -> dict[str, Any]:
     from buddy.errors import NotFoundError
     from buddy.models.buddy import BuddyAssignmentDifficulty, BuddyInterviewSession, BuddyLocalCredential, BuddyProfileSnapshot
+    from buddy.models.buddy.buddy_learner import (BuddyCandidateFact, BuddyLearnerEvent, BuddyLearnerNote, BuddyPrepPlan, BuddyProfile,
+                                                  BuddyQuestionCheck)
     from buddy.models.platform import DeveloperDetail, Dv2ChallengeSubmit, Dv2TrackChallenge, UserListV4
+    from buddy.models.resume import ResumeDocument, ResumeMarketSnapshot, ResumeRun, ResumeVersion
 
     with db_session() as s:
         user = s.get(UserListV4, user_id)
@@ -149,8 +154,14 @@ def delete_candidate(user_id: int, actor_user_id: Optional[int] = None) -> dict[
         from buddy.models.buddy.buddy_invite import BuddyInvite
 
         for model in (BuddyInvite, Dv2TrackChallenge, Dv2ChallengeSubmit, BuddyProfileSnapshot, BuddyLocalCredential,
-                      DeveloperDetail):
+                      DeveloperDetail, BuddyLearnerEvent, BuddyCandidateFact, BuddyLearnerNote, BuddyPrepPlan, BuddyQuestionCheck,
+                      BuddyProfile):
             rows += s.execute(delete(model).where(model.user_id == user_id)).rowcount or 0
+        documents = select(ResumeDocument.id).where(ResumeDocument.owner_id == user_id)
+        for part in (ResumeRun, ResumeVersion):
+            rows += s.execute(delete(part).where(part.document_id.in_(documents))).rowcount or 0
+        for owned in (ResumeDocument, ResumeMarketSnapshot):
+            rows += s.execute(delete(owned).where(owned.owner_id == user_id)).rowcount or 0
         s.delete(user)
         counts["profileRows"] = rows + 1
     root = _media_root()
@@ -173,8 +184,10 @@ def backup_note() -> str:
 def purge_expired(now: Any = None) -> dict[str, int]:
     """Apply the retention periods. Interviews still running are never touched."""
     from buddy.models.buddy import BuddyInterviewSession
+    from buddy.services.buddy.coach import profiles
     from buddy.services.buddy.types.enums import SessionStatus
 
+    profiles.clear_old_guests()  # its own rule: 24 hours after the last use, whatever the periods are
     cfg = settings()
     now = now or utc_now()
     out = {"interviewsDeleted": 0, "mediaCleared": 0}

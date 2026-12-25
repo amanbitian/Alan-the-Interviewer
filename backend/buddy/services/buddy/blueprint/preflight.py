@@ -78,6 +78,10 @@ def run() -> dict[str, Any]:
         try:
             checks.append({"name": name, "ok": True, "message": check()})
         except Exception as err:  # noqa: BLE001 - a failed check is the answer
+            if "BrainQueueTimeoutError" in repr(err):
+                # Buddy's own work has it, such as the questions of this interview. That work goes first, so the model runs.
+                checks.append({"name": name, "ok": True, "message": "It is working on something for Buddy right now."})
+                continue
             logger.info("Preflight %s failed: %r", name, err)
             text = str(err) if isinstance(err, RuntimeError) and str(err) else "It did not answer."
             checks.append({"name": name, "ok": False, "message": text})

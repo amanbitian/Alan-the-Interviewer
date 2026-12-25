@@ -1,6 +1,6 @@
 """The coding questions of a blueprint interview. Pure code, no model.
 
-Sources: the interview bank (54 problems), the Blind 75 / 150 (bank/blind.json) and the SQL interview questions.
+Sources: the interview bank (74 problems), the Blind 75 / 150 (bank/blind.json) and the SQL interview questions.
 Some problems of the first bank are the same task as a Blind one; those are left out here, so a person never gets
 one task twice and the counts are honest. `get` still finds every problem.
 
@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Collection, Optional
 
 from buddy.services.buddy.blueprint import rules
+from buddy.tech.bank.ai_coding import AI_CODING_PROBLEMS
 from buddy.tech.bank.blind import BLIND_PROBLEMS
 from buddy.tech.bank.coding import CODING_PROBLEMS
 from buddy.tech.bank.role_coding import ROLE_CODING_PROBLEMS
@@ -86,7 +87,8 @@ _CLOSINGS = ("Read the full text in the editor, then tell me your first idea.", 
 
 # ── the pool ─────────────────────────────────────────────────────────────────
 def _all() -> list[Problem]:
-    return [*BLIND_PROBLEMS, *CODING_PROBLEMS, *ROLE_CODING_PROBLEMS, *TOPIC_CODING_PROBLEMS, *SQL_CODING_PROBLEMS, *SQL_INTERVIEW_PROBLEMS]
+    return [*BLIND_PROBLEMS, *CODING_PROBLEMS, *ROLE_CODING_PROBLEMS, *TOPIC_CODING_PROBLEMS, *SQL_CODING_PROBLEMS, *SQL_INTERVIEW_PROBLEMS,
+            *AI_CODING_PROBLEMS]
 
 
 @lru_cache(maxsize=1)

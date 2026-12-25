@@ -92,6 +92,8 @@ const RESUME_HOLD_MS = 300;
 const EARLY_AFTER_QUIET_MS = 300;
 /** One request the candidate talked past may still be running; a third waits. */
 const EARLY_MAX_RUNNING = 2;
+/** While Buddy talks its words decide whether this is an interruption, so they are asked for during the speech too. */
+const EARLY_WHILE_TALKING_MS = 700;
 /** Beyond this the upload is no longer small; the answer is transcribed at the end. */
 const EARLY_MAX_BYTES = 8 * 1024 * 1024;
 
@@ -180,6 +182,8 @@ export class AnswerCapture {
       knownNoiseFloor?: number;
       /** Local addition: have the server transcribe the answer so far at each pause. */
       earlyTranscript?: ((blob: Blob, mimeType: string, captureId: string, seq: number) => Promise<string | null>) | null;
+      /** True while Buddy is still talking (interrupting): only listen, the answer cannot end yet. */
+      onlyListen?: () => boolean;
     } = {}
   ) {}
 
@@ -205,6 +209,22 @@ export class AnswerCapture {
   get lastSpeechAtMs(): number | null {
     if (!this.speechStartedAt) return null;
     return this.startedAt.getTime() + Math.round(this.lastVoiceAt - this.startedPerf);
+  }
+
+  /** The latest voice, on the `performance.now()` clock; null when nothing was heard. */
+  get lastVoice(): { at: number; beganAt: number | null } | null {
+    return this.speechStartedAt ? { at: this.lastVoiceAt, beganAt: this.aboveSince || null } : null;
+  }
+
+  /** How long the candidate has been answering, and how long they have been quiet now. */
+  get talking(): { ms: number; quietMs: number } {
+    if (!this.speechStartedAt) return { ms: 0, quietMs: 0 };
+    return { ms: Date.now() - this.speechStartedAt.getTime(), quietMs: performance.now() - this.lastVoiceAt };
+  }
+
+  /** The room's noise level, once it has been measured. */
+  get roomNoise(): number | undefined {
+    return this.calibrationSamples.length < 24 ? undefined : this.calibratedFloor;
   }
 
   /** True while the candidate is mid-utterance (voice in the last 1.5 s). */
@@ -370,11 +390,17 @@ export class AnswerCapture {
     return s !== null && this.lastVoiceAt === s.voiceAt && this.lastAboveAt <= s.at;
   }
 
-  private maybeTranscribeEarly(quiet: number) {
+  private maybeTranscribeEarly(quiet: number, whileTalking = false) {
     const ask = this.opts.earlyTranscript;
-    if (!ask || this.earlyRunning >= EARLY_MAX_RUNNING || quiet < EARLY_AFTER_QUIET_MS || this.earlyCurrent()) return;
-    // The last recorded piece must reach past the end of the speech.
-    if (this.lastChunkAt < Math.max(this.lastVoiceAt, this.lastAboveAt) + 150) return;
+    if (!ask || this.earlyRunning >= EARLY_MAX_RUNNING || this.earlyCurrent()) return;
+    if (whileTalking && quiet < EARLY_AFTER_QUIET_MS) {
+      const since = this.earlySent?.at ?? this.startedPerf + (this.speechStartedAt.getTime() - this.startedAt.getTime());
+      if (performance.now() - since < EARLY_WHILE_TALKING_MS) return;
+    } else {
+      if (quiet < EARLY_AFTER_QUIET_MS) return;
+      // The last recorded piece must reach past the end of the speech.
+      if (this.lastChunkAt < Math.max(this.lastVoiceAt, this.lastAboveAt) + 150) return;
+    }
     const blob = new Blob(this.chunks, { type: this.mimeType || 'audio/webm' });
     if (blob.size > EARLY_MAX_BYTES) return;
     const sent = { seq: ++this.earlySeq, voiceAt: this.lastVoiceAt, at: this.lastChunkAt };
@@ -407,6 +433,10 @@ export class AnswerCapture {
     // mid-sentence. This timer still runs there, so take the reading here.
     if (this.sampleLevel && now - this.lastSampleAt > 400) this.sampleLevel();
     const quiet = now - this.lastVoiceAt;
+    if (this.opts.onlyListen?.()) {
+      if (this.speechStartedAt && !this.recognizerActive) this.maybeTranscribeEarly(quiet, true);
+      return;
+    }
     if (!this.speechStartedAt) {
       const nst = this.opts.noSpeechTimeoutMs;
       if (nst && now - this.startedPerf > nst) {

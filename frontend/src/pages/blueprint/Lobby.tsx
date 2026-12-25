@@ -30,7 +30,7 @@ function PreflightNotice() {
       message={data.ready ? 'You can start, but not everything is running' : 'Buddy is not ready yet'}
       description={problems.length > 0 && (
         <ul style={{ margin: 0, paddingInlineStart: 20 }}>
-          {problems.map((c) => <li key={c.name}>{c.message || c.name}</li>)}
+          {problems.map((c) => <li key={c.name}><b>{c.name}:</b> {c.message || 'It did not answer.'}</li>)}
         </ul>
       )} />
   );

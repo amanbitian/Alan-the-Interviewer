@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppLayout } from './layout/AppLayout';
-import { getAuth, loginAs } from './api/client';
+import { bootstrapAdmin } from './pages/local/practiceCandidate';
 
 const BuddyReviewerSessionList = lazy(() => import('./admin/BuddyReviewer/SessionList').then(m => ({ default: m.BuddyReviewerSessionList })));
 const BuddyReviewerSessionDetail = lazy(() => import('./admin/BuddyReviewer/SessionDetail').then(m => ({ default: m.BuddyReviewerSessionDetail })));
@@ -32,6 +32,12 @@ const DesignPracticePage = lazy(() => import('./pages/design/DesignPracticePage'
 const DesignTopicPage = lazy(() => import('./pages/design/DesignTopicPage'));
 const DesignQuestionPage = lazy(() => import('./pages/design/DesignQuestionPage'));
 const QuestionResearchPage = lazy(() => import('./pages/local/QuestionResearchPage').then(m => ({ default: m.QuestionResearchPage })));
+const SkillMapPage = lazy(() => import('./pages/coach/SkillMapPage'));
+const MemoryPage = lazy(() => import('./pages/coach/MemoryPage'));
+const QuestionCheckPage = lazy(() => import('./pages/coach/QuestionCheckPage'));
+const PreBuddyPage = lazy(() => import('./pages/prebuddy/PreBuddyPage'));
+const ProjectPage = lazy(() => import('./pages/rooms/ProjectPage'));
+const RoundsPage = lazy(() => import('./pages/rooms/RoundsPage'));
 const InterviewFlow = lazy(() => import('./pages/interview/InterviewFlow').then(m => ({ default: m.InterviewFlow })));
 
 const SessionDetailRoute: React.FC = () => {
@@ -52,14 +58,7 @@ const OldAdminLink: React.FC = () => {
  * token when the backend allows it so the same UI works with auth enabled.
  */
 function useAdminBootstrap() {
-  useEffect(() => {
-    if (getAuth('admin')) return;
-    loginAs({ email: 'admin@alan.local', admin: true }, 'admin', {
-      email: 'admin@alan.local',
-    }).catch(() => {
-      /* backend not up yet or auth disabled — token-less requests still work */
-    });
-  }, []);
+  useEffect(bootstrapAdmin, []);
 }
 
 export const App: React.FC = () => {
@@ -75,6 +74,11 @@ export const App: React.FC = () => {
           <Route path="/" element={<Navigate to="/admin/buddy/sessions" replace />} />
           <Route path="/start" element={<StartInterviewPage />} />
           <Route path="/mock-interview" element={<MockSetupPage />} />
+          <Route path="/project-interview" element={<ProjectPage />} />
+          <Route path="/company-rounds" element={<RoundsPage />} />
+          <Route path="/pre-buddy" element={<PreBuddyPage />} />
+          <Route path="/skill-map" element={<SkillMapPage />} />
+          <Route path="/memory" element={<MemoryPage />} />
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/practice/:topicId" element={<PracticeTopicPage />} />
           <Route path="/practice/:topicId/:questionId" element={<PracticeQuestionPage />} />
@@ -95,6 +99,7 @@ export const App: React.FC = () => {
           <Route path="/admin/tech/problems" element={<ProblemBankPage />} />
           <Route path="/admin/assignments" element={<AssignmentsPage />} />
           <Route path="/admin/calibration" element={<CalibrationPage />} />
+          <Route path="/admin/questions" element={<QuestionCheckPage />} />
           <Route path="/admin/research" element={<QuestionResearchPage />} />
           <Route path="/admin/resumes/:resumeId?" element={<ResumeScorer />} />
           <Route path="/admin/voice" element={<VoicePage />} />

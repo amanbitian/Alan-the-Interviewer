@@ -210,6 +210,8 @@ export interface TurnTiming {
 export interface SubmitBuddyUtteranceBody extends TurnTiming {
   /** An instant acknowledgement was already played for this answer. */
   clientAcknowledged?: boolean;
+  /** The part of Buddy's turn that was heard, when it was interrupted. */
+  heardText?: string;
   audio: string;
   mimeType: string;
   clientTranscript?: string;
@@ -290,7 +292,7 @@ export interface AudioTimingStat {
 }
 /** Feature switches (Admin → Feature switches). */
 export type FeatureKey = 'answer_guard' | 'prepare_at_invite' | 'problem_reports' | 'prompt_check' | 'design_practice' | 'reviewer_tracking'
-  | 'transcript_check' | 'larger_speech_model';
+  | 'transcript_check' | 'larger_speech_model' | 'blueprint_hiring' | 'memory' | 'pre_buddy' | 'interrupting' | 'styles' | 'second_look';
 export interface FeatureGroupResult {
   interviews: number;
   medianWaitSeconds: number | null;
@@ -420,6 +422,8 @@ export interface AudioTimingResponse {
 export interface SubmitBuddyTurnBody extends TurnTiming {
   /** An instant acknowledgement was already played for this answer. */
   clientAcknowledged?: boolean;
+  /** The part of Buddy's turn that was heard, when it was interrupted. */
+  heardText?: string;
   sequenceNum?: number;
   /** The interviewer turn this answer replies to; a resubmit is not advanced twice. */
   answersTurnId?: string;

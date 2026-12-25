@@ -39,6 +39,14 @@ class SectionChoice(BaseModel):
     choice: Optional[str] = Field(default=None, max_length=80)
 
 
+class Focus(BaseModel):
+    """One question the skill map or Pre Buddy wants asked."""
+
+    concept: str = Field(max_length=60)
+    family: str = Field(default="", max_length=20)
+    reason: str = Field(default="", max_length=200)
+
+
 class Setup(BaseModel):
     mode: Literal["practice", "hiring"] = "practice"
     inputCase: Literal["resume", "resume_jd", "role", "jd"]
@@ -56,6 +64,11 @@ class Setup(BaseModel):
     codingTopics: list[str] = Field(default_factory=list, max_length=20)
     difficulty: Literal["easy", "medium", "hard"] = "medium"
     sections: list[SectionChoice] = Field(default_factory=list, max_length=6)
+    interviewMode: Literal["learn", "coach", "real"] = "coach"
+    interviewerStyle: Literal["", "mentor", "senior", "sceptic", "manager"] = ""
+    noMemory: bool = False
+    focus: list[Focus] = Field(default_factory=list, max_length=16)
+    prepTask: str = Field(default="", max_length=60)      # the Pre Buddy task this interview belongs to
 
 
 class PreviewBody(BaseModel):
@@ -142,6 +155,7 @@ def create(body: CreateBody, user: dict = Depends(get_current_user)):
     if errors:
         raise BadRequestError(errors[0]["message"], {"errors": errors})
     start = sessions.checked_start(body.startAt)
+    sessions.use_memory(require_user_id(user), setup)
     saved = sessions.mock_setup(setup, builder.title_of(setup), start)
     session = create_mock(require_user_id(user), str(body.launchId), saved)
     return respond_raw({"sessionId": session.id, "warning": sessions.clash(start, setup["durationMinutes"], session.id) if start else None})

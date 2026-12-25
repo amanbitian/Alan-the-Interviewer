@@ -1,0 +1,2184 @@
+[
+ {
+  "id": "cause-coincidence-choose-medium-1",
+  "concept": "cause-coincidence",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "A shop wants to know if free delivery makes people order more. A random test costs four weeks of lost fees. Comparing members, who already have it, with other customers costs nothing. How do you choose?",
+  "points": [
+   {
+    "point": "Sees that members decided to join, so they probably bought more even before.",
+    "probe": "What kind of person signs up for something like that?",
+    "core": true
+   },
+   {
+    "point": "Pays for the random test when the decision is big or hard to take back.",
+    "probe": "When is a month of waiting worth its price?",
+    "core": true
+   },
+   {
+    "point": "Names a cheaper middle way, such as a small random group or the same people before and after joining.",
+    "probe": "What if you get only a tenth of that budget?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The members order twice as much, so free delivery doubles the orders.",
+    "ask": "How much did they order before they were members?"
+   }
+  ],
+  "otherWays": [
+   "Offering it by chance in only a few towns and leaving similar towns as they are."
+  ],
+  "examples": {
+   "weak": "I compare the members, because that data is already there.",
+   "good": "Members are probably our best customers anyway, so the comparison is not fair. I would do the random test, because then both groups are alike and the difference really comes from the free delivery.",
+   "excellent": "Members paid to join because they order a lot, so they would look better even if free delivery did nothing. That comparison misleads me. So I ask how big the decision is. Free delivery for everyone may cost a million dollars a year and is hard to take away again. Against that, four weeks are cheap. I also don't need half of the customers. If one in ten, picked by chance, gets it, the lost fees are much smaller, I just wait a bit longer for a clear answer. If it were about a banner that I can remove tomorrow, I would skip the test and look at members before and after they joined."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I take the comparison with the members. It's free, and it uses thousands of real customers over years, so it's much more reliable than a test of four weeks. If members order twice as often, then free delivery works, and the number even tells us how much. A random test only makes sense when you have no data at all.",
+   "half": "The members are not a fair group. They joined because they order often, so of course they have more orders. I wouldn't trust that number. I would do the random test, because then the two groups are the same apart from the delivery, and we get a clean answer.",
+   "short": "Members joined because they already order a lot, so that comparison misleads. Free delivery for all is expensive and hard to undo, so a random test pays. To save fees, only one customer in ten gets it."
+  }
+ },
+ {
+  "id": "data-cleaning-build-medium-1",
+  "concept": "data-cleaning",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "Every night a partner sends you a file with two million taxi trips. At seven in the morning, managers open their reports. How do you build the step that cleans this data?",
+  "points": [
+   {
+    "point": "Tests each file by itself for row count, doubles and impossible values before it reaches the reports.",
+    "probe": "How do you notice a bad delivery while everybody sleeps?",
+    "core": true
+   },
+   {
+    "point": "Keeps the raw file, and puts bad rows aside with the reason, not silently deleting them.",
+    "probe": "A trip has a negative price. Where does it end up?",
+    "core": true
+   },
+   {
+    "point": "Sets a limit at which the load stops, so that yesterday's numbers stay visible with a note.",
+    "probe": "What do managers see if a third of the trips is broken?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I delete every row that has something missing, then the data is clean.",
+    "ask": "How would you notice that you threw away a whole city?"
+   }
+  ],
+  "otherWays": [
+   "Agreeing with the partner on a fixed format and refusing files that break it."
+  ],
+  "examples": {
+   "weak": "I open the file each morning and correct the errors.",
+   "good": "I write a script that runs at night. It removes double trips and checks if times and prices make sense. Rows with errors go into a separate table, so I can look at them later.",
+   "excellent": "First I save the file as it came, because I may have to run everything again. Then a script checks the whole delivery. Are there about two million rows, is each trip there once, does each end after its start? Rows that fail go to a side table with the reason, for example, price below zero. So nothing disappears, and I can count the reasons. Normally that's perhaps half a percent. Above three percent the load stops, I get a message, and the reports keep yesterday's numbers with a clear note. Old but right is better than new and wrong. For live control of taxis that would be the other way round, but not for a morning report."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would load the file directly into the reports, so the managers have it on time, and delete every row with an empty or strange value. Two million rows are so many that the missing ones make no difference. If something looks wrong, the managers will tell me, because they know the business better than any script does.",
+   "half": "I would write a script that starts when the file arrives. It checks if there are about as many rows as usual, removes double trips and finds impossible prices or times. Only then the data goes to the reports. So the managers get clean numbers at seven, without anybody working at night.",
+   "short": "A script checks row count, doubles and impossible values before loading. Bad rows move to a side table with the reason, so nothing vanishes. Above three percent it stops, and reports keep yesterday's numbers with a note."
+  }
+ },
+ {
+  "id": "data-cleaning-fix-medium-1",
+  "concept": "data-cleaning",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "Since the last app update, the event add to cart is counted 30 percent more often. Sales are flat. How do you find out if people changed or the data is wrong?",
+  "points": [
+   {
+    "point": "Splits the count by app version and device to see if only the new version jumps.",
+    "probe": "Where would the jump be if it came from the code?",
+    "core": true
+   },
+   {
+    "point": "Looks for the same event twice, from one person within a second.",
+    "probe": "What would you see in the raw records of one single visitor?",
+    "core": true
+   },
+   {
+    "point": "Repairs the history by removing the doubles, and marks the affected days for everyone.",
+    "probe": "What happens with the numbers of the past two weeks?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "People just put more in the cart and then decide against it.",
+    "ask": "Why would that begin on exactly the day of the update?"
+   }
+  ],
+  "otherWays": [
+   "Clicking through the new app yourself and watching which events it sends."
+  ],
+  "examples": {
+   "weak": "More people are interested, so the update is a success.",
+   "good": "I would compare the old and the new app version. If only the new one shows more events, it's probably a bug. Then I look at some users in detail and check if an event is sent twice.",
+   "excellent": "Real behaviour rarely jumps in one night, so I suspect the counting. I split by version. If people on the old app are at the usual level and only the new one is up, the update did it. That could still be a nicer button. So I take twenty visitors and read their raw events in order. Two events for the same product, 200 milliseconds apart, are no human. Then I know the button sends once on touch and once on success. The developers fix it, and for the past days I count such pairs once. I also write a note on the chart. If there are no pairs, I go and look at the behaviour."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The numbers come directly from the app, so they are correct. People put more things in the cart because the update made it easier, and they'll buy later, when they have their salary. I would wait a month until sales follow. In the meantime, I'd tell the team that the update has raised interest by 30 percent.",
+   "half": "I would look at the numbers by app version. If the old version is normal and only the new one has 30 percent more, then the update is the reason and not the customers. In that case, I'd ask the developers to look for a mistake in the new version.",
+   "short": "I split by app version. If only the new one jumps, I read single visitors. Pairs 200 milliseconds apart mean it sends twice, no human does that. I count pairs once for past days and mark them on the chart."
+  }
+ },
+ {
+  "id": "data-cleaning-fix-hard-1",
+  "concept": "data-cleaning",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "You put together parcel weights from five warehouses. One parcel in twelve seems to weigh more than 500 kilos, which is impossible. The invoice to the carrier is due in two days. How do you repair the data?",
+  "points": [
+   {
+    "point": "Groups the strange values by warehouse, scale and date to find a pattern.",
+    "probe": "Are these errors spread evenly, or where do they sit?",
+    "core": true
+   },
+   {
+    "point": "Proves the suspected cause with a second source, such as weighing some parcels again.",
+    "probe": "You believe that it is grams. How sure can you be?",
+    "core": true
+   },
+   {
+    "point": "Converts only rows with a proven cause, in a new column, and leaves the original untouched.",
+    "probe": "What exactly do you write into the table?",
+    "core": false
+   },
+   {
+    "point": "Sends the invoice with the uncertain part named, and has the scale corrected.",
+    "probe": "Two days are over and some rows are still unclear. What now?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Replace everything above 500 with the average.",
+    "ask": "What if whole pallets in one place are affected?"
+   }
+  ],
+  "otherWays": [
+   "Using the known product weights of an order to calculate what the parcel should weigh."
+  ],
+  "examples": {
+   "weak": "I delete everything above 500 kilos.",
+   "good": "I would check which warehouse the strange values come from. Maybe one of them sends grams instead of kilos. Then I divide these values by one thousand and look if the results make sense.",
+   "excellent": "I count the strange values by warehouse, scale and day. If nearly all come from one scale since the third of March, that's no accident, it probably sends grams. Before I touch anything, we weigh twenty of those parcels again and compare. If 2,300 turns out to be 2.3 kilos each time, I have proof. Then I convert everything from that scale since that day, also the 400 that looks harmless but is really 400 grams. The corrected weight goes in a new column with a mark, and the original stays. Perhaps 200 rows remain unclear. They go on the invoice as a separate, open amount. And the scale gets fixed, or I do this again next month."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Values above 500 kilos are typing errors, and typing errors are random. So I replace them with the average weight of all parcels, directly in the table. In total that evens out, and the invoice is right. Looking for the reason would take longer than two days, and it changes nothing about the sum in the end.",
+   "half": "I would sort the wrong weights by warehouse. If they all come from one place, there is a common reason, for example grams instead of kilos. To be sure, I'd let somebody weigh ten of the parcels again. Then I divide the values by one thousand and send the invoice.",
+   "short": "Grouping shows one scale since March, so probably grams. Twenty parcels weighed again prove it. I convert only that scale, in a new column, keeping originals. Unclear rows are billed as open, and the scale gets corrected."
+  }
+ },
+ {
+  "id": "data-cleaning-build-hard-1",
+  "concept": "data-cleaning",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "A weather service gets a value from 5,000 cheap sensors each minute. Some send nonsense, but a real storm looks extreme too. Warnings must go out within two minutes. How do you build the cleaning?",
+  "points": [
+   {
+    "point": "Drops only what is physically impossible, and treats the merely unusual as doubtful.",
+    "probe": "Is 200 degrees the same case as a sudden wind of 120?",
+    "core": true
+   },
+   {
+    "point": "Compares a doubtful value with the neighbours, because a storm hits several and a defect only one.",
+    "probe": "How can you tell the two apart?",
+    "core": true
+   },
+   {
+    "point": "Decides within the time limit with what is there, and marks doubtful values without deleting them.",
+    "probe": "Half of the stations around it are silent. What happens after two minutes?",
+    "core": false
+   },
+   {
+    "point": "Tests the rules on old storms and known defects, and counts missed storms and false alarms.",
+    "probe": "How do you know beforehand that it works on a bad night?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Everything far from the average is an error and goes out.",
+    "ask": "What does the first minute of a storm look like next to the average?"
+   }
+  ],
+  "otherWays": [
+   "Giving each sensor a trust value from its past, so that known troublemakers count less."
+  ],
+  "examples": {
+   "weak": "I remove all extreme values, so the data stays smooth.",
+   "good": "I would remove impossible values first. For the others I look at sensors close by. If they show the same, it's probably a real storm. If only one shows it, the sensor is probably broken.",
+   "excellent": "I make three groups, impossible, doubtful and fine. 200 degrees is impossible, so out. Wind of 120 is rare but possible, so doubtful, never deleted. For a doubtful value I ask the five nearest sensors. If two of them also jump, or the air pressure falls there, it's weather. If it stands alone, it's likely a defect. When the neighbours are silent, I can't wait, a storm also cuts the power. Then the value goes to the person on duty, marked as not confirmed, because a missed storm is worse than a false alarm. Before the start, I replay twenty old storms and a list of known defects. I want no storm missed, and perhaps one false alarm a week."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I calculate the average of all sensors and remove everything that is far away from it, because extreme values are nearly always errors. That's simple and quick enough for two minutes. A real storm will still be visible, since later all sensors rise and then the average rises too. More rules would only make the system slow.",
+   "half": "An extreme value isn't automatically wrong. I'd remove only things that can't exist, like 200 degrees. For the rest I compare with the sensors close by. When several show strong wind, it's a storm, and when only one does, it's probably broken. This can be calculated quickly, so two minutes are enough.",
+   "short": "Only impossible values go. Doubtful ones are compared with neighbours, since storms hit several sensors and defects one. After two minutes I decide anyway and mark them unconfirmed. Replaying twenty old storms and known defects counts misses and false alarms."
+  }
+ },
+ {
+  "id": "data-labels-choose-medium-1",
+  "concept": "data-labels",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "You need 50,000 product reviews marked as happy, neutral or angry, within three weeks. Experts cost one dollar each, a crowd costs five cents, and a language model almost nothing. How do you choose?",
+  "points": [
+   {
+    "point": "Tries all three on the same few hundred reviews with known answers before deciding.",
+    "probe": "How do you find out what the cheap ones are worth?",
+    "core": true
+   },
+   {
+    "point": "Lets the cheap source do the clear cases and sends the doubtful ones to experts.",
+    "probe": "Does it have to be one of the three for all 50,000?",
+    "core": true
+   },
+   {
+    "point": "Has the test set marked by experts, because errors there spoil every later measurement.",
+    "probe": "Which part would you never give to the cheapest one?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The experts are the best, so they do all of it.",
+    "ask": "What does the last easy review for one dollar bring you?"
+   }
+  ],
+  "otherWays": [
+   "Starting with 5,000 good labels and checking if the model needs more at all."
+  ],
+  "examples": {
+   "weak": "The language model, because it costs nothing.",
+   "good": "I would let the language model mark everything and have experts check a sample. If the sample is good enough, I keep it. That's much cheaper than paying experts for all 50,000 reviews.",
+   "excellent": "All by experts would be 50,000 dollars, by the crowd 2,500. Before I spend that, I take 300 reviews where two experts agree, and let the crowd and the language model mark them too. Say the model gets 92 percent and mostly fails on irony. Then it marks everything and also says which reviews sound ironic or unclear. The clear ones keep the label. The rest, maybe 6,000, goes to experts. That's 6,000 dollars and fits in three weeks. One part is always for experts, the 2,000 reviews of the test set. If those were marked by the language model, I'd only measure how similar my model is to it. For medical texts I'd trust the cheap way far less."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would take the crowd for everything. With 50,000 reviews, single errors don't matter, they cancel each other out in the end. Testing the sources first only costs time, and we have just three weeks. The crowd consists of normal people, and normal people know best if a review is happy. Then training and test data also come from the same source.",
+   "half": "I'd mix them, because each one alone is too expensive or too weak. The language model marks all reviews first. Where it isn't sure, an expert looks at it. Most reviews are simple, like, great product, so the experts only have to do a small part, and we stay far below 50,000 dollars.",
+   "short": "On 300 reviews with known answers I compare all three. The language model then marks clear cases, and doubtful ones, maybe 6,000, go to experts. Experts also mark the test set, since errors there falsify every measurement."
+  }
+ },
+ {
+  "id": "data-labels-fix-medium-1",
+  "concept": "data-labels",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A model that sorts support tickets is stuck at 82 percent. More training data brings nothing, and somebody suspects that many labels are wrong. How do you check and repair that?",
+  "points": [
+   {
+    "point": "Has a random sample labelled again without showing the old label, to measure the error rate.",
+    "probe": "How big is the problem really?",
+    "core": true
+   },
+   {
+    "point": "Reviews first the tickets where the model is very sure and still disagrees.",
+    "probe": "You can't read 60,000 again. Where do you begin?",
+    "core": true
+   },
+   {
+    "point": "Clears up the rules for groups that people mix up, and corrects the test set too.",
+    "probe": "Two honest colleagues choose differently. What does that tell you?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A larger model will learn the right thing in spite of the errors.",
+    "ask": "How would it get above 82 if the test answers are wrong?"
+   }
+  ],
+  "otherWays": [
+   "Letting several models vote, and looking where all of them disagree with the label."
+  ],
+  "examples": {
+   "weak": "I train it longer until it gets better.",
+   "good": "I would take 200 tickets and check the labels by hand. If many are wrong, I correct them and train again. Then I can see if the result gets better.",
+   "excellent": "First I want a number. Two people label 300 random tickets again, without seeing the old label. If 12 percent differ, then 82 isn't so strange, because the test set has the same errors, and even a perfect model couldn't reach much more than 88. Then I repair where it pays. I sort by cases where the model is 95 percent sure of something else. The test set is corrected first, or I can't see any progress. Often two groups are the cause, such as invoice and payment. If people disagree there, no training helps. Then we write one clear rule or merge them. I stop cleaning when the number stops moving."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Wrong labels are no problem, because a neural network averages them out when there is enough data. At 82 percent, the model is simply too small. I would take a bigger one and train it for longer. Looking at labels by hand is slow and subjective, and people would only add their own new errors.",
+   "half": "I would let the current model run over the training data and look at the tickets where it is very sure but the label says something else. Many of those will be real label errors. I correct them, train again, and compare the result with the 82 percent from before.",
+   "short": "Two people relabel 300 random tickets blind, which gives the error rate. Repairs start where the model confidently disagrees, since errors gather there. Groups that people confuse get one clear rule, and the test set is corrected too."
+  }
+ },
+ {
+  "id": "drift-build-medium-1",
+  "concept": "drift",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A model predicts how long a food delivery takes. The true time is known an hour later. How do you build an alarm that tells you when the model gets worse?",
+  "points": [
+   {
+    "point": "Stores each prediction, joins it with the true time and calculates the error every day.",
+    "probe": "Which two things must come together before you can measure anything?",
+    "core": true
+   },
+   {
+    "point": "Compares with the usual error for that weekday and city, so normal swings stay quiet.",
+    "probe": "Friday evening is always bad. Does it ring each week?",
+    "core": true
+   },
+   {
+    "point": "Defines who gets the alarm and what that person does, such as switching to a simple rule.",
+    "probe": "It rings at eight in the evening. What happens then?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I look at the inputs, and if they change, the model is bad.",
+    "ask": "Why guess from the inputs if you have the truth after an hour?"
+   }
+  ],
+  "otherWays": [
+   "Showing the error next to that of a very simple rule, such as the average time of the restaurant."
+  ],
+  "examples": {
+   "weak": "I check the model once a year.",
+   "good": "I save the predictions and compare them with the real delivery times. If the average error in a day is higher than a limit, for example ten minutes, the system sends a message to the team.",
+   "excellent": "With the truth after an hour, I don't have to guess. Each prediction is saved with an order number, the model version and the time. A job adds the true time and calculates the error per city and hour. Then I need a fair limit. If the usual error on Friday evening is seven minutes and on Tuesday four, one fixed limit rings too often or too late. So I compare with the last eight Fridays, and it must stay bad for three hours. The message goes to the person on duty with a short note. If only one city is off, that city gets the restaurant's average plus ten minutes until we know more."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would watch the server. If the response time and the error rate of the service are fine, the model works, because a model doesn't change after training. In addition, I'd train it again every month, so it can't get worse. An alarm for the predictions themselves would ring all the time, as no prediction is ever exact.",
+   "half": "I would save each prediction and add the real delivery time an hour later. From that I calculate the average error per day and show it in a chart. If the error is above eight minutes, the system sends a mail to the whole team, so that somebody can look at it.",
+   "short": "Each prediction is saved and joined with the true time, giving a daily error. The limit is the usual error of that weekday and city, so busy Fridays stay quiet. The person on duty can switch to averages."
+  }
+ },
+ {
+  "id": "drift-run-medium-1",
+  "concept": "drift",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "A model for rental bikes is trained again each night and goes live by itself. One morning it sends the bikes to wrong places, because half of the data was missing. How do you run this more safely?",
+  "points": [
+   {
+    "point": "Checks amount and age of the data first, and skips the training if they are off.",
+    "probe": "What should have happened before the calculation even began?",
+    "core": true
+   },
+   {
+    "point": "Lets the new model go live only if it is at least as good as the current one on recent days.",
+    "probe": "How would you catch a bad one whose input looked fine?",
+    "core": true
+   },
+   {
+    "point": "Keeps the last good version ready, and goes back to it by itself or with one click.",
+    "probe": "It is six in the morning, and it is wrong anyway. What do you do?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A person must approve every new version by hand each morning.",
+    "ask": "Who does that on a Sunday, and what do they look at?"
+   }
+  ],
+  "otherWays": [
+   "Training only once a week, if the test shows that daily training brings nothing."
+  ],
+  "examples": {
+   "weak": "I train it again with more data.",
+   "good": "I would check the data before the training. If there is much less than normal, the training stops and the old model stays. Then I would also test the new model before it goes live.",
+   "excellent": "There are three gates. The first is before training. Last night should bring about 40,000 trips from all districts. If there are only 20,000, nothing is trained, and yesterday's model just stays. The second is after training. The new and the current model both predict the last seven days, and the new one goes live only if it's not worse, in total and in no district much worse. The third is after the start. The last three versions are kept, and if the error doubles in the first hours, the system goes back by itself and tells me. I'd also ask whether each night is needed. If weekly is just as good, I have six chances fewer to break something."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Missing data happens, and it's not a real problem, because the model gets new data the next night and repairs itself. I would train even more often, maybe each hour, so that errors disappear faster. Stopping the training would be worse, since then the model is out of date, and an old model is always worse than a new one.",
+   "half": "Before the training I'd check if the data is complete, for example by comparing the number of trips with the days before. If half is missing, the training doesn't start and we keep yesterday's model. A model that is one day old is no problem here. That would have prevented this case.",
+   "short": "If trips fall far below normal, training is skipped, since yesterday's model is still fine. A new one goes live only if it's no worse on the last seven days. The last good version stays ready for automatic return."
+  }
+ },
+ {
+  "id": "drift-fix-hard-1",
+  "concept": "drift",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A fraud model has caught fewer cases since May, though nobody changed the code. Whether a payment was really fraud is known six weeks later, and the losses grow every day. How do you find out what moved?",
+  "points": [
+   {
+    "point": "Checks for a broken or empty input field first, because that is common and quickly repaired.",
+    "probe": "What do you rule out in the first hour?",
+    "core": true
+   },
+   {
+    "point": "Compares inputs and scores from before and after May, to separate new customers from new tricks.",
+    "probe": "How can you tell whether the payments look different or the thieves behave differently?",
+    "core": true
+   },
+   {
+    "point": "Has people review a sample of payments now, so nobody waits six weeks for the truth.",
+    "probe": "How do you get answers sooner than the bank gives them?",
+    "core": false
+   },
+   {
+    "point": "Limits the damage in the meantime with simple rules or a stricter threshold, as far as the reviewers can cope.",
+    "probe": "What happens to the money while you are still searching?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Train it again on the newest data right away.",
+    "ask": "What do the labels of the last six weeks look like at the moment?"
+   }
+  ],
+  "otherWays": [
+   "Reading thirty missed frauds one by one and looking for what they have in common."
+  ],
+  "examples": {
+   "weak": "I train the model again with all the data.",
+   "good": "I would compare the data from April and June. Maybe a field is empty now or there are new customers. If the data looks the same, the thieves probably have a new trick, and then we need new examples.",
+   "excellent": "In the first hour I look for something broken. Is a field empty since May, did a partner change dollars to cents? That's repaired in a day. Then I compare April and June, field by field and by country. If a new country appears, the customers changed. If the inputs look the same but known frauds get low scores, the thieves changed. For that I need the truth now, so two people review 200 payments a day, half of them chosen by chance. Meanwhile I lower the threshold, but only so far that the team can still check the alarms, and add a rule for the worst pattern. I train again last, because labels from June are still incomplete."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Models get old, that's normal, so there's nothing to search for. I would train it again today with everything up to yesterday. Payments that nobody has reported yet count as good ones. That gives us the newest patterns, and the problem is solved by tomorrow. A comparison with April only explains the past, and it doesn't bring back any money.",
+   "half": "First I'd check if all the inputs still arrive correctly, because an empty field is often the reason. Then I would compare the payments from April with those from June, for example by country and amount. That shows if we have other customers now or if the fraud itself looks different.",
+   "short": "First I check for broken fields, quickly repaired. Comparing April with June inputs and scores separates new customers from new tricks. Reviewers judge 200 payments daily, so I needn't wait. Meanwhile a stricter threshold, within their capacity, limits losses."
+  }
+ },
+ {
+  "id": "drift-run-hard-1",
+  "concept": "drift",
+  "family": "run",
+  "difficulty": "hard",
+  "question": "A model sets the prices of 4,000 hotels each day. Overnight, a large airline goes out of business, and bookings collapse in 300 places. How do you run the model in the coming weeks?",
+  "points": [
+   {
+    "point": "Takes only the affected hotels out of automatic pricing, with fixed limits or people deciding.",
+    "probe": "Do you switch everything off?",
+    "core": true
+   },
+   {
+    "point": "Gives the newest days more weight there, since the old pattern no longer holds.",
+    "probe": "How can it learn a world that has only just begun?",
+    "core": true
+   },
+   {
+    "point": "Marks these weeks in the data, so the shock is not later learned as normal.",
+    "probe": "What happens next spring, when it looks back at this time?",
+    "core": false
+   },
+   {
+    "point": "Sets beforehand when automatic pricing returns, such as two weeks with a normal error.",
+    "probe": "Who says that it is over, and by what sign?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model will adapt by itself, because it is trained each day.",
+    "ask": "How much do three days count against three years of history?"
+   }
+  ],
+  "otherWays": [
+   "Asking the hotel managers in the affected places what they see and using that as an input."
+  ],
+  "examples": {
+   "weak": "I switch the model off until everything is normal.",
+   "good": "I would separate the 300 hotels from the rest. For them, people set the prices for a while, and the others go on as usual. When the bookings are stable again, I give them back to the model.",
+   "excellent": "For 3,700 hotels nothing has happened, so they stay automatic. The 300 get a fence. The price may move ten percent a day at most, and larger steps need a person. Otherwise the model sees empty rooms and cuts the price to almost nothing, although no price brings back missing flights. For these places I train a version in which the last days count much more than last year. I also mark the weeks as special, or next year it expects a collapse in the same month. The end is fixed now. If the error stays near the usual level for two weeks, a hotel goes back to automatic."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would let it run. It's trained each day, so it notices the change by itself and lowers prices until the rooms are full. That's exactly what it was built for. People would only decide with their feelings in a crisis. All 4,000 hotels should be treated the same way, because otherwise nobody understands the system any more.",
+   "half": "I wouldn't stop the whole system. The 300 hotels are taken out, and people set their prices or at least approve them, while the others go on normally. For the affected ones, I'd train with the most recent weeks only, because the old bookings with that airline don't tell us anything now.",
+   "short": "Only the 300 leave automatic pricing and get limits. There, recent days count more, since old patterns are gone. I mark the weeks, so the shock isn't learned as normal. Two weeks of usual error ends it."
+  }
+ },
+ {
+  "id": "experiment-design-choose-medium-1",
+  "concept": "experiment-design",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "A news site tests a new style of headlines for three weeks. You can judge it by clicks, by reading time or by new subscriptions. How do you choose what decides the test?",
+  "points": [
+   {
+    "point": "Fixes one main number before the start, so nobody picks the winner afterwards.",
+    "probe": "What goes wrong if you look at all three at the end?",
+    "core": true
+   },
+   {
+    "point": "Weighs closeness to the goal against speed, since clicks are easily tricked and subscriptions are rare.",
+    "probe": "What is wrong with the two extremes?",
+    "core": true
+   },
+   {
+    "point": "Keeps the others as limits that may not get worse.",
+    "probe": "Do you ignore the other two completely?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Clicks, because we get the most data there.",
+    "ask": "What would a headline that lies do to that number?"
+   }
+  ],
+  "otherWays": [
+   "Counting articles read to the end per visitor, which joins interest and honesty."
+  ],
+  "examples": {
+   "weak": "I take the one that shows the best result.",
+   "good": "I would take reading time. Clicks can go up just because a headline is loud, and then people leave at once. Subscriptions are the real goal, but in three weeks there are too few of them to see a difference.",
+   "excellent": "I decide before the start, and in writing. With three numbers, one of them nearly always looks good by luck, and everybody would argue for that one. Subscriptions are what we live from, but if one visitor in a thousand subscribes, three weeks won't show a small change. Clicks react quickly, but a headline that promises too much wins there and disappoints people. So my main number sits in the middle, articles really read per visitor, say for more than thirty seconds. Clicks I just report. Subscriptions and complaints are guards. If they clearly fall, we stop, even if reading goes up. With three months of time, I would rather go for subscriptions directly."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would record all three and decide at the end which of them shows the clearest difference. That's the fairest way, because we don't know before what the new style will change. If clicks go up, the headlines are better, since that's what a headline is for. Choosing only one number at the start would mean throwing away information.",
+   "half": "Reading time is the best here. Clicks are easy to raise with loud headlines that promise too much, and that doesn't help us in the long run. New subscriptions would be closest to our goal, but there are so few in three weeks that you wouldn't see any difference between the groups.",
+   "short": "Before the start I fix one main number, so nobody picks a winner later. Loud headlines trick clicks, and subscriptions are too rare in three weeks, so it's reading time. The other two are guards that mustn't fall."
+  }
+ },
+ {
+  "id": "experiment-design-fix-medium-1",
+  "concept": "experiment-design",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A test should split visitors half and half. After a week, one group has 52,000 people and the other 48,000. The new version, the smaller group, is winning. What do you do with this result?",
+  "points": [
+   {
+    "point": "Knows that luck explains a gap of a few hundred here, but not of 4,000.",
+    "probe": "Could that simply be chance?",
+    "core": true
+   },
+   {
+    "point": "Doesn't trust the win, because the missing visitors may be exactly the ones who had trouble.",
+    "probe": "Who are the people that you don't see?",
+    "core": true
+   },
+   {
+    "point": "Searches for the place where they get lost, by browser, loading time or redirect, and then restarts the test.",
+    "probe": "Where do you look, and what comes after the repair?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The groups are nearly equal, and we calculate percentages anyway.",
+    "ask": "What if everyone with a slow phone is missing on one side?"
+   }
+  ],
+  "otherWays": [
+   "Running a test where both groups see the same page, to check the splitting itself."
+  ],
+  "examples": {
+   "weak": "The new version wins, so we launch it.",
+   "good": "A difference of 4,000 is strange if it should be half and half. I would check if something is wrong with the splitting, for example with one browser. Until that is clear, I would not use the result.",
+   "excellent": "With 100,000 people, a fair coin nearly always lands within about 300 of the half, so 2,000 away from it is no luck. Something removes people from the new version. And that breaks the result, because they don't vanish by chance. Maybe the new page loads two seconds longer, and those with slow phones leave before they're counted. Then only patient people remain, and of course they buy more. I compare the two groups by browser, phone, country and first page. We fix the leak and start again from zero with new visitors. From then on, a check of the split runs every day, so we notice it after one day, not after seven."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "That's fine. A split is never exactly equal, and 52 to 48 is close to half. Since we compare the share of buyers and not the total, the size of the groups plays no role at all. The new version even wins with fewer people, which makes the result stronger. So I would launch it and end the test.",
+   "half": "The split isn't right. With 100,000 visitors, it should be much closer to half and half, so this isn't chance. I would talk to the developers and look for an error in the way visitors are divided. Maybe one browser is always sent to the old version. After that, the test can go on.",
+   "short": "With 100,000 people, luck explains a few hundred, not 4,000. The missing ones may be those with slow phones, so the win proves nothing. I compare browsers and loading times, repair the leak and start again."
+  }
+ },
+ {
+  "id": "feature-pipelines-fix-medium-1",
+  "concept": "feature-pipelines",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A model forecasts orders for a warehouse and uses the current stock as an input. It works well all week, but on Monday mornings it is nonsense. No server shows an error. How do you find the fault?",
+  "points": [
+   {
+    "point": "Compares the inputs that the model really received on Monday with the true values in the source.",
+    "probe": "How do you see what it saw at that moment?",
+    "core": true
+   },
+   {
+    "point": "Checks the time stamps, since a late weekend job can leave old values in place without an error.",
+    "probe": "What could be different about Mondays if nothing crashed?",
+    "core": true
+   },
+   {
+    "point": "Adds a highest allowed age for each input, with an alarm and a fallback.",
+    "probe": "How does the system notice it by itself next time?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Mondays are just hard to predict, so we need a special model for them.",
+    "ask": "Would you see that from the inputs of a normal Monday?"
+   }
+  ],
+  "otherWays": [
+   "Running last Monday again with correct inputs and looking if the forecast becomes normal."
+  ],
+  "examples": {
+   "weak": "I train the model with more Mondays.",
+   "good": "I would look at the stock value the model used on Monday and compare it with the real stock. If it is different, the model is fine and the data is late. Then I check the job that brings the data.",
+   "excellent": "No error only means that nothing crashed. I take one bad forecast from Monday at seven and look up the inputs that were logged for it. If the stock says 900 and the warehouse system 140, the input was wrong. Then I look at the time stamp of the 900. If it's from Friday evening, the weekend job was late, and the system quietly used the last value. I repeat the forecast with 140. If it's normal then, that's proof. From now on the job must finish before the forecast starts. And stock may be at most two hours old. If it's older, there's an alarm, and we use the average of the last Mondays."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "If no server shows an error, then the data is right and the model is the problem. Mondays are different from other days, and the model hasn't understood that. I would add the weekday as an input and train again with only Mondays. If that isn't enough, a larger model with more history will learn the pattern.",
+   "half": "I'd check the stock value that the model got on Monday. We should have it in the logs. Then I compare it with the true stock in the warehouse system at that time. If they differ, the fault isn't in the model but in the data that comes in, and I'd repair the connection.",
+   "short": "I compare the logged stock from Monday with the source. An old time stamp shows that the weekend job was late and nothing crashed. From now on, stock older than two hours raises an alarm and uses averages."
+  }
+ },
+ {
+  "id": "feature-pipelines-run-medium-1",
+  "concept": "feature-pipelines",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "Five teams use the same table with customer values. One team changes how active customer is calculated, and the next day two models of other teams get worse. How do you run such a shared table?",
+  "points": [
+   {
+    "point": "Adds a changed calculation as a new version next to the old one, never in its place.",
+    "probe": "How could that team have got its new rule without hurting anybody?",
+    "core": true
+   },
+   {
+    "point": "Keeps a list of who uses which value, so those teams are told and can test first.",
+    "probe": "How would they have known whom they would hit?",
+    "core": true
+   },
+   {
+    "point": "Gives the old version an end date, so the copies don't pile up forever.",
+    "probe": "After two years, there are nine kinds of active. What then?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Nobody may change anything in the table any more.",
+    "ask": "What does a team do when the old rule is really wrong?"
+   }
+  ],
+  "otherWays": [
+   "Letting each team pin the version it was trained with, so nothing moves by itself."
+  ],
+  "examples": {
+   "weak": "Every team should have its own table.",
+   "good": "A change must be announced before it happens. I would also save the new calculation under a new name, so that the old one stays the same. Then each team can switch when it has tested its model.",
+   "excellent": "A model learns with one meaning of active, say, bought within 90 days. If that becomes 30 days overnight, the name is the same but the number means something else. The new rule is called active version two and stands next to the old one. Each value also has an owner and a list of the models that read it, taken from the access logs, because people forget to sign lists. The owner writes to those teams, and they train and test with version two when it suits them. The old one goes after three months. Real errors are the exception. If the old number is simply wrong, we fix it quickly."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The other two teams have to repair their models. A good model must be able to handle small changes in the data. A shared table should always hold the newest definition, because otherwise people work with old rules. If a model gets worse, you just train it again that night, and with automatic training nobody even needs to be told.",
+   "half": "The change should have been announced. I'd keep a list of which team uses which value. Whoever wants to change something writes to those teams first, and they get a week to test their models with the new numbers. Only when all agree, the change goes into the table.",
+   "short": "A new rule becomes version two beside the old one, so no model breaks overnight. A list from the access logs shows who reads it, and those teams test first. The old version ends after three months, avoiding clutter."
+  }
+ },
+ {
+  "id": "fine-tuning-build-medium-1",
+  "concept": "fine-tuning",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "You want a small language model to turn the spoken notes of doctors into a fixed form. You have 3,000 real examples and two weeks. How do you build this training?",
+  "points": [
+   {
+    "point": "Sets aside a test part with other doctors, and first measures a good prompt without training.",
+    "probe": "How will you know at the end that it was worth it?",
+    "core": true
+   },
+   {
+    "point": "Checks the examples for errors and gaps, because the model copies them too.",
+    "probe": "What do you do with the 3,000 before the first run?",
+    "core": true
+   },
+   {
+    "point": "Trains briefly with a small add-on, and stops when the held-back examples get worse.",
+    "probe": "How long do you let it run?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "With 3,000 examples I just start and look at the result.",
+    "ask": "What would you compare that result with?"
+   }
+  ],
+  "otherWays": [
+   "Filling rare kinds of notes with extra examples that a doctor checks."
+  ],
+  "examples": {
+   "weak": "I give all the examples to the model and train.",
+   "good": "I would keep 300 examples for testing and train with the rest. Before that, I check if the forms are filled in correctly. Then I compare the trained model with the same model that only gets a good prompt.",
+   "excellent": "The first two days are without training. I take 300 examples from doctors who appear nowhere else, because each has a personal way of speaking. On those I measure a good prompt with five examples, field by field. Say 84 percent of the fields are right. Then I read 200 of the forms myself, with a nurse. If the dose is missing in one of ten, the model will learn to leave it out. Those are corrected or removed, and 2,000 clean ones beat 2,700 dirty ones. Training is a small adapter, and I stop when the held-back notes get worse. And a wrong dose counts more than a wrong date, so a doctor still confirms each form."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would use all 3,000 examples for the training, because each one counts with so little data. The model trains until it makes no more errors on them, maybe fifty rounds. Then we know that it has learned the task. Small errors in the forms don't matter, the model sees through them. Testing happens later, when doctors use it.",
+   "half": "The examples decide the quality, so I'd go through them first. Forms with missing fields or wrong entries are repaired or thrown out, because the model would learn those mistakes. Then I train with the clean ones and let some doctors try it. If they're happy with the forms, we can use it. I'd keep 300 examples out of the training to test it.",
+   "short": "I hold back 300 notes from other doctors and measure a plain prompt first, as the number to beat. Wrong forms are corrected, since the model copies errors. A small adapter trains until the held-back notes get worse."
+  }
+ },
+ {
+  "id": "fine-tuning-choose-medium-1",
+  "concept": "fine-tuning",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "A model writes 40,000 product texts a day in the style of a brand. A prompt with 20 examples hits the style in eight of ten cases. How do you decide between a better prompt and training the model?",
+  "points": [
+   {
+    "point": "Counts that the 20 examples are paid again with every text, while training is paid once.",
+    "probe": "What are you paying for at each call right now?",
+    "core": true
+   },
+   {
+    "point": "Sees that style is learned well by training, but product facts must still come with each request.",
+    "probe": "What would the model have in its head afterwards, and what not?",
+    "core": true
+   },
+   {
+    "point": "Counts the upkeep, such as training again for a new base model or a new style.",
+    "probe": "Next year there is a better model. What does that mean for you?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Training is always better, because then the model knows our products.",
+    "ask": "How would it know a product that arrives tomorrow?"
+   }
+  ],
+  "otherWays": [
+   "Moving the fixed examples to the front of the prompt so that the provider charges less for them."
+  ],
+  "examples": {
+   "weak": "Training, because it is more professional.",
+   "good": "With 40,000 texts a day, the long prompt is expensive. I would first try to improve the prompt. If it stays at eight of ten, I would train a small model on good texts, because style can be learned that way.",
+   "excellent": "I start with the bill. Twenty examples are maybe 4,000 tokens, times 40,000 texts, that's 160 million tokens a day just to repeat the same thing. In a month, that can cost more than a training. And style is exactly what training is good for, because it shows in every sentence. Facts are not. Size, material and price still go into each request, or the model invents them. Then the other side. The brand changes its tone, the base model gets replaced, and each time I train and test again. So I first spend two days on the prompt. If it stays near 80 percent, I train on 2,000 approved texts. With 200 texts a day, I'd never do it."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would train the model, because then it knows all our products by heart, and we don't have to send any product data any more. That makes each text short and cheap. A prompt is only a temporary solution for tests. After the training there's no more work, because the model has learned the brand once and for all.",
+   "half": "The examples in the prompt cost money each time, and with 40,000 texts a day that adds up quickly. Training costs something once, and then the prompt can be short. So with this many texts I'd train the model, using a few thousand good texts that the brand has already approved.",
+   "short": "Twenty examples repeated 40,000 times a day cost more than one training. Style sits in every sentence, so training suits it, but product facts still come with each request. New base models mean training again, so small volumes keep prompting."
+  }
+ },
+ {
+  "id": "fine-tuning-fix-medium-1",
+  "concept": "fine-tuning",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "A company trains a model on legal contracts. Now it writes perfect clauses, but simple summaries, which it did well before, have become bad. How do you repair that?",
+  "points": [
+   {
+    "point": "Recognises that training on one narrow task has overwritten older abilities.",
+    "probe": "Why would something get worse that nobody touched?",
+    "core": true
+   },
+   {
+    "point": "Mixes other tasks into the training data, or trains more gently with fewer steps.",
+    "probe": "What would you do differently in the next run?",
+    "core": true
+   },
+   {
+    "point": "Tests the old tasks next to the new one after every run.",
+    "probe": "How could the team have noticed this before the users did?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The model needs even more contracts.",
+    "ask": "What have more contracts to do with a summary?"
+   }
+  ],
+  "otherWays": [
+   "Keeping the original model for everything else and sending only contract requests to the trained one."
+  ],
+  "examples": {
+   "weak": "I use the old model again.",
+   "good": "The model has seen only contracts and forgot other things. I would train again and add examples for summaries and normal questions. Then I check both, the clauses and the summaries.",
+   "excellent": "The numbers inside the model that wrote good summaries are the same ones that the training moved. When every example is a contract, nothing holds the rest in place, so it drifts away. I go back to the original and train again, with maybe one part in five from other tasks, summaries, mails and questions. I also use a lower learning rate and stop earlier, since clauses were probably good after a third of the steps. After each run, there are two scores, clauses and a set of 200 old tasks. If both can't be had together, a small add-on that is only switched on for contracts is the cleanest way."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The training was too short. The model has understood contracts, but it couldn't yet transfer this to summaries. I would give it more contracts and train for longer, then the general language ability comes back by itself. Clauses are harder than summaries, so a model that is perfect in clauses will sooner or later also be good at the simpler things.",
+   "half": "That happens when the training has only one kind of text. The model gets very good at contracts and forgets other things on the way. So it isn't a bug in the program. It has simply been pushed too far in one direction, and for summaries we could use the original model again.",
+   "short": "Training only on contracts overwrote older abilities, because nothing held them in place. I train again with a fifth of other tasks and fewer steps. After each run, 200 old tasks are tested beside the clauses, so losses show immediately."
+  }
+ },
+ {
+  "id": "forecasting-choose-medium-1",
+  "concept": "forecasting",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "You must forecast sales for 8,000 spare parts. Half of them sell less than once a month. A colleague wants one big neural network for all. How do you choose the method?",
+  "points": [
+   {
+    "point": "Starts with a very simple forecast and accepts a complex one only if it clearly beats it.",
+    "probe": "How would you know that the big network is worth the effort?",
+    "core": true
+   },
+   {
+    "point": "Splits the parts, because rare ones are mostly zeros and need another method than the frequent ones.",
+    "probe": "What does the history of a part look like that sells four times a year?",
+    "core": true
+   },
+   {
+    "point": "Judges by the cost of missing parts and full shelves, not only by the average error.",
+    "probe": "Which mistake hurts the company more?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The newest method gives the best forecast.",
+    "ask": "What would you compare it with?"
+   }
+  ],
+  "otherWays": [
+   "Forecasting groups of similar parts together and then dividing the result."
+  ],
+  "examples": {
+   "weak": "The neural network, because it can do everything.",
+   "good": "I would begin with something simple, like the average of the last twelve months. Then I test if the neural network is better. For parts that sell rarely, it probably won't be, because there is too little data.",
+   "excellent": "First I need something to beat. For each part, I take the average of the last year or the same month of last year, and test that on the past six months. Then I split. Perhaps 1,500 parts sell every week, and there a model with season and price can win. The 4,000 rare ones have mostly zeros. For those I don't ask how many next month, but how many I need so that 95 percent of requests are met. And I count money. A missing brake part stops a truck for 900 dollars a day, a spare screw in stock costs cents. For five products I'd skip all of this."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would take the neural network. It learns by itself which parts sell often and which don't, so one model for everything is the cleanest way. Simple averages are out of date. I'd choose the version with the smallest average error over all 8,000 parts, because that's an objective number, and then the stock is automatically right as well.",
+   "half": "I'd first make a simple forecast, such as the average of last year, and use it as a comparison. Then we try the neural network on the past months. If it isn't clearly better, we don't need it, because it's harder to run and to explain. That's how I'd convince my colleague too.",
+   "short": "First a yearly average, and the network must beat it on past months to be worth its effort. Rare parts are mostly zeros, so they get safety stock. Missing brakes cost more than spare screws, so I compare costs."
+  }
+ },
+ {
+  "id": "forecasting-fix-medium-1",
+  "concept": "forecasting",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "An ice cream maker is happy with its yearly forecast, because the errors are nearly zero on average. But each summer the shelves are empty for two weeks. How do you find the fault?",
+  "points": [
+   {
+    "point": "Looks at the error by season, because too much in winter hides too little in summer.",
+    "probe": "How can a good average and empty shelves both be true?",
+    "core": true
+   },
+   {
+    "point": "Notices that sold-out days are stored as low sales, though people wanted more.",
+    "probe": "What does the history say about a day when nothing was left at noon?",
+    "core": true
+   },
+   {
+    "point": "Plans hot weeks with a high value of the range, not with the middle.",
+    "probe": "If a cup too few costs more than a cup too many, which number do you order?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The forecast is right, the factory is too slow.",
+    "ask": "How would the numbers look if the forecast itself were too low?"
+   }
+  ],
+  "otherWays": [
+   "Using the weather forecast to correct the plan a week ahead."
+  ],
+  "examples": {
+   "weak": "I add ten percent to everything.",
+   "good": "I would look at the errors for each month. Probably the forecast is too high in winter and too low in summer, and together that gives zero. Then I would add the temperature, so that hot weeks get a higher forecast.",
+   "excellent": "An average of zero can hide a lot. If we are 20 percent too high in January and 20 too low in July, it looks perfect. So I draw the error per week and without the sign. Then I look at how the past was written down. Last July a shop sold 300 cups by noon and was empty. The table says 300, but people wanted maybe 500. So the mistake feeds itself. I mark those days and estimate the demand from the hours before noon. Then I add temperature and holidays. And for hot weeks I don't order the middle but a value that is enough in nine of ten cases, since ice cream keeps."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The forecast is good, the average error proves it, so I wouldn't touch it. The problem must be the transport in summer, because trucks are on holiday too. The sales table also shows that not more was sold in those weeks than planned, so there was no higher demand. I'd talk to the logistics people.",
+   "half": "A yearly average says little here. I would look at each month separately. In winter we probably plan too much and in summer too little, and that cancels out. When I see that, I'd put the temperature into the model, so that it reacts to hot weeks, and check again the next summer.",
+   "short": "Winter errors above and summer errors below cancel out, so I check each season. Sold-out days show 300 cups though people wanted 500, so I correct those. For hot weeks I plan high, because missing sales cost more than leftovers."
+  }
+ },
+ {
+  "id": "many-gpus-explain-medium-1",
+  "concept": "many-gpus",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "A model needs 60 gigabytes, and each of your graphics cards has 24. A colleague says that four cards will hold it and also make each answer four times as fast. How do you explain what really happens?",
+  "points": [
+   {
+    "point": "Confirms that each card holds only a part, and that some room must stay for the running chats.",
+    "probe": "What is right about the memory half of the claim?",
+    "core": true
+   },
+   {
+    "point": "Explains that cards must wait for each other and exchange results, so the gain is well below four.",
+    "probe": "What do they have to do between two steps?",
+    "core": true
+   },
+   {
+    "point": "Says that when whole layers sit one after the other, only more users fit, and a single answer is not quicker.",
+    "probe": "What if card two can only start when card one is finished?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Four cards calculate four times as much, so everything takes a quarter of the time.",
+    "ask": "What does the third one do while it waits for the second?"
+   }
+  ],
+  "otherWays": [
+   "Comparing it with four cooks who share one recipe and one kitchen."
+  ],
+  "examples": {
+   "weak": "Four cards are four times as fast, that is right.",
+   "good": "The memory is right, because the model is divided over the cards. But they have to talk to each other all the time, and that takes time. So it gets faster, but not four times.",
+   "excellent": "The first half is right. Four cards have 96 gigabytes, each takes about 15 of the model, and the rest is for the running chats. For the speed, it depends on the cut. If I cut by layers, card one does the first quarter, hands over, and waits. So one answer isn't faster at all. But four requests can be on the way together, like cars in a factory. If I cut each layer into four pieces, all of them work at once. Then after every layer they have to put the pieces together. With a fast link I'd expect perhaps two to three times, with a slow one hardly any gain."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "My colleague is right. The model is copied to all four cards, and each one calculates a quarter of the words. Because they work independently of each other, the time goes down to a quarter. The memory adds up automatically, so you don't have to think about it. With eight cards, it would be eight times as fast, that's why everybody buys more.",
+   "half": "It's only partly true. The model can be divided, so that each card holds about 15 gigabytes, and then it fits. We also keep some space for the chats. So for the memory the plan works well, and with four cards we even have some reserve. The speed also gets a bit better, but I'd have to measure how much.",
+   "short": "Each card holds about 15 gigabytes and keeps room for chats. Split within layers, they exchange results after each one, so perhaps two or three times faster. Split by layers, they take turns, so only more users fit."
+  }
+ },
+ {
+  "id": "many-gpus-fix-medium-1",
+  "concept": "many-gpus",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "Training on one graphics card handles 500 pictures a second. With eight cards it is only 1,200. How do you find out what holds it back?",
+  "points": [
+   {
+    "point": "Measures for one step how long the cards calculate, wait for data and exchange results.",
+    "probe": "How do you see what they do all the time?",
+    "core": true
+   },
+   {
+    "point": "Checks if disk and processors can load and prepare eight times as many pictures.",
+    "probe": "Where do 4,000 pictures a second have to come from?",
+    "core": true
+   },
+   {
+    "point": "Changes one thing at a time and repeats the run with one, two, four and eight cards.",
+    "probe": "How do you prove that you found the right cause?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Eight cards are never faster than that, it is normal.",
+    "ask": "What would you expect if the pictures were already in memory?"
+   }
+  ],
+  "otherWays": [
+   "Feeding random made-up pictures from memory, to take the loading out of the picture."
+  ],
+  "examples": {
+   "weak": "I buy a faster network.",
+   "good": "I would look at how busy the cards are. If they are often at 30 percent, they are waiting. Then I check the loading of the pictures, because the disk must now deliver much more than before.",
+   "excellent": "Perfect would be 4,000, so more than two thirds are lost somewhere. I record one training step and split it into waiting for pictures, calculating and exchanging. Then I feed made-up pictures from memory. If it jumps to 3,600, the loading is guilty. That's common, because one card needed 500 pictures a second and eight need 4,000, from the same disk and the same processors. Then I use more loading processes and a fast local disk. If it stays at 1,200, I look at the exchange. A larger batch per card means they talk less often. I run one, two, four and eight cards after each change, so I see where the curve bends."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Cards slow each other down, because they share the power supply, and nobody can change that. 1,200 is a good value for eight cards. I would rather buy a newer generation, because one strong card is always better than several weak ones. Looking at the disk makes no sense, since the pictures were loaded quickly enough with one card.",
+   "half": "I'd first check whether the loading of the pictures is fast enough. One card needs 500 a second, but eight need up to 4,000, and the disk or the processors may not manage that. Then the cards sit there and wait. I'd start more loading processes and put the pictures on a faster disk.",
+   "short": "I split one step into loading, calculating and exchanging, to see where cards wait. Eight cards need 4,000 pictures a second, so the disk is suspect. I change one thing, then rerun with one, two, four and eight cards."
+  }
+ },
+ {
+  "id": "many-gpus-run-medium-1",
+  "concept": "many-gpus",
+  "family": "run",
+  "difficulty": "medium",
+  "question": "Three teams share twelve graphics cards. One team holds eight of them for days, often at 20 percent use, while the others wait. How do you run this fairly?",
+  "points": [
+   {
+    "point": "Makes visible how many cards each job holds and how much it really uses them.",
+    "probe": "What do you need to know before you talk to that team?",
+    "core": true
+   },
+   {
+    "point": "Guarantees each team a share, and lends free cards that can be called back.",
+    "probe": "What may a team do when the others are asleep?",
+    "core": true
+   },
+   {
+    "point": "Has long jobs save their state often, so that stopping them costs only minutes.",
+    "probe": "Somebody wants a borrowed card back in the middle of a run. What is lost?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Each team gets four cards of its own, and that's it.",
+    "ask": "What happens with them when one team is on holiday?"
+   }
+  ],
+  "otherWays": [
+   "Putting several small jobs on one card, if they need little memory."
+  ],
+  "examples": {
+   "weak": "Whoever comes first may use the cards.",
+   "good": "I would introduce a queue, and each team gets four cards for sure. If cards are free, others may use them. I would also talk to the team with eight cards, because 20 percent use is very little.",
+   "excellent": "First everyone sees the same chart, cards held and cards really used, per job. Eight cards at 20 percent often means that somebody forgot an open notebook or loads data too slowly. Then a queue. Every team has four cards for sure, and whoever needs more can borrow the free ones. When the owner comes, the borrowed job is stopped after a short warning. That only works if stopping doesn't hurt, so jobs save their state every fifteen minutes and continue later by themselves. A card with almost no use for two hours is given back automatically. Before a deadline, teams can swap shares, but they agree on it openly. For three people, a shared calendar would be enough."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The team with eight cards obviously has the most important work, otherwise it wouldn't need them for days. I would buy more cards for the others, then the conflict is solved. Rules and queues only cost time. The 20 percent is normal, because a card always reserves some power, and you mustn't interrupt a training, since then everything is lost.",
+   "half": "I'd set up a queue with fixed shares, so four cards for every team. If one team doesn't need its cards, the others can use them for that time, and they give them back when they're needed. So no team can block everything for days, and the cards still don't stand around empty.",
+   "short": "A chart shows cards held and really used, so waste is visible. Each team has four guaranteed, and free ones are lent until the owner needs them. Jobs save every fifteen minutes, so giving back loses little."
+  }
+ },
+ {
+  "id": "model-measures-build-medium-1",
+  "concept": "model-measures",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A phone company wants a model that blocks spam calls. Blocking a real call is much worse than letting a spam call through. How do you build the evaluation before it goes live?",
+  "points": [
+   {
+    "point": "Measures two errors separately, real calls that get blocked and spam that gets through.",
+    "probe": "Is one number for all mistakes enough here?",
+    "core": true
+   },
+   {
+    "point": "Fixes a hard limit for the worse error first, and then looks for the most spam caught within it.",
+    "probe": "How do you find the right strictness?",
+    "core": true
+   },
+   {
+    "point": "Tests with real traffic in its true mix, also for groups such as hospitals or callers from abroad.",
+    "probe": "Which calls must be in your test, so that you can believe it?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I take the version with the highest accuracy.",
+    "ask": "How accurate is a model that never blocks anything, if most calls are fine?"
+   }
+  ],
+  "otherWays": [
+   "Letting it run silently for two weeks, where it only notes what it would have blocked."
+  ],
+  "examples": {
+   "weak": "I count how often it is right.",
+   "good": "I would count two things, how many real calls are blocked and how much spam is found. The first number must be very small. Then I choose the setting that still finds as much spam as possible.",
+   "excellent": "I write down two numbers, because the mistakes don't cost the same. Of all real calls, how many are blocked, and of all spam, how many are caught. With the company I set the limit first, for example at most one in 10,000 real calls. Then I move the threshold until I'm just under it, and see how much spam is caught. Maybe that's only 60 percent, and that's fine. The test needs the real mix from a normal week, and it must be large, since for one in 10,000 I need several hundred thousand real calls. Then I look at hospitals, foreign numbers and small firms separately. A good average doesn't help if one clinic can't reach anybody."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would measure the accuracy, so the share of calls that are judged correctly. That contains both kinds of mistakes and gives one clear number that everybody understands. For the test, I'd take half spam and half real calls, so it's balanced. If the model is above 95 percent there, it can go live for all customers.",
+   "half": "I'd look at the two mistakes separately. A blocked real call is worse, so I want to know exactly how often that happens. And then I also count how much spam it catches. If too many real calls are blocked, I make the model less strict and test it again.",
+   "short": "I count blocked real calls and missed spam separately, since they don't cost the same. First comes the limit, one in 10,000 real calls, then the most spam within it. Tests use a real week, with hospitals checked separately."
+  }
+ },
+ {
+  "id": "model-measures-choose-medium-1",
+  "concept": "model-measures",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "Model A finds 90 percent of the broken welds, but 40 percent of its alarms are false. Model B finds 75 percent, with 10 percent false alarms. A check costs 5 dollars, a missed weld 800. How do you choose?",
+  "points": [
+   {
+    "point": "Calculates the total cost for a hundred broken welds, checks and misses together.",
+    "probe": "How do you bring both kinds of mistakes onto one scale?",
+    "core": true
+   },
+   {
+    "point": "Picks A, because 15 more missed welds cost far more than some extra checks.",
+    "probe": "Which side weighs more in the end?",
+    "core": true
+   },
+   {
+    "point": "Names what would turn the decision, such as too few inspectors or a much cheaper miss.",
+    "probe": "When would you take the other one after all?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "B is better, since its alarms are nearly always right.",
+    "ask": "What do the 25 welds cost that it never mentions?"
+   }
+  ],
+  "otherWays": [
+   "Making B less strict, and then comparing both at the same number of alarms."
+  ],
+  "examples": {
+   "weak": "B, because it has fewer false alarms.",
+   "good": "I would take model A. It misses 10 of 100 broken welds and B misses 25. A missed weld costs 800 dollars, and an extra check only 5. So the false alarms are not so important here.",
+   "excellent": "Let me take a hundred broken welds. A finds 90, and since 40 percent of its alarms are false, it raises 150 alarms. That's 750 dollars for checks, plus ten misses for 8,000. Together about 8,750. B raises 83 alarms, so roughly 420 dollars, but misses 25, and that's 20,000. So A is less than half as expensive. A miss would have to cost under about 22 dollars before B wins. Still, I ask two things. Can the inspectors handle nearly twice as many alarms, and do they still take them seriously when four in ten are wrong? If they start clicking them away, the 90 percent is only on paper."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would take model B. Only 10 percent of its alarms are false, so people can rely on it, and trust is the most important thing. With A nearly every second alarm is wrong, that's almost like throwing a coin. The difference between 90 and 75 percent found is small in comparison, and no model finds everything anyway.",
+   "half": "For me it's A, because missed welds are the expensive mistake here. 800 dollars against 5 dollars is a clear relation. A misses ten of a hundred and B misses twenty-five. The additional false alarms cost only a few dollars each, so I can accept them without much thinking.",
+   "short": "Per hundred broken welds, A costs 750 dollars for checks plus 8,000 for misses, B about 420 plus 20,000. So A wins, because misses dominate. If inspectors can't handle 150 alarms, or a miss cost only 20 dollars, B wins."
+  }
+ },
+ {
+  "id": "model-measures-build-hard-1",
+  "concept": "model-measures",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "A music app ranks songs with a model. Its offline score rose three times, but people don't listen more. The next release is in four weeks. How do you build a measurement that the team can trust?",
+  "points": [
+   {
+    "point": "Compares past offline scores with past live tests, to see whether they ever pointed the same way.",
+    "probe": "How do you find out if the score is worth anything?",
+    "core": true
+   },
+   {
+    "point": "Sees that old clicks exist only for songs that the old model had shown.",
+    "probe": "What do you know about a song that nobody was offered?",
+    "core": true
+   },
+   {
+    "point": "Shows a small random share of songs, so new data comes without that blind spot.",
+    "probe": "How could you learn about the ones it has never offered?",
+    "core": false
+   },
+   {
+    "point": "Keeps a short live test as the last judge, and reports new users and rare music separately.",
+    "probe": "What has the final word before the release?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The score is right, the users just need time.",
+    "ask": "After three releases, how long would you still wait?"
+   }
+  ],
+  "otherWays": [
+   "Asking 50 listeners to compare two lists side by side."
+  ],
+  "examples": {
+   "weak": "I look for a better score on the internet.",
+   "good": "The offline score doesn't seem to fit what users do. I would check it with old tests, where we know the result. If it was wrong there too, we need another score, and before each release a small test with real users.",
+   "excellent": "First I test the score itself. We have perhaps twelve old live tests. If the score named the winner in only six, it's a coin. Then the reason. The offline data are old clicks, and people could only click what the old model showed them. A new model that finds a great unknown song gets zero points for it. So the score rewards being like the old one. I'd give two percent of the places to random suitable songs. Then I pick the score that agrees best with the twelve old tests, maybe songs heard to the end. The last word has a live test with five percent of users, and new users are shown separately."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The offline score uses millions of clicks, so it's more reliable than a few weeks of live numbers. People need time to get used to better lists. I'd keep the score and simply collect more old clicks, so that it gets even more exact. If it rises a fourth time, listening will follow. A live test would only annoy the users.",
+   "half": "An offline score is only useful if it agrees with reality. I'd take our old live tests and look if the version with the better score really won. If not, I'd look for a different number. And before the release, I would always do a live test with a small group of users.",
+   "short": "Twelve old live tests show whether the score ever named winners. Old clicks only cover songs that were shown, so good unknown ones count as wrong. Two percent random songs fix that. A live test, split by new users, decides."
+  }
+ },
+ {
+  "id": "overfitting-choose-medium-1",
+  "concept": "overfitting",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "You want to predict the quality of wine from 200 lab values, but you have only 900 bottles. One colleague wants a deep network, another a simple linear model. How do you choose?",
+  "points": [
+   {
+    "point": "Knows that a flexible model can learn 900 bottles by heart when each has 200 values.",
+    "probe": "What can go wrong with so many values and so few examples?",
+    "core": true
+   },
+   {
+    "point": "Compares both with several rotating test parts, and looks at the spread as well as the average.",
+    "probe": "How do you give both a fair chance with so little data?",
+    "core": true
+   },
+   {
+    "point": "Takes the simpler one when the gap is smaller than the spread, and limits how many values it uses.",
+    "probe": "They end up nearly equal. Then what?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The deep network finds more patterns, so it is safer.",
+    "ask": "How do you know that a pattern it found is not an accident?"
+   }
+  ],
+  "otherWays": [
+   "Asking a wine expert which twenty values matter, and starting with those."
+  ],
+  "examples": {
+   "weak": "The deep network, because it is stronger.",
+   "good": "With only 900 bottles I would begin with the simple model. A deep network needs much more data. I would test both by splitting the bottles into five parts, and each part is the test once.",
+   "excellent": "200 values and 900 bottles means that there are fewer than five bottles for each value. A deep network can simply remember that. Even the linear model can fool itself here, so I use a form that pushes unimportant values towards zero. Then I don't argue, I test. Ten parts, each is the test once, and bottles from one winery stay together. Say the network is off by 0.52 points and the simple one by 0.54, but between the ten parts it moves by 0.06. Then the difference is noise, and I take the simple one. If I had 100,000 bottles, or photos in place of lab values, I'd look at the network seriously."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The deep network is the better choice. It can represent everything a linear model can and more, so it can never be worse. 200 values are ideal for it, because more inputs always mean more knowledge. 900 bottles are enough if you train long enough, and at the end you see on the training data how exact it has become.",
+   "half": "I'd choose the simple model. There are only 900 bottles and 200 values each, and a deep network would learn the bottles by heart and then fail with new ones. A simple model can't do that so easily. If we get many more bottles later, we can try the network again.",
+   "short": "With 200 values and 900 bottles, a network can simply memorise. I test both on ten rotating parts and look at average and spread. If the gap is within the spread, the linear one wins, limited to useful values."
+  }
+ },
+ {
+  "id": "overfitting-explain-medium-1",
+  "concept": "overfitting",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "A model learns for 50 rounds, and on the training data it gets better each time. On other data it is best after round 18 and then gets worse. A new colleague wants to use round 50. What do you explain to them?",
+  "points": [
+   {
+    "point": "Explains that it first learns the general pattern and later the accidents of the training examples.",
+    "probe": "What is it still learning after round 18?",
+    "core": true
+   },
+   {
+    "point": "Uses round 18, because only data it has not learned from shows how it does in real life.",
+    "probe": "Which of the two curves do you believe?",
+    "core": true
+   },
+   {
+    "point": "Says that the score at round 18 is a bit too friendly, so a third untouched part gives the final number.",
+    "probe": "Which result do you report to the boss?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Round 50 has the smallest error, so it is the best.",
+    "ask": "The smallest error on which examples?"
+   }
+  ],
+  "otherWays": [
+   "Saving every round, and stopping when nothing has improved for five of them."
+  ],
+  "examples": {
+   "weak": "More rounds are always better.",
+   "good": "After round 18 the model starts to learn the training examples by heart. That's why it gets worse with new data. We want to use it for new cases, so we take the version of round 18.",
+   "excellent": "I'd compare it with a student and old exams. At first the student understands the subject, and that helps in every exam. Later the student remembers that question seven had the answer 42. That's what happens between round 18 and 50. The model has general rules at 18, and after that it learns typing errors and single odd cases. Our users bring new cases, so the curve on other data counts. In practice we save each round and stop when five in a row bring nothing. One more thing. We picked 18 because it looked best there, so that number is slightly too nice. For the report, I use a third part that nobody has touched."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I'd say the colleague is right. The training error is the number that the model works on, and it's lowest at round 50. The other data is just harder, so it's normal that the result there goes up and down. If it gets worse after 18, you should train further, maybe 200 rounds, until both curves come down together.",
+   "half": "I'd explain that the model begins to learn the examples by heart. Until round 18 it learns things that are true in general, and after that it learns details that exist only in the training data. That's why the result on other data goes down, although the training looks better and better.",
+   "short": "Until 18 it learns general patterns, later the accidents of the training examples. Only unseen data resembles real use, so we take round 18. Since we picked it there, that score flatters, and an untouched third part is reported."
+  }
+ },
+ {
+  "id": "overfitting-fix-medium-1",
+  "concept": "overfitting",
+  "family": "fix",
+  "difficulty": "medium",
+  "question": "An app recognises birds in photos, and on your test photos it is right in 96 percent. In a park with another camera it reaches 60. How do you find out what it learned instead of birds?",
+  "points": [
+   {
+    "point": "Covers or swaps parts of the picture, to see if it reacts to the background.",
+    "probe": "How can you look at what it pays attention to?",
+    "core": true
+   },
+   {
+    "point": "Sees that training and test photos share the same source, so the test could not show the trick.",
+    "probe": "Why did 96 percent not warn you?",
+    "core": true
+   },
+   {
+    "point": "Collects photos from many places and cameras, and tests on places that were never trained.",
+    "probe": "What must be different in the next round?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The camera in the park is just bad.",
+    "ask": "What would you see if you photographed the same bird with both?"
+   }
+  ],
+  "otherWays": [
+   "Sorting the park errors by light, distance and kind of bird."
+  ],
+  "examples": {
+   "weak": "I train it with more of the same photos.",
+   "good": "Maybe the model looks at the background, for example water for ducks. I would cut the birds out and put them on another background. If the answer changes, I know that it didn't learn the bird. Then I need more different photos.",
+   "excellent": "My suspicion is a shortcut. If ducks are always on water in our photos, then water is enough to say duck. I test that with 200 pictures. I put the same duck on grass, and I also show only the water without a duck. If it still says duck to an empty lake, it's clear. The 96 percent couldn't show that, because the test photos came from the same photographers and lakes as the training. Next, I get photos from many parks, phones and seasons, and keep five parks completely for the test. Changing colours and cutting pictures by chance helps a bit, but real variety helps more."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The model has learned birds very well, 96 percent proves that. The park camera simply has another resolution. I would buy the same camera that was used for the training photos. If that's not possible, I'd train for longer with the existing photos, until it's 99 percent on the test, and then it will also be better in the park.",
+   "half": "I think that it learned the surroundings, for example that a duck is always on water. To test this I would put birds on other backgrounds and see if the answers change. Another way is to cover the bird and look if the model still gives the same name.",
+   "short": "If an empty lake gets the answer duck, it learned background. Test photos came from the same lakes, so 96 percent hid that. New photos come from many parks, some kept only for testing."
+  }
+ },
+ {
+  "id": "overfitting-fix-hard-1",
+  "concept": "overfitting",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A team has tried 400 variants of a model on the same test data. The best reaches 91 percent. Launch is in three weeks. Only a few hundred new cases a week can be labelled. How do you find out if the 91 is real?",
+  "points": [
+   {
+    "point": "Explains that the best of 400 is partly the luckiest on exactly this test data.",
+    "probe": "What happens if you let 400 people guess and keep the winner?",
+    "core": true
+   },
+   {
+    "point": "Measures the chosen variant once on newly labelled cases that nobody has used.",
+    "probe": "What do you do with the few hundred cases?",
+    "core": true
+   },
+   {
+    "point": "Tests a simple earlier version on the same new cases, and gives a range with the result.",
+    "probe": "You get 88. How do you know if that is good or bad?",
+    "core": false
+   },
+   {
+    "point": "Chooses from now on with a separate part, and opens the final test only rarely.",
+    "probe": "How do you keep this from happening again?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The test data was never used in training, so the number is honest.",
+    "ask": "Who used it 400 times to make a decision?"
+   }
+  ],
+  "otherWays": [
+   "Checking if the ten best variants also lead on another part of the old data."
+  ],
+  "examples": {
+   "weak": "I test it again on the same data.",
+   "good": "After 400 tries, 91 percent may be luck. I would label new cases, about 500, and test only the best model on them. If it's still about 90 percent, I believe it. If it's much lower, we chose it by chance.",
+   "excellent": "Nobody trained on the test data, but the team chose with it 400 times, and that's a slow way of learning it. So I expect the true value to be lower. We have two weeks for labelling, that's perhaps 800 cases from the last month, chosen by chance. We agree on one variant and the old simple model, and both run once. With 800 cases, the result is exact to about two points up or down. If I get 88 and the old one 83, the progress is real. If the old one also has 88, we launch nothing. After that, the team chooses on a separate part, and the final test is opened perhaps once a month."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "91 percent on test data is real, because the model has never trained with it. That's exactly what test data is for. That there were 400 variants makes it even safer, since the team has searched thoroughly and found the best. I would use the three weeks to try 400 more and maybe reach 93. New labels aren't necessary.",
+   "half": "With 400 attempts, one of them will look good by chance, so I wouldn't fully trust the 91. I would have new cases labelled in the next two weeks, a few hundred, and test the best variant on them. The result will probably be a bit lower, but then it's an honest number.",
+   "short": "The best of 400 is partly the luckiest here. So 800 fresh cases are opened once, for this variant and the old simple one. That's exact to two points. Later choosing uses separate data, and the final test stays closed."
+  }
+ },
+ {
+  "id": "product-numbers-build-medium-1",
+  "concept": "product-numbers",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A company sells software to 900 dentists. The boss sees only the yearly income, so problems show up months too late. How do you build a small set of early numbers?",
+  "points": [
+   {
+    "point": "Takes three or four steps that come before the income, such as set up, used weekly, renewed.",
+    "probe": "What has to happen at a practice before it pays again?",
+    "core": true
+   },
+   {
+    "point": "Checks in past data that these numbers fell before customers left.",
+    "probe": "How do you know that a number really warns you?",
+    "core": true
+   },
+   {
+    "point": "Gives each number an owner and a limit at which something is done.",
+    "probe": "It is Monday, and one of them has dropped. What happens?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I show all 60 numbers that we have, so nothing is forgotten.",
+    "ask": "Which of the 60 would the boss look at on Monday?"
+   }
+  ],
+  "otherWays": [
+   "Phoning ten practices that left and asking when they stopped using it."
+  ],
+  "examples": {
+   "weak": "I show the income every month, not every year.",
+   "good": "I would look at how often the practices use the software. If a dentist uses it less and less, they will probably cancel. So I show the active practices each week, and how many new ones finished the set-up.",
+   "excellent": "I go backwards from the income. A practice pays again if it uses the software in daily work, and it does that only if the set-up was finished. So my candidates are set-up finished within 30 days, practices that book appointments with it each week, and open complaints. Then I test them on the past. Of the 70 practices that left last year, how many had fallen below two active days a week, three months earlier? If it's 50 of 70, and only a few of those who stayed, that's a real warning. Each number gets a name and a limit. If a practice falls below it, somebody from support calls within a week."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would show the income each day, not once a year, then the boss sees problems at once. In addition, I'd put everything we can measure on one page, so clicks, log-ins, visits, about 60 numbers. The more the boss sees, the earlier something stands out. Which of them are important, everybody can decide for themselves.",
+   "half": "Income comes at the end, so I'd look at what comes before it. For example, how many new practices finish the set-up, how many use the software each week, and how many renew. If the weekly use falls, we know that there'll be a problem later. These three numbers go to the boss each Monday.",
+   "short": "Income comes last, so I track what precedes it, set-up finished, weekly use and complaints. Last year's 70 lost customers show whether weekly use really fell first. Each number has an owner and a limit, below which support calls."
+  }
+ },
+ {
+  "id": "product-numbers-choose-hard-1",
+  "concept": "product-numbers",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "A marketplace raised its fees. Income per order is up 8 percent, but now 4 percent of the sellers leave each month, before it was 2. The board asks if the fee should stay. How do you decide?",
+  "points": [
+   {
+    "point": "Calculates how long it takes until the lost sellers eat up the extra income.",
+    "probe": "The 8 percent comes once. What do the others do?",
+    "core": true
+   },
+   {
+    "point": "Checks which sellers go, since a few large ones may bring most of the orders.",
+    "probe": "Is each of them worth the same to you?",
+    "core": true
+   },
+   {
+    "point": "Tests if the fee is really the reason, for example with a group that keeps the old one.",
+    "probe": "What else could have driven them away in this season?",
+    "core": false
+   },
+   {
+    "point": "Recommends a middle way with a limit, such as a lower fee for some and a date to decide again.",
+    "probe": "Is there something between keeping it and taking it back?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Income is up, so the fee was right.",
+    "ask": "What does that look like in half a year?"
+   }
+  ],
+  "otherWays": [
+   "Asking thirty sellers who left why they did it."
+  ],
+  "examples": {
+   "weak": "The fee stays, because we earn more.",
+   "good": "Eight percent more is good, but if twice as many sellers leave each month, we lose that again. I would calculate when that happens. Then I'd look at who leaves. If it's the big sellers, I would lower the fee again.",
+   "excellent": "The gain comes once, the loss comes every month. We now lose about two percent more sellers each month than before, so after roughly four months the 8 percent is gone. But that's only true if all sellers are equal. If those who leave are hobby sellers with one order a month, they hardly matter. I also want to know if it's the fee. If I can, 500 sellers get the old fee back by chance, and I compare. I'd recommend this. The fee stays for small sellers, the large ones get a lower one, and if we still lose more than 3 percent in eight weeks, it goes back."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Eight percent more income against two percent more sellers who leave, that's a clear win of six percent. The fee stays. Sellers always complain when prices go up, and those who leave weren't serious anyway. New ones come in their place. I'd even plan the next increase, as we now know that the market accepts it.",
+   "half": "I'd calculate it over time. The 8 percent are a gain that comes once, but losing two percent more sellers every month adds up. After about four months the advantage is gone. Then I'd look at who leaves, because the large sellers bring much more than the small ones, and I'd tell the board both numbers.",
+   "short": "The gain comes once, the loss monthly, so it's gone after four months. Small sellers matter less, so I check who goes. A group with the old fee proves the cause. Meanwhile large ones pay less, for eight weeks."
+  }
+ },
+ {
+  "id": "quantisation-choose-medium-1",
+  "concept": "quantisation",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "Your graphics card has 24 gigabytes. A model with 32 billion parameters fits only in 4 bits, one with 8 billion fits in 16 bits. How do you choose for a chat about company documents?",
+  "points": [
+   {
+    "point": "Calculates that both need about 16 gigabytes, and leaves space for long chats.",
+    "probe": "What takes up room on the card, apart from the model?",
+    "core": true
+   },
+   {
+    "point": "Expects the larger one to win in spite of rounding, but tests both on real company questions.",
+    "probe": "Which one is your favourite, and what would convince you of the opposite?",
+    "core": true
+   },
+   {
+    "point": "Checks the speed too, because the larger one needs far longer to read long prompts, though both write about equally fast.",
+    "probe": "What will the users notice, apart from the quality?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Four bits are a quarter of sixteen, so the big one is only a quarter as good.",
+    "ask": "What exactly gets smaller, the number of parameters or how finely each is stored?"
+   }
+  ],
+  "otherWays": [
+   "Taking the smaller one in 8 bits, if many people chat at the same time."
+  ],
+  "examples": {
+   "weak": "The big one, because big is better.",
+   "good": "Both need about 16 gigabytes. I think the large one is still better in 4 bits, because it has learned more. But I would test both with real questions about our documents and also look at how quick they are.",
+   "excellent": "First the space. 32 billion at half a byte is 16 gigabytes, and 8 billion at two bytes is also 16. So both leave about 7 for the chats. A much larger model in 4 bits usually beats a small one in full. But I don't rely on it. I take 150 questions about our documents, also with numbers and part names, because rounding tends to hurt there. Then the speed. Both write about equally fast, but reading a long prompt is four times the calculation for the big one, so the first word comes later. If it gets 88 percent right and the small one 79, I accept that wait."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would take the small model in 16 bits. With 4 bits, three quarters of the knowledge are deleted, so of 32 billion parameters only 8 billion are left in the end. Both models are the same size then, but the small one is clean and the big one is damaged. You don't need a test for that, it's pure mathematics.",
+   "half": "I'd take the larger model. It has learned much more, and 4 bits only make it a little less exact. Normally, a big one in 4 bits is still better than a small one in full. To be sure, I would try both with typical questions from the company and compare the answers.",
+   "short": "Both need about 16 gigabytes, which leaves some room for chats. The larger one usually wins despite rounding, but 150 company questions decide. Reading long prompts takes it four times the calculation, so I also measure the wait."
+  }
+ },
+ {
+  "id": "quantisation-explain-medium-1",
+  "concept": "quantisation",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "A customer hears that you store the model in 4 bits, not in 16. Now they fear that it has lost three quarters of its knowledge. How do you explain what really happened?",
+  "points": [
+   {
+    "point": "Explains that every weight is still there, only rounded more coarsely.",
+    "probe": "Was something thrown out?",
+    "core": true
+   },
+   {
+    "point": "Says why it is done, a quarter of the memory and often quicker answers.",
+    "probe": "What does the customer gain from it?",
+    "core": true
+   },
+   {
+    "point": "Admits that a small loss is possible, and proves its size on the customer's own tasks.",
+    "probe": "How do you show them that it is good enough?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "There is no loss at all, it's just compressed like a zip file.",
+    "ask": "Can you get the exact old numbers back?"
+   }
+  ],
+  "otherWays": [
+   "Showing the same ten answers from both versions without saying which is which."
+  ],
+  "examples": {
+   "weak": "Don't worry, it's the same model.",
+   "good": "Nothing is deleted. Every number in the model is only stored less exactly, like a price without cents. So it needs less memory and is cheaper. The answers get a tiny bit worse, but usually you don't notice it.",
+   "excellent": "I'd use a picture. Think of a photo with fewer colours. Every tree is still there. All its billions of numbers stay, but each is rounded to one of a few steps. For that, it needs about 16 gigabytes in place of 64, so it runs on one card in your own building, and often it answers quicker, because less has to be moved. With 4 bits the loss is usually small, below that it grows quickly, and rare names or calculations suffer first. So we ran 200 of your own tasks with both versions, blind. If yours differ in only three, that says more than my explanation. If it's ten percent, we take 8 bits."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would be honest and say that this is right. With 4 bits, we remove the parameters that are used the least, about three quarters of them. The customer doesn't need this knowledge, because it's about other topics. The important parts stay. For this customer's tasks, the rest is enough, and if something is missing, we add it again with training.",
+   "half": "I would explain that nothing is deleted. The model still has all its parameters, they're only stored with less detail, like when you round a price to full dollars. So it doesn't lose three quarters of its knowledge. It only needs a quarter of the memory, and that's why many companies do it. In everyday use the customer will hardly notice it.",
+   "short": "Every weight is still there, just rounded, like a photo with fewer colours. It needs a quarter of the memory, so it runs on one card, often quicker. A small loss is possible, so 200 customer tasks compare both versions."
+  }
+ },
+ {
+  "id": "reading-results-explain-medium-1",
+  "concept": "reading-results",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "Your test of a new ad ends with a p value of 0.04. The head of marketing says that the ad is better with a probability of 96 percent. How do you explain what the number really means?",
+  "points": [
+   {
+    "point": "Says that if both ads were equal, a gap this large would still turn up in about 4 of 100 tests.",
+    "probe": "In what imaginary world is this number calculated?",
+    "core": true
+   },
+   {
+    "point": "Makes clear that the chance of being better also depends on how often such ideas work at all.",
+    "probe": "Suppose nearly everything you test is useless. What do your winners look like?",
+    "core": true
+   },
+   {
+    "point": "Offers the size of the effect with its range, because the decision needs that.",
+    "probe": "What would the head of marketing need to hear next?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "There is a 4 percent chance that the ad is not better.",
+    "ask": "Where in the calculation does it say how good your ideas usually are?"
+   }
+  ],
+  "otherWays": [
+   "Repeating the test, if the ad campaign is expensive."
+  ],
+  "examples": {
+   "weak": "It means that the result is significant, so it's true.",
+   "good": "The 4 percent don't say how likely the ad is better. They say how often you would see such a difference if both ads were the same. That is rare, so the result is a good sign, but no proof.",
+   "excellent": "I'd say, imagine that both ads are exactly the same, and we run this test a hundred times. In about four of them, we'd see a gap this big only through luck. To know how probable the ad is better, you need to know how good our ideas usually are. Say 5 of 100 ideas really work. The tests find about four of them, but of the 95 useless ones, two or three also look like winners. So more than a third of our winners would be false. What helps the decision is the size. The ad brings between 0.2 and 6 percent more orders. If it costs a million, we test again."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "That's right, 0.04 means that there's a 4 percent chance that we're wrong. So with 96 percent the ad is better, and everything above 95 counts as proven. The smaller the number, the greater the effect, so with 0.01 the ad would be four times as good. I would tell marketing to use the ad for everybody from now on.",
+   "half": "That's a common mistake. The number starts from the idea that both ads are the same. Then it says how often you'd get a difference like ours only by luck, and that would be in about 4 of 100 tests. So it's a sign that there may be something, but not a probability that the ad is better.",
+   "short": "If both ads were equal, four of 100 tests would still show such a gap. If only one idea in twenty works, over a third of winners are false. So I report the range, 0.2 to 6 percent, for deciding."
+  }
+ },
+ {
+  "id": "sample-size-explain-medium-1",
+  "concept": "sample-size",
+  "family": "explain",
+  "difficulty": "medium",
+  "question": "A manager asks why your website test needs 30,000 visitors per group, when a poll of 1,000 people is enough for a whole country. How do you explain that?",
+  "points": [
+   {
+    "point": "Says that the needed number depends on how small a difference you want to see, not on the size of the country.",
+    "probe": "What decides how many you must ask?",
+    "core": true
+   },
+   {
+    "point": "Compares the two, since a poll lives with three points of error, but here the whole gap is under half a point.",
+    "probe": "How exact is each of the two?",
+    "core": true
+   },
+   {
+    "point": "Adds that half the difference needs four times the visitors, so a bolder change is cheaper to test.",
+    "probe": "What if the new page brings only 0.2 points?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "A website has more visitors than a country has voters, so we need more.",
+    "ask": "What would change if the country were ten times larger?"
+   }
+  ],
+  "otherWays": [
+   "Showing by coin throws how much 1,000 throws still jump around."
+  ],
+  "examples": {
+   "weak": "More data is always better.",
+   "good": "A poll can be wrong by about three points, and that is fine for it. We want to see if 3 percent buyers become 3.4 percent. With 1,000 people, this small difference would disappear in the noise. That's why we need so many.",
+   "excellent": "If you taste a soup, one spoon is enough, for a pot or for a bathtub. What matters is how fine a difference you want to taste. The poll is off by up to three points, and everybody is happy. We ask if 3 percent of buyers become 3.4. That's a gap of 0.4 points, much smaller than the error of the poll. With 1,000 people per group, that would be 30 buyers against 34, and luck alone moves that by ten. With 30,000 it's 900 against 1,020, and that can be seen. For half the gap I need four times as many, so 120,000. Without that many visitors, we test a bolder change, not a tiny one."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "Because the internet is much bigger than a country. The more people could visit our page, the more we have to ask, usually about one percent of all of them. A poll has it easier, because the country has a fixed number of people. If our shop grows, the test must grow with it, so next year we'll probably need 60,000 visitors per group.",
+   "half": "A poll and our test are different things. We're looking for a small difference between two pages. With only 1,000 visitors, you couldn't tell that apart from luck, so the result would be worth nothing. That's why we need many more people, and 30,000 is a normal number for a website.",
+   "short": "The number depends on the difference you look for, not on the country. A poll accepts three points of error, we look for 0.4. Half that gap would need four times as many visitors, so bold changes test cheaper."
+  }
+ },
+ {
+  "id": "sample-size-choose-medium-1",
+  "concept": "sample-size",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "A small online shop has 400 visitors a day. It wants to test a new button colour, a new way to show prices and a completely new product page. Each test takes four weeks. How do you choose what comes first?",
+  "points": [
+   {
+    "point": "Calculates that with so few visitors only a large effect can be seen.",
+    "probe": "What can 11,000 people in four weeks tell you?",
+    "core": true
+   },
+   {
+    "point": "Starts with the new product page, because it is the only one that may change a lot.",
+    "probe": "Which of the three could move the numbers enough?",
+    "core": true
+   },
+   {
+    "point": "Decides the small things without a test, by good practice or by watching a few users.",
+    "probe": "What happens with the button then?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The button first, because it is the easiest.",
+    "ask": "How many more orders would a colour have to bring before you could see it?"
+   }
+  ],
+  "otherWays": [
+   "Measuring an earlier step, such as putting something in the cart, because it happens more often."
+  ],
+  "examples": {
+   "weak": "I test all three at the same time.",
+   "good": "The shop has few visitors, so small differences can't be seen. A button colour changes almost nothing. I would test the new product page first, because it can have a big effect. For the button, I just take a good colour.",
+   "excellent": "In four weeks, there are about 11,000 visitors, so 5,600 per group. If 3 percent buy, that's 170 orders each. Luck alone moves that by twenty or thirty, so I can only see a jump to about 4 percent. That's a third more orders. No button colour does that. The new page could, because it changes what people understand and trust. So the page goes first. For the button, I take one with good contrast and don't waste a month. For the prices, I'd sit down with six customers and listen where they hesitate. I could also measure how many put something in the cart, since that happens more often than orders."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would begin with the button, because it's done in an hour, and small steps are safer. After four weeks we take the colour with more orders, even if it's only two or three more, since every order counts for a small shop. Then come the prices, and at the end the big page, because the most work should come last.",
+   "half": "I'd start with the new product page. It's the biggest change, so it can bring the most. The colour of a button hardly has any effect, and we'd lose four weeks for it. After the page I would test the prices, and at the end maybe the button, if there's still time.",
+   "short": "About 5,600 visitors per group show only a jump from 3 to 4 percent. Only the new page could do that, so it goes first. The button gets good contrast without a test, since four weeks would show nothing."
+  }
+ },
+ {
+  "id": "sample-size-choose-hard-1",
+  "concept": "sample-size",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "A carmaker tests a new brake pad. Each test car costs 20,000 dollars, there is money for 30 cars, and wrongly approving a weaker pad would be dangerous. How do you decide how many cars you need and how they are used?",
+  "points": [
+   {
+    "point": "Starts from the smallest loss in braking that would be dangerous, and how much single stops vary.",
+    "probe": "Which two facts do you ask the engineers for first?",
+    "core": true
+   },
+   {
+    "point": "Lets each car drive with both pads in random order, because differences between cars then drop out.",
+    "probe": "How do you get more knowledge out of one expensive vehicle?",
+    "core": true
+   },
+   {
+    "point": "Makes a wrong yes much less likely than a wrong no, since the two are not equally bad.",
+    "probe": "Which of the two possible errors do you fear more?",
+    "core": false
+   },
+   {
+    "point": "Says openly when 30 are too few, and adds cheaper bench tests or stops the approval.",
+    "probe": "The calculation says 48. What do you tell the boss?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "We have money for 30, so we take 30.",
+    "ask": "What if 30 can't show the difference that matters?"
+   }
+  ],
+  "otherWays": [
+   "Planning one look after 15 cars, with a stricter limit for it, to save money when the result is clear."
+  ],
+  "examples": {
+   "weak": "Thirty cars, because that is the budget.",
+   "good": "I would ask how much worse the pad may be at most. Then I can calculate how many cars are needed. I would test both pads on the same car, because then the difference between cars doesn't matter so much.",
+   "excellent": "I ask the engineers, how many metres longer is still safe? Say two. And how much do stops vary? If I compare 15 cars with the old pad and 15 with the new one, the cars alone differ by four metres, and I see little. So every car gets both pads, in random order, twenty stops each. Then only the difference within a car counts, and perhaps 18 cars are enough. The new pad must prove that it's not more than two metres worse, and I accept a wrong yes in only one of a hundred cases. If the answer is 48 cars, I don't quietly test 30. I say so, and we add the test bench."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would use all 30 cars, 15 with the old and 15 with the new pad. That's the usual size for a statistical test, since from 30 on everything is normally distributed. If the test shows no significant difference, then the new pad is as good as the old one, and we can approve it. More cars would only burn money.",
+   "half": "I would let every car drive with the old and the new pad. Then I compare the pads on the same car, and it doesn't matter that one car brakes better than another. That needs far fewer cars than two separate groups. Before that, I'd ask the engineers how big a difference would be dangerous.",
+   "short": "Engineers name the dangerous loss, say two metres, and how stops vary. Every car drives both pads, so car differences vanish. Wrong approval is allowed once in a hundred. If 30 aren't enough, I say so and add bench tests."
+  }
+ },
+ {
+  "id": "test-split-leaks-build-medium-1",
+  "concept": "test-split-leaks",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "You have two years of electricity use from 3,000 homes, and you want to forecast the next week for each home. How do you split the data, so that the test is honest?",
+  "points": [
+   {
+    "point": "Trains on the past and tests on the time after it, never on days picked at random.",
+    "probe": "What does the model know on the day of a real forecast?",
+    "core": true
+   },
+   {
+    "point": "Repeats this with several starting points over the year, because one week says little.",
+    "probe": "You test on a week in May. What do you know about January?",
+    "core": true
+   },
+   {
+    "point": "Uses only inputs that exist at that moment, such as the weather forecast, not the measured weather.",
+    "probe": "Which columns look harmless but come too late?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I take 20 percent of all days at random for the test.",
+    "ask": "What does it know about Tuesday when it has seen Monday and Wednesday?"
+   }
+  ],
+  "otherWays": [
+   "Holding back some homes completely as well, if new homes will join later."
+  ],
+  "examples": {
+   "weak": "I split the data at random, eighty to twenty.",
+   "good": "I would train with the first months and test with the weeks after that. Random days would be too easy, because the model would know the day before and the day after. I would do this for several weeks of the year.",
+   "excellent": "The test must look like real use. So I train on data up to a certain day, and test on the seven days after it. Random days would be cheating, since the model could simply take the middle between Monday and Wednesday. Then I move the starting day forward, say twelve times over the second year, so that winter, summer and holidays are included, and I look at the worst week as well. And I check the inputs. The measured temperature of next Thursday isn't known on Sunday, so the model gets the old weather forecast from that day. If I don't have those, I say that the result is too friendly."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I mix all the days and take 20 percent of them at random for the test. Random is the fairest way, because summer and winter are then equally present in both parts. The temperature of each day goes in as measured, because that's the most exact value. With 3,000 homes and two years, the test is certainly large enough.",
+   "half": "The time order is important here. I'd train with the first year and a half and test with the rest, so that the model never sees the future. If I picked days at random, it would know the days right before and after, and the result would look too good. That's the main mistake to avoid.",
+   "short": "I train up to a day and test the week after, since random days reveal their neighbours. Twelve starting points cover winter and holidays, as one week says little. Next week's temperature is unknown, so I use the weather forecast."
+  }
+ },
+ {
+  "id": "test-split-leaks-choose-medium-1",
+  "concept": "test-split-leaks",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "You have 20,000 photos of 500 cows from twelve farms. A model should find cows with sore legs on farms that are new to it. You can split by photo, by cow or by farm. How do you choose?",
+  "points": [
+   {
+    "point": "Rejects splitting by photo, because the same cow is then in both parts and gets recognised.",
+    "probe": "A cow has 40 photos. Where do they end up?",
+    "core": true
+   },
+   {
+    "point": "Splits by farm, because the test should look like the real use on unknown farms.",
+    "probe": "Which of the ways is most like the day it is sold?",
+    "core": true
+   },
+   {
+    "point": "Lets each farm be the test once, since a single one may be unusually easy or hard.",
+    "probe": "You have only twelve. How much can you trust one?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "By photo, because then we have the most data on both sides.",
+    "ask": "What does the model need to know about a cow that it has seen 35 times?"
+   }
+  ],
+  "otherWays": [
+   "Doing it by cow as well, and learning from the gap how much the surroundings matter."
+  ],
+  "examples": {
+   "weak": "By photo, that's the normal way.",
+   "good": "I would split by farm. The model will be used on new farms, so the test should also have new farms. If I split by photo, the same cow would be in the training and in the test, and that is too easy.",
+   "excellent": "A cow has about 40 photos, so perhaps 32 are in the training and 8 in the test. The model then remembers, the one with the white ear is sick, and gets 97 percent without understanding legs. By cow is better, but the floor, the light and the camera are still known. Since it's sold to new farms, I split by farm, and I expect a much lower number, maybe 80. With only twelve farms, one test farm could be a lucky one. So I train twelve times, each time with another farm left out, and look at the average and the worst. If the worst is at 60, I'd want photos from more farms before we sell it."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would split by photo. We have 20,000 of them, so that gives a large training part and a large test part, and by chance everything is mixed evenly. If I leave out whole farms, the model loses valuable data. That the same cow is on both sides is even good, since then the conditions are equal and the comparison is fair.",
+   "half": "Not by photo, because then photos of the same cow would be in the training and in the test. The model could simply recognise the cow, and the result would look much too good. I would split by cow, so that each cow is only on one side, and that gives a clean test.",
+   "short": "By photo, the same cow sits on both sides and is simply recognised. The model is sold to new farms, so farms are held out. One farm may be lucky, so each is the test once."
+  }
+ },
+ {
+  "id": "test-split-leaks-fix-hard-1",
+  "concept": "test-split-leaks",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "A model that predicts machine repairs reaches 94 percent in testing, and 71 in real use. The split was by date, and no column looks suspicious. You have one week. How do you find the reason?",
+  "points": [
+   {
+    "point": "Compares the values the live model received with the same rows in the test table.",
+    "probe": "What can you put side by side for one single machine?",
+    "core": true
+   },
+   {
+    "point": "Finds columns that were filled in or corrected later, so the table knows more than the moment did.",
+    "probe": "How could a harmless column know the future?",
+    "core": true
+   },
+   {
+    "point": "Checks whether preparing the data, such as averages or picking columns, used the test period too.",
+    "probe": "What was done with the table before it was split?",
+    "core": false
+   },
+   {
+    "point": "Repeats the test with the repaired data, and sees if the gap closes or the world really changed.",
+    "probe": "How do you know that you found all of it?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The split was by date, so a leak is impossible.",
+    "ask": "When was each value in the row written?"
+   }
+  ],
+  "otherWays": [
+   "Removing the strongest columns one by one and watching where the 94 collapses."
+  ],
+  "examples": {
+   "weak": "Real use is always worse, that's normal.",
+   "good": "I would compare the data in the test with the data in real use. Maybe a column is filled in only after the repair. Then the model knows the answer in the test but not in real life. I would remove it and test again.",
+   "excellent": "A split by date protects the rows, not the values in them. So on day one, I take 50 live cases and lay the logged inputs next to the same machines in the table. Say hours in service differs in 30 of them. Perhaps the mechanic corrects it during the repair, so the correction itself gives the answer away. I build the table again from daily copies, as it was on the evening before. Next, the preparation. Averages over both years leak too. Then I run the test again. If it falls to 73, I've found the leak. If it stays at 90, the machines or their use have changed, and I look there."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The split was by date, so there can't be a leak. The model has learned the training data by heart, or the real machines are simply more difficult. I would train a larger model with more history until it reaches 98 percent in testing. Then there's enough reserve, and in real use at least 80 percent should be left.",
+   "half": "I'd take some machines and compare what the model got as input in real use with what stands in the table for the same day. If there are differences, a value was probably changed later, for example after the repair. The model knows this in the test, but not in reality. That column has to go.",
+   "short": "I compare 50 live inputs with the table. Differences reveal columns corrected after the repair, unknown at the time. Averages over the whole period leak too. Then I retest. If 94 falls to 73, that was it, otherwise machines changed."
+  }
+ },
+ {
+  "id": "users-over-time-build-medium-1",
+  "concept": "users-over-time",
+  "family": "build",
+  "difficulty": "medium",
+  "question": "A fitness app wants a table that shows how well it keeps its users. Some joined in January with a big ad, others in quiet months. How do you build this table?",
+  "points": [
+   {
+    "point": "Groups people by the month they joined, and follows each group separately over the weeks.",
+    "probe": "How do you keep the January crowd from hiding the others?",
+    "core": true
+   },
+   {
+    "point": "Defines active by something of value, such as a finished workout, not just opening the app.",
+    "probe": "When does somebody count as still there?",
+    "core": true
+   },
+   {
+    "point": "Compares groups only at the same distance from their start, and leaves unfinished ones empty.",
+    "probe": "The newest people joined two weeks ago. What do you write under week eight?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "I count the active users of each month, and if it rises, we keep them well.",
+    "ask": "What if a new ad brings in more people than leave?"
+   }
+  ],
+  "otherWays": [
+   "Adding the channel they came from, because an ad brings other people than a friend does."
+  ],
+  "examples": {
+   "weak": "I count how many users we have each month.",
+   "good": "I would make a row for each month in which people joined. In the columns you see how many percent were still active after one, two and three months. Then you can compare January with the quiet months.",
+   "excellent": "One line per month of joining, and across the weeks since each person's own start. So week four means the fourth week for everybody, whether they began on the second or the thirtieth. In a cell stands the share that is still active. Active is the important word. A push message makes people open the app for two seconds, so I count at least one finished workout in that week. January might show 9,000 people and 18 percent in week eight, March only 2,000 but 31. Newer months get empty fields where the time isn't over yet, because a half week always looks like a fall. For a tax app, used once a year, I would never count in weeks."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would show the number of active users for each month in one chart. If the line goes up, the app keeps its users well, and if it goes down, it doesn't. When people joined doesn't matter, because in the end only the total counts. Everyone who opens the app at least once in a month is active, that's the common definition.",
+   "half": "I'd group the users by the month in which they joined, and then show how many percent are still there after one month, two months and so on. So January with its big ad is separate from the quiet months. You can see at once if the people from the ad leave more quickly than others.",
+   "short": "Each month of joining gets its own row, so January's ad can't hide the others. Active means a finished workout, since opening proves nothing. Columns count weeks from each person's start, and weeks not yet over stay empty. For yearly use, I'd count years."
+  }
+ },
+ {
+  "id": "users-over-time-choose-medium-1",
+  "concept": "users-over-time",
+  "family": "choose",
+  "difficulty": "medium",
+  "question": "A meditation app loses many users. One team wants to win back those who are about to leave, another wants to improve the first week. There is room for only one of them this quarter. How do you choose?",
+  "points": [
+   {
+    "point": "Looks at which point after the start most people disappear.",
+    "probe": "Where does the curve fall most steeply?",
+    "core": true
+   },
+   {
+    "point": "Multiplies for both how many people it reaches by a realistic gain.",
+    "probe": "How do you compare two plans that touch very different crowds?",
+    "core": true
+   },
+   {
+    "point": "Weighs how long the saved ones stay and pay, not only how many are saved.",
+    "probe": "Is everybody you win back worth the same?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Those about to leave, because they are the ones we lose right now.",
+    "ask": "How many are still there to be won back after the first week?"
+   }
+  ],
+  "otherWays": [
+   "Asking twenty people who left in the first days what they had expected."
+  ],
+  "examples": {
+   "weak": "Both teams should do a little.",
+   "good": "I would look at the numbers first. If most people leave in the first week, that's where I can win the most. Otherwise I would take the other plan. I think the first week is usually the bigger problem.",
+   "excellent": "I draw the curve of the last six months. Say 10,000 people join each month, and 6,000 are gone after seven days. Later we lose about 800 a month. Then I calculate both. If a better first week keeps five percent of the 6,000, that's 300 people. If messages win back ten percent of the 800, that's 80. But they're not equal. Somebody who has meditated for five months pays 10 dollars and often stays, while of the 300 maybe a third is still there after three months. So it's 100 against perhaps 60, still for the first week, but closer than it looked. With few new users, I'd decide the other way."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I would win back the ones who are about to leave. It's well known that keeping a customer is five times cheaper than getting a new one, so this is always the right choice. The first week only has people who aren't serious. With a discount for everyone who hasn't opened the app for a while, we solve the problem quickly.",
+   "half": "I'd look at when people leave. If more than half are already gone after the first week, there's the biggest hole, and I'd put the team there. Those who are about to leave after months are a much smaller group. So improving the start probably brings more, and every new user profits from it.",
+   "short": "The curve shows 6,000 of 10,000 leaving in week one, later 800. Five percent of the first is 300 people, ten percent of the second 80. Even though long users pay and stay longer, the first week wins."
+  }
+ },
+ {
+  "id": "users-over-time-build-hard-1",
+  "concept": "users-over-time",
+  "family": "build",
+  "difficulty": "hard",
+  "question": "A razor blade subscription is ten months old. The boss wants to know what a new customer is worth, because the advertising budget is fixed next week. How do you build this estimate?",
+  "points": [
+   {
+    "point": "Uses how many of each starting month are still there, including those who have not left yet.",
+    "probe": "What is wrong with the average time of those who cancelled?",
+    "core": true
+   },
+   {
+    "point": "Counts what is left after blades, shipping and payment costs, not the income.",
+    "probe": "A customer pays 12 dollars a month. How much of it is yours?",
+    "core": true
+   },
+   {
+    "point": "Separates where customers came from, because people won by a discount may leave sooner.",
+    "probe": "Is one number enough for the whole budget?",
+    "core": false
+   },
+   {
+    "point": "Limits the estimate to about a year and gives a range, because nobody has stayed longer yet.",
+    "probe": "What do you know about month 24?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Average income per month times the average time until people cancel.",
+    "ask": "What about all those who are still with you?"
+   }
+  ],
+  "otherWays": [
+   "Starting from how many months the advertising needs to pay for itself."
+  ],
+  "examples": {
+   "weak": "I multiply the price by twelve months.",
+   "good": "I would look at how long customers stay, for each month in which they started. Then I multiply the months by the profit, not by the price. As the company is young, I would be careful and only calculate for one year.",
+   "excellent": "The trap is the time. If I average only those who cancelled, I get maybe three months, because the loyal ones are still here and aren't counted. So for each starting month I see what share is left. Say 100 become 70, then 60, and later the curve gets flat near 45. Added up over twelve months, that's about 6.5 paid months. Of the 12 dollars, 5 remain after blades and shipping, so a customer brings about 32 dollars in a year. I'd say 28 to 36, since months eleven and twelve are guessed. People from the half-price ad may bring only 15, so each channel gets its own limit. In three months we calculate again."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I take all customers who have cancelled and calculate how long they stayed on average. That's the only safe data, because with the others we don't know the end. I multiply this by the 12 dollars that they pay a month. This number is the value of a customer, and we can spend exactly that much on advertising for each new one.",
+   "half": "I'd look at each starting month and see how many are still there after one, two, three months and so on. From this I get the average time that a customer stays. Then I multiply it by what we earn per month after all costs for blades and shipping, not by the full price.",
+   "short": "I follow each starting month, including people still here, or it's too low. Of 12 dollars, 5 remain after costs. Discount customers leave sooner, so they're separate. After ten months, I claim only one year, 28 to 36."
+  }
+ },
+ {
+  "id": "cause-coincidence-fix-hard-1",
+  "concept": "cause-coincidence",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "Customers of an internet provider who use the new support chat cancel more often than those who phone. The director wants to switch the chat off next week. How do you find out if the chat is to blame?",
+  "points": [
+   {
+    "point": "Looks at who writes and why, because the two crowds may differ before the first word.",
+    "probe": "Is it the same kind of customer on both sides?",
+    "core": true
+   },
+   {
+    "point": "Compares only like with like, such as the same problem and the same length of contract.",
+    "probe": "How do you make it fair with the data you have?",
+    "core": true
+   },
+   {
+    "point": "Checks the order in time, since some may only write because they already want to leave.",
+    "probe": "What was first, the wish to go or the talk?",
+    "core": false
+   },
+   {
+    "point": "Suggests hiding the chat for a random part of the customers before it disappears for all.",
+    "probe": "How could next week bring proof and not just a decision?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The numbers are clear, chat users cancel more, so the chat is bad.",
+    "ask": "What if mainly people with a broken line use it?"
+   }
+  ],
+  "otherWays": [
+   "Reading fifty chats of people who cancelled soon after."
+  ],
+  "examples": {
+   "weak": "I switch it off and see what happens.",
+   "good": "Maybe the people in the chat are different, for example younger or with shorter contracts. I would compare customers with the same problem in both ways. If the chat is still worse, then it's probably really the chat.",
+   "excellent": "First I ask who uses it. Say 60 percent of the chats are about moving house, but only 20 percent of the calls. People who move cancel anyway. Then I compare inside one kind of problem, slow internet, contract older than two years, chat against phone. If the gap shrinks from six points to one, most of it was the mix. Next, the time. If somebody asks in the first line how to cancel, the chat didn't cause that. But anger, for example, I can't see in the data. So I'd tell the director, hide the button next week for half of the customers, picked at random, and count who cancels within 60 days."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The data speaks clearly. Thousands of customers used the chat, and they cancel more often, so the chat drives them away. With so many people, it can't be a coincidence. I would switch it off right away, since each week costs customers. After that, the cancellations will fall to the level of the phone, and the director was right.",
+   "half": "I'd check if the customers are really comparable. Perhaps people with shorter contracts or other problems use the chat. So I would take only customers with the same problem and a similar contract, and compare chat and phone there. If there's no difference any more, the chat isn't the reason, and we can leave it on.",
+   "short": "Chat users may differ, for example more are moving house. So I compare within the same problem and contract length. Some write only because they're already leaving, so I check the order. Next week, a random half loses the button."
+  }
+ },
+ {
+  "id": "cause-coincidence-choose-hard-1",
+  "concept": "cause-coincidence",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "A supermarket chain put self-checkouts into 40 of its 200 shops, the busiest ones first. Sales there grew by 6 percent, elsewhere by 2. On Friday the board decides about the other 160. What do you recommend?",
+  "points": [
+   {
+    "point": "Says that the 40 were chosen because they were busy, so the gap of four points is not the effect.",
+    "probe": "Why were exactly these shops the first ones?",
+    "core": true
+   },
+   {
+    "point": "Compares each of them with similar shops, and checks if both grew alike in the year before.",
+    "probe": "Which shops would be a fair mirror?",
+    "core": true
+   },
+   {
+    "point": "Gives the board a range and says what stays uncertain.",
+    "probe": "How exactly can you put it on Friday?",
+    "core": false
+   },
+   {
+    "point": "Recommends a next step with shops drawn by lot, not all 160 and not none.",
+    "probe": "Does the board have only yes or no?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "Four points more growth in 160 shops, that's the profit we can expect.",
+    "ask": "Were those shops already growing faster before?"
+   }
+  ],
+  "otherWays": [
+   "Comparing in one shop the hours when the new checkouts are open and when they are closed."
+  ],
+  "examples": {
+   "weak": "Build them everywhere, because sales went up.",
+   "good": "The comparison isn't fair, because the busiest shops came first. I would look for similar shops without self-checkout and compare those. If there's still a clear difference, I would recommend it for the larger shops first and then look again.",
+   "excellent": "The 40 were the busiest, and busy shops may grow faster anyway. By Friday I can do this. For each of the 40 I look for a shop with similar size, town and growth last year. If the 40 were already two points ahead before the first machine was there, then at most two are left for the checkouts. I'd tell the board, probably between zero and three points, and it's not proven. That may pay for a large shop, but not for a village shop. So I wouldn't take all 160. I'd draw 30 out of 60 suitable shops by lot and build there now. The other 30 are the comparison. In four months we know it."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "I recommend all 160 at once. Six percent against two is a clear result, and with 200 shops the numbers are big enough to be safe. The busy shops are even the hardest test, so in the quieter ones the effect will be greater. Each month of waiting costs us four percent of sales, that's what I would show the board on Friday.",
+   "half": "I'd be careful with the four points. The new checkouts went to the busiest shops, and those perhaps grow faster in any case. So I would compare them with similar shops that don't have them yet, and look at the growth of the year before too. After that we know better how much really comes from the checkouts.",
+   "short": "The busiest shops came first, so four points aren't the effect. Compared with similar shops and last year's growth, I'd say zero to three points, not proven. So 30 shops drawn by lot get them now, 30 others don't."
+  }
+ },
+ {
+  "id": "reading-results-fix-hard-1",
+  "concept": "reading-results",
+  "family": "fix",
+  "difficulty": "hard",
+  "question": "In a call centre the average waiting time fell from 6 to 5 minutes. But in each of the two departments it went up. The report goes to the board today. How do you clear this up?",
+  "points": [
+   {
+    "point": "Sees that both can be true, because more calls now go to the department with the shorter wait.",
+    "probe": "How can the total fall when every part rises?",
+    "core": true
+   },
+   {
+    "point": "Calculates again with the old share of calls, to separate the mix from the real change.",
+    "probe": "What would the average be if customers had the same problems as before?",
+    "core": true
+   },
+   {
+    "point": "Checks that both months count the same thing, for example callers who hung up.",
+    "probe": "What could be different in the way it was measured?",
+    "core": false
+   },
+   {
+    "point": "Tells the board that customers wait longer in both, and shows why the total misleads.",
+    "probe": "Which sentence stands at the top of the report?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "One of the numbers must be a mistake in the calculation.",
+    "ask": "What if I show you an example where all of them are right?"
+   }
+  ],
+  "otherWays": [
+   "Showing only the two departments and leaving the total out, with a note."
+  ],
+  "examples": {
+   "weak": "I report the average, because it covers everything.",
+   "good": "I think that the share of the calls has changed. If more people call the quick department, the average goes down, although both got slower. I would show the board both departments separately, because the total alone gives a wrong picture.",
+   "excellent": "A small example shows it. Before, half of the calls went to billing with 2 minutes and half to technical help with 10, so 6 on average. Now three quarters go to billing with 3 minutes and one quarter to technical help with 11. That's 5 on average, and yet everybody waits a minute longer. With the new times and the old shares, it would be 7. So the real change is plus one. Before I send it, I check that callers who hung up are counted the same way in both months. My first sentence for the board is, customers wait a minute longer in both departments. Then I show the total, with the reason beside it."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "That's not possible. If both departments get slower, the average must get slower too, so there's an error in one of the tables. As the report is due today, I would take the total, since it's based on all calls and is therefore the most exact. The departments have fewer calls and vary by chance, so I'd leave them out.",
+   "half": "Both can be right. I guess that more calls now go to the department that answers more quickly, and that pulls the average down. I would look at the number of calls per department in both months to confirm this. Then I'd explain to the board that the total has fallen only because of that.",
+   "short": "More calls now go to the quick department, so the total falls though both got slower. With the old shares, it would be 7 minutes, not 5. If hang-ups are counted equally, the board hears that customers wait longer everywhere."
+  }
+ },
+ {
+  "id": "reading-results-choose-hard-1",
+  "concept": "reading-results",
+  "family": "choose",
+  "difficulty": "hard",
+  "question": "In spring, a test of a loyalty card showed 6 percent more sales. The repeat in autumn shows 1 percent, with a range from minus 2 to plus 4. The card is planned for nine countries. What do you recommend?",
+  "points": [
+   {
+    "point": "Expects the first result to be too high, since only striking results lead to big plans.",
+    "probe": "Why did somebody want to repeat this one at all?",
+    "core": true
+   },
+   {
+    "point": "Uses both tests together, weighted by how exact each is, not just the nicer or the newer one.",
+    "probe": "Which of the two do you believe?",
+    "core": true
+   },
+   {
+    "point": "Checks what was different, such as season, shops or kind of customers.",
+    "probe": "Could both be right?",
+    "core": false
+   },
+   {
+    "point": "Starts in one or two countries with a comparison group, and a gain that must be reached to go on.",
+    "probe": "Is there something between nine and zero?",
+    "core": false
+   }
+  ],
+  "mistakes": [
+   {
+    "says": "The second test shows that the card has no effect.",
+    "ask": "Does a range up to plus 4 say that?"
+   }
+  ],
+  "otherWays": [
+   "Calculating first which gain the card needs to pay for itself."
+  ],
+  "examples": {
+   "weak": "We take the average and launch everywhere.",
+   "good": "The first result was probably too good. I would put both tests together, and then the effect is perhaps 2 or 3 percent. Because that's uncertain, I would start in one country and measure again before the other eight follow.",
+   "excellent": "The 6 percent were probably part luck. Results that are chosen for being nice usually shrink when you repeat them. But the 1 percent isn't a no either, since it goes up to 4. So I put both together. If the autumn test was three times as large, it counts about three times as much, and I land near 2 percent. Then I ask what differed. If spring had Easter and only city shops, both may be right for their own case. Next, money. If the card costs 1.5 percent of sales, 2 percent hardly pays. So I'd recommend two countries, with a third of the shops as comparison, and six months. Below 1.5 percent we stop."
+  },
+  "notes": "",
+  "tests": {
+   "wrong": "The newer test always counts, because it's closer to today. One percent, and the range goes below zero, so it's proven that the card does nothing. The spring test was wrong and should be deleted, otherwise it only confuses people. I'd cancel the card for all nine countries and look for a new idea. A third test would just give a third number.",
+   "half": "I wouldn't trust the 6 percent any more. First results are often too high, and that one was the reason for the whole plan. The truth is probably somewhere in between, so I'd consider both tests together. With an effect of maybe 2 percent we should think carefully about whether nine countries are worth it.",
+   "short": "Striking first results are usually too high. Weighted by size, both tests give about 2 percent. Easter and city shops may explain spring. I'd start two countries with comparison shops, and stop below the 1.5 percent it costs."
+  }
+ }
+]

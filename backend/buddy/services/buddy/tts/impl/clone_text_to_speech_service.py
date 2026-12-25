@@ -4,6 +4,8 @@ active recorded voice, made by the local voice server (voice/server.py).
 Chosen automatically when a voice profile is active and BUDDY_TTS_PROVIDER is
 the default `browser` (or explicitly with BUDDY_TTS_PROVIDER=clone). The turn
 carries the signed `/tts` URL; the audio is made when the room asks for it.
+Names like "nginx" are written the way they are said just before the voice gets the
+text (coach/pronounce.py); the turn itself keeps the normal spelling.
 There is no hosted fallback: on any failure the `/tts` route answers 204 and
 the room speaks the text with the browser voice (`playTurn`).
 """
@@ -12,6 +14,7 @@ from __future__ import annotations
 import logging
 
 from buddy.services.buddy import voice_clone
+from buddy.services.buddy.coach.pronounce import spoken
 from buddy.services.buddy.tts.text_to_speech_service import TextToSpeechService, TtsNotAvailableError
 from buddy.services.buddy.tts.types import TtsStreamResult, TtsSynthesisResult
 
@@ -28,7 +31,7 @@ class CloneTextToSpeechService(TextToSpeechService):
         active = voice_clone.active_profile()
         if not active:
             raise TtsNotAvailableError("no active cloned voice")
-        return voice_clone.open_stream(active["id"], text)
+        return voice_clone.open_stream(active["id"], spoken(text))
 
     @property
     def generates_audio(self) -> bool:  # type: ignore[override]
@@ -41,7 +44,7 @@ class CloneTextToSpeechService(TextToSpeechService):
         active = voice_clone.active_profile()
         if not active:
             raise TtsNotAvailableError("no active cloned voice")
-        audio, timing = voice_clone.synthesize(active["id"], text)
+        audio, timing = voice_clone.synthesize(active["id"], spoken(text))
         logger.info("[BuddyTts] cloned voice %s", {"voice": active["name"], "chars": len(text), **timing})
         return {"stream": [audio], "model": active.get("engine") or "chatterbox", "voice": active["name"], "contentType": "audio/wav"}
 

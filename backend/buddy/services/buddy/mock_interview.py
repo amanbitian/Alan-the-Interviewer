@@ -335,7 +335,7 @@ class MockBrain:
     def start(self, session_id: str) -> dict:
         plan = self.preload(session_id)["plan"]
         if plan.get("blueprint"):
-            return {"firstQuestion": blueprint_live.opening(plan), "stageId": "practice_1"}
+            return {"firstQuestion": blueprint_live.opening(plan, session_id), "stageId": "practice_1"}
         question = plan["stages"][0]["question"]
         if plan.get("design"):
             return {"firstQuestion": design_interview.opening(question), "stageId": "practice_1"}

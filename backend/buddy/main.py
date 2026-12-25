@@ -38,7 +38,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from buddy.api import admin_buddy, buddy_interview, buddy_review, buddy_sessions, buddy_tech, local, media
 from buddy.api import voice_clone as voice_clone_api
 from buddy.api import blueprint as blueprint_api
+from buddy.api import coach as coach_api
+from buddy.api import coach_review as coach_review_api
+from buddy.api import questions as questions_api
 from buddy.api import resume as resume_api
+from buddy.api import prep as prep_api
+from buddy.api import rooms as rooms_api
 from buddy.api.common import to_jsonable
 from buddy.config import BACKEND_ROOT, PROJECT_ROOT
 from buddy.db import init_db
@@ -68,10 +73,12 @@ def _abandon_sweeper() -> None:
 
             from buddy.container import Container
             from buddy.services.buddy import reconnect
+            from buddy.services.buddy.coach import profiles
 
             sweeper = Container.get(AbandonStaleSessionsService)
             sweeper.complete_expired_mock_interviews()
             reconnect.expire_paused()
+            profiles.clear_old_guests()
             now = time.monotonic()
             if now >= next_abandon:
                 count = sweeper.abandon_stale_in_progress_sessions()
@@ -326,6 +333,11 @@ app.include_router(media.router)
 app.include_router(media.prometheus_router)
 app.include_router(buddy_sessions.router)
 app.include_router(blueprint_api.router)
+app.include_router(coach_api.router)
+app.include_router(coach_review_api.router)
+app.include_router(rooms_api.router)
+app.include_router(prep_api.router)
+app.include_router(questions_api.router)
 app.include_router(buddy_review.router)
 app.include_router(buddy_interview.router)
 app.include_router(admin_buddy.router)

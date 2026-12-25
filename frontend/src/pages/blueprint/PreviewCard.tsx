@@ -6,7 +6,7 @@ import { DIFFICULTY_LABEL } from './setup';
 const { Text } = Typography;
 
 /** What the interview will look like with the present choices. */
-export function PreviewCard({ preview, loading, failed, onRetry, problems, aiRule, children }: {
+export function PreviewCard({ preview, loading, failed, onRetry, problems, aiRule, lesson, children }: {
   preview?: BlueprintPreview;
   loading: boolean;
   failed?: string;
@@ -14,15 +14,23 @@ export function PreviewCard({ preview, loading, failed, onRetry, problems, aiRul
   /** Problems that have no field of their own on the screen. */
   problems: string[];
   aiRule?: string;
+  /** Learn mode: one idea instead of sections. */
+  lesson?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Card size="small" title="Your interview" extra={loading && <Spin size="small" />}>
+    <Card size="small" title={lesson ? 'Your lesson' : 'Your interview'} extra={loading && <Spin size="small" />}>
       <Space direction="vertical" size="middle" style={{ width: '100%' }}>
         {failed && (
           <Alert type="error" showIcon message={failed} action={<Button size="small" onClick={onRetry}>Try again</Button>} />
         )}
-        {preview?.sections?.length > 0 && (
+        {lesson && (
+          <Text>
+            Buddy asks what you know, explains one idea with an example, and lets you explain it back.
+            Then you try a small new problem. It takes about 10 minutes.
+          </Text>
+        )}
+        {!lesson && preview?.sections?.length > 0 && (
           <div>
             {preview.sections.map((s, index) => (
               <div key={`${s.section}-${index}`} style={{
@@ -41,7 +49,7 @@ export function PreviewCard({ preview, loading, failed, onRetry, problems, aiRul
             <div style={{ textAlign: 'right', paddingTop: 6 }}><Text strong>{preview.totalMinutes} min</Text></div>
           </div>
         )}
-        {preview?.dropped?.length > 0 && (
+        {!lesson && preview?.dropped?.length > 0 && (
           <div>
             <Text strong>Left out</Text>
             {preview.dropped.map((d, index) => (
@@ -50,7 +58,7 @@ export function PreviewCard({ preview, loading, failed, onRetry, problems, aiRul
           </div>
         )}
         {aiRule && <Text type="secondary">AI rule: {aiRule}</Text>}
-        {preview?.warnings?.map((w) => <Alert key={w} type="warning" showIcon message={w} />)}
+        {!lesson && preview?.warnings?.map((w) => <Alert key={w} type="warning" showIcon message={w} />)}
         {problems.map((p) => <Alert key={p} type="error" showIcon message={p} />)}
         {children}
       </Space>

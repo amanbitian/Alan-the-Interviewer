@@ -18,6 +18,7 @@ from buddy.main import app
 from buddy.models.buddy import BuddyInterviewTurn
 from buddy.queues import BUDDY_CLAIM_EXTRACTION_JOB_QUEUE, BUDDY_POST_SESSION_JOB_QUEUE, run_pending
 from buddy.services.buddy import design_interview as design
+from buddy.services.buddy.blueprint import builder, checks, design_bank, inputs
 from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
 from buddy.services.buddy.media_service import MediaService
 
@@ -33,6 +34,7 @@ def room(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False, autoflush=False))
     monkeypatch.setattr(MediaService, "root", lambda self: tmp_path / "media")
     db.init_db()
+    monkeypatch.setattr(design_bank, "setup_for", lambda question_id: None)     # the small talk of this file, also for full questions
     client, me = TestClient(app), {"Authorization": f"Bearer {generate_token(501)}"}
     calls, replies = [], []
 
@@ -92,6 +94,18 @@ def test_every_design_question_gives_a_plan():
             for stage in plan["stages"]:
                 assert stage["question"] and "`" not in stage["question"], question_id
                 assert stage["kind"] in design.WEIGHTS and stage["kind"] in design.MAX_TURNS
+
+
+def test_full_questions_use_the_full_interview(room, monkeypatch):
+    monkeypatch.undo()
+    assert design_bank.setup_for(SHORT) is None
+    for question in design_bank._index():
+        setup = design_bank.setup_for(question["id"])
+        assert not inputs.check(setup)["errors"], question["id"]
+        plan = builder.build(setup, exclude={f"design:{question['id']}"})
+        assert not checks.check_blueprint(plan), question["id"]
+        assert {x["source"]["ref"] for x in plan["stages"]} == {f"design:{question['id']}"}
+        assert builder.title_of(setup) == setup["topic"]
 
 
 @pytest.mark.parametrize("question_id", ["design-social-0", "design-social-999", "index-1", "../index-1", "nope-1", ""])

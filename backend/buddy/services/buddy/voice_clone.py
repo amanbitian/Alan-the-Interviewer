@@ -57,7 +57,8 @@ def guide_text_read(consent_text: Optional[str]) -> str:
 
 
 # Spoken by the room while Buddy's reply is being written (Room.tsx FILLERS / INSTANT_FILLERS).
-FILLER_TEXTS = ("Okay.", "Mm-hm.", "Right.")
+FILLER_TEXTS = ("Okay.", "Mm-hm.", "Right.", "Let me think about that for a second.",
+                "Let me stop you there, one thing I want to understand.")
 
 
 def server_url() -> str:

@@ -8,6 +8,20 @@ export type Level = 'junior' | 'mid' | 'senior';
 export type InputCase = 'resume' | 'resume_jd' | 'role' | 'jd';
 export type QuestionSource = 'company' | 'random' | 'blind75' | 'blind150' | 'topics';
 
+/** Learn teaches one idea without a score, Coach helps and uses the skill map, Real is like the real thing. */
+export type InterviewMode = 'learn' | 'coach' | 'real';
+/** Empty: the usual style of the profile. */
+export type InterviewerStyle = '' | 'mentor' | 'senior' | 'sceptic' | 'manager';
+
+/** Something the skill map or Pre Buddy wants asked. */
+export interface FocusTopic {
+  concept: string;
+  family?: string;
+  reason?: string;
+  /** Only for the screen. */
+  label?: string;
+}
+
 export interface SectionChoice {
   section: SectionKey;
   difficulty: Difficulty;
@@ -33,6 +47,13 @@ export interface BlueprintSetup {
   difficulty: Difficulty;
   /** Only the sections that are on; empty lets the company or role decide. */
   sections: SectionChoice[];
+  interviewMode: InterviewMode;
+  interviewerStyle: InterviewerStyle;
+  /** Nothing about this interview is used from or written to the memory. */
+  noMemory: boolean;
+  focus: FocusTopic[];
+  /** The Pre Buddy task this interview belongs to. */
+  prepTask: string;
 }
 
 export interface Option {
@@ -113,6 +134,8 @@ export interface CodeProblem {
 
 export interface CodeWorkspace {
   active: boolean;
+  /** Section of the open question. */
+  section?: SectionKey | 'closing' | null;
   problem: CodeProblem | null;
   language: string;
   code: string;
@@ -123,6 +146,28 @@ export interface ReportPoint {
   feedback: string;
   question: string;
   answer: string;
+}
+
+/** The report of a Learn interview: `mode` is "learn", and there is no result. */
+export interface LearnReport {
+  kind: 'blueprint';
+  mode: 'learn';
+  title: string;
+  answerCount: number;
+  lessons: {
+    concept: string;
+    label: string;
+    question: string;
+    idea: string;
+    explained: string[];
+    stillOpen: string[];
+    problem: { question: string; solved: string[]; missing: string[]; answered: boolean } | null;
+    hints: number;
+    explanations: number;
+    finished: boolean;
+    pages: { page: string; path: string }[];
+  }[];
+  nextStep: string;
 }
 
 export interface BlueprintReport {

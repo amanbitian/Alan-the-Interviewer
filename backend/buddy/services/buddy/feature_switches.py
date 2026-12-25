@@ -34,6 +34,11 @@ REVIEWER_TRACKING = "reviewer_tracking"
 TRANSCRIPT_CHECK = "transcript_check"
 LARGER_SPEECH_MODEL = "larger_speech_model"
 BLUEPRINT_HIRING = "blueprint_hiring"
+MEMORY = "memory"
+PRE_BUDDY = "pre_buddy"
+INTERRUPTING = "interrupting"
+STYLES = "styles"
+SECOND_LOOK = "second_look"
 
 
 @dataclass(frozen=True)
@@ -93,6 +98,26 @@ SWITCHES: tuple[Switch, ...] = (
            "interviews were also scored by a person and the scores agree.",
            False, False,
            "The start page shows a Hiring choice."),
+    Switch(MEMORY, "Memory and skill map",
+           "Remembers what each profile showed and missed, and uses it to choose the next questions. Never used for a score.",
+           True, True,
+           "Finish an interview, then open Skill map."),
+    Switch(PRE_BUDDY, "Pre Buddy",
+           "Makes a day-by-day plan up to the interview date.",
+           True, False,
+           "Pre Buddy appears in the menu under Candidate."),
+    Switch(INTERRUPTING, "Interrupt Buddy while it talks",
+           "The microphone stays open while Buddy speaks. After two real words Buddy stops and listens. Best with headphones.",
+           False, True,
+           "Say \"wait, one question\" while Buddy is talking."),
+    Switch(STYLES, "Interviewer styles",
+           "Mentor, senior engineer, sceptic or hiring manager. Changes how Buddy asks, never what is scored.",
+           True, True,
+           "Choose a style on the start page."),
+    Switch(SECOND_LOOK, "Second look at unclear scores",
+           "Scores an answer again when the first judgement does not fit together or the result is close to a border.",
+           True, False,
+           "The report shows the Agreement sign."),
 )
 BY_KEY = {x.key: x for x in SWITCHES}
 

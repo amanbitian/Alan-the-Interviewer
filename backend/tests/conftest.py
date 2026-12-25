@@ -14,6 +14,9 @@ os.environ.setdefault("BUDDY_LLM_RUNTIME", "default")
 # Tests never touch the real voice store (data/voices) or import real voices.
 import tempfile  # noqa: E402
 
+# Tests never touch the real database either. This is set, not defaulted: before it was here, a test file that
+# ran without test_api_smoke.py in the same process wrote its rows into data/alan.db.
+os.environ["BUDDY_DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp(prefix='buddy-db-test-')}/alan.db"
 os.environ.setdefault("BUDDY_VOICE_STORE_DIR", tempfile.mkdtemp(prefix="buddy-voices-test-"))
 os.environ.setdefault("BUDDY_VOICE_IMPORT_LEGACY", "false")
 # Candidate code runs only in Docker on Windows (the app refuses to run it
@@ -23,6 +26,14 @@ if os.name == "nt":
     os.environ.setdefault("BUDDY_TECH_SANDBOX", "docker")
 
 import pytest  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _tables_exist():
+    """The throwaway database starts empty."""
+    from buddy.db import init_db
+
+    init_db()
 
 
 @pytest.fixture

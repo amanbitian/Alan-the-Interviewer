@@ -15,6 +15,7 @@ from sqlalchemy import select
 from buddy.db import db_session
 from buddy.errors import NotFoundError, UnprocessableEntityError
 from buddy.models.buddy import BuddyInterviewPlan, BuddyInterviewSession, BuddyInterviewState, BuddyInterviewTurn
+from buddy.services.buddy import feature_switches
 from buddy.services.buddy.blueprint import live, workspace
 from buddy.services.buddy.design_interview import _call, _stage_number, spoken_request
 from buddy.services.buddy.types.enums import SessionStatus, TurnRole
@@ -188,6 +189,9 @@ def wait_for_live(session_id: str, limit_s: float = 15 * 60) -> None:
 def asker(session_id: str) -> Callable[..., Any]:
     def ask(model: type, call_type: str, system: str, user: str, max_tokens: int) -> Any:
         wait_for_live(session_id)
+        with db_session() as s:
+            if s.scalar(select(BuddyInterviewSession.id).where(BuddyInterviewSession.id == session_id)) is None:
+                raise NotFoundError("This interview was deleted.")
         return _call(session_id, call_type, model, system, user, max_tokens)
 
     return ask
@@ -196,25 +200,48 @@ def asker(session_id: str) -> Callable[..., Any]:
 def generate_feedback(session: BuddyInterviewSession) -> None:
     from buddy.services.buddy.blueprint import report as reports
     from buddy.services.buddy.blueprint import scoring
+    from buddy.services.buddy.coach import store
 
     ask, setup = asker(session.id), session.mock_setup["setup"]
+    again = feature_switches.states()[feature_switches.SECOND_LOOK]
     plan, record = record_of(session.id)
     parent_id = setup.get("extraRoundOf")
-    if parent_id:
+    if live.learn.is_learn(setup) and not parent_id:
+        report = live.learn_report(session.id, plan, record)
+    elif parent_id:
         with db_session() as s:
             before = s.scalar(select(BuddyInterviewSession.mock_feedback).where(BuddyInterviewSession.id == parent_id)) or {}
         # Only the new answers are judged. The old judgements stay as they were.
-        merged = reports.merge_extra(*record_of(parent_id), plan, record)
-        report = scoring.score(*merged, ask, judged=before.get("judged"))
+        plan, record = reports.merge_extra(*record_of(parent_id), plan, record)
+        record = reports.with_corrections(record, before)
+        report = scoring.score(plan, record, ask, judged=before.get("judged"), second_look=again)
         report["extraRound"] = {**(before.get("extraRound") or {}), "available": False, "done": True}
+        report = reports.keep_from(before, report)
     else:
-        report = scoring.score(plan, record, ask)
+        report = scoring.score(plan, record, ask, second_look=again)
     with db_session() as s:
         row = s.get(BuddyInterviewSession, session.id)
+        if row is None:
+            return  # deleted while this ran: nothing is written
         row.mock_feedback = report
         row.status = SessionStatus.COMPLETED.value
-        if parent_id:
-            s.get(BuddyInterviewSession, parent_id).mock_feedback = report
+        if parent_id and (parent := s.get(BuddyInterviewSession, parent_id)) is not None:
+            parent.mock_feedback = report
+    store.record_interview(session.id, (plan, record))
+
+
+def use_memory(user_id: int, setup: dict) -> None:
+    """Coach mode asks what the skill map needs next. The person's own choice of topics (`focus`) always wins, and Real mode
+    and "Practise without memory" leave it alone."""
+    if setup.get("focus") or setup.get("noMemory") or setup.get("mode") != "practice" or setup.get("interviewMode") != "coach":
+        return
+    if setup.get("topic"):
+        return
+    from buddy.services.buddy.coach import store
+
+    # With a resume or a job description most questions stay about those.
+    minutes = 30 if setup.get("resumeText") or setup.get("jdText") else 15
+    setup["focus"] = store.focus_for(user_id, setup["role"], setup["level"], max(1, setup["durationMinutes"] // minutes))
 
 
 def extra_round_setup(session_id: str, user_id: int) -> tuple[dict, str]:

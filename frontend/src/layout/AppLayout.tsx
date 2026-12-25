@@ -20,16 +20,28 @@ import {
   RiseOutlined,
   ControlOutlined,
   ApartmentOutlined,
+  AimOutlined,
+  CalendarOutlined,
+  FileDoneOutlined,
+  FolderOpenOutlined,
+  BankOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useThemeMode } from '@/theme';
 import { useFeature } from '@/lib/features';
 import { AUTH_REQUIRED_EVENT, fetchAuthDisabled, getAuth, setAuth } from '@/api/client';
 import type { AuthRole } from '@/api/client';
+import type { FeatureKey } from '@/api/types';
+import { ProfilePicker } from '@/pages/coach/ProfilePicker';
+import { useProfileVersion } from '@/pages/local/practiceCandidate';
 
 const { Sider, Header, Content } = Layout;
 
 const DESIGN_PRACTICE = '/design-practice';
+const PRE_BUDDY = '/pre-buddy';
+const SKILL_MAP = '/skill-map';
+/** Menu entries that are only there while their feature is on. */
+const SWITCHED: Record<string, FeatureKey> = { [DESIGN_PRACTICE]: 'design_practice', [PRE_BUDDY]: 'pre_buddy', [SKILL_MAP]: 'memory' };
 
 const items = [
   {
@@ -39,6 +51,10 @@ const items = [
     children: [
       { key: '/start', icon: <AudioOutlined />, label: 'Start interview' },
       { key: '/mock-interview', icon: <MessageOutlined />, label: 'Mock Interview' },
+      { key: '/project-interview', icon: <FolderOpenOutlined />, label: 'Project deep dive' },
+      { key: '/company-rounds', icon: <BankOutlined />, label: 'Company rounds' },
+      { key: PRE_BUDDY, icon: <CalendarOutlined />, label: 'Pre Buddy' },
+      { key: SKILL_MAP, icon: <AimOutlined />, label: 'Skill map' },
       { key: '/practice', icon: <RocketOutlined />, label: 'Coding practice' },
       { key: '/sql-practice', icon: <ConsoleSqlOutlined />, label: 'SQL practice' },
       { key: DESIGN_PRACTICE, icon: <ApartmentOutlined />, label: 'System design & LLM' },
@@ -55,6 +71,7 @@ const items = [
       { key: '/admin/candidates', icon: <TeamOutlined />, label: 'Candidates' },
       { key: '/admin/challenges', icon: <TrophyOutlined />, label: 'Challenges' },
       { key: '/admin/tech/problems', icon: <CodeOutlined />, label: 'Problem bank' },
+      { key: '/admin/questions', icon: <FileDoneOutlined />, label: 'Question check' },
       { key: '/admin/research', icon: <RiseOutlined />, label: 'Trending questions' },
       { key: '/admin/assignments', icon: <LinkOutlined />, label: 'Assignments' },
       { key: '/admin/calibration', icon: <CheckSquareOutlined />, label: 'Expert ratings' },
@@ -123,8 +140,11 @@ export const AppLayout: React.FC = () => {
       .filter((k) => location.pathname.startsWith(k))
       .sort((a, b) => b.length - a.length)[0] ?? '';
 
-  const designOn = useFeature('design_practice');
-  const shown = items.map((g) => ({ ...g, children: g.children.filter((c) => c.key !== DESIGN_PRACTICE || designOn) }));
+  const on: Partial<Record<FeatureKey, boolean>> = {
+    design_practice: useFeature('design_practice'), pre_buddy: useFeature('pre_buddy'), memory: useFeature('memory'),
+  };
+  const shown = items.map((g) => ({ ...g, children: g.children.filter((c) => !SWITCHED[c.key] || on[SWITCHED[c.key]]) }));
+  const profileVersion = useProfileVersion();
 
   const menu = (
     <>
@@ -189,16 +209,17 @@ export const AppLayout: React.FC = () => {
         >
           <Space>
             {narrow && <Button type="text" icon={<MenuOutlined />} onClick={() => setDrawer(true)} />}
-            <Typography.Text type="secondary">AI interviewer — local console</Typography.Text>
+            {screens.sm && <Typography.Text type="secondary">AI interviewer — local console</Typography.Text>}
           </Space>
           <Space>
-            {auth ? (
+            <ProfilePicker />
+            {!narrow && (auth ? (
               <Tag color="blue">
                 admin · user #{auth.userId}
               </Tag>
             ) : (
               <Tag>not signed in</Tag>
-            )}
+            ))}
             <Tooltip title={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
               <Button
                 type="text"
@@ -211,7 +232,8 @@ export const AppLayout: React.FC = () => {
         </Header>
         <Content>
           <div className="buddy-content">
-            <Outlet />
+            {/* Another profile starts every page fresh: nothing typed or loaded for the person before stays. */}
+            <Outlet key={profileVersion} />
           </div>
         </Content>
       </Layout>

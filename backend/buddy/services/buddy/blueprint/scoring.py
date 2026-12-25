@@ -9,6 +9,7 @@ it never lowers one.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import unicodedata
@@ -16,7 +17,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from difflib import SequenceMatcher
 from typing import Annotated, Any, Callable, Iterable, Literal, Optional
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from buddy.services.buddy.blueprint import rules
 from buddy.services.buddy.brain.conversation_guard import is_dont_know
@@ -278,9 +279,24 @@ class Contradiction(BaseModel):
     second: Quote
 
 
+class WrongClaim(BaseModel):
+    quote: Quote
+    why: Short
+    core: bool
+
+
+def _ask_for_everything(schema: dict) -> None:
+    """A field with a default is optional for the model too. It should always fill it in."""
+    schema["required"] = list(schema["properties"])
+
+
 class Judgement(BaseModel):
+    model_config = ConfigDict(json_schema_extra=_ask_for_everything)
+
     unclear: list[int] = Field(max_length=20)
     points: list[PointMark] = Field(max_length=30)
+    # Empty in judgements saved before this field existed.
+    wrong: list[WrongClaim] = Field(default_factory=list, max_length=4)
     items: list[ItemMark] = Field(max_length=8)
     skills: list[SkillMark] = Field(max_length=6)
     contradictions: list[Contradiction] = Field(max_length=3)
@@ -296,6 +312,10 @@ _JUDGE = (
     "points: every point once. quote: the candidate's words that prove it, copied exactly, 4 to 30 words, or empty. proved: true "
     "only when they explained it or showed it. Other words for the same idea count. A tool or a buzzword that is only named "
     "proves nothing.\n"
+    "wrong: what the candidate said that is false, or would fail in practice. Sure and fluent words can still be wrong, so check "
+    "each claim yourself. quote: their exact words. why: one simple sentence, spoken to the candidate as \"you\", about what is really true. "
+    "core: true when it is about the main idea of the question, false for a side detail. Something left out, a simplification, "
+    "another way that also works, or a misheard word is not wrong. When nothing is wrong, the list is empty.\n"
     "items: every numbered thing to score, once. asked first: false only when neither the question, nor its points, nor any line "
     "from Buddy gave the candidate a reason to talk about this thing, and they did not talk about it either. Communication is "
     "always asked. Nobody loses for something that was not asked. Then the quote: copy the candidate's exact words that decide this score, 4 to 30 "
@@ -305,6 +325,10 @@ _JUDGE = (
     "1 = wrong, or nothing useful. 2 = one right idea, but a big mistake or gap. 3 = the main idea is right, but an important part "
     "is missing. 4 = right and complete, without a check, a limit or a trade-off. 5 = right and complete, with checks and trade-offs.\n"
     "Judge what was proved, not how long, confident or fluent it was. A long answer and repeated keywords earn nothing extra. "
+    "A short answer is complete when it proves the points. Never take something off because more could have been said, and never "
+    "ask in a reason for a detail that neither the question nor its points ask for. So when every point is proved and nothing "
+    "about the main idea is wrong, the content scores are 4 or 5, also for an answer of two sentences. Short and clear is good "
+    "communication. "
     "Another solution that works and is explained counts as much as the listed points. Score communication only on clear order, "
     "clear words and answering what was asked, never on accent, grammar or misheard words. Do not lower a score because Buddy "
     "helped: that is done afterwards.\n"
@@ -332,13 +356,25 @@ def _tests(code: dict) -> str:
     return ", ".join([*parts, f"run {code.get('runs') or 0} times by the candidate"])
 
 
+def _known(payload: dict) -> str:
+    """What the writer of the question knew about typical mistakes and other right answers."""
+    mistakes = "; ".join(item["says"] for item in payload.get("mistakes") or [])
+    others = "; ".join(payload.get("otherWays") or [])
+    return (f"\nTypical wrong claims: {mistakes}" if mistakes else "") + (f"\nAlso right: {others}" if others else "")
+
+
+# A wrong main idea limits this item of the rubric.
+_LIMITED_BY_WRONG = {"skills": "knowledge", "projects": "depth", "design": "depth"}
+
+
 def judge_messages(blueprint: dict, record: list[dict], group: str) -> tuple[str, str]:
     """(system, user) for one question. What is the same for a whole section comes first, so the server can reuse it."""
     asked = questions(blueprint, record)
     this = next(item for item in asked if item["group"] == group)
     section, stages = this["section"], this["stages"]
     weak, good, excellent = rules.EXAMPLES[section]
-    items = "\n".join(f"{i}. {item['label']}" for i, item in enumerate(rules.RUBRIC[section], 1))
+    items = "\n".join(f"{i}. {item['label']}. Weak: {row[0]} Good: {row[1]} Excellent: {row[2]}"
+                      for i, (item, row) in enumerate(zip(rules.RUBRIC[section], rules.ROWS[section]), 1))
     number, tasks = 0, []
     for stage in stages:
         points = []
@@ -351,6 +387,7 @@ def judge_messages(blueprint: dict, record: list[dict], group: str) -> tuple[str
             + ("\n".join(points) or "None. Judge with your own knowledge.")
             + (f"\nFacts Buddy could give: {facts}" if facts else "")
             + (f"\nPrivate notes: {stage['notes'][:2500]}" if stage.get("notes") else "")
+            + _known(stage.get("payload") or {})
             + (f"\nResume line it is about: {stage['source']['ref']}" if (stage.get("source") or {}).get("type") == "resume" else ""))
     skills = "\n".join(f"{i}. {skill}" for i, skill in enumerate(_group_skills(this), 1))
     texts, talk = {answer["answerId"]: answer for answer in this["answers"]}, []
@@ -403,6 +440,20 @@ def _limit_code(items: list[dict], code: Optional[dict], explanations: int) -> N
         item.update(score=3.0, reason=f"Your code passed all {total} hidden tests.")
 
 
+_ASKS_TRADE_OFFS = re.compile(
+    r"\b(?:trade-?offs?|instead|rather|versus|costs?|pric\w*|expensive|cheap\w*|worth|choos\w*|chose|decid\w*|compar\w*|better|worse|downsides?|"
+    r"disadvantages?|drawbacks?|risks?|slower|faster|lose|loses|losing|pays? off|give up|gave up|too (?:much|many|long|big|small)|enough|why not|"
+    r"when (?:would|do|does|is|should|not)|which (?:one|way|of)|alternatives?|other way|another way)\b", re.I)
+
+
+def _asks_for_trade_offs(group: dict) -> bool:
+    """Did the question, its points or Buddy give a reason to weigh something? The model says yes every time, and then takes
+    points off for "you don't discuss trade-offs"."""
+    said = [line["buddy"] for entry in group["entries"] for line in entry["lines"] if line.get("buddy")]
+    wanted = [text for stage in group["stages"] for text in (stage.get("question") or "", *(p.get("point") or "" for p in stage.get("points") or []))]
+    return any((stage.get("payload") or {}).get("family") == "choose" for stage in group["stages"]) or any(_ASKS_TRADE_OFFS.search(x) for x in said + wanted)
+
+
 def checked(blueprint: dict, group: dict, judgement: Optional[Judgement], pool: list[dict]) -> dict:
     """One question with only what holds up. `pool` = every answer of the interview (for contradictions)."""
     state, code = _state(group), _code_of(group)
@@ -422,6 +473,7 @@ def checked(blueprint: dict, group: dict, judgement: Optional[Judgement], pool: 
     items = [{"key": item["key"], "label": item["label"], "score": None, "quote": "", "reason": "Not enough evidence.", "answerId": None, "asked": True}
              for item in rubric]
     names, marks = _group_skills(group), {}
+    wrong: list[dict] = []
     failed = state == "answered" and judgement is None
 
     if judgement:
@@ -436,6 +488,9 @@ def checked(blueprint: dict, group: dict, judgement: Optional[Judgement], pool: 
             if not mark.asked and group["section"] in rules.TALK_SECTIONS and items[mark.item - 1]["key"] != "communication":
                 items[mark.item - 1].update(asked=False, reason="Buddy did not ask about this.")
                 continue
+            if items[mark.item - 1]["key"] == "trade_offs" and group["section"] in rules.TALK_SECTIONS and mark.score <= 2 and not _asks_for_trade_offs(group):
+                items[mark.item - 1].update(asked=False, reason="Buddy did not ask about this.")
+                continue
             found = find_quote(mark.quote, evidence)
             if found:
                 items[mark.item - 1].update(score=float(mark.score), quote=found["quote"], reason=_public(mark.reason), answerId=found["answerId"])
@@ -444,6 +499,23 @@ def checked(blueprint: dict, group: dict, judgement: Optional[Judgement], pool: 
             for item in items:
                 if item["key"] != "communication" and item["score"] is not None:
                     item["score"] = min(item["score"], 2.0)
+        for claim in judgement.wrong:  # before the scores below: a wrong main idea decides more than the points
+            found = find_quote(claim.quote, evidence)
+            if found:
+                wrong.append({"quote": found["quote"], "why": _public(claim.why), "core": claim.core, "answerId": found["answerId"]})
+        # Everything a good answer needs was proved, and nothing about the main idea is wrong: that is "right and complete" (4),
+        # however short it was. The model tends to take points off for details nobody asked for. A score of 1 or 2 next to proved
+        # points doesn't fit together, so that is left for the second look.
+        if group["section"] in rules.TALK_SECTIONS and len(points) > 1 and all(p["proved"] for p in points) and not any(c["core"] for c in wrong):
+            for item in items:
+                if item["key"] != "communication" and item["score"] == 3:
+                    item["score"] = 4.0
+        limited = next((item for item in items if item["key"] == _LIMITED_BY_WRONG.get(group["section"])), None)
+        core = next((claim for claim in wrong if claim["core"]), None)
+        # When every point is proved, the wrong sentence was a slip, or the model is mistaken: a second look decides.
+        if core and limited and limited["score"] is not None and not (points and all(point["proved"] for point in points)):
+            if limited["score"] > 2:
+                limited.update(score=2.0, quote=core["quote"], reason=core["why"], answerId=core["answerId"])
         for mark in judgement.skills:
             if 1 <= mark.skill <= len(names):
                 found = find_quote(mark.quote, evidence) if mark.status != "missing" else None
@@ -487,7 +559,7 @@ def checked(blueprint: dict, group: dict, judgement: Optional[Judgement], pool: 
         "question": next((stage["question"] for stage in group["stages"] if stage.get("question")), ""), "stages": group["stages"],
         "answers": group["answers"], "items": items, "points": points, "skills": skills, "names": names,
         "score": round2(sum(share[item["key"]] * item["score"] for item in scored) / weight) if weight else None,
-        "hints": hints, "explanations": explanations, "unclear": sorted(unclear), "code": code, "repeats": None,
+        "hints": hints, "explanations": explanations, "unclear": sorted(unclear), "code": code, "repeats": None, "wrong": wrong,
         "scoredAnswers": [answer["answerId"] for answer in usable if scored and answer["kind"] == "answer" and len(tokens(answer["text"])) >= 4],
         "contradictions": [found for found in (_contradiction(item, pool, resume) for item in (judgement.contradictions if judgement else [])) if found],
     }
@@ -725,19 +797,59 @@ def result(blueprint: dict, section_scores: list[dict], skills: list[dict], answ
 
 
 # ── all of it ────────────────────────────────────────────────────────────────
-def score(blueprint: dict, record: list[dict], ask: Ask, judged: Optional[dict[str, dict]] = None) -> dict:
+NEAR_A_MARK, LOOKS_AGREE, SIGN_ONLY = 0.15, 0.5, 2
+
+
+def _doubtful(item: dict) -> bool:
+    """A score that needs a second look: everything was proved and it is still low, or a wrong main idea was reported."""
+    if item["state"] != "answered" or item["score"] is None:
+        return False
+    proved = bool(item["points"]) and all(point["proved"] for point in item["points"])
+    return (proved and item["score"] < 3) or any(claim["core"] for claim in item["wrong"])
+
+
+def _said_twice(claim: dict, others: list[dict]) -> bool:
+    words = set(_key(claim["quote"]).split())
+    return any(len(words & set(_key(other["quote"]).split())) * 2 >= min(len(words), len(other["quote"].split())) for other in others)
+
+
+def combine(looks: list[dict]) -> dict:
+    """Several looks at the same answers become one. Two that agree are averaged. With three, the middle one counts."""
+    usable = [look for look in looks if look["score"] is not None]
+    if len(usable) < 2:
+        return usable[0] if usable else looks[0]
+    if len(usable) > 2:
+        return sorted(usable, key=lambda look: look["score"])[len(usable) // 2]
+    first, second = usable
+    items = [{**one, "score": round2((one["score"] + two["score"]) / 2)} if one["score"] is not None and two["score"] is not None else one
+             for one, two in zip(first["items"], second["items"])]
+    share = {item["key"]: item["share"] for item in rules.RUBRIC[first["section"]]}
+    scored = [item for item in items if item["score"] is not None]
+    return {**first, "items": items, "score": round2(sum(share[i["key"]] * i["score"] for i in scored) / sum(share[i["key"]] for i in scored)),
+            # Telling somebody they are wrong needs both looks.
+            "wrong": [claim for claim in first["wrong"] if _said_twice(claim, second["wrong"])]}
+
+
+def score(blueprint: dict, record: list[dict], ask: Ask, judged: Optional[dict[str, dict]] = None, *, second_look: bool = False) -> dict:
     """The report of an interview. `judged` = the model's answers kept in an earlier report (`report["judged"]`):
-    those questions are not sent again, so an extra round only pays for what is new."""
+    those questions are not sent again, so an extra round only pays for what is new.
+
+    `second_look` = doubtful scores are judged again, and all of them when the result is close to a mark. Two more answers are
+    judged again only for the sign that says how well two looks agree. They never change a score."""
     from buddy.services.buddy.blueprint import report
 
     record = with_unique_ids(record)
     asked = questions(blueprint, record)
     done: dict[str, Judgement] = {}
+    again: dict[str, list[Judgement]] = {}
+    sign_only: set[str] = set()
     for group, saved in (judged or {}).items():
         try:
             done[group] = Judgement.model_validate(saved)
         except ValueError:
-            pass  # judge it again
+            continue  # judge it again
+        again[group] = [Judgement.model_validate(look) for look in saved.get("again") or []]
+        sign_only.update([group] if saved.get("signOnly") else [])
     todo = [item["group"] for item in asked if _state(item) == "answered" and item["group"] not in done]
     for _ in range(2):  # a failed question is asked once more, after the others
         for group in list(todo):
@@ -748,9 +860,50 @@ def score(blueprint: dict, record: list[dict], ask: Ask, judged: Optional[dict[s
             except Exception as err:  # noqa: BLE001 - a question without a score, never a lower one
                 logger.warning("Scoring %s failed: %s", group, type(err).__name__)
     pool = [answer for item in asked for answer in item["answers"] if answer["kind"] == "answer"]
-    marked = [checked(blueprint, item, done.get(item["group"]) if _state(item) == "answered" else None, pool) for item in asked]
-    _mark_repeats(marked)
-    sections, skills = section_scores(blueprint, marked), skill_results(blueprint, marked)
-    outcome = result(blueprint, sections, skills, len({number for item in marked if item["repeats"] is None for number in item["scoredAnswers"]}))
-    return {**report.build(blueprint, marked, sections, skills, outcome, ask),
-            "judged": {group: judgement.model_dump() for group, judgement in done.items()}}
+    by_group = {item["group"]: item for item in asked}
+
+    def look(group: str, judgement: Optional[Judgement]) -> dict:
+        return checked(blueprint, by_group[group], judgement if _state(by_group[group]) == "answered" else None, pool)
+
+    def look_again(group: str) -> None:
+        """A second look, and a third when the two don't agree. A look that fails is left out."""
+        seen, wanted = [look(group, done[group])["score"]], 1
+        while len(again.setdefault(group, [])) < wanted:
+            try:
+                new = ask(Judgement, CALL_TYPE, *judge_messages(blueprint, record, group), JUDGE_TOKENS)
+            except Exception as err:  # noqa: BLE001 - the first look stands
+                logger.warning("A second look at %s failed: %s", group, type(err).__name__)
+                return
+            again[group].append(new)
+            seen.append(look(group, new)["score"])
+            if wanted == 1 and None not in seen and abs(seen[0] - seen[1]) > LOOKS_AGREE and group not in sign_only:
+                wanted = 2
+
+    def total() -> tuple[list[dict], list[dict], list[dict], dict]:
+        marked = [combine([look(item["group"], one) for one in [done.get(item["group"]), *([] if item["group"] in sign_only else again.get(item["group"], []))]])
+                  for item in asked]
+        _mark_repeats(marked)
+        sections, skills = section_scores(blueprint, marked), skill_results(blueprint, marked)
+        return marked, sections, skills, result(
+            blueprint, sections, skills, len({number for item in marked if item["repeats"] is None for number in item["scoredAnswers"]}))
+
+    marked, sections, skills, outcome = total()
+    if second_look:
+        for item in marked:
+            if item["group"] not in again and _doubtful(item):
+                look_again(item["group"])
+        marked, sections, skills, outcome = total()
+        frozen, performance = blueprint["frozen"], outcome["performance"]
+        once = [item["group"] for item in marked if item["group"] in done and item["group"] not in again and item["state"] == "answered" and item["score"] is not None]
+        if performance is not None and any(abs(performance - frozen[mark]) <= NEAR_A_MARK for mark in ("passMark", "borderlineMark")):
+            for group in once:
+                look_again(group)
+            marked, sections, skills, outcome = total()
+        elif not sign_only:
+            sign_only.update(sorted(once, key=lambda group: hashlib.sha1(f"{group}{pool[0]['text'] if pool else ''}".encode()).hexdigest())[:SIGN_ONLY])
+            for group in sign_only:
+                look_again(group)
+    looks = {group: [look(group, one)["score"] for one in [done[group], *more]] for group, more in again.items() if more and group in done}
+    return {**report.build(blueprint, marked, sections, skills, outcome, ask, looks=looks),
+            "judged": {group: {**judgement.model_dump(), **({"again": [one.model_dump() for one in again[group]]} if again.get(group) else {}),
+                               **({"signOnly": True} if group in sign_only else {})} for group, judgement in done.items()}}

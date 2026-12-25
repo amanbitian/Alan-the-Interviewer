@@ -4,6 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '@/api/client';
 import { blueprintApi, type BlueprintReport, type ProgressPoint, type ReportPoint } from '@/api/blueprint';
+import { isScore, num, replayKey, reviewApi, type FullReport } from './report/api';
+import { questionAnchor, ReplayCard } from './report/Replay';
+import { FourAnswers, ThreeSigns } from './report/Summary';
 import { DIFFICULTY_LABEL } from './setup';
 
 const { Text, Title, Paragraph } = Typography;
@@ -29,9 +32,6 @@ const SKILL_STATUS: Record<BlueprintReport['skills'][number]['status'], { label:
 /** Points kept per line of the progress card, so it fits on a phone. */
 const PROGRESS_SHOWN = 6;
 
-const isScore = (score: number | null | undefined): score is number => typeof score === 'number';
-/** At most two decimals, without trailing zeros: 3.42, 3.5, 4. */
-const num = (score: number) => String(Math.round(score * 100) / 100);
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 function Quote({ children }: { children: string }) {
@@ -64,24 +64,31 @@ function Points({ title, points }: { title: string; points: ReportPoint[] }) {
   );
 }
 
-function Result({ report }: { report: BlueprintReport }) {
-  const { result, parts } = report;
+function Result({ report, provisional }: { report: FullReport; provisional: boolean }) {
+  const { result, parts, first } = report;
   return (
     <Card size="small" title="Result">
       <Space direction="vertical" size="middle" style={{ width: '100%' }}>
         <div>
           <Tag color={VERDICT_COLOUR[result.verdict]}>{result.label}</Tag>
+          {provisional && <Tag color="warning">Provisional: please check what Buddy heard</Tag>}
           {isScore(result.performance) && (
             <Title level={4} style={{ margin: '8px 0 0' }}>
               {num(result.performance)} out of {result.maxScore}
               {result.levelShown && ` at ${DIFFICULTY_LABEL[result.levelShown]}`}
             </Title>
           )}
+          {first && (
+            <div><Text type="secondary">
+              {report.mode === 'real' && `First result: ${first.label}${isScore(first.performance) ? `, ${num(first.performance)}` : ''}. `}
+              Changed after you corrected the transcript.
+            </Text></div>
+          )}
           <Text>{READINESS[result.readiness]}</Text>
           {DIFFICULTY_LABEL[result.levelNeeded] && (
             <Text type="secondary"> (this job needs {DIFFICULTY_LABEL[result.levelNeeded]})</Text>
           )}
-          {result.early && <div><Text type="secondary">You stopped early, so this covers only what you answered.</Text></div>}
+          {result.early && <div><Text type="secondary">A short interview gives a first impression. A longer one is surer.</Text></div>}
           <div><Text type="secondary">This is Buddy&apos;s estimate, not a company&apos;s decision.</Text></div>
         </div>
         {result.why?.length > 0 && (
@@ -271,13 +278,33 @@ function NextSteps({ sessionId, report }: { sessionId: string; report: Blueprint
   );
 }
 
-export function BlueprintReportView({ sessionId, report }: { sessionId: string; report: BlueprintReport }) {
+export function BlueprintReportView({ sessionId, report: saved }: { sessionId: string; report: BlueprintReport }) {
+  const [corrected, setCorrected] = useState<FullReport>();
+  const [open, setOpen] = useState<string[]>([]);
+  const report: FullReport = corrected ?? saved;
+  // Without the replay (an older server, or questions that are gone) the report stays as it was.
+  const { data: replay, isLoading } = useQuery(replayKey(sessionId), () => reviewApi.replay(sessionId), { retry: 1, staleTime: 60_000 });
+  const signs = report.indicators && { ...report.indicators, ...replay?.indicators };
+
+  const show = (questionId: string) => {
+    setOpen((ids) => [...ids.filter((id) => id !== questionId), questionId]);
+    window.setTimeout(() => document.getElementById(questionAnchor(questionId))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
+  const check = (answerId: number) => {
+    const question = replay?.questions.find((q) => q.lines.some((line) => line.who === 'you' && line.answerId === answerId));
+    if (question) show(question.id);
+  };
+
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Result report={report} />
+      <FourAnswers answers={report.answers} onOpen={show} />
+      <Result report={report} provisional={!!signs?.transcript?.provisional} />
+      <ThreeSigns signs={signs} onOpen={show} onCheck={check} />
       <Points title="What went well" points={report.strengths} />
       <Fixes fixes={report.fixes} />
       {!report.fixes?.length && <Points title="What to improve" points={report.improvements} />}
+      <ReplayCard sessionId={sessionId} replay={replay} loading={isLoading} open={open} onOpen={setOpen}
+        onCorrected={async () => setCorrected(await reviewApi.report(sessionId))} />
       <Sections sections={report.sections} />
       <Skills skills={report.skills} />
       {report.notAssessed?.length > 0 && (

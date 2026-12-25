@@ -83,6 +83,7 @@ interview. Logic in `backend/buddy/services/buddy/design_interview.py`; the ques
 - **Sections:** coding (with an editor and real tests), system design, case study, projects, skills and behaviour. The role and company decide the usual mix. Where a company does not publish its rounds, the page says "Estimate".
 - **Now or later:** book a time and join from 10 minutes before it.
 - **After it:** a score for each section with your own words as proof, better answers, a study plan, and one extra round on your weak spots.
+- **Three ways to practise:** Learn teaches one idea without a score, Coach gives hints and a score, Real is like the real thing.
 - **Hiring mode** (switch `blueprint_hiring`) is built but off. Its scores must first be compared with about 100 interviews that people have reviewed.
 
 Load two models before you start, both in Coding agent mode: Qwen 4 35B on the r9700 (context 49152) and Qwen3 8B on the 9070xt (context 8192). The start page tells you when something is missing. Coding needs Docker Desktop.
@@ -90,12 +91,27 @@ Load two models before you start, both in Coding agent mode: Qwen 4 35B on the r
 | Where | What |
 |---|---|
 | `docs/interview-blueprint-plan.md` | The plan: flow, rules, scoring, edge cases |
+| `docs/scorer-report.md` | How well the scoring model scores |
 | `docs/interview-models.md` | Which model runs the interview, and why |
-| `docs/interview-simulation.md` | Fourteen test interviews on both GPUs, and what they changed |
+| `docs/interview-simulation.md` | The test interviews on both GPUs, and what they changed |
 | `docs/company-packs.md` | What is known about each company's interview, with sources |
 | `backend/buddy/services/buddy/blueprint/` | The code and the question banks |
 | `tools/blueprint_simulator.py` | Checks the rules on thousands of random setups, without a model |
 | `backend/scripts/blueprint_gpu_sim.py` | Whole interviews with made-up candidates on the real models |
+
+## Coaching
+
+| Page | What it does |
+|---|---|
+| **Pre Buddy** | A plan for every day until your interview, from your goal, level, time and deadline. It says how ready you are, and why. |
+| **Skill map** | What you have shown for each topic, and what your job needs. |
+| **What Buddy remembers** | Everything Buddy keeps about you. Correct it, delete it, or switch it off. |
+| **Project deep dive** | An interview about one project of yours, from its README or files. Lines with passwords or keys are left out. |
+| **Company rounds** | All interviews of one company, one after another or on different days. |
+| **Admin: Question check** | What Buddy can ask, how each question did in its tests, and 40 answers to score yourself. |
+
+New questions are drafts. Only the ones that pass the checks are asked. The code is in `backend/buddy/services/buddy/coach/` and `questions/`.
+Run every check with `python scripts/check.py quick`.
 
 ## Resume Scorer
 

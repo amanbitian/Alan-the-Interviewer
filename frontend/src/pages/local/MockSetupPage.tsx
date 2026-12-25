@@ -1,15 +1,46 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Form, Input, Segmented, Select, Space, Typography } from 'antd';
 import { AudioOutlined } from '@ant-design/icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { api, ApiError, errorMessage, getAuth, setAuth } from '@/api/client';
+import { blueprintApi, type BlueprintSetup, type Difficulty, type Level } from '@/api/blueprint';
+import { ApiError, errorMessage, getAuth, setAuth } from '@/api/client';
 import type { MockSetup } from '@/api/types';
-import { rememberSession } from '@/pages/blueprint/setup';
+import { DEFAULT_SETUP, DIFFICULTIES, isFullSetup, rememberSession } from '@/pages/blueprint/setup';
 import { StartForm } from '@/pages/blueprint/StartForm';
 import { Upcoming } from '@/pages/blueprint/Upcoming';
+import { TodayCard } from '@/pages/coach/TodayCard';
 import { ensureCandidate } from './practiceCandidate';
 
-const EMPTY_SETUP: MockSetup = { topic: '', focus: '', difficulty: 'intermediate', durationMinutes: 10 };
+/** The fields of the quick practice. */
+interface Quick {
+  topic: string;
+  focus?: string;
+  difficulty: Difficulty;
+  durationMinutes: 15 | 30;
+}
+
+// Topic and focus are sent as one text of at most 200 characters.
+const MAX_TOPIC = 200;
+const MAX_PART = 99;
+/** "Practice again" after an older quick practice still brings the old words. */
+const OLD_DIFFICULTY: Record<string, Difficulty> = { beginner: 'easy', intermediate: 'medium', advanced: 'hard' };
+const LEVEL_OF: Record<Difficulty, Level> = { easy: 'junior', medium: 'mid', hard: 'senior' };
+
+const startValues = (old?: Partial<MockSetup>): Quick => ({
+  topic: old?.topic ?? '',
+  focus: old?.focus ?? '',
+  difficulty: OLD_DIFFICULTY[old?.difficulty ?? ''] ?? DIFFICULTIES.find((d) => d.value === old?.difficulty as string)?.value ?? 'medium',
+  durationMinutes: (old?.durationMinutes ?? 0) >= 20 ? 30 : 15,
+});
+
+/** A full interview with one section about one topic. */
+export const quickSetup = ({ topic, focus, difficulty, durationMinutes }: Quick): BlueprintSetup => ({
+  ...DEFAULT_SETUP,
+  mode: 'practice', inputCase: 'role', role: 'other', interviewMode: 'coach', difficulty, level: LEVEL_OF[difficulty], durationMinutes,
+  // Each line of the focus is a topic of its own.
+  topic: [topic, ...(focus ?? '').split('\n')].map((part) => part.trim()).filter(Boolean).join(', ').slice(0, MAX_TOPIC),
+  sections: [{ section: 'skills', difficulty, choice: null }],
+});
 
 function recentSession() {
   try {
@@ -21,13 +52,17 @@ function recentSession() {
 }
 
 /**
- * The start screen. `location.state.blueprintSetup` fills in the full interview
- * (the report's "next interview"); `location.state.setup` opens the quick practice.
+ * The start screen. `location.state.setup` or `blueprintSetup` (the report's "next interview")
+ * fills in the full interview: the skill map, the Today card and Pre Buddy open it with some fields only.
  */
 export default function MockSetupPage() {
   const { key, state } = useLocation();
   const [recent] = useState(recentSession);
-  const [view, setView] = useState<'full' | 'quick'>(state?.setup ? 'quick' : 'full');
+  // "Practice again" after a quick practice brings its setup along too.
+  const quick = Boolean(state?.setup) && !isFullSetup(state.setup);
+  const [view, setView] = useState<'full' | 'quick'>(quick ? 'quick' : 'full');
+  // The Today card opens this page from itself, so the page stays mounted.
+  useEffect(() => { if (state?.setup && !quick) setView('full'); }, [key, state, quick]);
   const linked = Boolean(state?.setup || state?.blueprintSetup);
 
   return (
@@ -38,38 +73,39 @@ export default function MockSetupPage() {
           Practice out loud with Buddy, and get feedback on your answers.
         </Typography.Text>
       </div>
+      {!linked && <TodayCard />}
       <Upcoming />
       {recent && !linked && <Link to={`/interview/mock/${recent}`}>Open last practice session</Link>}
       <Segmented value={view} onChange={(value) => setView(value as 'full' | 'quick')} options={[
         { label: 'Full interview', value: 'full' },
         { label: 'Quick practice on one topic', value: 'quick' },
       ]} />
-      {view === 'full' ? <StartForm key={key} suggested={state?.blueprintSetup} />
-        : <QuickPractice initialSetup={state?.setup ?? EMPTY_SETUP} />}
+      {view === 'full' ? <StartForm key={key} suggested={state?.blueprintSetup ?? (quick ? undefined : state?.setup)} />
+        : <QuickPractice key={key} initialSetup={startValues(quick ? state.setup : undefined)} />}
     </Space>
   );
 }
 
-function QuickPractice({ initialSetup }: { initialSetup: MockSetup }) {
+function QuickPractice({ initialSetup }: { initialSetup: Quick }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const submitting = useRef(false);
   const launch = useRef<{ key: string; id: string }>();
 
-  const submit = async ({ consentSigned, ...setup }: MockSetup & { consentSigned: boolean }) => {
+  const submit = async ({ consentSigned, ...fields }: Quick & { consentSigned: boolean }) => {
     if (submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setError(undefined);
     try {
       const candidate = await ensureCandidate();
-      const normalized = { ...setup, topic: setup.topic.trim(), focus: setup.focus?.trim() ?? '' };
-      const key = JSON.stringify({ userId: candidate.userId, ...normalized });
+      const setup = quickSetup(fields);
+      const key = JSON.stringify([candidate.userId, setup]);
       if (launch.current?.key !== key) launch.current = { key, id: crypto.randomUUID() };
-      const { sessionId } = await api.createMockInterview({ ...normalized, consentSigned, launchId: launch.current.id });
+      const { sessionId, warning } = await blueprintApi.create({ launchId: launch.current.id, consentSigned, setup, startAt: null });
       rememberSession(candidate.userId, sessionId);
-      navigate(`/interview/mock/${sessionId}`);
+      navigate(`/interview/mock/${sessionId}`, { state: { warning } });
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         setAuth(null, 'candidate');
@@ -88,22 +124,18 @@ function QuickPractice({ initialSetup }: { initialSetup: MockSetup }) {
       <Form layout="vertical" initialValues={initialSetup} onFinish={submit} disabled={busy}>
         <Form.Item name="topic" label="Topic"
           rules={[{ required: true, whitespace: true, message: 'Enter a topic to practice.' }]}>
-          <Input autoFocus maxLength={200} placeholder="e.g. PostgreSQL indexing or product strategy" />
+          <Input autoFocus maxLength={MAX_PART} placeholder="e.g. PostgreSQL indexing or product strategy" />
         </Form.Item>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
           <Form.Item name="difficulty" label="Difficulty">
-            <Select options={[
-              { label: 'Beginner', value: 'beginner' },
-              { label: 'Intermediate', value: 'intermediate' },
-              { label: 'Advanced', value: 'advanced' },
-            ]} />
+            <Select options={DIFFICULTIES} />
           </Form.Item>
           <Form.Item name="durationMinutes" label="Duration">
-            <Select options={[5, 10, 15, 20].map((value) => ({ label: `${value} minutes`, value }))} />
+            <Select options={[15, 30].map((value) => ({ label: `${value} minutes`, value }))} />
           </Form.Item>
         </div>
         <Form.Item name="focus" label="Areas to focus on (optional)">
-          <Input.TextArea rows={3} maxLength={600} placeholder="e.g. Composite indexes and reading query plans" />
+          <Input.TextArea rows={3} maxLength={MAX_PART} placeholder="e.g. Composite indexes and reading query plans" />
         </Form.Item>
         <Form.Item name="consentSigned" valuePropName="checked"
           rules={[{ validator: (_, accepted) =>

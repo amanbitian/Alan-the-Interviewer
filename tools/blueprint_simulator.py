@@ -14,6 +14,7 @@ import importlib
 import importlib.util
 import itertools
 import multiprocessing
+import os
 import random
 import sys
 import time
@@ -225,7 +226,14 @@ def fake_banks() -> dict[str, types.ModuleType]:
             return None
         return _bank_stage("skills", difficulty, ref, f"What makes {skill or role} good, in your view of {ref.split('-')[-2]} work?", skill or role)
 
+    def pick_concept(rng, role, concept, families, difficulty, exclude=frozenset()):
+        ref = f"skill:{concept}-{difficulty}"
+        if ref in exclude or concept not in ("tests-debugging", "monitoring"):
+            return None
+        return _bank_stage("skills", difficulty, ref, f"The {unique(ref)} system is broken. How would you find out why?", concept)
+
     talk.pick_case, talk.pick_behaviour, talk.pick_skill = pick_case, pick_behaviour, pick_skill
+    talk.pick_concept, talk.topics = pick_concept, lambda role, level, difficulty: ["Testing"]
     talk.case_counts = lambda: {t: dict.fromkeys(rules.DIFFICULTIES, 3) for t in rules.CASE_TYPES}
     talk.behaviour_counts = lambda: dict.fromkeys(rules.DIFFICULTIES, 12)
     talk.skill_counts = lambda role: {"Testing": dict.fromkeys(rules.DIFFICULTIES, 1)}
@@ -245,10 +253,15 @@ def fake_banks() -> dict[str, types.ModuleType]:
     return {"coding_bank": coding, "talk_bank": talk, "design_bank": design}
 
 
+EVERY = "BUDDY_SIMULATE_EVERY_QUESTION"
+
+
 def use_banks(fake: bool) -> list[str]:
     """Put the banks in place. A bank that is not written yet gets a made-up one. Returns the names of the made-up ones."""
     package = importlib.import_module(PACKAGE)
     made_up = []
+    if os.environ.get(EVERY):   # the worker processes inherit it
+        use_every_question()
     for name, module in fake_banks().items():
         if not fake and importlib.util.find_spec(f"{PACKAGE}.{name}"):
             importlib.import_module(f"{PACKAGE}.{name}")
@@ -262,7 +275,7 @@ def use_banks(fake: bool) -> list[str]:
 # ── one interview ────────────────────────────────────────────────────────────
 
 
-def fill(blueprint: dict, rng: random.Random, exclude=frozenset()) -> list[str]:
+def fill(blueprint: dict, rng: random.Random, exclude=frozenset(), known: str = "") -> list[str]:
     """Word every open question without a model. Returns what is wrong with the result."""
     problems = []
     for group in ("stages", "reserve"):
@@ -270,7 +283,8 @@ def fill(blueprint: dict, rng: random.Random, exclude=frozenset()) -> list[str]:
             if stage["question"] is None:
                 done = builder.fill_from_bank(stage, blueprint, rng, exclude)
                 asked = [x["question"] for x in blueprint["stages"] + blueprint["reserve"] if x["question"]]
-                problems += [f"{done['section']} question {p}: {done['question']}" for p in checks.check_question(done, blueprint, asked)]
+                wrong = [*checks.check_question(done, blueprint, asked), *([p] if (p := checks.invented(done, known)) else [])]
+                problems += [f"{done['section']} question {p}: {done['question']}" for p in wrong]
                 blueprint[group][i] = done
     return problems
 
@@ -320,11 +334,13 @@ def simulate(job: tuple[int, dict, bool]) -> dict:
             return result
         if number % 25 == 0 and builder.build(setup, match=match, seed=number) != blueprint:
             result["broken"].append("the same seed gave another plan")
-        problems = checks.check_blueprint(blueprint) + fill(blueprint, rng) + checks.check_blueprint(blueprint) + extra_rules(setup, blueprint)
+        problems = checks.check_blueprint(blueprint) + fill(blueprint, rng, known=f"{setup['resumeText']} {setup['jdText']}") + checks.check_blueprint(blueprint) + extra_rules(setup, blueprint)
     except Exception as err:  # noqa: BLE001 - a crash is a broken rule too, and the settings are worth seeing
         problems, blueprint = [f"crash {type(err).__name__}: {err}"], None
     result["broken"] += [f"{p} | {where}" for p in dict.fromkeys(problems)]
     if blueprint:
+        skills = [x for x in blueprint["stages"] if x["section"] == "skills"]
+        result["written"] = (setup["inputCase"], sum(bool(x["payload"].get("bankId")) for x in skills), len(skills))
         used = sum(x["minutes"] for x in blueprint["stages"]) + blueprint["frozen"]["reservedMinutes"]
         result.update(dropped=[(d["section"], d["reason"]) for d in blueprint["dropped"]], unused=setup["durationMinutes"] - used,
                       notes=[n.split(":")[0] if ":" in n else n for n in blueprint["notes"]])
@@ -367,13 +383,23 @@ def pair_cases() -> list[dict]:
     return [{a: x, b: y} for a, b in itertools.combinations(CHOICES, 2) for x in CHOICES[a] for y in CHOICES[b]]
 
 
+def use_every_question() -> None:
+    """Also questions that were not checked with the model yet."""
+    from buddy.services.buddy.blueprint import talk_bank
+
+    talk_bank._bank = talk_bank.every_record
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--runs", type=int, default=20_000, help="random interviews after the pairs")
     parser.add_argument("--people", type=int, default=400, help="people who take five interviews in a row")
     parser.add_argument("--workers", type=int, default=min(8, multiprocessing.cpu_count()))
     parser.add_argument("--fake", action="store_true", help="use made-up question banks")
+    parser.add_argument("--every", action="store_true", help="also use questions that were not checked with the model yet")
     args = parser.parse_args()
+    if args.every:
+        os.environ[EVERY] = "1"
     started = time.perf_counter()
     made_up = use_banks(args.fake)
     pairs = pair_cases()
@@ -397,6 +423,11 @@ def main() -> int:
         unused = [r["unused"] for r in built if r["duration"] == length]
         if unused:
             print(f"  {length} min: {sum(u > 0 for u in unused):,} of {len(unused):,} interviews, at most {max(unused)} min")
+    print("\nSkill questions from the bank, by input")
+    for case in rules.INPUT_CASES:
+        pairs_ = [r["written"][1:] for r in built if r.get("written", ("",))[0] == case]
+        if asked := sum(n for _, n in pairs_):
+            print(f"  {case}: {sum(n for n, _ in pairs_):,} of {asked:,} ({100 * sum(n for n, _ in pairs_) / asked:.0f}%)")
     print("\nNotes shown")
     for text, n in Counter(x for r in built for x in r["notes"]).most_common(12):
         print(f"  {n:6,}  {text}")

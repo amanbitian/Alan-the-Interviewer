@@ -44,3 +44,47 @@
 - **The newest code.** Eleven of the interviews ran just before the last small fixes (goodbye words, skill names, 5-second backup). The strong and weak talks and the spoken one ran with them.
 
 Every question, answer, score and time is in `data/blueprint-test-2026-12-24/interviews-2/`. The first round, before the fixes, is in `interviews-1/`. The script is `backend/scripts/blueprint_gpu_sim.py`.
+
+# Test interviews with the coach
+
+25 December 2026. Seven short interviews by text, run twice (a and b). Every transcript was read, the gaps were fixed, and the second round used the
+fixes from the first. Candidates were played by Qwen3 8B, Buddy ran on Qwen 4 35B.
+
+| Interview | Candidate | First round | Second round |
+|---|---|--:|--:|
+| Coach, skills and behaviour | Average | 2.84, Not yet | 3.18, Borderline |
+| Coach, with memory of earlier mistakes | Strong | 3.84, Pass | 3.50, Pass |
+| Real | Strong | 3.73, Pass | 3.77, Pass |
+| Real | Sure of himself, but wrong | 2.30, Not yet | 2.03, Not yet |
+| Learn, one topic | Average | No score, as planned | No score, as planned |
+| Case study, engineering incident | Strong | 3.80, Pass | 3.70, Pass |
+| Project deep dive | Strong | 3.39, Borderline | 3.40, Borderline |
+
+**Speed in the second round:** 109 answers. Buddy's reply was ready after 1.0 second in the middle case and within 1.6 seconds for 95 of 100.
+Feedback took 1 to 3 minutes.
+
+**Third round, only the three interviews that the last fixes touch:** Coach average 3.03 (Not yet), Learn without a score, project 3.99 (Pass).
+No errors. The same made-up candidate moved by up to 0.6 points between rounds, because it answers differently each time. A result close
+to a limit (3.10 or 3.50) says little.
+
+## What reading the transcripts changed
+
+| Gap | Now |
+|---|---|
+| Hints that nobody asked for | Only when the person asks. Never in Real mode |
+| Praise in Real mode ("Good, you rolled back fast") | Taken out, the question stays |
+| A topic you picked could be swapped for another | It is always kept |
+| Points lost for "no trade-offs" when nobody asked about them | Not scored |
+| Learn read an internal note aloud when it used its prepared words | It says an example answer |
+| Learn said "you've got that part", the report said "still open" | Both agree |
+| The same project note was asked about twice in other words | The second question takes another side, such as "what would you change today?" |
+| The same reminder sentence twice in one interview | Each wording once |
+| "Yesterday" was wrong shortly after midnight | Uses your own day, not UTC |
+
+## What these interviews can't prove
+
+- No voice was used. Microphone, interruptions and accents need spoken interviews with a person.
+- The candidates are a small model. It repeats itself and changes its story, so "strong" here is not a strong person.
+- No person has checked the scores. Treat them as a rough guide.
+
+Transcripts and scores: `data/simulated-interviews/`. Repeat them: `python scripts/blueprint_gpu_sim.py run --short --out <folder>` (from `backend/`).

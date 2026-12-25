@@ -3,7 +3,7 @@
  *
  * The code runs nowhere: it is a place to write and keep your solution. You
  * mark the question To do / Attempted / Solved yourself. Code, notes, status
- * and time spent are saved in this browser.
+ * and time spent are saved in the profile.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, App as AntApp, Button, Drawer, Input, Segmented, Select, Skeleton, Space, Tooltip } from 'antd';
@@ -216,12 +216,12 @@ export const PracticeQuestionPage: React.FC = () => {
               {showHint && <div className="pr-hintbox">{q.hint}</div>}
               <Space wrap style={{ marginTop: showHint ? 10 : 0 }}>
                 {q.hint && !showHint && (
-                  <Button icon={<BulbOutlined />} onClick={() => setShowHint(true)}>
+                  <Button icon={<BulbOutlined />} onClick={() => { setShowHint(true); update(q.id, { hints: 1 }); }}>
                     Show a hint
                   </Button>
                 )}
                 {q.guide && (
-                  <Button icon={<ReadOutlined />} aria-expanded={showGuide} onClick={() => setShowGuide(!showGuide)}>
+                  <Button icon={<ReadOutlined />} aria-expanded={showGuide} onClick={() => { if (!showGuide) update(q.id, { solutionOpened: true }); setShowGuide(!showGuide); }}>
                     {showGuide ? 'Hide the full walkthrough' : 'Show the full walkthrough'}
                   </Button>
                 )}
@@ -285,7 +285,7 @@ export const PracticeQuestionPage: React.FC = () => {
             />
           </div>
           <div className="pr-section-label" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>
-            This is a scratchpad: the code is saved in this browser but not executed. Mark the question solved when you
+            This is a scratchpad: the code is saved but not executed. Mark the question solved when you
             are happy with your solution.
           </div>
 

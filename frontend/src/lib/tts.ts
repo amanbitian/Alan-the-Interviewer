@@ -11,6 +11,7 @@
  * voice of its own.
  */
 import { withToken } from '@/api/client';
+import type { Position } from './interrupt';
 
 export interface PlaybackResult {
   startedAt: Date;
@@ -33,6 +34,13 @@ export interface PlaybackHandle {
   /** The moment of the first sound, or null when nothing was played. */
   started: Promise<Date | null>;
   stop: () => void;
+  /** Local addition, for interrupting. 0 to 1; the browser's own voice cannot change while it speaks. */
+  setVolume: (volume: number) => void;
+  /** Stop for now: `done` does not resolve until `resume` has played the rest, or `stop`. */
+  pause: () => void;
+  resume: () => void;
+  /** How far Buddy got in its text. */
+  position: () => Position;
 }
 
 export interface VoiceInfo {
@@ -104,6 +112,10 @@ function chunks(text: string, max: number): string[] {
 
 export function speakWithBrowser(text: string, rate = 1): PlaybackHandle {
   let stopped = false;
+  let paused = false;
+  let round = 0;          // a part that was cut off by a pause must not start the next one
+  let continueSpeaking: () => void = () => undefined;
+  let at: Position = { chars: 0 };
   let finished = false;
   let finishPlayback: () => void = () => undefined;
   const synth = window.speechSynthesis;
@@ -129,7 +141,7 @@ export function speakWithBrowser(text: string, rate = 1): PlaybackHandle {
     // Safety net: if the engine never fires onend (known Chrome bug), finish
     // after a generous reading-time estimate.
     const estimateMs = Math.max(4000, (text.split(/\s+/).length / 2.3) * 1000 * 1.8);
-    const guard = window.setTimeout(() => finish(), estimateMs + 8000);
+    let guard = window.setTimeout(() => finish(), estimateMs + 8000);
     const finish = () => {
       if (finished) return;
       finished = true;
@@ -141,20 +153,44 @@ export function speakWithBrowser(text: string, rate = 1): PlaybackHandle {
           detail: lastError || (voice ? 'the voice never started' : 'no English voice available') } } : {}) });
     };
     finishPlayback = finish;
+    let before = 0;       // characters in the parts already said
+    let current = '';
+    let word = 0;         // the word being said, inside the current part
+    // Speech cannot be paused reliably (Chrome drops a long pause), so it goes on from the start of the sentence.
+    continueSpeaking = () => {
+      window.clearTimeout(guard);
+      guard = window.setTimeout(() => finish(), estimateMs + 8000);
+      if (current) {
+        const from = current.slice(0, word).search(/[^.!?]*$/);
+        before += from;
+        list[--i] = current.slice(from);
+      }
+      next();
+    };
     const next = () => {
       if (stopped || i >= list.length) {
         finish();
         return;
       }
-      const u = new SpeechSynthesisUtterance(list[i++]);
+      current = list[i++];
+      word = 0;
+      const said = before;
+      const mine = round;
+      const u = new SpeechSynthesisUtterance(current);
       if (voice) u.voice = voice;
       u.rate = rate;
       // Each utterance advances exactly once, whichever of onend/onerror fires.
       let handled = false;
       const advance = () => {
-        if (handled) return;
+        if (handled || mine !== round) return;
         handled = true;
+        before += current.length + 1;
         next();
+      };
+      u.onboundary = (e) => {
+        if (handled) return;
+        word = e.charIndex;
+        at = { chars: said + word };
       };
       u.onstart = () => {
         if (!realStart) {
@@ -185,6 +221,19 @@ export function speakWithBrowser(text: string, rate = 1): PlaybackHandle {
       synth?.cancel();
       finishPlayback();
     },
+    setVolume: () => undefined,
+    pause: () => {
+      if (finished || paused) return;
+      paused = true;
+      round += 1;
+      synth?.cancel();
+    },
+    resume: () => {
+      if (finished || !paused) return;
+      paused = false;
+      continueSpeaking();
+    },
+    position: () => at,
   };
 }
 
@@ -199,8 +248,16 @@ export function speakWithBrowser(text: string, rate = 1): PlaybackHandle {
 export function playPcmStream(url: string, text: string): PlaybackHandle {
   const abort = new AbortController();
   let stopped = false;
+  let paused = false;
+  let finishWhenPlayed: () => void = () => undefined;
   let fallback: PlaybackHandle | null = null;
   let ctx: AudioContext | null = null;
+  let gain: GainNode | null = null;
+  let volume = 1;
+  let firstAt = 0;          // on the audio clock, like `lastAt`
+  let lastAt = 0;
+  let complete = false;     // the whole text has arrived, so its length is known
+  let finishTimer: number | null = null;
   let finishNow: () => void = () => undefined;
   let markStarted: (at: Date | null) => void = () => undefined;
   const started = new Promise<Date | null>((resolve) => (markStarted = resolve));
@@ -231,6 +288,9 @@ export function playPcmStream(url: string, text: string): PlaybackHandle {
       if (!res.ok || res.status === 204 || !res.body) return fail(`voice audio: HTTP ${res.status}`);
       const Ctx = window.AudioContext || (window as any).webkitAudioContext;
       ctx = new Ctx();
+      gain = ctx.createGain();
+      gain.gain.value = volume;
+      gain.connect(ctx.destination);
       await ctx.resume().catch(() => undefined);
       const reader = res.body.getReader();
       let head = new Uint8Array(0);
@@ -247,11 +307,13 @@ export function playPcmStream(url: string, text: string): PlaybackHandle {
         for (let i = 0; i < frames; i++) out[i] = view.getInt16(i * 2 * channels, true) / 32768;
         const src = ctx.createBufferSource();
         src.buffer = buffer;
-        src.connect(ctx.destination);
+        src.connect(gain);
         const at = Math.max(ctx.currentTime + 0.03, nextTime);
         src.start(at);
         nextTime = at + buffer.duration;
+        lastAt = nextTime;
         if (!startedAt) {
+          firstAt = at;
           startedAt = new Date(Date.now() + (at - ctx.currentTime) * 1000);
           markStarted(startedAt);
         }
@@ -298,8 +360,12 @@ export function playPcmStream(url: string, text: string): PlaybackHandle {
         playPcm(bytes.subarray(0, usable));
       }
       if (!startedAt) return fail('voice audio: empty');
-      const left = ctx ? Math.max(0, nextTime - ctx.currentTime) : 0;
-      window.setTimeout(finish, left * 1000 + 50);
+      complete = true;
+      finishWhenPlayed = () => {
+        const left = ctx ? Math.max(0, nextTime - ctx.currentTime) : 0;
+        finishTimer = window.setTimeout(finish, left * 1000 + 50);
+      };
+      if (!paused) finishWhenPlayed();
     })().catch((e) => fail(`voice audio: ${(e as Error)?.name ?? 'failed'}`));
   });
   return {
@@ -310,6 +376,27 @@ export function playPcmStream(url: string, text: string): PlaybackHandle {
       abort.abort();
       (fallback as PlaybackHandle | null)?.stop();
       finishNow();
+    },
+    setVolume: (v) => {
+      volume = v;
+      if (gain && ctx) gain.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+    },
+    pause: () => {
+      if (fallback) return fallback.pause();
+      paused = true;
+      if (finishTimer !== null) window.clearTimeout(finishTimer);
+      void ctx?.suspend().catch(() => undefined);
+    },
+    resume: () => {
+      if (fallback) return fallback.resume();
+      paused = false;
+      void ctx?.resume().catch(() => undefined).then(() => finishWhenPlayed());
+    },
+    position: () => {
+      if (fallback) return fallback.position();
+      if (!ctx || !firstAt) return { chars: 0 };
+      const seconds = Math.max(0, ctx.currentTime - firstAt);
+      return complete && lastAt > firstAt ? { fraction: Math.min(1, seconds / (lastAt - firstAt)) } : { seconds };
     },
   };
 }
@@ -363,6 +450,19 @@ export function playTurn(turn: { ttsAudioUrl: string | null; contentText: string
       audio.pause();
       audio.dispatchEvent(new Event('ended'));
       (fallback as PlaybackHandle | null)?.stop();
+    },
+    setVolume: (v) => {
+      audio.volume = v;
+    },
+    pause: () => (fallback ? fallback.pause() : audio.pause()),
+    resume: () => {
+      if (fallback) fallback.resume();
+      else void audio.play().catch(() => undefined);
+    },
+    position: () => {
+      if (fallback) return fallback.position();
+      return Number.isFinite(audio.duration) && audio.duration > 0
+        ? { fraction: audio.currentTime / audio.duration } : { seconds: audio.currentTime };
     },
   };
 }
