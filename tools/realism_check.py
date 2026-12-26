@@ -76,7 +76,7 @@ def candidates() -> list[dict]:
 
 # A job title in the CSV that is a job in Buddy. The others run as "Other" with their own title, as they would for a person.
 ROLES = {"Data scientist": "data_scientist", "Business analyst": "business_analyst", "Product analyst": "product_analyst",
-         "Product manager": "product_manager", "AI / ML engineer": "ml_engineer"}
+         "Product manager": "product_manager", "AI / ML engineer": "ml_engineer", "Data engineer": "data_engineer", "Data / BI analyst": "data_analyst"}
 
 
 def real_people(path: Path, each: int) -> list[dict]:

@@ -4,6 +4,8 @@ from __future__ import annotations
 import random
 import re
 
+import pytest
+
 from buddy.services.buddy.blueprint import builder, prepare
 
 SETUP = {"mode": "practice", "inputCase": "role", "role": "other", "level": "mid", "interviewMode": "coach", "difficulty": "medium",
@@ -146,3 +148,48 @@ def test_a_prepared_line_about_a_duty_is_a_sentence():
     lead = lambda skill: builder._lead_in({"section": "skills", "skill": skill, "source": {"type": "jd", "ref": skill}, "payload": {}})  # noqa: E731
     assert lead("Review code") == "In this job you would review code." and lead("Map processes") == "In this job you would map processes."
     assert lead("Stakeholder management") == "This job asks for stakeholder management." and lead("SQL") == "This job asks for SQL."
+
+
+@pytest.mark.parametrize("level, question, fits", [
+    ("senior", "How do you use Airflow to run the nightly load?", False),
+    ("senior", "Which risk of the nightly load did you accept on purpose?", True),
+    ("junior", "How did you win the leadership for the nightly load?", False),
+    ("junior", "How did you check that the nightly load was complete?", True),
+    ("mid", "How do you use Airflow to run the nightly load?", True)])
+def test_a_question_fits_the_level(level, question, fits):
+    assert (prepare.level_problem(question, level, "Built the nightly load in Airflow") == "") is fits
+
+
+def test_what_the_resume_says_is_never_too_big():
+    assert prepare.level_problem("How did the budget for the club change?", "junior", "Kept the budget of a student club") == ""
+
+
+def test_a_right_question_with_a_bad_habit_comes_before_a_prepared_line(monkeypatch):
+    """The stricter level rule doubled the prepared lines, because later tries failed for another reason."""
+    calls = []
+
+    def call(_session, _kind, shape, _system, user, _tokens):
+        if shape is not prepare.Questions or calls:
+            raise RuntimeError("away")
+        calls.append(user)
+        return prepare.Questions(questions=[
+            prepare.Written(id=task, question=f"Suppose {IDEAS[n]} in PostgreSQL. What do you do first?", points=[prepare.WrittenPoint(point="Names the cause", probe="What happens first?")] * 3)
+            for n, task in enumerate(re.findall(r"^- id: (\S+)", user, re.M))])
+
+    monkeypatch.setattr(prepare, "_call", call)
+    monkeypatch.setattr(prepare.builder, "from_bank", lambda *a, **k: None)
+    monkeypatch.setattr(prepare, "_habits", lambda *a: ["sounds like a machine"])
+    plan = builder.build(SETUP, seed=4)
+    prepare.write_questions("s", plan, random.Random(4), [], frozenset())
+    assert plan["stages"][0]["question"].startswith("Suppose") and sum(x["question"].startswith("Suppose") for x in plan["stages"]) >= 2
+
+
+
+
+def test_checking_a_skill_under_another_name_comes_to_an_end():
+    """"postgres" is read as PostgreSQL, and a resume from a PDF without spaces has it inside a longer word. Crossing it out never ended."""
+    stage = {"section": "projects", "question": "How did you use postgres in the reporting work there?", "payload": {}, "skill": "Reports",
+             "source": {"type": "resume", "ref": "Reports with usedPostgreSQLand more"}}
+    assert prepare.checks.invented(stage, "Reports with usedPostgreSQLand more", "Reports with usedPostgreSQLand more") == ""
+    stage["question"] = "How did you use postgres and Mercedes in the reporting work there?"
+    assert "Mercedes" in prepare.checks.invented(stage, "Reports with usedPostgreSQLand more", "Reports with usedPostgreSQLand more")

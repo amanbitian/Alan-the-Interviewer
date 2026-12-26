@@ -555,7 +555,7 @@ def build(setup: Setup, *, match: Optional[dict[str, Any]] = None, seed: int = 0
             sections = [{"section": "skills", "difficulty": s["difficulty"], "choice": None}]
             dropped = [d for d in dropped if d["section"] != "skills"]
         blueprint, empty = _assemble(setup, s, sections, dropped, match, random.Random(f"blueprint:{seed}"), skip)
-        if not empty:
+        if not empty or set(empty) <= set(unavailable):     # the same section again: planning once more would never end
             return blueprint
         # A section without a question gives its time to the others, so plan again without it.
         unavailable.update(empty)
@@ -814,13 +814,19 @@ def fill_from_bank(stage: Stage, blueprint: dict[str, Any], rng: random.Random, 
         filled["payload"] = {**filled["payload"], "angle": name}
         if not checks.check_question(filled, blueprint, asked):
             return filled
+    # Every line about this skill was used. Another skill of the job is better than the same question twice.
+    if section == "skills" and not stage["mustHave"] and (found := _bank_skill(stage, blueprint, rng, exclude | _used_refs(stage, blueprint), any_skill=True)):
+        other = {**filled, **{k: copy.deepcopy(found[k]) for k in ("question", "points", "examples", "facts", "notes", "source", "skill") if found.get(k)}}
+        other["payload"] = {**found["payload"], "bankId": found["source"]["ref"]}
+        if not checks.check_question(other, blueprint, asked):
+            return other
     logger.warning("Blueprint: no prepared question passes every check for %s", stage["id"])
     return filled
 
 
-def _bank_skill(stage: Stage, blueprint: dict[str, Any], rng: random.Random, used: frozenset[str]) -> Optional[Stage]:
+def _bank_skill(stage: Stage, blueprint: dict[str, Any], rng: random.Random, used: frozenset[str], any_skill: bool = False) -> Optional[Stage]:
     try:
         from buddy.services.buddy.blueprint import talk_bank
     except ImportError:
         return None
-    return talk_bank.pick_skill(rng, blueprint["setup"]["role"], stage["difficulty"], skill=stage["skill"], exclude=used)
+    return talk_bank.pick_skill(rng, blueprint["setup"]["role"], stage["difficulty"], skill=None if any_skill else stage["skill"], exclude=used)

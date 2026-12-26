@@ -1,4 +1,4 @@
-"""Company packs: the rounds, style and values of 10 companies for 8 jobs.
+"""Company packs: the rounds, style and values of 10 companies for 8 jobs. Two more jobs use the closest of them.
 
 `company_packs.json` is a copy of docs/company-packs.json. Every pack says how
 sure it is, so the start screen never shows an estimate as a fact.
@@ -40,6 +40,17 @@ def company_key(name: Optional[str]) -> Optional[str]:
     return text if text in load()["companies"] else None
 
 
+# Jobs without rounds of their own use those of the closest job. That is our guess, so it is shown as an estimate.
+_CLOSEST = {"data_engineer": "software_developer", "data_analyst": "business_analyst"}
+
+
+def _nearest(roles: dict[str, Any], role: Optional[str]) -> Optional[dict[str, Any]]:
+    if role in _CLOSEST and role not in roles:
+        closest = _CLOSEST[role]
+        return {**roles[closest], "basis": "estimate", "sources": [], "note": f"Based on the rounds for a {rules.ROLES[closest].lower()}, the closest job with known rounds."}
+    return roles.get(role or "")
+
+
 def pack_for(company: Optional[str], role: Optional[str]) -> Optional[dict[str, Any]]:
     """The pack for one company and job, with its label and source links filled in. None when there is no such
     company. A job without a pack (role "other") gives the company's style and values with no rounds."""
@@ -48,7 +59,7 @@ def pack_for(company: Optional[str], role: Optional[str]) -> Optional[dict[str, 
         return None
     data = load()
     info = data["companies"][key]
-    pack = info["roles"].get(role or "")
+    pack = _nearest(info["roles"], role)
     basis = pack["basis"] if pack else "estimate"
     ai = info["aiTools"]
     return {
@@ -73,7 +84,8 @@ def pack_for(company: Optional[str], role: Optional[str]) -> Optional[dict[str, 
 
 def usual_rounds(role: Optional[str]) -> list[dict[str, Any]]:
     """The rounds most companies have for this job."""
-    info = load()["roles"].get(role or "")
+    roles = load()["roles"]
+    info = roles.get(role or "") or roles.get(_CLOSEST.get(role or "", ""))
     return [dict(r) for r in info["usualRounds"]] if info else []
 
 

@@ -126,15 +126,18 @@ def spoken_request(text: str) -> Optional[str]:
     return next((name for name, pattern in _WANTS if pattern.search(text)), None)
 
 
+def _with_fields(system: str, model: type[BaseModel]) -> str:
+    return f"{system}\nReturn only a JSON object with these fields: {', '.join(model.model_json_schema()['properties'])}."
+
+
 def _call(session_id: str, call_type: str, model: type[BaseModel], system: str, user: str, max_tokens: int) -> Any:
     from buddy.container import Container
     from buddy.services.buddy.brain.brain_llm_client import BrainCallArgs, BrainLlmClient
     from buddy.services.buddy.brain.json_repair import extract_json
 
-    schema = model.model_json_schema()
     result = Container.get(BrainLlmClient).call(BrainCallArgs(
         model=None, sessionId=session_id, callType=call_type, maxTokens=max_tokens, temperature=0.2, expectJson=True,
-        jsonSchema=schema, system=f"{system}\nReturn only a JSON object with these fields: {', '.join(schema['properties'])}.",
+        jsonSchema=model.model_json_schema(), system=_with_fields(system, model),
         user=user,
     ))
     return model.model_validate_json(extract_json(result.text))

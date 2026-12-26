@@ -175,6 +175,7 @@ _WRITE = (
     "- A disagreement, a refusal, a trade-off between two tools or a moment of doubt is such a claim too. Not \"Who disagreed with that?\" but "
     "\"Did anyone see it differently?\". A tool that only stands in a resume's list of skills was not \"chosen\" and belongs to no project: ask where they "
     "used it.\n"
+    "- Before you write it down, ask yourself: could they answer \"but that never happened\"? Then ask it openly.\n"
     "- One question means no \"and what did you do then?\" at the end. The follow-ups come later.\n"
     "- For a job description line, start from the closest thing in the resume and still name what the job needs.\n"
     "Never say the candidate did something unless "
@@ -251,9 +252,32 @@ def one_question(text: str) -> str:
     return first if len(first.split()) >= 8 else text
 
 
-def _habits(question: str, stage: dict, others: list[dict]) -> list[str]:
-    """What makes a question sound like a machine. Not wrong, so on the last try it is asked anyway."""
+# A level somebody can count: these words are missing in a senior question, or too big for a junior one.
+_SENIOR_WORK = re.compile(
+    r"\b(?:decid\w+|decision\w*|chose|choos\w+|pick\w*|priorit\w+|risk\w*|cost\w*|price|budget|afford|worth|agree\w*|disagree\w*|convinc\w+|persuad\w+|push\w* back|"
+    r"trust\w*|trade\w*|give up|gave up|drop\w*|stop\w*|say no|said no|against|instead|rather|wrong|fail\w*|enough|chang\w+ (?:your|their|course|direction)|worr\w+|unclear|"
+    r"differently|see it|sign\w* off|left out|leave out|owner\w*|responsib\w+|tell (?:them|the)|team|stakeholders?|draw the line|bet)\b", re.I)
+_TOO_BIG = re.compile(r"\b(?:strateg\w+|budgets?|roadmaps?|buy-in|leadership|executives?|board|organi[sz]ation-wide|headcount|hir(?:e|ed|ing)|your (?:direct )?reports|"
+                      r"(?:led|lead|leading|managed|managing) (?:a|the|your) team|stakeholders?)\b", re.I)
+
+
+def level_problem(question: str, level: str, source: str) -> str:
+    """Why the question is not for this level, or "". What the resume itself says is always fine to ask about."""
+    if level == "senior" and not _SENIOR_WORK.search(question):
+        return "a junior could answer it: ask a senior about a decision, a risk, a cost, or getting people to agree"
+    if level == "junior" and (big := _TOO_BIG.search(question)) and big.group(0).lower() not in source.lower():
+        return f"\"{big.group(0)}\" is not a junior's work: ask what they did step by step, why it works, or how they checked it"
+    return ""
+
+
+def _habits(question: str, stage: dict, others: list[dict], level: str = "") -> list[str]:
+    """What makes a question sound like a machine, or fit another level or anybody. Not wrong, so on the last try it is asked anyway."""
     found = []
+    source = stage["source"]
+    if problem := level_problem(question, level, source.get("ref") or ""):
+        found.append(problem)
+    if source["type"] == "resume" and len(checks.rare_words(source["ref"])) >= 5 and len(checks.rare_words(source["ref"]) & checks.rare_words(question)) < 2:
+        found.append("fits any candidate: use a second detail of the resume line")
     if stage["source"]["type"] == "resume" and checks.reads_back(question, stage["source"]["ref"]):
         found.append("reads the resume line back word for word")
     heard = [other["question"] for other in others if other["question"] and other["id"] != stage["id"]]
@@ -344,15 +368,38 @@ def builder_points(stage: dict) -> int:
     return rules.POINTS[stage["difficulty"]]
 
 
+def _write(session_id: str, blueprint: dict, resume: str, jd: str, batch: list[dict], stages: list[dict], asked: list[str], problems: dict[str, list[str]]) -> Questions:
+    avoid = "\n".join(f"- {line}" for line in [*(stage["question"] for stage in stages if stage["question"]), *asked][:12])
+    return _call(session_id, "m1_blueprint", Questions, _WRITE,
+                 f"{_about(blueprint, resume, jd)}Already asked, do not repeat:\n{avoid or '- nothing'}\n\nTasks:\n"
+                 + "\n".join(_task(stage, problems.get(stage["id"], []), _side(stage, stages),
+                                   inputs.job_of(resume, stage["source"]["ref"]) if stage["source"]["type"] == "resume" else "") for stage in batch), 420 * len(batch) + 200)
+
+
+def _checked(item: Written, stage: dict, stages: list[dict], blueprint: dict, asked: list[str], resume: str, jd: str, hidden: dict[str, str]) -> tuple[dict, list[str]]:
+    """(the stage with this question, what is wrong with it)."""
+    question = one_question(item.question)
+    candidate = {**stage, "question": question, "points": _checked_points(item.model_copy(update={"question": question}), builder_points(stage)),
+                 # Without all three, the prepared examples of the stage stay. That is no reason to refuse a good question.
+                 "examples": {"weak": item.weak, "good": item.good, "excellent": item.excellent} if item.weak and item.good and item.excellent else stage["examples"]}
+    heard = [other["question"] for other in stages if other["question"] and other is not stage]
+    found = checks.check_question(candidate, blueprint, [*heard, *asked])
+    if wrong := checks.invented(candidate, f"{resume} {jd}", resume):
+        found.append(wrong)
+    if item.id in hidden:
+        found.append(f"says something the resume does not say: {hidden[item.id]}")
+    return candidate, found
+
+
 def write_questions(session_id: str, blueprint: dict, rng: random.Random, asked: list[str], exclude: frozenset, resume: str = "", jd: str = "") -> dict:
     """Fills every stage without a question: a written and checked question first, then the model, then a prepared line.
     Returns how each one was made, for the log."""
-    known = f"{resume} {jd}"
     stages = [*blueprint["stages"], *blueprint["reserve"]]
     open_stages = {stage["id"]: stage for stage in stages if not stage["question"]}
     problems: dict[str, list[str]] = {}
     made = {"written": 0, "rewritten": 0, "bank": 0, "prepared": 0}
     written: list[dict] = []
+    spare: dict[str, dict] = {}     # right questions that were only refused for their habits: still better than a prepared line
     for stage in open_stages.values():
         if found := builder.from_bank(stage, blueprint, rng, exclude, asked):
             stage.update(found)
@@ -361,14 +408,8 @@ def write_questions(session_id: str, blueprint: dict, rng: random.Random, asked:
         waiting = [stage for stage in open_stages.values() if not stage["question"]]
         for start in range(0, len(waiting), BATCH):
             batch = waiting[start:start + BATCH]
-            header = _about(blueprint, resume, jd)
-            earlier = [stage["question"] for stage in stages if stage["question"]]
-            avoid = "\n".join(f"- {line}" for line in [*earlier, *asked][:12])
             try:
-                draft = _call(session_id, "m1_blueprint", Questions, _WRITE,
-                              f"{header}Already asked, do not repeat:\n{avoid or '- nothing'}\n\nTasks:\n"
-                              + "\n".join(_task(stage, problems.get(stage["id"], []), _side(stage, stages),
-                                          inputs.job_of(resume, stage["source"]["ref"]) if stage["source"]["type"] == "resume" else "") for stage in batch), 420 * len(batch) + 200)
+                draft = _write(session_id, blueprint, resume, jd, batch, stages, asked, problems)
             except Exception as err:  # noqa: BLE001 - tried once more, then the bank
                 logger.warning("Blueprint questions not written for %s: %s", session_id, type(err).__name__)
                 continue
@@ -377,25 +418,21 @@ def write_questions(session_id: str, blueprint: dict, rng: random.Random, asked:
                 stage = open_stages.get(item.id)
                 if stage is None or stage["question"]:
                     continue
-                item.question = one_question(item.question)
-                candidate = {**stage, "question": item.question, "points": _checked_points(item, builder_points(stage)),
-                             # Without all three, the prepared examples of the stage stay. That is no reason to refuse a good question.
-                             "examples": {"weak": item.weak, "good": item.good, "excellent": item.excellent}
-                             if item.weak and item.good and item.excellent else stage["examples"]}
-                heard = [other["question"] for other in stages if other["question"]]
-                found = checks.check_question(candidate, blueprint, [*heard, *asked])
-                if wrong := checks.invented(candidate, known, resume):
-                    found.append(wrong)
-                if item.id in hidden:
-                    found.append(f"says something the resume does not say: {hidden[item.id]}")
-                if attempt < TRIES - 1:
-                    found += _habits(item.question, stage, stages)
+                candidate, found = _checked(item, stage, stages, blueprint, asked, resume, jd, hidden)
+                if not found and attempt < TRIES - 1 and (found := _habits(candidate["question"], stage, stages, blueprint["setup"].get("level") or "")):
+                    spare.setdefault(stage["id"], candidate)
                 if found:
                     problems[stage["id"]] = found
                     continue
                 stage.update(candidate)
                 written.append(stage)
                 made["rewritten" if attempt else "written"] += 1
+    for stage in open_stages.values():
+        kept = None if stage["question"] else spare.get(stage["id"])
+        if kept and not checks.check_question(kept, blueprint, [*(x["question"] for x in stages if x["question"]), *asked]):
+            stage.update(kept)
+            written.append(stage)
+            made["rewritten"] += 1
     _mark_extra(session_id, written)
     for stage in open_stages.values():
         if not stage["question"]:

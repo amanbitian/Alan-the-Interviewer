@@ -454,7 +454,9 @@ _ROLE_TITLES = (
     ("ai_engineer", r"\b(?:gen(?:erative)?[- ]?)?ai (?:\w+ )?(?:engineer|developer|architect)|\bllm\b|gen ?ai|generative ai|prompt engineer|artificial intelligence|agentic"),
     ("data_scientist", r"(?:data|applied|decision|research) scien(?:tist|ce)|statistician"),
     ("ml_engineer", r"machine learning|\bml\b|ml ?ops|deep learning|\bnlp\b|computer vision"),
-    ("business_analyst", r"business (?:\w+ )?analyst|business intelligence|\bbi (?:analyst|developer|engineer)|(?:data|reporting|operations|insights?) analyst"),
+    ("data_engineer", r"(?:data|analytics|etl|big data) (?:\w+ )?(?:engineer|architect)|\b(?:etl|data warehouse|big data) developer|data engineering"),
+    ("data_analyst", r"business intelligence|\b(?:power )?bi (?:\w+ )?(?:analyst|developer|engineer|consultant)|(?:data|reporting|insights?|analytics) analyst|data / bi"),
+    ("business_analyst", r"business (?:\w+ )?analyst|operations analyst"),
     ("software_developer",
      r"software|\bsde\b|\bswe\b|\bsdet\b|developer|programmer|back[- ]?end|front[- ]?end|full[- ]?stack|\bsre\b|site reliability|dev ?ops|"
      r"(?:platform|cloud|data|web|mobile|android|ios|infrastructure|systems|qa|test|automation|security|embedded) engineer|engineering manager|"

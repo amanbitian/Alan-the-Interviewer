@@ -55,6 +55,8 @@ ROLES = {
     "ai_engineer": "AI engineer",
     "ml_engineer": "ML engineer",
     "forward_deployed_engineer": "Forward deployed engineer",
+    "data_engineer": "Data engineer",
+    "data_analyst": "Data / BI analyst",
     "other": "Other",
 }
 COMPANIES = {
@@ -83,7 +85,7 @@ CODING_TOPICS = {
 
 # ── what the role changes ────────────────────────────────────────────────────
 
-ENGINEERING_ROLES = frozenset({"software_developer", "ai_engineer", "ml_engineer", "forward_deployed_engineer"})
+ENGINEERING_ROLES = frozenset({"software_developer", "ai_engineer", "ml_engineer", "forward_deployed_engineer", "data_engineer"})
 # These jobs have no coding round, so coding and design are left out unless the person switches them on.
 NO_CODE_ROLES = frozenset({"product_manager", "other"})
 
@@ -98,6 +100,8 @@ ROLE_CODING_TOPICS: dict[str, tuple[str, ...]] = {
     "ai_engineer": PRACTICAL_TOPICS,
     "ml_engineer": ALGORITHM_TOPICS,
     "forward_deployed_engineer": PRACTICAL_TOPICS + ("sql",),
+    "data_engineer": ("sql",) + PRACTICAL_TOPICS,
+    "data_analyst": ("sql",),
     "other": (),
 }
 # A company round can ask for one kind of coding. A kind not listed here changes nothing.
@@ -113,6 +117,8 @@ ROLE_CASE_TYPES: dict[str, tuple[str, ...]] = {
     "ai_engineer": ("ai", "ml", "incident"),
     "ml_engineer": ("ml", "ai", "data"),
     "forward_deployed_engineer": ("breakdown", "customer", "incident"),
+    "data_engineer": ("data", "incident", "breakdown"),
+    "data_analyst": ("data", "business", "product"),
     "other": ("business", "breakdown", "customer"),
 }
 # The company packs call the vague-problem round "decomposition".
@@ -130,6 +136,8 @@ USUAL_SECTIONS: dict[str, tuple[str, ...]] = {
     "ai_engineer": ("coding", "design", "projects", "behaviour"),
     "ml_engineer": ("coding", "design", "skills", "behaviour"),
     "forward_deployed_engineer": ("coding", "case_study", "projects", "behaviour"),
+    "data_engineer": ("coding", "design", "projects", "behaviour"),
+    "data_analyst": ("coding", "case_study", "projects", "behaviour"),
     "other": ("skills", "projects"),
 }
 # group → (engineering jobs, other jobs). The plan has no row for AI labs: theirs follows the OpenAI and Anthropic packs.
@@ -178,6 +186,12 @@ ROLE_SKILLS: dict[str, tuple[str, ...]] = {
     "forward_deployed_engineer": (
         "Customer discovery", "System integration", "Data pipelines", "SQL", "Scoping a pilot", "Debugging", "API design",
         "Explaining technical ideas", "Deployment and rollback", "Handling difficult customers"),
+    "data_engineer": (
+        "Data pipelines", "SQL", "Data modelling", "Data quality", "Batch and streaming", "Handling late and repeated data", "Python",
+        "Databases and indexes", "Monitoring", "Data warehouse cost"),
+    "data_analyst": (
+        "SQL", "Dashboards and reporting", "Data cleaning", "KPI design", "Explaining results", "Data modelling for reports", "Excel modelling",
+        "Finding the cause of a change", "Data quality", "Working out what people need"),
     "other": (
         "Planning your work", "Solving a hard problem", "Working with other teams", "Communication", "Learning a new skill",
         "Handling deadlines", "Quality of your work", "Making decisions", "Handling feedback", "Improving a process"),

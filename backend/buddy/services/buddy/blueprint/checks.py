@@ -180,9 +180,13 @@ def invented(stage: dict[str, Any], known: str, resume: str = "") -> str:
         question = first.lower() + question[len(first):]  # "Launching it meant ..." starts with no name
     if set(re.findall(r"\d+", question)) - set(re.findall(r"\d+", texts)):
         return "has a number that is not in the resume"
-    while (name := _unknown_name(question, texts)) and _fair_name(name, texts):
-        question = question.replace(name, " ")
-    return f"names {name}, which is not in the resume" if name else ""
+    fair: set[str] = set()
+    # A skill comes back under its full name ("PostgreSQL" for "postgres"), which may not stand in the question. Crossing it out changed nothing
+    # then, and this loop never ended (found on 26 December 2026). So each name gets one look.
+    while (name := _unknown_name(question, texts)) and name not in fair and _fair_name(name, texts):
+        fair.add(name)
+        question, texts = question.replace(name, " "), f"{texts} {name}"
+    return f"names {name}, which is not in the resume" if name and name not in fair else ""
 
 
 def check_question(stage: dict[str, Any], blueprint: dict[str, Any], asked: Iterable[str]) -> list[str]:

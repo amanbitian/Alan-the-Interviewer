@@ -79,7 +79,7 @@ def test_the_worked_example_of_the_plan():
 def test_tables_cover_every_key():
     for table in (rules.ROLE_CODING_TOPICS, rules.ROLE_CASE_TYPES, rules.USUAL_SECTIONS, rules.ROLE_SKILLS):
         assert set(table) == set(rules.ROLES)
-    for role in ("business_analyst", "product_analyst", "product_manager"):
+    for role in ("business_analyst", "product_analyst", "product_manager", "data_analyst"):
         assert set(rules.ROLE_CODING_TOPICS[role]) <= {"sql"}
     assert set(rules.GROUP_SECTIONS) == set(rules.GROUP_STYLE) == set(rules.GROUPS)
     assert len(rules.CODING_TOPICS) == 20 and set(packs.load()["companies"]) == set(rules.COMPANIES)
@@ -123,6 +123,9 @@ def test_every_pack_has_a_label_and_working_sources():
                 assert r["section"] != "case_study" or r["kind"] in rules.KIND_CASE_TYPES
     assert packs.pack_for("amazon", "software_developer")["basis"]["label"] == "Official"
     assert packs.pack_for("amazon", "other")["rounds"] == []
+    guess = packs.pack_for("amazon", "data_engineer")
+    assert guess["rounds"] == packs.pack_for("amazon", "software_developer")["rounds"] and guess["basis"]["key"] == "estimate" and "closest" in guess["note"]
+    assert packs.usual_rounds("data_analyst") == packs.usual_rounds("business_analyst")
     assert packs.pack_for("Acme", "software_developer") is None
 
 
@@ -315,7 +318,8 @@ def test_job_wants_more_years_than_the_resume_shows():
 
 @pytest.mark.parametrize("title, role", [
     ("Senior Software Engineer", "software_developer"), ("SDE II", "software_developer"), ("Data Scientist, Growth", "data_scientist"), ("Staff Data Scientist, Search and GenAI", "data_scientist"),
-    ("Business Analyst", "business_analyst"), ("Data Analyst", "business_analyst"), ("Senior Product Analyst", "product_analyst"),
+    ("Business Analyst", "business_analyst"), ("Data Analyst", "data_analyst"), ("Power BI Developer", "data_analyst"), ("Data / BI analyst", "data_analyst"),
+    ("Operations Analyst", "business_analyst"), ("Senior Data Engineer", "data_engineer"), ("Analytics Engineer", "data_engineer"), ("Senior Product Analyst", "product_analyst"),
     ("Product Manager, Machine Learning", "product_manager"), ("AI Product Manager", "product_manager"), ("Head of Product", "product_manager"),
     ("Generative AI Engineer", "ai_engineer"), ("Machine Learning Engineer", "ml_engineer"), ("Forward Deployed Software Engineer", "forward_deployed_engineer"),
     ("HR Manager", "other"), ("Software Sales Executive", "other"), ("Technical Recruiter, Software", "other"), ("Chef", "other"), ("", None)])
@@ -525,7 +529,7 @@ def test_case_type_follows_the_company_and_the_choice(banks):
 
 
 def test_analysts_get_sql_and_ai_jobs_get_ai_design():
-    for role in ("business_analyst", "product_analyst"):
+    for role in ("business_analyst", "product_analyst", "data_analyst"):
         assert builder.build(setup(role=role))["stages"][0]["skill"] == "SQL"
     bp = builder.build(setup(role="ai_engineer", sections=on("design")))
     assert "design-ml" in bp["stages"][0]["source"]["ref"]

@@ -644,3 +644,26 @@ def test_what_nobody_asked_for_costs_nothing():
 def test_the_candidate_never_reads_about_private_notes():
     assert scoring._public("You gave no example. The private notes asked for one.") == "You gave no example."
     assert "notes" not in scoring._public("The private notes specifically asked for real use.")
+
+
+# ── the model is away for a moment ───────────────────────────────────────────
+def test_scoring_waits_for_a_model_that_is_away_for_a_moment():
+    waited, plan = [], blueprint(("skills", 10), stages=[stage()])
+    record = [entry(1, "I moved to Kafka because the nightly batch lost data.")]
+
+    def ask(schema, *_):
+        if not waited or schema is not scoring.Judgement:
+            raise RuntimeError("away")
+        return judgement("the nightly batch lost data")
+
+    assert len(scoring.score(plan, record, ask, pause=waited.append)["judged"]) == 1 and waited == [35]
+
+
+# ── a wrong claim they put right themselves ──────────────────────────────────
+@pytest.mark.parametrize("doubted, right", [(True, True), (False, False)])
+def test_a_claim_put_right_after_a_doubt_costs_one_hint(doubted, right):
+    said = entry(1, "Kafka never loses a message.", "No, it can lose one when the leader dies before the copy is made.")
+    said["lines"].insert(2, {"buddy": "So it never loses one. The leader dies. What happens?", "move": "challenge" if doubted else "follow_up"})
+    claim = {"quote": "Kafka never loses a message", "why": f"{scoring.PUT_RIGHT} It can when the leader dies.", "core": True}
+    found = one(said, judgement("it can lose one when the leader dies", 4, wrong=[claim]))["wrong"][0]
+    assert found.get("putRight", False) is right and found["core"] is not right

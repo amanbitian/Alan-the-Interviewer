@@ -36,7 +36,7 @@ _LEVEL = {1: "easy", 2: "easy", 3: "medium", 4: "hard", 5: "hard"}
 _TOPIC = {"linked_list": "linked_lists", "heap": "heaps", "design": "data_structure_design", "math": "maths_metrics"}
 # Problems written for a kind of job come up more often for it. Roles not listed here have no preference.
 _FAMILIES = {"data_scientist": {"data", "ml"}, "ai_engineer": {"ml", "backend"}, "ml_engineer": {"ml", "data"},
-             "forward_deployed_engineer": {"backend", "data"}}
+             "forward_deployed_engineer": {"backend", "data"}, "data_engineer": {"data", "backend"}}
 # Problem of the first bank → the Blind walkthrough with the same task.
 TWINS = {
     "valid_brackets": "valid-parentheses", "pair_sum": "two-sum", "merge_intervals": "merge-intervals",

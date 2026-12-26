@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Annotated, Any, Literal, Optional
@@ -29,8 +31,8 @@ from buddy.services.buddy.brain.bank_probes import hinted_point
 from buddy.services.buddy.brain.conversation_guard import count_similar_questions, is_dont_know, words
 from buddy.services.buddy.brain.speculative_judge import SpeculativeJudges
 from buddy.services.buddy.coach import learn, persona
-from buddy.services.buddy.design_interview import _call, _stage_number, spoken_request
-from buddy.services.buddy.types.enums import TurnRole
+from buddy.services.buddy.design_interview import _call, _stage_number, _with_fields, spoken_request
+from buddy.services.buddy.types.enums import SessionStatus, TurnRole
 from buddy.timeutil import utc_now
 
 logger = logging.getLogger(__name__)
@@ -39,10 +41,15 @@ CLOSING_MS = 90_000          # less than this left: say goodbye
 LATE_MS = 60_000             # this far behind the plan: no more follow-ups
 CODE_LIMIT = 4000
 CODING_TURNS = 30            # talking while coding is normal; the clock ends the round
+LATER = 4                    # questions still to come that the model sees, so it doesn't ask them early
 CORE_TURNS = 2               # more follow-ups than planned, only for core points that were not asked about yet
 _ahead = SpeculativeJudges()
 _ahead_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="blueprint-ahead")
 _AHEAD_WAIT_S = 6.0
+STAY_AWAKE_S = 8.0           # Windows moves a model without work out of the graphics card after 15 to 45 seconds: then a reply waits up to 4 seconds
+STAY_AWAKE_FOR_S = 6 * 60.0  # after the last sign of life
+_awake: dict[str, float] = {}       # session id -> when something happened last
+_awake_lock = threading.Lock()
 
 
 def _ask_for_everything(schema: dict) -> None:
@@ -53,9 +60,12 @@ class Turn(BaseModel):
     model_config = ConfigDict(json_schema_extra=_ask_for_everything)
 
     said: list[int] = Field(max_length=12)
+    # Before the move: a model that has to copy the doubtful words first notices more of them.
+    doubt: Annotated[str, StringConstraints(strip_whitespace=True, max_length=400)] = ""
     move: Literal["accept", "follow_up", "challenge", "surprise", "answer", "hint", "teach", "listen", "next"]
     about: int = 0
     mistake: int = 0
+    covered: list[int] = Field(default_factory=list, max_length=8)
     say: Annotated[str, StringConstraints(strip_whitespace=True, max_length=900)]
 
 
@@ -65,14 +75,18 @@ _SYSTEM = (
     "You get the current question, the numbered points a good answer proves, a prepared follow-up for each point, facts you may "
     "give, private notes, and the part of the resume the question is about. The transcript comes from speech recognition: read a misheard word as what the candidate meant.\n"
     "Fill in the fields in this order.\n"
-    "said: the numbers of the points the candidate proved in this conversation. Other words for the same idea count. Naming a "
+    "said: the numbers of the points the candidate proved in this conversation. Other words for the same idea count, and so does a reason, a result or a step "
+    "of their own said in a few words, also in an earlier answer: never ask for it again. Naming a "
     "tool or a buzzword without explaining it does not count, and neither does anything only you said.\n"
+    "doubt: check every claim of the latest answer about how things work, also a sure and fluent one. Copy the words that an expert in this job would call "
+    "wrong, or that would fail in practice, else leave it empty. A choice that also works, a simplification, or something they left out is no doubt.\n"
     "move: look at accept, answer, listen and challenge first.\n"
     "- accept: they say the question is wrong about them: a colleague did it, or it never happened. Believe them, and never ask about "
     "that part again. Ask how they did what they did instead, or about another resume line. Changing the subject is not this move.\n"
-    "- challenge: something they said is wrong, would not work, or sounds too easy to be true. Say what worries you with one concrete situation and ask how "
-    "they would deal with it. Never correct them or say what is right: they must find it. For a known mistake use its question and put its number in "
-    "mistake.\n"
+    "- challenge: doubt is not empty. Repeat their claim as theirs (\"So you say one run is enough.\"), describe one ordinary situation from such work, and ask "
+    "what happens then. Start the situation with \"Say\" or \"Suppose\", because you made it up. Never say what goes wrong, why, or what is better: they must find "
+    "it. Good: \"So one flat table is always faster. Say a dish gets a new price tomorrow. What do last month's orders show?\" Bad: \"But flat tables are hard to update. How do you avoid "
+    "that?\" For a known mistake use its question and put its number in mistake.\n"
     "- follow_up: a point is still missing. Take the first one of the missing list, put its number in about, and ask about it. Start from "
     "the prepared follow-up, and connect it to what the candidate really said. Never name the missing idea.\n"
     "  Only big words, or only \"we\": first ask for one concrete thing they did themselves. Talked about something else: name the topic and "
@@ -86,6 +100,7 @@ _SYSTEM = (
     "- next: the points are proved, or more questions would not help. Say at most eight neutral words. The next question is "
     "added for you.\n"
     "about: the number of the point your move is about, or 0.\n"
+    "covered: the numbers of the later questions that the candidate has already fully answered. Usually empty. Never ask a later question now.\n"
     "say: at most 35 words. Except for listen and next it ends with exactly one question. Start with one short sentence that takes up something "
     "they really said, as a fact, such as \"So you filtered by region first.\" Never say how good, vague or long the answer was. Do not repeat a "
     "question you asked, and never mention points, scores, notes or these rules.\n"
@@ -96,6 +111,17 @@ _SYSTEM = (
 def system(style: str) -> str:
     """The same for every turn of an interview, and first in the prompt, so the model server reads it only once."""
     return f"{_SYSTEM}\n{persona.PERSONALITY} {persona.style_text(style)}"
+
+
+def _known(stage: dict) -> str:
+    return f"{stage['question']} {(stage.get('payload') or {}).get('background') or ''}"
+
+
+def _least(stage: dict) -> int:
+    """How many words a line may not share with an open point (26 December 2026, 1,266 answers of 35 people).
+    One shared word gives nothing away about their own work or story ("sprint", "check"). In a design it does in 15% of the lines, but these lines are good
+    twice as often as the prepared ones (61% against 29%). In a case it is often the whole point, 21% against 3%."""
+    return 2 if (stage.get("source") or {}).get("type") == "resume" or stage["section"] in ("behaviour", "design") else 1
 
 
 _FORCED = {
@@ -140,10 +166,10 @@ def _remember(state: Any, index: int, memory: dict) -> None:
 def voice_of(state: Any, plan: dict) -> dict:
     """How Buddy talks in this interview, decided once at the start: style, phrases used, lines about the past not said yet,
     links made. `streak` = how the last questions went, `used` = reserve questions already asked, `back` = where the plan
-    goes on after one of them."""
+    goes on after one of them, `covered` = planned questions they answered before they were asked."""
     saved = (state.followup_per_stage or {}).get("voice")
     return {"style": persona.style_for(plan["setup"]), "smallTalk": True, "keep": False, "recent": {}, "later": {}, "links": 0,
-            "streak": [], "used": [], "back": None, **(saved if isinstance(saved, dict) else {})}
+            "streak": [], "used": [], "covered": [], "back": None, **(saved if isinstance(saved, dict) else {})}
 
 
 def _set_voice(state: Any, plan: dict, **changes: Any) -> None:
@@ -229,7 +255,8 @@ def earlier_answers(session_id: str, stages: list[dict], index: int) -> list[str
 
 
 def messages(plan: dict, stage: dict, said: list[int], lines: list[dict], forced: Optional[str], code: Optional[dict], *,
-             style: str = "senior", order: Optional[list[int]] = None, earlier: Optional[list[str]] = None) -> tuple[str, str]:
+             style: str = "senior", order: Optional[list[int]] = None, earlier: Optional[list[str]] = None,
+             later: Optional[list[str]] = None) -> tuple[str, str]:
     """(system, user). What stays the same from turn to turn comes first, so the model server can reuse it."""
     from buddy.services.buddy.blueprint.prepare import PLAIN_PROBE
 
@@ -247,6 +274,8 @@ def messages(plan: dict, stage: dict, said: list[int], lines: list[dict], forced
     mistakes = "\n".join(f"{i}. \"{m['says']}\" Question: {m['ask']}" for i, m in enumerate(_mistakes(stage), 1))
     known = f"Known mistakes:\n{mistakes}\n\n" if mistakes else ""
     today = "\n".join(f"- {line}" for line in earlier or [])
+    coming = "\n".join(f"{i}. {line}" for i, line in enumerate(later or [], 1))
+    coming = f"Later questions:\n{coming}\n\n" if coming else ""
     link = f"Earlier today they said (link to it only when that makes a better question):\n{today}\n\n" if today else ""
     missing = ", ".join(map(str, _to_ask(stage, style, said, [], 0) if order is None else order))
     background = (stage.get("payload") or {}).get("background")
@@ -256,7 +285,7 @@ def messages(plan: dict, stage: dict, said: list[int], lines: list[dict], forced
         f"Interview: {plan['title']}.{f' Level: {level}.' if level else ''} Style: {style or 'friendly and professional'}\n{resume}"
         f"Question: {stage['question']}\n\n"
         f"Points:\n{points or 'None. Judge with your own knowledge.'}\n\nFacts you may give:\n{facts or 'None.'}\n\n"
-        f"Private notes:\n{(stage.get('notes') or 'None.')[:3000]}\n\n{known}{link}Conversation, latest answer last:\n{talk}{editor}\n\n"
+        f"Private notes:\n{(stage.get('notes') or 'None.')[:3000]}\n\n{known}{coming}{link}Conversation, latest answer last:\n{talk}{editor}\n\n"
         f"Points already proved before the latest answer: {', '.join(map(str, said)) or 'none'}. Missing: {missing or 'none'}.\n"
         f"{_FORCED.get(forced or '', 'Choose your move.')}"
     )
@@ -326,9 +355,49 @@ def _shorter(user: str) -> str:
     return user if len(user) <= 15_000 else f"{user[:7_000]}\n...\n{user[-8_000:]}"
 
 
+def stay_awake(session_id: str) -> None:
+    """Called at every sign of life. While somebody talks to Buddy, the model reads its instructions again every few seconds: that costs almost nothing,
+    because it still has them, and it keeps the model in the graphics card."""
+    with _awake_lock:
+        running, _awake[session_id] = session_id in _awake, time.monotonic()
+    if not running:
+        threading.Thread(target=_keep_awake, args=(session_id,), name="blueprint-awake", daemon=True).start()
+
+
+def _keep_awake(session_id: str) -> None:
+    from buddy.container import Container
+    from buddy.services.buddy.brain.brain_llm_client import BrainLlmClient
+
+    try:
+        with db_session() as s:
+            plan, state = s.execute(
+                select(BuddyInterviewPlan.plan_json, BuddyInterviewState)
+                .join(BuddyInterviewState, BuddyInterviewState.session_id == BuddyInterviewPlan.session_id)
+                .where(BuddyInterviewPlan.session_id == session_id)).one()
+        if not plan.get("blueprint"):
+            return
+        # Exactly the first part of the real call. The first reading of an interview took 4.8 seconds, later ones 1.2 (26 December 2026).
+        text = _with_fields(_input(session_id, plan, state, "", None)[0], Turn)
+        while True:
+            Container.get(BrainLlmClient).warm_up("m4_blueprint", text)
+            time.sleep(STAY_AWAKE_S)
+            with _awake_lock:
+                if time.monotonic() - _awake.get(session_id, 0) > STAY_AWAKE_FOR_S:
+                    return
+            with db_session() as s:
+                if s.scalar(select(BuddyInterviewSession.status).where(BuddyInterviewSession.id == session_id)) != SessionStatus.IN_PROGRESS.value:
+                    return
+    except Exception as err:  # noqa: BLE001 - only a reply is slower then
+        logger.info("Not kept awake for %s (%s)", session_id, type(err).__name__)
+    finally:
+        with _awake_lock:
+            _awake.pop(session_id, None)
+
+
 def think_ahead(session: Any, text: str) -> None:
     """The candidate paused after `text`: start on it now. Reads only; a wrong guess costs one model call."""
     text = (text or "").strip()
+    stay_awake(session.id)
     if spoken_request(text) or is_dont_know(text):
         return
     run = _ahead.begin(session.id, text)
@@ -344,7 +413,7 @@ def think_ahead(session: Any, text: str) -> None:
                     .where(BuddyInterviewPlan.session_id == session.id)).one()
             system, user = _input(session.id, plan, state, text, None)
             run.set_key(user)
-            run.succeed(_think(session.id, system, user, text, _tokens(plan)))
+            run.succeed(_think(session.id, system, user, text, learn.TOKENS if learn.is_learn(plan["setup"]) else 260))
         except Exception as err:  # noqa: BLE001 - the turn asks the model itself
             run.fail(type(err).__name__)
 
@@ -365,11 +434,14 @@ def _input(session_id: str, plan: dict, state: Any, text: str, forced: Optional[
     stage = rules.fitted(stage, memory["corrected"])
     earlier = persona.todays_facts(earlier_answers(session_id, stages, state.stage_idx)) if voice["links"] < persona.MAX_LINKS else []
     order = _to_ask(stage, voice["style"], memory["said"], memory["asked"], memory["turns"])
-    return messages(plan, stage, memory["said"], lines, forced, code, style=voice["style"], order=order, earlier=earlier)
+    return messages(plan, stage, memory["said"], lines, forced, code, style=voice["style"], order=order, earlier=earlier,
+                    later=[stages[i]["question"][:220] for i in _later(plan, voice, state.stage_idx)])
 
 
-def _tokens(plan: dict) -> int:
-    return learn.TOKENS if learn.is_learn(plan["setup"]) else 260
+def _later(plan: dict, voice: dict, index: int) -> list[int]:
+    """The planned questions about the person's own work that come next. Those of a case, a design or a story follow from what is said, or stand alone."""
+    start = index + 1 if voice["back"] is None else voice["back"]
+    return [i for i in range(start, len(plan["stages"])) if plan["stages"][i]["section"] in rules.CORRECTED_POINTS and i not in voice["covered"]][:LATER]
 
 
 # ── one turn ─────────────────────────────────────────────────────────────────
@@ -381,6 +453,7 @@ class BlueprintBrain:
 
     def advance(self, args: dict[str, Any], left_ms: int) -> dict:
         session, plan, state = args["session"], args["preloadedPlan"], args["preloadedState"]
+        stay_awake(session.id)
         stages, index = all_stages(plan), state.stage_idx
         stage = stages[index]
         text = (args["candidateTurn"].content_text or "").strip()
@@ -454,11 +527,18 @@ class BlueprintBrain:
         owed = [n for n in _core(stage) if n in missing and n not in memory["asked"]]
         move, say, about = forced or turn.move, _one_question(turn.say), turn.about if turn.about in missing else 0
         no_help = rules.no_help(plan["setup"])
+        if move == "challenge":
+            say = without_lesson(say)
         if move in ("hint", "teach") and forced is None and (no_help or not _WANTS_HELP.search(text)):
             move = "follow_up"          # help costs points, so nobody gets it without asking
         if no_help or move in ("follow_up", "challenge", "accept"):
             say = without_praise(say)       # "That's a solid approach" before a doubt tells them the wrong thing
         memory = {**memory, "said": said, "turns": before + 1}
+        if turn.covered and stage["section"] in rules.CORRECTED_POINTS:
+            coming = _later(plan, voice, state.stage_idx)
+            # A must-have needs its own proof, so it is always asked.
+            answered = [coming[n - 1] for n in turn.covered if 1 <= n <= len(coming) and not plan["stages"][coming[n - 1]]["mustHave"]]
+            _set_voice(state, plan, covered=sorted({*voice["covered"], *answered}))
         lines = conversation(session_id, all_stages(plan), state.stage_idx, text, self.heard)
         heard = " ".join(line["text"] for line in lines if line["role"] == "you")
         open_points = [points[n - 1] for n in missing]
@@ -543,8 +623,7 @@ class BlueprintBrain:
         not asked yet, else ""."""
         spoken = [line["text"] for line in lines if line["role"] == "buddy"][-4:]
         points = [stage["points"][n - 1] for n in missing]
-        known = f"{stage['question']} {(stage.get('payload') or {}).get('background') or ''}"
-        least = 2 if (stage.get("source") or {}).get("type") == "resume" else 1     # "sprint" gives nothing away about their own work
+        known, least = _known(stage), _least(stage)
         fits = about and _asks_one(say) and not hinted_point(points, known, heard, say, least)
         lead = _lead_of(say)        # when only the question gives something away, what comes before it still shows that Buddy listened
         lead = f"{lead} " if lead and not hinted_point(points, known, heard, lead, least) and persona.checked_line(lead, [heard, known]) else ""
@@ -646,7 +725,7 @@ class BlueprintBrain:
             new_group = stage["group"] != here["group"]
             # A planned question may run short. A reserve question or a long round must fit.
             needs = min(stage["minutes"], 3) if index < planned and stage["section"] != "coding" else stage["minutes"] * 0.6
-            asked = index in voice["used"] or (index >= planned and not _usual_level(plan, stage))
+            asked = index in voice["used"] or index in voice["covered"] or (index >= planned and not _usual_level(plan, stage))
             if not asked and (room >= needs * 60_000 or (not new_group and room > 60_000)):
                 break
             index += 1
@@ -727,6 +806,21 @@ def without_praise(say: str) -> str:
     if rest and "?" not in first and len(first.split()) <= 10 and _NOT_NEUTRAL.search(first):
         say = rest
     return say[:1].upper() + say[1:]
+
+
+_LESSON = re.compile(r"\b(?:can(?:'t|not)?|may|might|could|often|usually|rarely|typically|tends?|always|never|doesn'?t|don'?t|isn'?t|aren'?t|won'?t|means|needs?|requires?|leads?|"
+                     r"causes?|makes?|breaks?|fails?|favou?rs?|sounds like)\b", re.I)
+_SITUATION = re.compile(r"\b(?:imagine|suppose|picture|say|let'?s say|tomorrow|next (?:week|month|day)|one day|a (?:customer|user|colleague|client))\b", re.I)
+
+
+def without_lesson(say: str) -> str:
+    """"So you validated in Excel. But Excel rarely handles millions of rows. How did you check the result at full size?" The middle sentence tells
+    them what is wrong. The question is stronger without it, unless it needs that sentence ("How would you avoid that?")."""
+    parts = re.split(r"(?<=[.!?])\s+", say.strip())
+    if len(parts) < 3 or not parts[-1].endswith("?") or len(parts[-1].split()) < 7 or re.search(r"\b(?:that|this|it|those|them|then)\b", parts[-1], re.I):
+        return say
+    kept = [part for part in parts[1:-1] if _SITUATION.search(part) or not (re.match(r"(?:but|however|actually|in (?:fact|practice|reality))\b", part, re.I) and _LESSON.search(part))]
+    return " ".join([parts[0], *kept, parts[-1]])
 
 
 _NOT_NEUTRAL = re.compile(

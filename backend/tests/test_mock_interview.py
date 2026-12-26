@@ -95,7 +95,7 @@ def test_the_report_can_be_made_again_when_the_model_was_away(world):
         s.get(BuddyInterviewSession, room.sid).started_at = utc_now() - timedelta(minutes=32)
     down = [True]
 
-    def score(plan, record, ask, judged=None, second_look=False):
+    def score(plan, record, ask, judged=None, second_look=False, pause=None):
         if down[0]:
             raise RuntimeError("Practice model temporarily unavailable")
         return {"kind": "blueprint", "answerCount": len(record), "sections": []}

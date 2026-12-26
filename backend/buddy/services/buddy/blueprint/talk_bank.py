@@ -77,7 +77,9 @@ def every_record(name: str) -> list[dict[str, Any]]:
     """All records of a bank ("cases", "behaviour" or "skills"), also those that no interview may use yet."""
     old = _read(BANKS / f"{name}.json")
     if name == "skills":
-        old = [{**r, "roles": [r["role"]]} for r in old]
+        # A job without questions of its own gets those about the concepts it needs.
+        own, needs = {r["role"] for r in old}, _roles()
+        old = [{**r, "roles": [r["role"], *(role for role in needs.get(r.get("concept"), []) if role not in own)]} for r in old]
     return [*old, *_new(name)]
 
 

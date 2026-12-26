@@ -173,7 +173,7 @@ def _prepare_environment(speech: bool = False) -> None:
     folder = tempfile.mkdtemp(prefix="buddy-sim-")
     os.environ.update({
         "BUDDY_LLM_RUNTIME": "amd_dual_gpu", "BUDDY_FIDELITY_MODE": "improved", "BUDDY_DATABASE_URL": f"sqlite:///{folder}/sim.db",
-        "BUDDY_AUTH_DISABLED": "false", "BUDDY_STT_PROVIDER": "whisper" if speech else "client", "BUDDY_WHISPER_MODEL": "base.en", "BUDDY_WHISPER_DEVICE": "cpu", "BUDDY_WHISPER_PRELOAD": "false", "BUDDY_LLM_WARM_UP": "false",
+        "BUDDY_AUTH_DISABLED": "false", "BUDDY_STT_PROVIDER": "whisper" if speech else "client", "BUDDY_WHISPER_MODEL": "base.en", "BUDDY_WHISPER_DEVICE": "cpu", "BUDDY_WHISPER_PRELOAD": "false", "BUDDY_LLM_WARM_UP": "true",
         "BUDDY_TECH_SANDBOX": "docker", "BUDDY_VOICE_STORE_DIR": f"{folder}/voices", "BUDDY_VOICE_IMPORT_LEGACY": "false",
     })
 

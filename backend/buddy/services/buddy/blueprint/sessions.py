@@ -227,11 +227,11 @@ def generate_feedback(session: BuddyInterviewSession) -> None:
         # Only the new answers are judged. The old judgements stay as they were.
         plan, record = reports.merge_extra(*record_of(parent_id), plan, record)
         record = reports.with_corrections(record, before)
-        report = scoring.score(plan, record, ask, judged=before.get("judged"), second_look=again)
+        report = scoring.score(plan, record, ask, judged=before.get("judged"), second_look=again, pause=time.sleep)
         report["extraRound"] = {**(before.get("extraRound") or {}), "available": False, "done": True}
         report = reports.keep_from(before, report)
     else:
-        report = scoring.score(plan, record, ask, second_look=again)
+        report = scoring.score(plan, record, ask, second_look=again, pause=time.sleep)
     with db_session() as s:
         row = s.get(BuddyInterviewSession, session.id)
         if row is None:

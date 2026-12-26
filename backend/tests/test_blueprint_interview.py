@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import timedelta
 from types import SimpleNamespace
 from uuid import uuid4
@@ -27,6 +28,8 @@ RESUME = ("Asha Rao, backend developer\nBuilt the payment retry service at Finly
           "Skills: Python, Kafka, PostgreSQL, Docker. " + "Worked with support and finance teams on payment problems. " * 6)
 SETUP = {"inputCase": "resume", "resumeText": RESUME, "role": "software_developer", "level": "mid", "durationMinutes": 30,
          "sections": [{"section": "projects", "difficulty": "medium"}, {"section": "behaviour", "difficulty": "easy"}]}
+
+_STAY_AWAKE = live.stay_awake
 
 
 def stage(number, section="skills", **changes):
@@ -60,6 +63,7 @@ def world(tmp_path, monkeypatch):
         return SimpleNamespace(text=json.dumps(reply))
 
     monkeypatch.setitem(Container._instances, BrainLlmClient, SimpleNamespace(call=model_call))
+    monkeypatch.setattr(live, "stay_awake", lambda _session_id: None)      # its own tests switch it on: a background task has no place in the others
 
     def ok(response):
         assert response.is_success, response.text
@@ -136,6 +140,38 @@ def test_follow_up_then_next_question(world):
     assert [c.callType for c in world.calls] == ["m4_blueprint"] * 2
 
 
+def test_the_model_stays_awake_from_the_start_until_the_interview_is_over(world):
+    warmed = []
+    Container.get(BrainLlmClient).warm_up = lambda kind, system: warmed.append((kind, system))
+    world.monkeypatch.setattr(live, "stay_awake", _STAY_AWAKE)
+    world.monkeypatch.setattr(live, "STAY_AWAKE_S", 0.02)
+    room = world.start(blueprint(stage(1), stage(2)))
+    room.say("I keep values in memory for five minutes.", turn("listen", "Go on."))
+    _until(lambda: len(warmed) > 3)
+    assert set(warmed) == {("m4_blueprint", world.calls[0].system)}      # exactly the text of the real call, or the work is wasted
+    assert room.sid in live._awake
+    with db.db_session() as s:
+        s.get(BuddyInterviewSession, room.sid).status = "completed"
+        s.commit()
+    _until(lambda: room.sid not in live._awake)
+
+
+def test_a_forgotten_interview_lets_the_model_sleep(world):
+    Container.get(BrainLlmClient).warm_up = lambda *_: None
+    world.monkeypatch.setattr(live, "stay_awake", _STAY_AWAKE)
+    world.monkeypatch.setattr(live, "STAY_AWAKE_S", 0.02)
+    world.monkeypatch.setattr(live, "STAY_AWAKE_FOR_S", 0)
+    room = world.start(blueprint(stage(1), stage(2)))
+    _until(lambda: room.sid not in live._awake)
+
+
+def _until(true, seconds=5):
+    end = time.monotonic() + seconds
+    while not true():
+        assert time.monotonic() < end, "it did not happen"
+        time.sleep(0.01)
+
+
 def test_a_follow_up_that_gives_the_answer_away_is_replaced(world):
     room = world.start(blueprint(stage(1), stage(2)))
     asked = room.say("I use a dictionary.", turn("follow_up", "Do entries expire after a while?", [], 1))
@@ -198,7 +234,7 @@ def test_one_shared_word_gives_nothing_away_about_their_own_work(world):
 
 
 def test_the_model_must_fill_in_every_field():
-    assert live.Turn.model_json_schema()["required"] == ["said", "move", "about", "mistake", "say"]
+    assert live.Turn.model_json_schema()["required"] == ["said", "doubt", "move", "about", "mistake", "covered", "say"]
 
 
 def test_an_accepted_correction_brings_in_no_new_names(world):
@@ -382,7 +418,7 @@ def test_the_report_and_the_extra_round(world):
     room.say("I keep values for five minutes.", turn("next", "Okay.", [1]))
     seen = []
 
-    def score(plan, record, ask, judged=None, second_look=False):
+    def score(plan, record, ask, judged=None, second_look=False, pause=None):
         seen.append((len(plan["stages"]), len(record)))
         return {"kind": "blueprint", "answerCount": len(record), "result": {"verdict": "borderline", "performance": 3.3},
                 "sections": [], "extraRound": {"available": True, "skill": "Caching", "done": False}}
@@ -403,6 +439,28 @@ def test_the_report_and_the_extra_round(world):
     assert view["feedback"]["extraRound"] == {"available": False, "skill": "Caching", "done": True}
     with db.db_session() as s:
         assert s.scalar(select(BuddyInterviewTurn.id).where(BuddyInterviewTurn.session_id == extra)) is None
+
+
+def test_a_doubt_never_tells_what_is_wrong():
+    assert live.without_lesson("So you checked it in Excel. But Excel rarely handles millions of rows. How did you check the result at full size?") == (
+        "So you checked it in Excel. How did you check the result at full size?")
+    kept = "So one run is enough. Suppose the file arrives twice tomorrow. What does the sales table show the next morning?"
+    assert live.without_lesson(kept) == kept
+    needs_it = "So you use a flat table. But prices can change every day. How would you deal with that in the table?"
+    assert live.without_lesson(needs_it) == needs_it
+
+
+def test_a_question_they_already_answered_is_skipped_unless_it_is_a_must_have(world):
+    def second_question(must):
+        plan = blueprint(stage(1), stage(2), stage(3))
+        plan["stages"][1]["mustHave"] = must
+        room = world.start(plan)
+        said = room.say("I keep values for five minutes.", {**turn("next", "Okay.", [1, 2]), "covered": [1]})["contentText"]
+        return plan, said
+    plan, said = second_question(False)
+    assert plan["stages"][2]["question"] in said
+    plan, said = second_question(True)
+    assert plan["stages"][1]["question"] in said
 
 
 def test_only_the_first_of_two_questions_is_asked():

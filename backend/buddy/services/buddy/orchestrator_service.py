@@ -540,6 +540,10 @@ class OrchestratorService:
 
         if not is_mock:
             warm_up_evaluator(session.interview_type, session.track_challenge_id)
+        else:
+            from buddy.services.buddy.blueprint import live as blueprint_live
+
+            blueprint_live.stay_awake(session.id)
 
         # ── First question, BEFORE any side effect ───────────────────────────
         # Resolve the opening turn from the persisted M1 plan before the

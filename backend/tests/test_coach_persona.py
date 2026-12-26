@@ -130,11 +130,11 @@ def test_memory_of_a_real_person_is_used_and_phrases_are_kept(world):  # noqa: F
 
 # ── styles ───────────────────────────────────────────────────────────────────
 def test_the_live_prompt_stays_short():
-    """25 December 2026: 475 and 603 words were equally fast (0.92 s for a reply), because the model server reads this part only once.
-    Measure again before you raise it."""
+    """26 December 2026: 603 and 754 words were equally fast (0.94 to 0.97 s and 0.95 s for a reply), because the model server reads this part
+    only once. Measure again before you raise it."""
     for style in persona.STYLES:
         system, user = live.messages(blueprint(stage(1)), stage(1), [], [{"role": "you", "text": "Hi"}], None, None, style=style)
-        assert len(system.split()) - WORDS_BEFORE <= 235 and system.startswith(live._SYSTEM)
+        assert len(system.split()) - WORDS_BEFORE <= 375 and system.startswith(live._SYSTEM)
         assert "Known mistakes" not in user and "Earlier today" not in user
 
 

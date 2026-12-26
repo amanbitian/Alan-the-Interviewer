@@ -364,6 +364,27 @@ def _known(payload: dict) -> str:
     return (f"\nTypical wrong claims: {mistakes}" if mistakes else "") + (f"\nAlso right: {others}" if others else "")
 
 
+# A wrong claim the candidate took back after Buddy doubted it. The doubt helped, so it costs what a hint costs, and no more.
+PUT_RIGHT = "You put this right yourself."
+_DOUBTED = (
+    "\n\nBuddy doubted something in this conversation. When the candidate then took a wrong claim back and said in their own words how it really is, still "
+    f"list the claim in wrong, with core false, and start its why with \"{PUT_RIGHT}\" Judge what they know at the end of the conversation. Only agreeing "
+    "(\"you're right\") puts nothing right: then the claim stays wrong.")
+
+
+def _answered_after_doubt(group: dict, answer_id: Optional[int]) -> bool:
+    """Buddy doubted something after this answer (`None` = after any answer), and the candidate said something after that."""
+    seen, doubted = answer_id is None, False
+    for line in (line for entry in group["entries"] for line in entry["lines"]):
+        if "buddy" in line:
+            doubted = doubted or seen and line.get("move") == "challenge"
+        elif doubted:
+            return True
+        else:
+            seen = seen or line["answerId"] == answer_id
+    return False
+
+
 # A wrong main idea limits this item of the rubric.
 _LIMITED_BY_WRONG = {"skills": "knowledge", "projects": "depth", "design": "depth"}
 
@@ -412,6 +433,7 @@ def judge_messages(blueprint: dict, record: list[dict], group: str) -> tuple[str
         f"Section: {rules.SECTIONS[section]}. Difficulty: {this['difficulty']}.\nThings to score:\n{items}\n"
         f"Weak (1 to 2): {weak}\nGood (3): {good}\nExcellent (5): {excellent}\n\n"
         + "\n\n".join(tasks) + f"\n\nSkills:\n{skills or 'None.'}\n\nConversation:\n" + "\n".join(talk) + editor
+        + (_DOUBTED if _answered_after_doubt(this, None) else "")
         + (f"\n\nAnswers to other questions about the same skill, only to look for contradictions:\n{earlier}" if earlier else "")
     )
     return _JUDGE, user
@@ -521,7 +543,9 @@ def checked(blueprint: dict, group: dict, judgement: Optional[Judgement], pool: 
         for claim in judgement.wrong:  # before the scores below: a wrong main idea decides more than the points
             found = find_quote(claim.quote, evidence)
             if found:
-                wrong.append({"quote": found["quote"], "why": _public(claim.why), "core": claim.core, "answerId": found["answerId"]})
+                right_now = claim.why.startswith(PUT_RIGHT[:-1]) and _answered_after_doubt(group, found["answerId"])
+                wrong.append({"quote": found["quote"], "why": _public(claim.why), "core": claim.core and not right_now, "answerId": found["answerId"],
+                              **({"putRight": True} if right_now else {})})
         least = least_score(group["section"], points, wrong)
         for item in items:
             item["score"] = _raised(item["key"], item["score"], least)
@@ -542,7 +566,7 @@ def checked(blueprint: dict, group: dict, judgement: Optional[Judgement], pool: 
                 item.update(score=1.0, quote=said["text"][:600], reason="You did not answer this question.", answerId=said["answerId"])
     if group["section"] == "coding" and judgement:
         _limit_code(items, code, explanations)
-    cost = help_cost(blueprint, hints, explanations)
+    cost = help_cost(blueprint, hints + any(claim.get("putRight") for claim in wrong), explanations)
     for item in items:
         # Asking for help is never a fault of communication.
         if item["score"] is not None and item["key"] != "communication":
@@ -812,6 +836,8 @@ def result(blueprint: dict, section_scores: list[dict], skills: list[dict], answ
 
 
 # ── all of it ────────────────────────────────────────────────────────────────
+# After five failed calls Buddy leaves the model alone for 30 seconds. Asking all questions again in that time fails all of them.
+RETRY_AFTER_S = (0, 35, 90)
 NEAR_A_MARK, LOOKS_AGREE, SIGN_ONLY = 0.15, 0.5, 2
 
 
@@ -845,12 +871,15 @@ def combine(looks: list[dict]) -> dict:
             "wrong": [claim for claim in first["wrong"] if _said_twice(claim, second["wrong"])]}
 
 
-def score(blueprint: dict, record: list[dict], ask: Ask, judged: Optional[dict[str, dict]] = None, *, second_look: bool = False) -> dict:
+def score(blueprint: dict, record: list[dict], ask: Ask, judged: Optional[dict[str, dict]] = None, *, second_look: bool = False,
+          pause: Optional[Callable[[float], None]] = None) -> dict:
     """The report of an interview. `judged` = the model's answers kept in an earlier report (`report["judged"]`):
     those questions are not sent again, so an extra round only pays for what is new.
 
     `second_look` = doubtful scores are judged again, and all of them when the result is close to a mark. Two more answers are
-    judged again only for the sign that says how well two looks agree. They never change a score."""
+    judged again only for the sign that says how well two looks agree. They never change a score.
+
+    `pause` waits some seconds before failed questions are asked again (`RETRY_AFTER_S`). Without it they are asked again at once."""
     from buddy.services.buddy.blueprint import report
 
     record = with_unique_ids(record)
@@ -866,7 +895,9 @@ def score(blueprint: dict, record: list[dict], ask: Ask, judged: Optional[dict[s
         again[group] = [Judgement.model_validate(look) for look in saved.get("again") or []]
         sign_only.update([group] if saved.get("signOnly") else [])
     todo = [item["group"] for item in asked if _state(item) == "answered" and item["group"] not in done]
-    for _ in range(2):  # a failed question is asked once more, after the others
+    for wait in RETRY_AFTER_S if pause else (0, 0):  # a failed question is asked again, after the others
+        if wait and todo:
+            pause(wait)
         for group in list(todo):
             system, user = judge_messages(blueprint, record, group)
             try:
