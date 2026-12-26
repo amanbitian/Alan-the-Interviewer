@@ -6,8 +6,9 @@ import { friendly, questionApi, type CheckedQuestion, type CoverageRow, type Dis
 import { DIFFICULTY_LABEL } from '@/pages/blueprint/setup';
 import { AREAS } from './areas';
 import { FAMILIES, familyLabel, STORY, Trouble } from './parts';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 type Verdict = 'would_ask' | 'would_not_ask';
 type Row = Record<string, unknown>;
 /** Where a question stands (backend blueprint/banks/labels.json). */
@@ -238,10 +239,7 @@ export const QuestionCheckPage: React.FC = () => {
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <div>
-        <Title level={4} style={{ marginBottom: 4 }}>Question check</Title>
-        <Text type="secondary">What Buddy can ask, how each question did in its tests, and what people think of it.</Text>
-      </div>
+      <PageHeader title="Question check" description="What Buddy can ask, how each question did in its tests, and what people think of it." />
       <Card size="small" title="Questions for each topic"><Coverage /></Card>
       <Card size="small" title="All questions">
         <Space wrap style={{ marginBottom: 12 }}>

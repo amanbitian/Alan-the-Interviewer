@@ -5,8 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api, errorMessage } from '@/api/client';
 import { startAsCandidate } from './startCandidate';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text, Paragraph } = Typography;
+const { Text } = Typography;
 
 /** Candidate side entry: pick who you are and which assignment to take. */
 export const StartInterviewPage: React.FC = () => {
@@ -31,17 +32,10 @@ export const StartInterviewPage: React.FC = () => {
   };
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%', maxWidth: 760 }}>
-      <div>
-        <Title level={4} style={{ marginBottom: 4 }}>
-          Start an interview
-        </Title>
-        <Paragraph type="secondary" style={{ margin: 0 }}>
-          Choose the candidate you are acting as, then one of their assigned Buddy interviews. Create
-          candidates and assignments on the admin side first.
-        </Paragraph>
-      </div>
-      <Card size="small" title="1. Who are you?">
+    <Space direction="vertical" size="large" style={{ width: '100%', maxWidth: 860 }}>
+      <PageHeader title="Assigned interviews"
+        description="Choose a candidate, then start one of the interviews they were given under Assignments." />
+      <Card size="small" title="1. Candidate">
         <Select
           showSearch
           placeholder="Select candidate"
@@ -56,7 +50,7 @@ export const StartInterviewPage: React.FC = () => {
           }))}
         />
       </Card>
-      <Card size="small" title="2. Pick an interview">
+      <Card size="small" title="2. Interview">
         {!userId ? (
           <Text type="secondary">Select a candidate first.</Text>
         ) : assignments.isLoading ? (
@@ -84,15 +78,15 @@ export const StartInterviewPage: React.FC = () => {
                     (challenges.data ?? []).find((c) => c.challengeId === a.challengeId)?.challengeName ??
                     `Challenge #${a.challengeId}`
                   }
-                  description={`trackChallengeId ${a.trackChallengeId} · submitId ${a.submitId}`}
+                  description={`Assignment ${a.trackChallengeId}`}
                 />
               </List.Item>
             )}
           />
         )}
-        <Space style={{ marginTop: 12 }}>
-          <Text type="secondary">Or enter a trackChallengeId:</Text>
-          <InputNumber min={1} value={manualTc} onChange={(v) => setManualTc(v)} />
+        <Space wrap style={{ display: 'flex', marginTop: 12 }}>
+          <Text type="secondary">Or open an assignment by its number:</Text>
+          <InputNumber aria-label="Assignment number" min={1} value={manualTc} onChange={(v) => setManualTc(v)} />
           <Button disabled={!userId || !manualTc} onClick={() => manualTc && go(manualTc)}>
             Open
           </Button>

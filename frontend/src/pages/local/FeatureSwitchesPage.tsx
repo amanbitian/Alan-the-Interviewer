@@ -9,8 +9,9 @@ import { api, errorMessage } from '@/api/client';
 import type { FeatureGroupResult, FeatureSwitch } from '@/api/types';
 import { PromptCheck } from '@/components/PromptCheck';
 import { FEATURES_KEY } from '@/lib/features';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 /** Below this many interviews on each side, a difference is mostly chance. */
 const ENOUGH = 10;
 
@@ -65,12 +66,8 @@ export const FeatureSwitchesPage: React.FC = () => {
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <div>
-        <Title level={4} style={{ marginBottom: 4 }}>Feature switches</Title>
-        <Text type="secondary">
-          Turn a feature on or off and compare. An interview keeps the switches it started with, so a change only affects interviews that start after it.
-        </Text>
-      </div>
+      <PageHeader title="Feature switches"
+        description="Turn a feature on or off and compare. An interview keeps the switches it started with, so a change only affects interviews that start after it." />
       {isLoading && <Skeleton active />}
       {error ? <Alert type="error" showIcon message={errorMessage(error)} /> : null}
       {data?.map((f) => (

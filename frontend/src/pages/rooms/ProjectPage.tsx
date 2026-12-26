@@ -9,8 +9,9 @@ import { roomsApi, type ProjectFact, type ProjectFound, type TextFile } from '@/
 import { LEVELS, rememberSession } from '@/pages/blueprint/setup';
 import { ensureCandidate } from '@/pages/local/practiceCandidate';
 import { Launch } from './Launch';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text, Paragraph } = Typography;
+const { Text } = Typography;
 const MAX_FILES = 20;
 const MAX_BYTES = 200 * 1024;
 
@@ -116,11 +117,9 @@ export default function ProjectPage() {
   const kept = found ? found.facts.filter((f) => f.asked && !off.has(f.text)).length : 0;
   const hint = !found ? 'Let Buddy read your project first.' : !found.ready ? found.problem : kept < 2 ? 'Keep at least two sentences.' : undefined;
   return (
-    <div style={{ padding: 24, maxWidth: 1200, margin: '0 auto' }}>
-      <Title level={3} style={{ marginTop: 0 }}>Project deep dive</Title>
-      <Paragraph type="secondary">
-        Talk about one project of yours: how it works, why you built it that way, what broke, and which part was yours.
-      </Paragraph>
+    <div className="buddy-page">
+      <PageHeader title="Project deep dive"
+        description="Talk about one project of yours: how it works, why you built it that way, what broke, and which part was yours." />
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={15}>
           <Space direction="vertical" size={16} style={{ width: '100%' }}>

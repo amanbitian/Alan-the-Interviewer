@@ -8,8 +8,9 @@ import type { LocalAssignment, LocalDifficultyLayers } from '@/api/types';
 import { startAsCandidate } from './startCandidate';
 import { CodingTopicsSelect } from './CodingTopicsSelect';
 import { groupedChallengeOptions } from '@/lib/roleGroups';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 // Per-candidate difficulty (backend difficulty_layers.py). Leaving a layer on
 // "Challenge default" keeps whatever the challenge says.
@@ -193,9 +194,7 @@ export const AssignmentsPage: React.FC = () => {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Title level={4} style={{ margin: 0 }}>
-        Assignments
-      </Title>
+      <PageHeader title="Assignments" description="Give a candidate an interview and send them their link." />
       <Card size="small" title="Assign a candidate to a challenge">
         <Form
           form={form}

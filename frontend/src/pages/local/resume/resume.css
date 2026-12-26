@@ -1,6 +1,6 @@
-.resume-workspace { max-width: 1400px; margin-inline: auto; padding-bottom: 32px; }
-.resume-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 8px 0 20px; }
-.resume-hero h2.ant-typography { margin: 0 0 6px; overflow-wrap: anywhere; }
+.resume-workspace { padding-bottom: 32px; }
+.resume-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 0 0 20px; }
+.resume-hero h4.ant-typography { margin: 0 0 4px; font-size: 22px; overflow-wrap: anywhere; }
 .resume-hero div.ant-typography { margin: 0; }
 .resume-local-tag { margin-top: 5px; border-color: #b4cdca; color: #27585c; background: #eaf3f1; }
 .resume-upload-card, .resume-create-card { height: 100%; }

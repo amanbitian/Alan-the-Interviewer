@@ -5,11 +5,12 @@
  * reference solution.
  */
 import React, { useState } from 'react';
-import { Alert, App, Button, Card, Descriptions, Drawer, Input, List, Modal, Space, Table, Tag, Typography } from 'antd';
+import { Alert, App, Button, Descriptions, Drawer, Input, List, Modal, Space, Table, Tag, Typography } from 'antd';
 import { CheckOutlined, EditOutlined, ExperimentOutlined, PlusOutlined, ReloadOutlined, StopOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '@/api/client';
 import { techApi, type TechBankProblem } from '@/api/tech';
+import { PageHeader } from '@/components/PageHeader';
 
 const { Text, Paragraph, Title } = Typography;
 
@@ -142,22 +143,14 @@ export const ProblemBankPage: React.FC = () => {
   };
 
   return (
-    <Card
-      title="Problem bank"
-      extra={
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={() => refetch()} />
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ id: '', json: JSON.stringify(NEW_PROBLEM_TEMPLATE, null, 2) })}>
-            New problem
-          </Button>
-        </Space>
-      }
-    >
-      <Paragraph type="secondary">
-        Problems Buddy Tech chooses from. Selection is done in code: closest difficulty to the target level, never a problem the
-        candidate has seen, lowest exposure first. Clarifications are answered verbatim, hints are spoken from the ladder, and
-        expected outputs are computed from the reference solution when you save.
-      </Paragraph>
+    <div className="buddy-page">
+      <PageHeader title="Problem bank"
+        description="The coding problems Buddy picks from: closest to the target level, never one the candidate has seen, least used first. Expected outputs are computed from the reference solution when you save.">
+        <Button icon={<ReloadOutlined />} aria-label="Refresh" onClick={() => refetch()} />
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ id: '', json: JSON.stringify(NEW_PROBLEM_TEMPLATE, null, 2) })}>
+          New problem
+        </Button>
+      </PageHeader>
       <Table
         size="small"
         rowKey="id"
@@ -217,6 +210,6 @@ export const ProblemBankPage: React.FC = () => {
           style={{ fontFamily: 'monospace', fontSize: 12, marginTop: 8 }}
         />
       </Modal>
-    </Card>
+    </div>
   );
 };

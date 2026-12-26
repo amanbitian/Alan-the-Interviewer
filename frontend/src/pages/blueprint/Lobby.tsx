@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { errorMessage } from '@/api/client';
 import { blueprintApi } from '@/api/blueprint';
+import { AddToCalendar } from '@/components/AddToCalendar';
 import type { MockInterviewStatus } from '@/api/types';
 import { RescheduleModal } from './Upcoming';
 import { showTime, TIME_ZONE, useNow } from './setup';
@@ -61,6 +62,12 @@ export function Lobby({ view, onChanged, children }: {
         <Card size="small" title="Scheduled" extra={newTime}>
           <Text strong>Starts {showTime(view.startAt ?? view.openAt)}</Text>
           <div><Text type="secondary">This page opens at {showTime(view.openAt ?? view.startAt)} ({TIME_ZONE}).</Text></div>
+          {view.startAt && (
+            <div style={{ marginTop: 12 }}>
+              <AddToCalendar size="middle" type="primary" title={view.setup.topic} startAt={view.startAt}
+                minutes={view.setup.durationMinutes} sessionId={view.sessionId} />
+            </div>
+          )}
         </Card>
       )}
       {missed && (

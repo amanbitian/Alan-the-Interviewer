@@ -10,8 +10,9 @@ import { useFeature } from '@/lib/features';
 import { useCandidateId } from '@/pages/local/practiceCandidate';
 import { forgetProgress } from '@/pages/practice/progress';
 import { showDay, Trouble } from './parts';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 const GROUPS: { kind: MemoryKind; title: string; empty: string }[] = [
   { kind: 'goals', title: 'Your goals', empty: 'No goal yet. Pre Buddy asks for one.' },
@@ -122,13 +123,9 @@ export const MemoryPage: React.FC = () => {
 
   return (
     <div className="co-page" style={{ maxWidth: 820 }}>
-      <div className="co-head">
-        <div>
-          <Title level={3}>What Buddy remembers</Title>
-          <Text type="secondary">Correct or delete anything. It counts from the next question.</Text>
-        </div>
+      <PageHeader title="What Buddy remembers" description="Correct or delete anything. It counts from the next question.">
         <Button icon={<DownloadOutlined />} loading={downloading} onClick={() => void download()}>Download</Button>
-      </div>
+      </PageHeader>
 
       {settings.error ? <Trouble error={settings.error} onRetry={() => void settings.refetch()} /> : null}
       {s && (

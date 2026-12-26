@@ -15,8 +15,9 @@ import { errorMessage } from '@/api/client';
 import {
   researchApi, type ResearchRun, type ResearchStatus, type ResearchTarget, type TrendingQuestion,
 } from '@/api/research';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 
 const ROUND_COLOR: Record<string, string> = {
   coding: 'blue', system_design: 'purple', behavioral: 'green', technical: 'cyan', domain: 'gold', other: 'default',
@@ -131,12 +132,11 @@ export const QuestionResearchPage: React.FC = () => {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }} wrap>
-        <Title level={3} style={{ margin: 0 }}>Trending questions</Title>
+      <PageHeader title="Trending questions" description="Questions people report from recent interviews.">
         {online
           ? <Tag icon={<CloudOutlined />} color="processing">Online — searching</Tag>
           : <Tag icon={<DisconnectOutlined />}>Offline</Tag>}
-      </Space>
+      </PageHeader>
       {error && <Alert type="error" showIcon closable message={error} onClose={() => setError(null)} />}
       {status && !status.liveEnabled && (
         <Alert type="info" showIcon message="Live search is switched off on this server (BUDDY_LIVE_RESEARCH=false)." />

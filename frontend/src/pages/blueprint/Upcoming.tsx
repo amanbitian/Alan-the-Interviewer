@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Input, Modal, Popconfirm, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Empty, Input, Modal, Popconfirm, Space, Tag, Typography } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import { errorMessage } from '@/api/client';
 import { blueprintApi, type UpcomingInterview } from '@/api/blueprint';
+import { AddToCalendar } from '@/components/AddToCalendar';
 import { useThemeMode } from '@/theme';
 import { showTime, TIME_ZONE, timeProblem, toIso } from './setup';
 
@@ -58,6 +59,7 @@ export function RescheduleModal({ sessionId, open, onClose, onDone }: {
       <Space direction="vertical">
         <TimeInput value={time} onChange={setTime} />
         <Text type={problem ? 'danger' : 'secondary'}>{problem ?? `Your time zone: ${TIME_ZONE}`}</Text>
+        <Text type="secondary">An event in Google Calendar does not move with it. Add the new time there and delete the old event.</Text>
         {error && <Alert type="error" showIcon message={error} />}
       </Space>
     </Modal>
@@ -70,8 +72,8 @@ const STATE_TAG: Record<UpcomingInterview['state'], { color?: string; label: str
   missed: { color: 'orange', label: 'Missed' },
 };
 
-/** Scheduled interviews, at the top of the start screen. Shows nothing when there are none. */
-export function Upcoming() {
+/** Scheduled interviews, also at the top of the start screen. Shows nothing when there are none, unless `showEmpty`. */
+export function Upcoming({ showEmpty = false }: { showEmpty?: boolean }) {
   const navigate = useNavigate();
   const { data, error, refetch } = useQuery(['blueprint-upcoming'], blueprintApi.upcoming, { refetchInterval: 30_000 });
   const [moving, setMoving] = useState<string>();
@@ -94,7 +96,7 @@ export function Upcoming() {
   if (!data?.length) {
     return error
       ? <Alert type="warning" showIcon message={`Your scheduled interviews could not be loaded: ${errorMessage(error)}`} />
-      : null;
+      : showEmpty && data ? <Card><Empty description="No interviews planned" /></Card> : null;
   }
   return (
     <Card size="small" title="Your scheduled interviews">
@@ -115,6 +117,9 @@ export function Upcoming() {
                   onClick={() => navigate(`/interview/mock/${item.sessionId}`)}>
                   Open
                 </Button>
+              )}
+              {item.state !== 'missed' && (
+                <AddToCalendar title={item.title} startAt={item.startAt} minutes={item.durationMinutes} sessionId={item.sessionId} />
               )}
               <Button size="small" type={item.state === 'missed' ? 'primary' : 'default'}
                 onClick={() => setMoving(item.sessionId)}>

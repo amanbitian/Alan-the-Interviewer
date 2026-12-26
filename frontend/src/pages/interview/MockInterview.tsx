@@ -248,10 +248,10 @@ function MockSession({ sessionId }: { sessionId: string }) {
   return (
     <main style={{ maxWidth: 720, margin: '0 auto', padding: '32px 16px' }}>
       <Space direction="vertical" size="large" style={{ width: '100%' }}>
-        {designPath ? <Link to={designPath}>← Back to the question</Link> : <Link to="/mock-interview">← Mock Interview</Link>}
+        {designPath ? <Link to={designPath}>← Back to the question</Link> : <Link to="/mock-interview">← Mock interview</Link>}
         <div>
           <Title level={3} style={{ margin: '0 0 8px' }}>
-            {report ? 'Practice feedback' : 'Mock Interview with Buddy'}
+            {report ? 'Practice feedback' : 'Mock interview with Buddy'}
           </Title>
           {view && <Space wrap><Text strong>{view.setup.topic}</Text><Tag>{view.setup.difficulty}</Tag>
             <Tag>{view.setup.durationMinutes} min</Tag></Space>}

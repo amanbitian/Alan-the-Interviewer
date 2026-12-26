@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Form, Input, Segmented, Select, Space, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Form, Input, Segmented, Select, Space } from 'antd';
 import { AudioOutlined } from '@ant-design/icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { blueprintApi, type BlueprintSetup, type Difficulty, type Level } from '@/api/blueprint';
@@ -9,6 +9,7 @@ import { StartForm } from '@/pages/blueprint/StartForm';
 import { Upcoming } from '@/pages/blueprint/Upcoming';
 import { TodayCard } from '@/pages/coach/TodayCard';
 import { ensureCandidate } from './practiceCandidate';
+import { PageHeader } from '@/components/PageHeader';
 
 /** The fields of the quick practice. */
 interface Quick {
@@ -63,13 +64,8 @@ export default function MockSetupPage() {
   const linked = Boolean(state?.setup || state?.blueprintSetup);
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%', maxWidth: 1200 }}>
-      <div>
-        <Typography.Title level={3} style={{ margin: '0 0 8px' }}>Mock Interview</Typography.Title>
-        <Typography.Text type="secondary">
-          Practice out loud with Buddy, and get feedback on your answers.
-        </Typography.Text>
-      </div>
+    <Space direction="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader title="Mock interview" description="Practise out loud with Buddy, and get feedback on your answers." />
       {!linked && <TodayCard />}
       <Upcoming />
       {recent && !linked && <Link to={`/interview/mock/${recent}`}>Open last practice session</Link>}

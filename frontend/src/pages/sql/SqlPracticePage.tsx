@@ -24,9 +24,6 @@ export const SqlPracticePage: React.FC = () => {
       topics={topics}
       actions={
         <Button
-          size="large"
-          ghost
-          style={{ color: '#fff', borderColor: '#fff' }}
           icon={<ConsoleSqlOutlined />}
           onClick={() => navigate(`${BASE}/playground`)}
         >

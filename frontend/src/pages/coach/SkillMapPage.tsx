@@ -11,8 +11,9 @@ import { useCandidateId } from '@/pages/local/practiceCandidate';
 import {
   FAMILIES, familyLabel, FamilySign, Legend, MarkTags, openStart, practiseSetup, showDay, StateTag, STORY, Trouble, whenDue,
 } from './parts';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const PEOPLE = 'people';
 /** The score a good answer needs. */
 const TARGET = 3.5;
@@ -122,13 +123,9 @@ export const SkillMapPage: React.FC = () => {
 
   return (
     <div className="co-page">
-      <div className="co-head">
-        <div>
-          <Title level={3}>Skill map</Title>
-          <Text type="secondary">Only what you were really asked. Pick a topic to see more.</Text>
-        </div>
+      <PageHeader title="Skill map" description="Only what you were really asked. Pick a topic to see more.">
         <Link to="/memory">What Buddy remembers</Link>
-      </div>
+      </PageHeader>
 
       <div className="co-between">
         <div className="co-row">

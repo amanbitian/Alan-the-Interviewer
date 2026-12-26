@@ -13,6 +13,7 @@ import { api, errorMessage } from '@/api/client';
 import { useFeature } from '@/lib/features';
 import { ReviewerDecisionsTab } from './ReviewerDecisionsTab';
 import type { CalibrationGroupRow, CalibrationRating, ExpertRecommendation } from '@/api/types';
+import { PageHeader } from '@/components/PageHeader';
 
 const { Title, Text, Paragraph } = Typography;
 const RATER_KEY = 'alan.calibration.rater';
@@ -193,10 +194,8 @@ export const CalibrationPage: React.FC = () => {
   const reviewers = useFeature('reviewer_tracking');
   return (
   <Space direction="vertical" size="large" style={{ width: '100%' }}>
-    <div>
-      <Title level={4} style={{ marginBottom: 4 }}>Expert ratings</Title>
-      <Text type="secondary">Check Buddy against people before trusting its recommendations: rate finished interviews blind, then compare.</Text>
-    </div>
+    <PageHeader title="Expert ratings"
+      description="Check Buddy against people before trusting its recommendations: rate finished interviews blind, then compare." />
     <Tabs items={[{ key: 'rate', label: 'Rate interviews', children: <RateTab /> }, { key: 'agreement', label: 'Agreement and fairness', children: <AgreementTab /> },
       ...(reviewers ? [{ key: 'reviewers', label: 'Reviewer decisions', children: <ReviewerDecisionsTab /> }] : [])]} />
   </Space>

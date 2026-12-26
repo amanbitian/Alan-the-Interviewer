@@ -75,7 +75,7 @@ export function StartForm({ suggested: given }: { suggested?: Partial<BlueprintS
   const options = useQuery(['blueprint-options'], blueprintApi.options, { staleTime: 5 * 60_000 });
   const [setup, setSetup] = useState<BlueprintSetup>(() => (suggested ? prefill(suggested) : lastSetup()));
   const [custom, setCustom] = useState(setup.sections.length > 0);
-  const [later, setLater] = useState(false);
+  const [later, setLater] = useState(Boolean(from?.later));
   const [time, setTime] = useState('');
   const [otherCompany, setOtherCompany] = useState(!setup.company && Boolean(setup.companyName));
   const [roleTouched, setRoleTouched] = useState(false);

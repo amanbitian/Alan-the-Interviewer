@@ -19,8 +19,9 @@ import {
 } from '@/api/compat';
 import PageConstant from '@/lib/pageConstant';
 import type { ColumnsType } from 'antd/es/table';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 const RECOMMENDED_ACTION_COLOR: Record<string, string> = {
   manual_trust_review: 'orange',
@@ -129,7 +130,7 @@ export const BuddyReviewerSessionList: React.FC = () => {
         v ? <Tag color={STATUS_COLOR[v] ?? 'default'}>{v}</Tag> : '—',
     },
     {
-      title: 'Recommended Action',
+      title: 'Next step',
       dataIndex: 'recommendedAction',
       key: 'recommendedAction',
       width: '14%',
@@ -263,15 +264,9 @@ export const BuddyReviewerSessionList: React.FC = () => {
 
   return (
     <Space direction="vertical" style={{ width: '100%' }} size="large">
-      <Space
-        align="center"
-        style={{ justifyContent: 'space-between', width: '100%' }}
-      >
-        <Title level={4} style={{ margin: 0 }}>
-          Buddy — Reviewer Sessions
-        </Title>
-        <Text type="secondary">{total} sessions</Text>
-      </Space>
+      <PageHeader title="Sessions" description="Interviews with real people, with their recording, transcript and scores.">
+        <Text type="secondary">{total} {total === 1 ? 'session' : 'sessions'}</Text>
+      </PageHeader>
 
       {/* Filters */}
       <Space wrap>

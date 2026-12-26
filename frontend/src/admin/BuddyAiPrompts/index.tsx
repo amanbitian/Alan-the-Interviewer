@@ -27,6 +27,7 @@ import {
   useGetApiAdminGetbuddyaimodels,
   usePostApiAdminGetbuddychallengesforprompts,
 } from '@/api/compat';
+import { PageHeader } from '@/components/PageHeader';
 
 const { Text, Title } = Typography;
 const { Option } = Select;
@@ -445,13 +446,14 @@ const BuddyAiPromptsManagement: React.FC = () => {
   );
 
   return (
-    <div>
+    <div className="buddy-page">
+      <PageHeader title="AI prompts" description="The instructions Buddy's models get, for every interview or for one challenge." />
       <div
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           gap: '10px',
           justifyContent: 'space-between',
-          marginBottom: '10px',
         }}
       >
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
@@ -619,7 +621,7 @@ const BuddyAiPromptsManagement: React.FC = () => {
           }
           style={{ padding: '24px' }}
         >
-          <Title style={{ textAlign: 'center', marginBottom: 16 }} level={3}>
+          <Title style={{ marginBottom: 16 }} level={4}>
             {state.formMode ? 'Update' : 'Create'} Buddy AI Prompt
           </Title>
           {duplicateActivePrompt && (
@@ -772,7 +774,7 @@ const BuddyAiPromptsManagement: React.FC = () => {
           onFinish={handleCopyPrompts}
           style={{ padding: '24px' }}
         >
-          <Title style={{ textAlign: 'center', marginBottom: 16 }} level={3}>
+          <Title style={{ marginBottom: 16 }} level={4}>
             Copy Buddy AI Prompts
           </Title>
           <Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>

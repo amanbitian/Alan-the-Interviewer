@@ -1,5 +1,5 @@
 /* Skill map, memory and Pre Buddy. Uses the app's --buddy-* variables, so dark mode works too. */
-.co-page { display: grid; gap: 16px; max-width: 1100px; }
+.co-page { display: grid; gap: 20px; }
 .co-page h3.ant-typography, .co-page h4.ant-typography { margin: 0; }
 .co-head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-end; }
 .co-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

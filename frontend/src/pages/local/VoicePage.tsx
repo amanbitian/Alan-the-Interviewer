@@ -12,8 +12,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api, errorMessage, getToken } from '@/api/client';
 import type { VoicePageData, VoiceProfile, VoiceSaveReport, VoiceTone } from '@/api/types';
 import { blobToDataUrl, pickAudioMimeType } from '@/lib/media';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 
 const PREVIEW_TEXT = 'Thanks, that helps. Can you walk me through how you measured the impact of that change?';
 const EXAMPLES = [
@@ -291,14 +292,9 @@ export const VoicePage: React.FC = () => {
   const canSave = consent && (take !== null || upload !== null) && !save.isLoading;
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%', maxWidth: 900 }}>
-      <div>
-        <Title level={4} style={{ marginBottom: 4 }}>Buddy&apos;s voice</Title>
-        <Paragraph type="secondary" style={{ margin: 0 }}>
-          Record yourself reading the guide and Buddy can speak interview questions in your voice. The voice is made on
-          this computer (Chatterbox, open source) and every clip it makes carries an inaudible watermark.
-        </Paragraph>
-      </div>
+    <Space direction="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader title="Buddy's voice"
+        description="Record yourself reading the guide and Buddy can speak interview questions in your voice. The voice is made on this computer (Chatterbox, open source) and every clip it makes carries an inaudible watermark." />
 
       {page.error && <Alert type="error" showIcon message={errorMessage(page.error)} />}
       {engine && (

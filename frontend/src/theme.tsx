@@ -38,7 +38,20 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       <ConfigProvider
         theme={{
           algorithm: mode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-          token: { colorPrimary: '#3b5bdb', borderRadius: 8, fontSize: 14 },
+          token: {
+            colorPrimary: '#3b5bdb', borderRadius: 6, fontSize: 14,
+            fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif",
+            ...(mode === 'light' && {
+              colorText: '#1c2333', colorTextSecondary: '#5d6677', colorTextDescription: '#5d6677',
+              colorBorder: '#d3d8e0', colorBorderSecondary: '#e2e5ea', colorBgLayout: '#f5f6f8',
+            }),
+            ...(mode === 'dark' && { colorLink: '#8ea3f5', colorLinkHover: '#b3c1fa' }),
+          },
+          components: {
+            Menu: { itemHeight: 34, itemMarginBlock: 2, iconMarginInlineEnd: 10, ...(mode === 'dark' && { itemSelectedColor: '#b3c1fa' }) },
+            Table: { headerSplitColor: 'transparent', ...(mode === 'light' && { headerBg: '#f8f9fb', headerColor: '#5d6677' }) },
+            Card: { headerFontSize: 15 },
+          },
         }}
       >
         <AntApp>{children}</AntApp>

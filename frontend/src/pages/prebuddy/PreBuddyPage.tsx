@@ -14,8 +14,9 @@ import { PlanView } from './PlanView';
 import { ProgressView } from './ProgressView';
 import { SetupView } from './SetupView';
 import { TodayView } from './TodayView';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const TABS = ['today', 'plan', 'progress'];
 const CHANGES_SHOWN = 5;
 
@@ -81,16 +82,10 @@ export const PreBuddyPage: React.FC = () => {
   const tab = TABS.includes(search.get('tab') ?? '') ? search.get('tab') : 'today';
 
   return (
-    <div className="co-page" style={{ maxWidth: 1200 }}>
-      <div className="co-head">
-        <div>
-          <Title level={3}>Pre Buddy</Title>
-          <Text type="secondary">
-            {plan && !changing
+    <div className="co-page">
+      <PageHeader title="Pre Buddy" description={plan && !changing
               ? date ? over ? `Your interview was on ${showDay(date)}.` : `Your interview is ${whenDue(date)}, on ${showDay(date)}.` : 'No date yet. The plan always covers the next two weeks.'
-              : 'Tell Buddy where you want to go. You get a plan for every day until then.'}
-          </Text>
-        </div>
+              : 'Tell Buddy where you want to go. You get a plan for every day until then.'}>
         {plan && !changing && (
           <Space wrap>
             <Button onClick={() => setAsking(true)}>What did they ask?</Button>
@@ -102,7 +97,7 @@ export const PreBuddyPage: React.FC = () => {
             </Dropdown>
           </Space>
         )}
-      </div>
+      </PageHeader>
 
       {error ? <Trouble error={error} onRetry={() => void refetch()} /> : null}
       {(isLoading || on === undefined) && !error && <Skeleton active paragraph={{ rows: 8 }} />}

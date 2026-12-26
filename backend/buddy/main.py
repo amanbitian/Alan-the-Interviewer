@@ -44,6 +44,7 @@ from buddy.api import questions as questions_api
 from buddy.api import resume as resume_api
 from buddy.api import prep as prep_api
 from buddy.api import rooms as rooms_api
+from buddy.api import test_interviews as test_interviews_api
 from buddy.api.common import to_jsonable
 from buddy.config import BACKEND_ROOT, PROJECT_ROOT
 from buddy.db import init_db
@@ -336,6 +337,7 @@ app.include_router(blueprint_api.router)
 app.include_router(coach_api.router)
 app.include_router(coach_review_api.router)
 app.include_router(rooms_api.router)
+app.include_router(test_interviews_api.router)
 app.include_router(prep_api.router)
 app.include_router(questions_api.router)
 app.include_router(buddy_review.router)

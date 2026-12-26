@@ -10,8 +10,10 @@ import { DocumentInput } from '@/pages/blueprint/DocumentInput';
 import { LEVELS, rememberSession, showTime } from '@/pages/blueprint/setup';
 import { ensureCandidate } from '@/pages/local/practiceCandidate';
 import { Launch } from './Launch';
+import { AddToCalendar } from '@/components/AddToCalendar';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text, Paragraph, Link } = Typography;
+const { Text, Paragraph, Link } = Typography;
 const LEAST = 2;
 const MOST = 6;
 const MINUTES = [30, 45, 60, 90].map((m) => ({ value: m, label: `${m} min` }));
@@ -213,6 +215,8 @@ function Progress({ data, onChanged }: { data: OpenRounds; onChanged: () => void
   };
 
   const actions = (r: OpenRound) => [
+    ...(r.sessionId && r.startAt && r.state === 'scheduled'
+      ? [<AddToCalendar key="calendar" title={`${data.company}, ${r.name}`} startAt={r.startAt} minutes={r.minutes} sessionId={r.sessionId} />] : []),
     ...(r.sessionId && ACTION[r.state] ? [<Link key="open" onClick={() => navigate(`/interview/mock/${r.sessionId}`)}>{ACTION[r.state]}</Link>] : []),
     ...(['open', 'missed', 'unclear'].includes(r.state)
       ? [<Button key="start" size="small" type="primary" onClick={() => setStarting(r)}>{r.state === 'open' ? 'Start' : 'Take it again'}</Button>] : []),
@@ -263,9 +267,8 @@ export default function RoundsPage() {
   const cache = useQueryClient();
   const { data, error, isLoading, refetch } = useQuery(['company-rounds'], roomsApi.rounds, { refetchInterval: 20_000 });
   return (
-    <div style={{ padding: 24, maxWidth: 1200, margin: '0 auto' }}>
-      <Title level={3} style={{ marginTop: 0 }}>Company rounds</Title>
-      <Paragraph type="secondary">Practise all the interviews of one company, one after another or on different days.</Paragraph>
+    <div className="buddy-page">
+      <PageHeader title="Company rounds" description="Practise all the interviews of one company, one after another or on different days." />
       {isLoading ? <Spin /> : data ? <Progress data={data} onChanged={() => void refetch()} />
         : error ? <Alert type="error" showIcon message={errorMessage(error)} action={<Button size="small" onClick={() => void refetch()}>Try again</Button>} />
           : <NewRounds onOpen={(rounds) => cache.setQueryData(['company-rounds'], rounds)} />}

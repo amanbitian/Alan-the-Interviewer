@@ -25,6 +25,7 @@ import {
   MonitoringOverviewResponseDtoData,
 } from '@/api/compat';
 import QualityTab from '@/pages/rooms/QualityTab';
+import { PageHeader } from '@/components/PageHeader';
 
 Chart.register(CategoryScale);
 
@@ -152,11 +153,11 @@ const BuddyMonitoring: React.FC = () => {
   }, [refresh]);
 
   return (
-    <div style={{ padding: 24 }}>
+    <div style={{ paddingTop: 16 }}>
       <Row align="middle" justify="space-between" style={{ marginBottom: 16 }}>
         <Col>
-          <Title level={3} style={{ margin: 0 }}>
-            Buddy Monitoring
+          <Title level={5} style={{ margin: 0 }}>
+            Overview
           </Title>
           <Text type="secondary">
             Cross-session operational health, cost, latency, and funnel.
@@ -1240,13 +1241,16 @@ const FeedbackSection: React.FC<{
 };
 
 const MonitoringTabs: React.FC = () => (
+  <>
+  <PageHeader title="Monitoring" description="How interviews run: speed, cost, quality and where people stop." />
   <Tabs
-    tabBarStyle={{ padding: '0 24px', marginBottom: 0 }}
+    tabBarStyle={{ marginBottom: 0 }}
     items={[
       { key: 'overview', label: 'Overview', children: <BuddyMonitoring /> },
       { key: 'quality', label: 'Quality', children: <QualityTab /> },
     ]}
   />
+  </>
 );
 
 export default MonitoringTabs;

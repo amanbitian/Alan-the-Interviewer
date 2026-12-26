@@ -22,8 +22,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api, errorMessage } from '@/api/client';
 import type { LocalCandidate } from '@/api/types';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 
 export const CandidatesPage: React.FC = () => {
   const { message } = App.useApp();
@@ -55,18 +56,13 @@ export const CandidatesPage: React.FC = () => {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Space style={{ justifyContent: 'space-between', width: '100%' }} wrap>
-        <Title level={4} style={{ margin: 0 }}>
-          Candidates
-        </Title>
-        <Space>
-          <Input.Search placeholder="Search" allowClear onChange={(e) => setSearch(e.target.value)} />
-          <Button icon={<ReloadOutlined />} onClick={() => refetch()} />
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
-            New candidate
-          </Button>
-        </Space>
-      </Space>
+      <PageHeader title="Candidates" description="The people Buddy interviews.">
+        <Input.Search placeholder="Search" aria-label="Search" allowClear style={{ width: 220 }} onChange={(e) => setSearch(e.target.value)} />
+        <Button icon={<ReloadOutlined />} onClick={() => refetch()} />
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
+          New candidate
+        </Button>
+      </PageHeader>
       {error && <Text type="danger">{errorMessage(error)}</Text>}
       {ret && (
         <Alert type={ret.mediaDays || ret.interviewDays ? 'info' : 'warning'} showIcon

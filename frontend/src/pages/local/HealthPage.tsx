@@ -20,8 +20,9 @@ import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { api, errorMessage } from '@/api/client';
 import type { LocalJob } from '@/api/types';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 const JOB_STATUS_COLOR: Record<string, string> = {
   completed: 'green',
@@ -57,10 +58,7 @@ export const HealthPage: React.FC = () => {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Space style={{ justifyContent: 'space-between', width: '100%' }} wrap>
-        <Title level={4} style={{ margin: 0 }}>
-          System health
-        </Title>
+      <PageHeader title="System health" description="The programs and models Buddy needs, and its background jobs.">
         <Space>
           <Text type="secondary">Auto-refresh</Text>
           <Switch checked={auto} onChange={setAuto} size="small" />
@@ -75,7 +73,7 @@ export const HealthPage: React.FC = () => {
             Refresh
           </Button>
         </Space>
-      </Space>
+      </PageHeader>
 
       {health.error && (
         <Alert type="error" showIcon message="Backend health check failed" description={errorMessage(health.error)} />

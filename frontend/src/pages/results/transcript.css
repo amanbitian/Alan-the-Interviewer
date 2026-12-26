@@ -1,0 +1,22 @@
+/* A test interview to read: the conversation with its scores beside it. */
+.ti-columns { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.ti-side { width: 100%; }
+.ti-talk { display: grid; gap: 16px; padding: 4px; }
+.ti-turn { display: grid; gap: 12px; }
+.ti-question { padding: 10px 12px; border: 1px solid var(--buddy-border); border-radius: 6px; background: var(--buddy-subtle); font-size: 13px; color: var(--buddy-muted); }
+.ti-question b { color: var(--buddy-text); margin-inline-end: 6px; }
+.ti-question ul { margin: 0; padding-inline-start: 18px; }
+.ti-question .ant-collapse-header { padding: 6px 0 0 !important; }
+.ti-question .ant-collapse-content-box { padding: 6px 0 0 !important; }
+.ti-line { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; line-height: 1.6; }
+.ti-line > b { font-size: 13px; line-height: 22px; font-weight: 600; color: var(--buddy-accent); }
+.ti-candidate > b { color: var(--buddy-muted); }
+.ti-line p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ti-shown { margin-top: 6px; font-size: 12.5px; color: var(--buddy-muted); }
+.ti-shown ul { margin: 0; padding-inline-start: 18px; }
+.ti-score { padding: 8px 0; border-bottom: 1px solid var(--buddy-border); }
+.ti-score:last-child { border-bottom: 0; }
+.ti-score > div { display: flex; justify-content: space-between; gap: 8px; }
+.ti-score .ant-tag { margin: 0; }
+@media (max-width: 1100px) { .ti-columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .ti-line { grid-template-columns: minmax(0, 1fr); gap: 2px; } }

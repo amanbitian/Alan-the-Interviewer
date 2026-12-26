@@ -44,7 +44,7 @@ export const TopicView: React.FC<{
           <h1>{meta.label}</h1>
           <p>{meta.blurb}</p>
         </div>
-        <ProgressRing value={qs.length ? solved / qs.length : 0} size={96} stroke={10} color="#fff">
+        <ProgressRing value={qs.length ? solved / qs.length : 0} size={96} stroke={10} color={meta.color}>
           <div>
             <b style={{ fontSize: 20 }}>{solved}</b>
             <span>of {qs.length || '…'}</span>

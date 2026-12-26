@@ -38,6 +38,9 @@ const QuestionCheckPage = lazy(() => import('./pages/coach/QuestionCheckPage'));
 const PreBuddyPage = lazy(() => import('./pages/prebuddy/PreBuddyPage'));
 const ProjectPage = lazy(() => import('./pages/rooms/ProjectPage'));
 const RoundsPage = lazy(() => import('./pages/rooms/RoundsPage'));
+const SchedulePage = lazy(() => import('./pages/schedule/SchedulePage'));
+const TestInterviewsPage = lazy(() => import('./pages/results/TestInterviewsPage'));
+const TestInterviewPage = lazy(() => import('./pages/results/TestInterviewPage'));
 const InterviewFlow = lazy(() => import('./pages/interview/InterviewFlow').then(m => ({ default: m.InterviewFlow })));
 
 const SessionDetailRoute: React.FC = () => {
@@ -76,6 +79,7 @@ export const App: React.FC = () => {
           <Route path="/mock-interview" element={<MockSetupPage />} />
           <Route path="/project-interview" element={<ProjectPage />} />
           <Route path="/company-rounds" element={<RoundsPage />} />
+          <Route path="/schedule" element={<SchedulePage />} />
           <Route path="/pre-buddy" element={<PreBuddyPage />} />
           <Route path="/skill-map" element={<SkillMapPage />} />
           <Route path="/memory" element={<MemoryPage />} />
@@ -92,6 +96,8 @@ export const App: React.FC = () => {
           <Route path="/admin/features" element={<FeatureSwitchesPage />} />
           <Route path="/admin/buddy/sessions" element={<BuddyReviewerSessionList />} />
           <Route path="/admin/buddy/sessions/:sessionId" element={<SessionDetailRoute />} />
+          <Route path="/admin/test-interviews" element={<TestInterviewsPage />} />
+          <Route path="/admin/test-interviews/:run/:name" element={<TestInterviewPage />} />
           <Route path="/admin/buddy/monitoring" element={<BuddyMonitoring />} />
           <Route path="/admin/buddy_ai_prompts" element={<BuddyAiPromptsManagement />} />
           <Route path="/admin/candidates" element={<CandidatesPage />} />

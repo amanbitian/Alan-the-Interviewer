@@ -63,7 +63,7 @@ function ResumeHome() {
     catch (error) { message.error(messageFor(error)); } finally { setCreating(false); }
   };
   return <>
-    <div className="resume-hero"><div><Title level={2}>Resume Scorer</Title><Paragraph>Review a resume, check what document parsers can read, and tailor it to a job.</Paragraph></div>
+    <div className="resume-hero"><div><Title level={4}>Resume scorer</Title><Paragraph>Review a resume, check what document parsers can read, and tailor it to a job.</Paragraph></div>
       <Tag className="resume-local-tag">Local workspace</Tag></div>
     {resumes.isError && <Alert type="error" showIcon message={messageFor(resumes.error)} />}
     {!resumes.isError && <Row gutter={[16, 16]}>
@@ -191,7 +191,7 @@ function ResumeWorkspace({ id }: { id: string }) {
   const data = resume.data;
   return <>
     <Button className="resume-back" type="text" icon={<ArrowLeftOutlined />} onClick={back}>All resumes</Button>
-    <div className="resume-hero"><div><Title level={2}>{data.name}</Title><Text type="secondary">Version {data.revision}{data.format ? ` · ${data.format.toUpperCase()} upload` : ' · Buddy draft'}</Text></div>
+    <div className="resume-hero"><div><Title level={4}>{data.name}</Title><Text type="secondary">Version {data.revision}{data.format ? ` · ${data.format.toUpperCase()} upload` : ' · Buddy draft'}</Text></div>
       <Popconfirm title="Delete this resume and its saved versions?" okText="Delete" okButtonProps={{ danger: true }} onConfirm={async () => {
         try { await resumeApi.remove(id); void cache.invalidateQueries(['resumes']); navigate('/admin/resumes'); } catch (error) { handleError(error); }
       }}><Button danger type="text">Delete</Button></Popconfirm></div>

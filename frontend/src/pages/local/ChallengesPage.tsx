@@ -32,8 +32,9 @@ import {
 } from './InterviewTuningFields';
 import { CodingTopicsSelect } from './CodingTopicsSelect';
 import { cleanOwnQuestions, QuestionReview, readOwnQuestions } from './QuestionReview';
+import { PageHeader } from '@/components/PageHeader';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 /**
  * Local challenge setup. The Buddy-specific part is a faithful port of the
@@ -52,17 +53,12 @@ export const ChallengesPage: React.FC = () => {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Space style={{ justifyContent: 'space-between', width: '100%' }} wrap>
-        <Title level={4} style={{ margin: 0 }}>
-          Challenges
-        </Title>
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={() => refetch()} />
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
-            New challenge
-          </Button>
-        </Space>
-      </Space>
+      <PageHeader title="Challenges" description="The interviews candidates can be given.">
+        <Button icon={<ReloadOutlined />} onClick={() => refetch()} />
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
+          New challenge
+        </Button>
+      </PageHeader>
       {error && <Text type="danger">{errorMessage(error)}</Text>}
       <Table
         rowKey="challengeId"

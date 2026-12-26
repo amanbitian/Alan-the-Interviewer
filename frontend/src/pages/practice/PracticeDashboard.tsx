@@ -73,17 +73,14 @@ export const PracticeDashboard: React.FC<{
           </div>
           <div className="pr-hero-actions">
             <Button
-              size="large"
+              type="primary"
               disabled={!next}
               onClick={() => next && navigate(`${basePath}/${next.topicId}/${next.id}`)}
-              style={{ fontWeight: 600 }}
             >
               {stats.attempted ? 'Continue where you left off' : 'Start practising'} <RightOutlined />
             </Button>
             {shortcut && (
               <Button
-                size="large"
-                ghost
                 disabled={!topics}
                 onClick={() => {
                   setPicked((n) => n + 1);
@@ -97,7 +94,7 @@ export const PracticeDashboard: React.FC<{
           </div>
         </div>
         <div className="pr-hero-ring">
-          <ProgressRing value={stats.total ? stats.solved / stats.total : 0} color="#fff">
+          <ProgressRing value={stats.total ? stats.solved / stats.total : 0} color="var(--buddy-accent)">
             <div>
               <b>{stats.solved}</b>
               <span>of {stats.total}</span>
